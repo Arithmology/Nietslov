@@ -1,0 +1,26 @@
+{
+  "labeled_total": 32768,
+  "unlabeled_total": 156,
+  "unlabeled_histogram": {
+    "0": 52,
+    "1": 20,
+    "2": 44,
+    "4": 26,
+    "3": 6,
+    "6": 8
+  },
+  "labeled_histogram": {
+    "0": 5672,
+    "1": 1116,
+    "2": 10140,
+    "4": 9360,
+    "3": 720,
+    "6": 5760
+  },
+  "claims": 312,
+  "statuses": {
+    "supported": 124,
+    "counterexample": 188
+  },
+  "repeated_identically": true
+}

@@ -1,0 +1,3514 @@
+{
+  "counts": {
+    "0": 0,
+    "692": 0,
+    "694": 720
+  },
+  "request": {
+    "version": "milfoil/v1",
+    "operation": "evaluate",
+    "claims": [
+      {
+        "id": "order-0",
+        "statement": "Graph 0 has no invariant strict order.",
+        "parameters": {
+          "z3": {
+            "variables": {
+              "r0": "int",
+              "r1": "int",
+              "r2": "int",
+              "r3": "int",
+              "r4": "int",
+              "r5": "int",
+              "k": "int",
+              "t01": "int",
+              "t02": "int",
+              "t03": "int",
+              "t04": "int",
+              "t05": "int",
+              "t12": "int",
+              "t13": "int",
+              "t14": "int",
+              "t15": "int",
+              "t23": "int",
+              "t24": "int",
+              "t25": "int",
+              "t34": "int",
+              "t35": "int",
+              "t45": "int"
+            },
+            "assumptions": [
+              {
+                "coefficients": {
+                  "r0": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": 1
+                },
+                "op": "<=",
+                "rhs": 5
+              },
+              {
+                "coefficients": {
+                  "r1": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r1": 1
+                },
+                "op": "<=",
+                "rhs": 5
+              },
+              {
+                "coefficients": {
+                  "r2": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r2": 1
+                },
+                "op": "<=",
+                "rhs": 5
+              },
+              {
+                "coefficients": {
+                  "r3": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r3": 1
+                },
+                "op": "<=",
+                "rhs": 5
+              },
+              {
+                "coefficients": {
+                  "r4": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r4": 1
+                },
+                "op": "<=",
+                "rhs": 5
+              },
+              {
+                "coefficients": {
+                  "r5": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r5": 1
+                },
+                "op": "<=",
+                "rhs": 5
+              },
+              {
+                "coefficients": {
+                  "k": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "k": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r1": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r2": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r1": 1,
+                  "r2": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r1": 1,
+                  "r3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r1": 1,
+                  "r4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r1": 1,
+                  "r5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r2": 1,
+                  "r3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r2": 1,
+                  "r4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r2": 1,
+                  "r5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r3": 1,
+                  "r4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r3": 1,
+                  "r5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r4": 1,
+                  "r5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t01": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t01": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r1": -1,
+                  "t01": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": -1,
+                  "r1": 1,
+                  "t01": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t02": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t02": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r2": -1,
+                  "t02": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": -1,
+                  "r2": 1,
+                  "t02": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t03": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t03": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r3": -1,
+                  "t03": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": -1,
+                  "r3": 1,
+                  "t03": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t04": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t04": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r4": -1,
+                  "t04": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": -1,
+                  "r4": 1,
+                  "t04": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t05": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t05": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r5": -1,
+                  "t05": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": -1,
+                  "r5": 1,
+                  "t05": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t12": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t12": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r1": 1,
+                  "r2": -1,
+                  "t12": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r1": -1,
+                  "r2": 1,
+                  "t12": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t13": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t13": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r1": 1,
+                  "r3": -1,
+                  "t13": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r1": -1,
+                  "r3": 1,
+                  "t13": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t14": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t14": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r1": 1,
+                  "r4": -1,
+                  "t14": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r1": -1,
+                  "r4": 1,
+                  "t14": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t15": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t15": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r1": 1,
+                  "r5": -1,
+                  "t15": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r1": -1,
+                  "r5": 1,
+                  "t15": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t23": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t23": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r2": 1,
+                  "r3": -1,
+                  "t23": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r2": -1,
+                  "r3": 1,
+                  "t23": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t24": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t24": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r2": 1,
+                  "r4": -1,
+                  "t24": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r2": -1,
+                  "r4": 1,
+                  "t24": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t25": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t25": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r2": 1,
+                  "r5": -1,
+                  "t25": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r2": -1,
+                  "r5": 1,
+                  "t25": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t34": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t34": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r3": 1,
+                  "r4": -1,
+                  "t34": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r3": -1,
+                  "r4": 1,
+                  "t34": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t35": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t35": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r3": 1,
+                  "r5": -1,
+                  "t35": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r3": -1,
+                  "r5": 1,
+                  "t35": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t45": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t45": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r4": 1,
+                  "r5": -1,
+                  "t45": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r4": -1,
+                  "r5": 1,
+                  "t45": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              }
+            ],
+            "target": {
+              "coefficients": {
+                "k": 1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          }
+        },
+        "stages": [
+          {
+            "solvers": [
+              "z3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "weight-p0",
+        "statement": "The only normalized invariant probability on vertex p0 is one sixth.",
+        "parameters": {
+          "z3": {
+            "variables": {
+              "p0": "real",
+              "p1": "real",
+              "p2": "real",
+              "p3": "real",
+              "p4": "real",
+              "p5": "real"
+            },
+            "assumptions": [
+              {
+                "coefficients": {
+                  "p0": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p3": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p4": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p5": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p1": 1,
+                  "p2": 1,
+                  "p3": 1,
+                  "p4": 1,
+                  "p5": 1
+                },
+                "op": "==",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p1": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p2": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p2": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1,
+                  "p3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p3": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p3": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p4": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              }
+            ],
+            "target": {
+              "coefficients": {
+                "p0": 6
+              },
+              "op": "==",
+              "rhs": 1
+            }
+          }
+        },
+        "stages": [
+          {
+            "solvers": [
+              "z3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "weight-p1",
+        "statement": "The only normalized invariant probability on vertex p1 is one sixth.",
+        "parameters": {
+          "z3": {
+            "variables": {
+              "p0": "real",
+              "p1": "real",
+              "p2": "real",
+              "p3": "real",
+              "p4": "real",
+              "p5": "real"
+            },
+            "assumptions": [
+              {
+                "coefficients": {
+                  "p0": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p3": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p4": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p5": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p1": 1,
+                  "p2": 1,
+                  "p3": 1,
+                  "p4": 1,
+                  "p5": 1
+                },
+                "op": "==",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p1": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p2": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p2": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1,
+                  "p3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p3": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p3": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p4": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              }
+            ],
+            "target": {
+              "coefficients": {
+                "p1": 6
+              },
+              "op": "==",
+              "rhs": 1
+            }
+          }
+        },
+        "stages": [
+          {
+            "solvers": [
+              "z3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "weight-p2",
+        "statement": "The only normalized invariant probability on vertex p2 is one sixth.",
+        "parameters": {
+          "z3": {
+            "variables": {
+              "p0": "real",
+              "p1": "real",
+              "p2": "real",
+              "p3": "real",
+              "p4": "real",
+              "p5": "real"
+            },
+            "assumptions": [
+              {
+                "coefficients": {
+                  "p0": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p3": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p4": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p5": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p1": 1,
+                  "p2": 1,
+                  "p3": 1,
+                  "p4": 1,
+                  "p5": 1
+                },
+                "op": "==",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p1": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p2": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p2": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1,
+                  "p3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p3": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p3": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p4": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              }
+            ],
+            "target": {
+              "coefficients": {
+                "p2": 6
+              },
+              "op": "==",
+              "rhs": 1
+            }
+          }
+        },
+        "stages": [
+          {
+            "solvers": [
+              "z3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "weight-p3",
+        "statement": "The only normalized invariant probability on vertex p3 is one sixth.",
+        "parameters": {
+          "z3": {
+            "variables": {
+              "p0": "real",
+              "p1": "real",
+              "p2": "real",
+              "p3": "real",
+              "p4": "real",
+              "p5": "real"
+            },
+            "assumptions": [
+              {
+                "coefficients": {
+                  "p0": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p3": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p4": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p5": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p1": 1,
+                  "p2": 1,
+                  "p3": 1,
+                  "p4": 1,
+                  "p5": 1
+                },
+                "op": "==",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p1": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p2": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p2": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1,
+                  "p3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p3": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p3": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p4": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              }
+            ],
+            "target": {
+              "coefficients": {
+                "p3": 6
+              },
+              "op": "==",
+              "rhs": 1
+            }
+          }
+        },
+        "stages": [
+          {
+            "solvers": [
+              "z3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "weight-p4",
+        "statement": "The only normalized invariant probability on vertex p4 is one sixth.",
+        "parameters": {
+          "z3": {
+            "variables": {
+              "p0": "real",
+              "p1": "real",
+              "p2": "real",
+              "p3": "real",
+              "p4": "real",
+              "p5": "real"
+            },
+            "assumptions": [
+              {
+                "coefficients": {
+                  "p0": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p3": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p4": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p5": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p1": 1,
+                  "p2": 1,
+                  "p3": 1,
+                  "p4": 1,
+                  "p5": 1
+                },
+                "op": "==",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p1": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p2": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p2": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1,
+                  "p3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p3": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p3": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p4": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              }
+            ],
+            "target": {
+              "coefficients": {
+                "p4": 6
+              },
+              "op": "==",
+              "rhs": 1
+            }
+          }
+        },
+        "stages": [
+          {
+            "solvers": [
+              "z3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "weight-p5",
+        "statement": "The only normalized invariant probability on vertex p5 is one sixth.",
+        "parameters": {
+          "z3": {
+            "variables": {
+              "p0": "real",
+              "p1": "real",
+              "p2": "real",
+              "p3": "real",
+              "p4": "real",
+              "p5": "real"
+            },
+            "assumptions": [
+              {
+                "coefficients": {
+                  "p0": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p3": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p4": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p5": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p1": 1,
+                  "p2": 1,
+                  "p3": 1,
+                  "p4": 1,
+                  "p5": 1
+                },
+                "op": "==",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p1": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p2": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p0": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p2": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p1": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1,
+                  "p3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p2": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p3": 1,
+                  "p4": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p3": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "p4": 1,
+                  "p5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              }
+            ],
+            "target": {
+              "coefficients": {
+                "p5": 6
+              },
+              "op": "==",
+              "rhs": 1
+            }
+          }
+        },
+        "stages": [
+          {
+            "solvers": [
+              "z3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "order-692",
+        "statement": "Graph 692 has no invariant strict order.",
+        "parameters": {
+          "z3": {
+            "variables": {
+              "r0": "int",
+              "r1": "int",
+              "r2": "int",
+              "r3": "int",
+              "r4": "int",
+              "r5": "int",
+              "k": "int",
+              "t01": "int",
+              "t02": "int",
+              "t03": "int",
+              "t04": "int",
+              "t05": "int",
+              "t12": "int",
+              "t13": "int",
+              "t14": "int",
+              "t15": "int",
+              "t23": "int",
+              "t24": "int",
+              "t25": "int",
+              "t34": "int",
+              "t35": "int",
+              "t45": "int"
+            },
+            "assumptions": [
+              {
+                "coefficients": {
+                  "r0": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": 1
+                },
+                "op": "<=",
+                "rhs": 5
+              },
+              {
+                "coefficients": {
+                  "r1": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r1": 1
+                },
+                "op": "<=",
+                "rhs": 5
+              },
+              {
+                "coefficients": {
+                  "r2": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r2": 1
+                },
+                "op": "<=",
+                "rhs": 5
+              },
+              {
+                "coefficients": {
+                  "r3": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r3": 1
+                },
+                "op": "<=",
+                "rhs": 5
+              },
+              {
+                "coefficients": {
+                  "r4": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r4": 1
+                },
+                "op": "<=",
+                "rhs": 5
+              },
+              {
+                "coefficients": {
+                  "r5": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r5": 1
+                },
+                "op": "<=",
+                "rhs": 5
+              },
+              {
+                "coefficients": {
+                  "k": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "k": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r1": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r2": 1,
+                  "r3": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r4": 1,
+                  "r5": -1
+                },
+                "op": "==",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t01": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t01": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r1": -1,
+                  "t01": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": -1,
+                  "r1": 1,
+                  "t01": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t02": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t02": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r2": -1,
+                  "t02": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": -1,
+                  "r2": 1,
+                  "t02": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t03": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t03": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r3": -1,
+                  "t03": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": -1,
+                  "r3": 1,
+                  "t03": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t04": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t04": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r4": -1,
+                  "t04": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": -1,
+                  "r4": 1,
+                  "t04": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t05": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t05": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r5": -1,
+                  "t05": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": -1,
+                  "r5": 1,
+                  "t05": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t12": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t12": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r1": 1,
+                  "r2": -1,
+                  "t12": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r1": -1,
+                  "r2": 1,
+                  "t12": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t13": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t13": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r1": 1,
+                  "r3": -1,
+                  "t13": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r1": -1,
+                  "r3": 1,
+                  "t13": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t14": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t14": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r1": 1,
+                  "r4": -1,
+                  "t14": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r1": -1,
+                  "r4": 1,
+                  "t14": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t15": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t15": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r1": 1,
+                  "r5": -1,
+                  "t15": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r1": -1,
+                  "r5": 1,
+                  "t15": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t23": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t23": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r2": 1,
+                  "r3": -1,
+                  "t23": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r2": -1,
+                  "r3": 1,
+                  "t23": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t24": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t24": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r2": 1,
+                  "r4": -1,
+                  "t24": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r2": -1,
+                  "r4": 1,
+                  "t24": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t25": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t25": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r2": 1,
+                  "r5": -1,
+                  "t25": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r2": -1,
+                  "r5": 1,
+                  "t25": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t34": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t34": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r3": 1,
+                  "r4": -1,
+                  "t34": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r3": -1,
+                  "r4": 1,
+                  "t34": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t35": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t35": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r3": 1,
+                  "r5": -1,
+                  "t35": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r3": -1,
+                  "r5": 1,
+                  "t35": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t45": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t45": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r4": 1,
+                  "r5": -1,
+                  "t45": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r4": -1,
+                  "r5": 1,
+                  "t45": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              }
+            ],
+            "target": {
+              "coefficients": {
+                "k": 1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          }
+        },
+        "stages": [
+          {
+            "solvers": [
+              "z3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "order-694",
+        "statement": "Graph 694 has no invariant strict order.",
+        "parameters": {
+          "z3": {
+            "variables": {
+              "r0": "int",
+              "r1": "int",
+              "r2": "int",
+              "r3": "int",
+              "r4": "int",
+              "r5": "int",
+              "k": "int",
+              "t01": "int",
+              "t02": "int",
+              "t03": "int",
+              "t04": "int",
+              "t05": "int",
+              "t12": "int",
+              "t13": "int",
+              "t14": "int",
+              "t15": "int",
+              "t23": "int",
+              "t24": "int",
+              "t25": "int",
+              "t34": "int",
+              "t35": "int",
+              "t45": "int"
+            },
+            "assumptions": [
+              {
+                "coefficients": {
+                  "r0": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": 1
+                },
+                "op": "<=",
+                "rhs": 5
+              },
+              {
+                "coefficients": {
+                  "r1": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r1": 1
+                },
+                "op": "<=",
+                "rhs": 5
+              },
+              {
+                "coefficients": {
+                  "r2": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r2": 1
+                },
+                "op": "<=",
+                "rhs": 5
+              },
+              {
+                "coefficients": {
+                  "r3": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r3": 1
+                },
+                "op": "<=",
+                "rhs": 5
+              },
+              {
+                "coefficients": {
+                  "r4": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r4": 1
+                },
+                "op": "<=",
+                "rhs": 5
+              },
+              {
+                "coefficients": {
+                  "r5": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r5": 1
+                },
+                "op": "<=",
+                "rhs": 5
+              },
+              {
+                "coefficients": {
+                  "k": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "k": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "t01": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t01": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r1": -1,
+                  "t01": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": -1,
+                  "r1": 1,
+                  "t01": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t02": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t02": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r2": -1,
+                  "t02": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": -1,
+                  "r2": 1,
+                  "t02": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t03": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t03": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r3": -1,
+                  "t03": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": -1,
+                  "r3": 1,
+                  "t03": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t04": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t04": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r4": -1,
+                  "t04": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": -1,
+                  "r4": 1,
+                  "t04": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t05": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t05": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r0": 1,
+                  "r5": -1,
+                  "t05": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r0": -1,
+                  "r5": 1,
+                  "t05": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t12": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t12": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r1": 1,
+                  "r2": -1,
+                  "t12": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r1": -1,
+                  "r2": 1,
+                  "t12": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t13": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t13": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r1": 1,
+                  "r3": -1,
+                  "t13": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r1": -1,
+                  "r3": 1,
+                  "t13": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t14": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t14": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r1": 1,
+                  "r4": -1,
+                  "t14": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r1": -1,
+                  "r4": 1,
+                  "t14": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t15": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t15": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r1": 1,
+                  "r5": -1,
+                  "t15": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r1": -1,
+                  "r5": 1,
+                  "t15": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t23": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t23": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r2": 1,
+                  "r3": -1,
+                  "t23": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r2": -1,
+                  "r3": 1,
+                  "t23": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t24": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t24": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r2": 1,
+                  "r4": -1,
+                  "t24": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r2": -1,
+                  "r4": 1,
+                  "t24": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t25": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t25": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r2": 1,
+                  "r5": -1,
+                  "t25": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r2": -1,
+                  "r5": 1,
+                  "t25": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t34": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t34": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r3": 1,
+                  "r4": -1,
+                  "t34": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r3": -1,
+                  "r4": 1,
+                  "t34": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t35": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t35": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r3": 1,
+                  "r5": -1,
+                  "t35": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r3": -1,
+                  "r5": 1,
+                  "t35": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              },
+              {
+                "coefficients": {
+                  "t45": 1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "t45": 1
+                },
+                "op": "<=",
+                "rhs": 1
+              },
+              {
+                "coefficients": {
+                  "r4": 1,
+                  "r5": -1,
+                  "t45": 6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": 0
+              },
+              {
+                "coefficients": {
+                  "r4": -1,
+                  "r5": 1,
+                  "t45": -6,
+                  "k": -1
+                },
+                "op": ">=",
+                "rhs": -6
+              }
+            ],
+            "target": {
+              "coefficients": {
+                "k": 1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          }
+        },
+        "stages": [
+          {
+            "solvers": [
+              "z3"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "evidence": [
+    {
+      "solver": "z3",
+      "claim_id": "order-0",
+      "kind": "constraint",
+      "status": "supported",
+      "details": {
+        "assumptions": "sat",
+        "negated_target": "unsat"
+      },
+      "limitations": [
+        "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+      ],
+      "counterexample": null
+    },
+    {
+      "solver": "z3",
+      "claim_id": "weight-p0",
+      "kind": "constraint",
+      "status": "supported",
+      "details": {
+        "assumptions": "sat",
+        "negated_target": "unsat"
+      },
+      "limitations": [
+        "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+      ],
+      "counterexample": null
+    },
+    {
+      "solver": "z3",
+      "claim_id": "weight-p1",
+      "kind": "constraint",
+      "status": "supported",
+      "details": {
+        "assumptions": "sat",
+        "negated_target": "unsat"
+      },
+      "limitations": [
+        "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+      ],
+      "counterexample": null
+    },
+    {
+      "solver": "z3",
+      "claim_id": "weight-p2",
+      "kind": "constraint",
+      "status": "supported",
+      "details": {
+        "assumptions": "sat",
+        "negated_target": "unsat"
+      },
+      "limitations": [
+        "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+      ],
+      "counterexample": null
+    },
+    {
+      "solver": "z3",
+      "claim_id": "weight-p3",
+      "kind": "constraint",
+      "status": "supported",
+      "details": {
+        "assumptions": "sat",
+        "negated_target": "unsat"
+      },
+      "limitations": [
+        "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+      ],
+      "counterexample": null
+    },
+    {
+      "solver": "z3",
+      "claim_id": "weight-p4",
+      "kind": "constraint",
+      "status": "supported",
+      "details": {
+        "assumptions": "sat",
+        "negated_target": "unsat"
+      },
+      "limitations": [
+        "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+      ],
+      "counterexample": null
+    },
+    {
+      "solver": "z3",
+      "claim_id": "weight-p5",
+      "kind": "constraint",
+      "status": "supported",
+      "details": {
+        "assumptions": "sat",
+        "negated_target": "unsat"
+      },
+      "limitations": [
+        "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+      ],
+      "counterexample": null
+    },
+    {
+      "solver": "z3",
+      "claim_id": "order-692",
+      "kind": "constraint",
+      "status": "supported",
+      "details": {
+        "assumptions": "sat",
+        "negated_target": "unsat"
+      },
+      "limitations": [
+        "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+      ],
+      "counterexample": null
+    },
+    {
+      "solver": "z3",
+      "claim_id": "order-694",
+      "kind": "constraint",
+      "status": "counterexample",
+      "details": {
+        "assumptions": "sat",
+        "negated_target": "sat"
+      },
+      "limitations": [
+        "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+      ],
+      "counterexample": {
+        "assignments": {
+          "r0": "5",
+          "r1": "2",
+          "r2": "4",
+          "r3": "3",
+          "r4": "0",
+          "r5": "1",
+          "k": "1",
+          "t01": "0",
+          "t02": "0",
+          "t03": "0",
+          "t04": "0",
+          "t05": "0",
+          "t12": "1",
+          "t13": "1",
+          "t14": "0",
+          "t15": "0",
+          "t23": "0",
+          "t24": "0",
+          "t25": "0",
+          "t34": "0",
+          "t35": "0",
+          "t45": "1"
+        }
+      }
+    }
+  ]
+}
