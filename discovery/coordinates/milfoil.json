@@ -1,0 +1,3118 @@
+{
+  "version": "milfoil/v1",
+  "operation": "evaluate",
+  "claims": [
+    {
+      "id": "raw-0",
+      "statement": "Every remaining invariant direction has component 0 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "real",
+            "d1": "real",
+            "d2": "real",
+            "d3": "real",
+            "d4": "real",
+            "d5": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "-1",
+                "d2": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1",
+                "d3": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1",
+                "d4": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-1",
+                "d5": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-1",
+                "d4": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "1",
+                "d5": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d0": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "raw-1",
+      "statement": "Every remaining invariant direction has component 1 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "real",
+            "d1": "real",
+            "d2": "real",
+            "d3": "real",
+            "d4": "real",
+            "d5": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "-1",
+                "d2": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1",
+                "d3": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1",
+                "d4": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-1",
+                "d5": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-1",
+                "d4": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "1",
+                "d5": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d1": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "raw-2",
+      "statement": "Every remaining invariant direction has component 2 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "real",
+            "d1": "real",
+            "d2": "real",
+            "d3": "real",
+            "d4": "real",
+            "d5": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "-1",
+                "d2": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1",
+                "d3": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1",
+                "d4": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-1",
+                "d5": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-1",
+                "d4": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "1",
+                "d5": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d2": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "raw-3",
+      "statement": "Every remaining invariant direction has component 3 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "real",
+            "d1": "real",
+            "d2": "real",
+            "d3": "real",
+            "d4": "real",
+            "d5": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "-1",
+                "d2": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1",
+                "d3": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1",
+                "d4": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-1",
+                "d5": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-1",
+                "d4": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "1",
+                "d5": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d3": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "raw-4",
+      "statement": "Every remaining invariant direction has component 4 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "real",
+            "d1": "real",
+            "d2": "real",
+            "d3": "real",
+            "d4": "real",
+            "d5": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "-1",
+                "d2": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1",
+                "d3": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1",
+                "d4": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-1",
+                "d5": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-1",
+                "d4": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "1",
+                "d5": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d4": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "raw-5",
+      "statement": "Every remaining invariant direction has component 5 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "real",
+            "d1": "real",
+            "d2": "real",
+            "d3": "real",
+            "d4": "real",
+            "d5": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "-1",
+                "d2": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1",
+                "d3": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1",
+                "d4": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-1",
+                "d5": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-1",
+                "d4": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "1",
+                "d5": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d5": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "square-0",
+      "statement": "Every remaining invariant direction has component 0 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "real",
+            "d1": "real",
+            "d2": "real",
+            "d3": "real",
+            "d4": "real",
+            "d5": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d3": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d3": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d2": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d2": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "2",
+                "d4": "-4"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-4",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-4",
+                "d3": "2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d3": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-4",
+                "d2": "2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "-4",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "2",
+                "d5": "-4"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d0": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "square-1",
+      "statement": "Every remaining invariant direction has component 1 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "real",
+            "d1": "real",
+            "d2": "real",
+            "d3": "real",
+            "d4": "real",
+            "d5": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d3": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d3": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d2": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d2": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "2",
+                "d4": "-4"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-4",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-4",
+                "d3": "2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d3": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-4",
+                "d2": "2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "-4",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "2",
+                "d5": "-4"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d1": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "square-2",
+      "statement": "Every remaining invariant direction has component 2 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "real",
+            "d1": "real",
+            "d2": "real",
+            "d3": "real",
+            "d4": "real",
+            "d5": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d3": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d3": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d2": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d2": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "2",
+                "d4": "-4"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-4",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-4",
+                "d3": "2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d3": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-4",
+                "d2": "2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "-4",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "2",
+                "d5": "-4"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d2": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "square-3",
+      "statement": "Every remaining invariant direction has component 3 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "real",
+            "d1": "real",
+            "d2": "real",
+            "d3": "real",
+            "d4": "real",
+            "d5": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d3": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d3": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d2": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d2": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "2",
+                "d4": "-4"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-4",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-4",
+                "d3": "2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d3": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-4",
+                "d2": "2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "-4",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "2",
+                "d5": "-4"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d3": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "square-4",
+      "statement": "Every remaining invariant direction has component 4 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "real",
+            "d1": "real",
+            "d2": "real",
+            "d3": "real",
+            "d4": "real",
+            "d5": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d3": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d3": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d2": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d2": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "2",
+                "d4": "-4"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-4",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-4",
+                "d3": "2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d3": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-4",
+                "d2": "2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "-4",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "2",
+                "d5": "-4"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d4": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "square-5",
+      "statement": "Every remaining invariant direction has component 5 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "real",
+            "d1": "real",
+            "d2": "real",
+            "d3": "real",
+            "d4": "real",
+            "d5": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d3": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d3": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d2": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d2": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "2",
+                "d4": "-4"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-4",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-4",
+                "d3": "2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d2": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d3": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-4",
+                "d2": "2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "-4",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "2",
+                "d3": "2",
+                "d5": "-4"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "2",
+                "d4": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-2",
+                "d4": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "-2",
+                "d5": "2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "2",
+                "d5": "-2"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d5": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "perturbed-0",
+      "statement": "Every remaining invariant direction has component 0 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "real",
+            "d1": "real",
+            "d2": "real",
+            "d3": "real",
+            "d4": "real",
+            "d5": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-1",
+                "d2": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1",
+                "d3": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1",
+                "d4": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-1",
+                "d5": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-1",
+                "d4": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "1",
+                "d5": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d0": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "perturbed-1",
+      "statement": "Every remaining invariant direction has component 1 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "real",
+            "d1": "real",
+            "d2": "real",
+            "d3": "real",
+            "d4": "real",
+            "d5": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-1",
+                "d2": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1",
+                "d3": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1",
+                "d4": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-1",
+                "d5": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-1",
+                "d4": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "1",
+                "d5": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d1": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "perturbed-2",
+      "statement": "Every remaining invariant direction has component 2 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "real",
+            "d1": "real",
+            "d2": "real",
+            "d3": "real",
+            "d4": "real",
+            "d5": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-1",
+                "d2": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1",
+                "d3": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1",
+                "d4": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-1",
+                "d5": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-1",
+                "d4": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "1",
+                "d5": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d2": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "perturbed-3",
+      "statement": "Every remaining invariant direction has component 3 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "real",
+            "d1": "real",
+            "d2": "real",
+            "d3": "real",
+            "d4": "real",
+            "d5": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-1",
+                "d2": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1",
+                "d3": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1",
+                "d4": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-1",
+                "d5": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-1",
+                "d4": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "1",
+                "d5": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d3": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "perturbed-4",
+      "statement": "Every remaining invariant direction has component 4 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "real",
+            "d1": "real",
+            "d2": "real",
+            "d3": "real",
+            "d4": "real",
+            "d5": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-1",
+                "d2": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1",
+                "d3": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1",
+                "d4": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-1",
+                "d5": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-1",
+                "d4": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "1",
+                "d5": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d4": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "perturbed-5",
+      "statement": "Every remaining invariant direction has component 5 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "real",
+            "d1": "real",
+            "d2": "real",
+            "d3": "real",
+            "d4": "real",
+            "d5": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-1",
+                "d2": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1",
+                "d3": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1",
+                "d4": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-1",
+                "d5": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-1",
+                "d4": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "1",
+                "d5": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d5": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    }
+  ]
+}

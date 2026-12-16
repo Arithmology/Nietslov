@@ -1,0 +1,96 @@
+{
+  "milfoil": "0.1.0.dev32",
+  "plans": {
+    "coordinates/collision-milfoil.json": {
+      "counterexample": 12,
+      "supported": 24
+    },
+    "coordinates/edge-milfoil.json": {
+      "counterexample": 5,
+      "supported": 14
+    },
+    "coordinates/milfoil.json": {
+      "counterexample": 5,
+      "supported": 13
+    },
+    "linear/plan-01.json": {
+      "supported": 20
+    },
+    "linear/plan-02.json": {
+      "supported": 20
+    },
+    "linear/plan-03.json": {
+      "supported": 20
+    },
+    "linear/plan-04.json": {
+      "supported": 20
+    },
+    "linear/plan-05.json": {
+      "supported": 20
+    },
+    "linear/plan-06.json": {
+      "supported": 20
+    },
+    "linear/plan-07.json": {
+      "supported": 20
+    },
+    "linear/plan-08.json": {
+      "supported": 20
+    },
+    "linear/plan-09.json": {
+      "supported": 8
+    },
+    "main/0/audit-plan.json": {
+      "supported": 4
+    },
+    "main/0/witness-plan.json": {
+      "supported": 252
+    },
+    "projection/expanded-plan.json": {
+      "counterexample": 2
+    },
+    "projection/perturb-plan.json": {
+      "supported": 2
+    },
+    "projection/quartic-plan.json": {
+      "counterexample": 2
+    },
+    "projection/raw-plan.json": {
+      "counterexample": 2
+    },
+    "projection/unequal-plan.json": {
+      "counterexample": 2
+    }
+  },
+  "interval_logs": {
+    "blind/0/intervals.json": {
+      "supported": 1320
+    },
+    "blind/1/intervals.json": {
+      "supported": 382
+    },
+    "blind/2/intervals.json": {
+      "supported": 2018
+    },
+    "blind/3/intervals.json": {
+      "supported": 844
+    },
+    "blind/4/intervals.json": {
+      "supported": 298
+    },
+    "blind/5/intervals.json": {
+      "supported": 201
+    },
+    "blind/7/intervals.json": {
+      "supported": 8782
+    },
+    "main/0/intervals.json": {
+      "supported": 294
+    },
+    "repaired/intervals.json": {
+      "supported": 44680,
+      "counterexample": 1480,
+      "inconclusive": 10
+    }
+  }
+}

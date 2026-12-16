@@ -1,0 +1,1163 @@
+{
+  "version": "milfoil/v1",
+  "operation": "evaluate",
+  "claims": [
+    {
+      "id": "q8b010r",
+      "statement": "Check local integer transition equivalence or reject impossibility.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "int",
+            "y": "int",
+            "z": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "x": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "x": 3,
+                "y": 5,
+                "z": -7
+              },
+              "op": "==",
+              "rhs": -4
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "x": 6,
+              "y": 10,
+              "z": -14
+            },
+            "op": "==",
+            "rhs": -8
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q8b011fail",
+      "statement": "Check local integer transition equivalence or reject impossibility.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "int",
+            "y": "int",
+            "z": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "x": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "x": 6,
+              "y": 10,
+              "z": -14
+            },
+            "op": "!=",
+            "rhs": -1
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q8b100f",
+      "statement": "Check local integer transition equivalence or reject impossibility.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "int",
+            "y": "int",
+            "z": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "x": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "x": 6,
+                "y": 10,
+                "z": -14
+              },
+              "op": "==",
+              "rhs": -6
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "x": 3,
+              "y": 5,
+              "z": -7
+            },
+            "op": "==",
+            "rhs": -3
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q8b100r",
+      "statement": "Check local integer transition equivalence or reject impossibility.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "int",
+            "y": "int",
+            "z": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "x": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "x": 3,
+                "y": 5,
+                "z": -7
+              },
+              "op": "==",
+              "rhs": -3
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "x": 6,
+              "y": 10,
+              "z": -14
+            },
+            "op": "==",
+            "rhs": -6
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q8b101fail",
+      "statement": "Check local integer transition equivalence or reject impossibility.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "int",
+            "y": "int",
+            "z": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "x": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "x": 6,
+              "y": 10,
+              "z": -14
+            },
+            "op": "!=",
+            "rhs": 1
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q8b110fail",
+      "statement": "Check local integer transition equivalence or reject impossibility.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "int",
+            "y": "int",
+            "z": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "x": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "x": 6,
+              "y": 10,
+              "z": -14
+            },
+            "op": "!=",
+            "rhs": -11
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q8b111f",
+      "statement": "Check local integer transition equivalence or reject impossibility.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "int",
+            "y": "int",
+            "z": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "x": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "x": 6,
+                "y": 10,
+                "z": -14
+              },
+              "op": "==",
+              "rhs": -4
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "x": 3,
+              "y": 5,
+              "z": -7
+            },
+            "op": "==",
+            "rhs": -2
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q8b111r",
+      "statement": "Check local integer transition equivalence or reject impossibility.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "int",
+            "y": "int",
+            "z": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "x": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "x": 3,
+                "y": 5,
+                "z": -7
+              },
+              "op": "==",
+              "rhs": -2
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "x": 6,
+              "y": 10,
+              "z": -14
+            },
+            "op": "==",
+            "rhs": -4
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q9b000f",
+      "statement": "Check local integer transition equivalence or reject impossibility.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "int",
+            "y": "int",
+            "z": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "x": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "x": 6,
+                "y": 10,
+                "z": -14
+              },
+              "op": "==",
+              "rhs": -6
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "x": 3,
+              "y": 5,
+              "z": -7
+            },
+            "op": "==",
+            "rhs": -3
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q9b000r",
+      "statement": "Check local integer transition equivalence or reject impossibility.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "int",
+            "y": "int",
+            "z": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "x": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "x": 3,
+                "y": 5,
+                "z": -7
+              },
+              "op": "==",
+              "rhs": -3
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "x": 6,
+              "y": 10,
+              "z": -14
+            },
+            "op": "==",
+            "rhs": -6
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q9b001fail",
+      "statement": "Check local integer transition equivalence or reject impossibility.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "int",
+            "y": "int",
+            "z": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "x": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "x": 6,
+              "y": 10,
+              "z": -14
+            },
+            "op": "!=",
+            "rhs": 1
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q9b010fail",
+      "statement": "Check local integer transition equivalence or reject impossibility.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "int",
+            "y": "int",
+            "z": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "x": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "x": 6,
+              "y": 10,
+              "z": -14
+            },
+            "op": "!=",
+            "rhs": -11
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q9b011f",
+      "statement": "Check local integer transition equivalence or reject impossibility.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "int",
+            "y": "int",
+            "z": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "x": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "x": 6,
+                "y": 10,
+                "z": -14
+              },
+              "op": "==",
+              "rhs": -4
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "x": 3,
+              "y": 5,
+              "z": -7
+            },
+            "op": "==",
+            "rhs": -2
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q9b011r",
+      "statement": "Check local integer transition equivalence or reject impossibility.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "int",
+            "y": "int",
+            "z": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "x": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "x": 3,
+                "y": 5,
+                "z": -7
+              },
+              "op": "==",
+              "rhs": -2
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "x": 6,
+              "y": 10,
+              "z": -14
+            },
+            "op": "==",
+            "rhs": -4
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q9b100fail",
+      "statement": "Check local integer transition equivalence or reject impossibility.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "int",
+            "y": "int",
+            "z": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "x": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "x": 6,
+              "y": 10,
+              "z": -14
+            },
+            "op": "!=",
+            "rhs": -9
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q9b101f",
+      "statement": "Check local integer transition equivalence or reject impossibility.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "int",
+            "y": "int",
+            "z": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "x": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "x": 6,
+                "y": 10,
+                "z": -14
+              },
+              "op": "==",
+              "rhs": -2
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "x": 3,
+              "y": 5,
+              "z": -7
+            },
+            "op": "==",
+            "rhs": -1
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q9b101r",
+      "statement": "Check local integer transition equivalence or reject impossibility.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "int",
+            "y": "int",
+            "z": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "x": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "x": 3,
+                "y": 5,
+                "z": -7
+              },
+              "op": "==",
+              "rhs": -1
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "x": 6,
+              "y": 10,
+              "z": -14
+            },
+            "op": "==",
+            "rhs": -2
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q9b110f",
+      "statement": "Check local integer transition equivalence or reject impossibility.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "int",
+            "y": "int",
+            "z": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "x": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "x": 6,
+                "y": 10,
+                "z": -14
+              },
+              "op": "==",
+              "rhs": -14
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "x": 3,
+              "y": 5,
+              "z": -7
+            },
+            "op": "==",
+            "rhs": -7
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q9b110r",
+      "statement": "Check local integer transition equivalence or reject impossibility.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "int",
+            "y": "int",
+            "z": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "x": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "x": 3,
+                "y": 5,
+                "z": -7
+              },
+              "op": "==",
+              "rhs": -7
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "x": 6,
+              "y": 10,
+              "z": -14
+            },
+            "op": "==",
+            "rhs": -14
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q9b111fail",
+      "statement": "Check local integer transition equivalence or reject impossibility.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "int",
+            "y": "int",
+            "z": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "x": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "x": 6,
+              "y": 10,
+              "z": -14
+            },
+            "op": "!=",
+            "rhs": -7
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    }
+  ]
+}

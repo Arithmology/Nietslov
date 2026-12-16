@@ -1,0 +1,8 @@
+{
+  "M_min": 0,
+  "M_max": 20,
+  "input_bounds": "-M-2 <= L <= U <= M+2",
+  "cases": 8365,
+  "addresses": 991529,
+  "failures": 0
+}

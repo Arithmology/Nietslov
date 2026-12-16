@@ -1,0 +1,241 @@
+{
+  "plan": {
+    "displays": {
+      "amplitude_m": "m"
+    },
+    "engine": {
+      "code": "sha256:0cdd7aecb2bed6be9cb20ad8fc4604845abc9e5f1d70f3079760d9906041815d",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "pydantic": "2.14.4",
+        "sympy": "1.14.0"
+      },
+      "milfoil": "0.1.0.dev32",
+      "python": "3.13.2"
+    },
+    "files": {},
+    "inputs": {
+      "damping": "N s/m",
+      "drive": "rad/s",
+      "force_N": "N peak",
+      "mass_kg": "kg",
+      "stiffness": "N/m"
+    },
+    "manifest": {
+      "claims": [],
+      "controls": {
+        "decrease": {
+          "count": 1000001,
+          "start": 0,
+          "step": "0.000001"
+        },
+        "increase": {
+          "count": 1000001,
+          "start": 0,
+          "step": "0.000001"
+        }
+      },
+      "cutoffs": {},
+      "design": null,
+      "displays": [
+        "amplitude_m"
+      ],
+      "fixed": {
+        "damping": 2e-05,
+        "drive": 1,
+        "force_N": 1.25e-05,
+        "mass_kg": 1.5
+      },
+      "hypotheses": {},
+      "kind": "simulation",
+      "model": "oscillation",
+      "parent": null,
+      "patterns": {},
+      "projections": {
+        "stiffness": {
+          "offset": "1.5005",
+          "terms": {
+            "decrease": -1,
+            "increase": 1
+          }
+        }
+      },
+      "question": "Which differential adjustments produce at least half a metre of motion?",
+      "steps": [],
+      "sweep": {
+        "budget": 2000001,
+        "mode": "exact",
+        "retain": 2,
+        "seed": 0
+      },
+      "targets": {
+        "amplitude_m": {
+          "max": null,
+          "min": 0.5
+        }
+      },
+      "version": "milfoil/experiment/v1"
+    },
+    "manifest_id": "sha256:5bc8cf34e2e42cc643c9472fb99fcadb5985ce17c49688ebc54e73bfbd24d16d",
+    "nodes": [
+      {
+        "domain": "Positive mass, damping, stiffness and force amplitude. Nonnegative drive. Steady state only.",
+        "external": {
+          "damping": "damping",
+          "drive": "drive",
+          "force_N": "force_N",
+          "mass_kg": "mass_kg",
+          "stiffness": "stiffness"
+        },
+        "links": {},
+        "model": "oscillation",
+        "prefix": ""
+      }
+    ],
+    "plan_id": "sha256:0d490def3933fccf24b5228b583e8831b7f54642b982bcdd947fd2c197716828",
+    "profile": {
+      "budget": 2000001,
+      "cardinalities": {
+        "decrease": 1000001,
+        "increase": 1000001
+      },
+      "coverage": "exact",
+      "covered_points": 1000002000001,
+      "cutoff_pairs_per_case": {},
+      "evaluations": 2000001,
+      "exact_evaluations": 2000001,
+      "logical_points": 1000002000001,
+      "mode": "exact",
+      "model_calls_upper_bound": 2000001,
+      "seed": 0,
+      "within_budget": true
+    },
+    "roles": {
+      "controlled": [
+        "stiffness"
+      ],
+      "fixed": [
+        "damping",
+        "drive",
+        "force_N",
+        "mass_kg"
+      ],
+      "uncertain": []
+    },
+    "version": "milfoil/plan/v1"
+  },
+  "result": {
+    "covered_points": 1000002000001,
+    "evaluations": 2000001,
+    "model_calls": 2000001,
+    "omitted_rows": 1999999,
+    "rows": [
+      {
+        "controls": {
+          "decrease": 0,
+          "increase": 1
+        },
+        "index": 0,
+        "inputs": {
+          "stiffness": 2.5005
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 1.2493753120942024e-05
+          }
+        },
+        "ticks": {
+          "decrease": 0,
+          "increase": 1000000
+        }
+      },
+      {
+        "controls": {
+          "decrease": 0,
+          "increase": 0.999999
+        },
+        "index": 1,
+        "inputs": {
+          "stiffness": 2.500499
+        },
+        "multiplicity": 2,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 1.249376560846387e-05
+          }
+        },
+        "ticks": {
+          "decrease": 0,
+          "increase": 999999
+        }
+      }
+    ],
+    "surfaces": {
+      "baseline": {
+        "boundaries": [],
+        "boundary_count": null,
+        "count": 1000002000001,
+        "effect_basis": null,
+        "hits": 28985529,
+        "interactions": [],
+        "minimum_region_size": null,
+        "near_target": {},
+        "observed_cutoffs": {
+          "amplitude_m": {
+            "reason": "More than 100000 distinct outputs. Specify a cutoff grid."
+          }
+        },
+        "omitted_pairs": null,
+        "ranges": {
+          "amplitude_m": {
+            "max": {
+              "controls": {
+                "decrease": 0.0005,
+                "increase": 0
+              },
+              "index": 1000500,
+              "value": 0.625
+            },
+            "min": {
+              "controls": {
+                "decrease": 0,
+                "increase": 1
+              },
+              "index": 0,
+              "value": 1.2493753120942024e-05
+            }
+          }
+        },
+        "reference": null,
+        "region_count": null,
+        "regions": [],
+        "scan_axis": null,
+        "scan_basis": null,
+        "sensitivity": {},
+        "trend_axis": null,
+        "trends": {}
+      }
+    },
+    "targets": {
+      "cases": {
+        "baseline": {
+          "bound": "min",
+          "display": "amplitude_m",
+          "status": "counterexample",
+          "witness": {
+            "controls": {
+              "decrease": 0,
+              "increase": 1
+            },
+            "index": 0,
+            "value": 1.2493753120942024e-05
+          }
+        }
+      },
+      "scope": "All declared grid points, numerical predictions only"
+    }
+  },
+  "run_id": "sha256:7efa28a915d754d809dfba3e4c16ab8fef8af146b15c0f7da4f5a41a2e5305eb",
+  "version": "milfoil/receipt/v1"
+}

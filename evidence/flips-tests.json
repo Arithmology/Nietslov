@@ -1,0 +1,138 @@
+{
+  "version": "milfoil/v1",
+  "operation": "evaluate",
+  "claims": [
+    {
+      "id": "single",
+      "statement": "The probability of at least one head equals one under single grouping.",
+      "parameters": {
+        "interval": {
+          "box": {
+            "q": [
+              "1/134217728",
+              "1/134217728"
+            ]
+          },
+          "expression": [
+            "-",
+            1,
+            [
+              "*",
+              "q",
+              "q"
+            ]
+          ],
+          "target": [
+            1,
+            1
+          ]
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "interval"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "triple",
+      "statement": "The probability of at least one head equals one under triple grouping.",
+      "parameters": {
+        "interval": {
+          "box": {
+            "q": [
+              "1/8",
+              "1/8"
+            ]
+          },
+          "expression": [
+            "-",
+            1,
+            [
+              "*",
+              [
+                "*",
+                [
+                  "*",
+                  [
+                    "*",
+                    "q",
+                    "q"
+                  ],
+                  [
+                    "*",
+                    "q",
+                    "q"
+                  ]
+                ],
+                [
+                  "*",
+                  [
+                    "*",
+                    "q",
+                    "q"
+                  ],
+                  [
+                    "*",
+                    "q",
+                    [
+                      "*",
+                      "q",
+                      "q"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "*",
+                [
+                  "*",
+                  [
+                    "*",
+                    "q",
+                    "q"
+                  ],
+                  [
+                    "*",
+                    "q",
+                    "q"
+                  ]
+                ],
+                [
+                  "*",
+                  [
+                    "*",
+                    "q",
+                    "q"
+                  ],
+                  [
+                    "*",
+                    "q",
+                    [
+                      "*",
+                      "q",
+                      "q"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "target": [
+            1,
+            1
+          ]
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "interval"
+          ]
+        }
+      ]
+    }
+  ]
+}

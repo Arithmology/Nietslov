@@ -1,0 +1,67 @@
+{
+  "variables": [
+    "r",
+    "s",
+    "C",
+    "M",
+    "one"
+  ],
+  "matrices": [
+    [
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      1,
+      1,
+      0,
+      0
+    ],
+    [
+      -1,
+      0,
+      -2,
+      2,
+      1
+    ],
+    [
+      -1,
+      -1,
+      -1,
+      2,
+      1
+    ]
+  ],
+  "seed_grids": [
+    [
+      2,
+      1,
+      1
+    ],
+    [
+      3,
+      1,
+      1
+    ],
+    [
+      3,
+      2,
+      1
+    ],
+    [
+      4,
+      2,
+      2
+    ]
+  ],
+  "M_min": 0,
+  "M_max": 40,
+  "grids_checked": 6391,
+  "addresses_tested": 1155539,
+  "coefficient_replay": true,
+  "proof_replay": true
+}

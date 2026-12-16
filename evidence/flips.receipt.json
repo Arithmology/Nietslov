@@ -1,0 +1,295 @@
+{
+  "plan": {
+    "displays": {
+      "exceedance": "probability at least one observation exceeds the threshold"
+    },
+    "engine": {
+      "code": "sha256:629ba97f53316195e7085cacfe3577731c3a809de5ee4c865622d52dcc65916f",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "pydantic": "2.14.4",
+        "sympy": "1.14.0"
+      },
+      "kernels": {
+        "backend": "rust",
+        "binary": "8fb26f165627601069daff90b07f58f13038b56b1030c61a18b961c7d2addedf"
+      },
+      "milfoil": "0.1.0.dev25+b599080.0550b4d",
+      "python": "3.13.2"
+    },
+    "files": {},
+    "inputs": {
+      "draws": "number of observations",
+      "tail": "one-draw exceedance probability"
+    },
+    "manifest": {
+      "claims": [],
+      "controls": {
+        "g": [
+          0,
+          1
+        ]
+      },
+      "cutoffs": {},
+      "design": null,
+      "displays": [
+        "exceedance"
+      ],
+      "fixed": {},
+      "hypotheses": {},
+      "kind": "simulation",
+      "model": "extremes",
+      "parent": null,
+      "patterns": {},
+      "projections": {
+        "draws": {
+          "offset": 54,
+          "terms": {
+            "g": -36
+          }
+        },
+        "tail": {
+          "offset": "1/2",
+          "terms": {
+            "g": "3/8"
+          }
+        }
+      },
+      "question": "Can regrouping 54 independent fair flips change whether a head is certain?",
+      "steps": [],
+      "sweep": {
+        "budget": 10000,
+        "mode": "exact",
+        "retain": 2,
+        "seed": 0
+      },
+      "targets": {
+        "exceedance": {
+          "max": null,
+          "min": 1
+        }
+      },
+      "version": "milfoil/experiment/v1"
+    },
+    "manifest_id": "sha256:a529a3e42f202f85b0e5f2124ccb682c76e8f33e985003c13fea665802a21d69",
+    "nodes": [
+      {
+        "domain": "Probability in [0,1], integer draws from 1 to 1000000000. Identically distributed independent draws.",
+        "external": {
+          "draws": "draws",
+          "tail": "tail"
+        },
+        "links": {},
+        "model": "extremes",
+        "prefix": ""
+      }
+    ],
+    "plan_id": "sha256:58ebc0c51e45e8f6e8d856321d2de3b57eed8c4fdc421a5e162ef49d679a0481",
+    "profile": {
+      "budget": 10000,
+      "cardinalities": {
+        "g": 2
+      },
+      "coverage": "exact",
+      "covered_points": 2,
+      "cutoff_pairs_per_case": {},
+      "evaluations": 2,
+      "exact_evaluations": 2,
+      "logical_points": 2,
+      "mode": "exact",
+      "model_calls_upper_bound": 2,
+      "seed": 0,
+      "within_budget": true
+    },
+    "roles": {
+      "controlled": [
+        "draws",
+        "tail"
+      ],
+      "fixed": [],
+      "uncertain": []
+    },
+    "version": "milfoil/plan/v1"
+  },
+  "result": {
+    "covered_points": 2,
+    "evaluations": 2,
+    "model_calls": 2,
+    "omitted_rows": 0,
+    "rows": [
+      {
+        "controls": {
+          "g": 0
+        },
+        "index": 0,
+        "inputs": {
+          "draws": 54,
+          "tail": 0.5
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "exceedance": 1.0
+          }
+        },
+        "ticks": {
+          "g": 0
+        }
+      },
+      {
+        "controls": {
+          "g": 1
+        },
+        "index": 1,
+        "inputs": {
+          "draws": 18,
+          "tail": 0.875
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "exceedance": 0.9999999999999999
+          }
+        },
+        "ticks": {
+          "g": 1
+        }
+      }
+    ],
+    "surfaces": {
+      "baseline": {
+        "boundaries": [
+          {
+            "entering": false,
+            "from": {
+              "controls": {
+                "g": 0
+              },
+              "index": 0
+            },
+            "to": {
+              "controls": {
+                "g": 1
+              },
+              "index": 1
+            }
+          }
+        ],
+        "boundary_count": 1,
+        "count": 2,
+        "effect_basis": "first_to_last_at_first_point",
+        "hits": 1,
+        "interactions": [],
+        "minimum_region_size": 1,
+        "near_target": {
+          "exceedance": {
+            "bound": 1,
+            "controls": {
+              "g": 1
+            },
+            "index": 1,
+            "value": 0.9999999999999999
+          }
+        },
+        "observed_cutoffs": {
+          "exceedance": {
+            "count": 2,
+            "levels": [
+              {
+                "hits": 1,
+                "threshold": 1.0
+              },
+              {
+                "hits": 2,
+                "threshold": 0.9999999999999999
+              }
+            ],
+            "omitted": 0
+          }
+        },
+        "omitted_pairs": 0,
+        "ranges": {
+          "exceedance": {
+            "max": {
+              "controls": {
+                "g": 0
+              },
+              "index": 0,
+              "value": 1.0
+            },
+            "min": {
+              "controls": {
+                "g": 1
+              },
+              "index": 1,
+              "value": 0.9999999999999999
+            }
+          }
+        },
+        "reference": {
+          "controls": {
+            "g": 0
+          },
+          "index": 0
+        },
+        "region_count": 1,
+        "regions": [
+          {
+            "end": {
+              "controls": {
+                "g": 0
+              },
+              "index": 0
+            },
+            "size": 1,
+            "start": {
+              "controls": {
+                "g": 0
+              },
+              "index": 0
+            }
+          }
+        ],
+        "scan_axis": "g",
+        "scan_basis": "declared_order_within_row",
+        "sensitivity": {
+          "g": {
+            "delta": {
+              "exceedance": -1.1102230246251565e-16
+            },
+            "from": 0,
+            "to": 1
+          }
+        },
+        "trend_axis": "g",
+        "trends": {
+          "exceedance": {
+            "falls": 1,
+            "reversals": 0,
+            "rises": 0,
+            "ties": 0
+          }
+        }
+      }
+    },
+    "targets": {
+      "cases": {
+        "baseline": {
+          "bound": "min",
+          "display": "exceedance",
+          "status": "counterexample",
+          "witness": {
+            "controls": {
+              "g": 1
+            },
+            "index": 1,
+            "value": 0.9999999999999999
+          }
+        }
+      },
+      "scope": "All declared grid points, numerical predictions only"
+    }
+  },
+  "run_id": "sha256:d925295f5dd365d4e3e539be62623ce9ba69c80f0f306a2b08d2ed0ee4f480f8",
+  "version": "milfoil/receipt/v1"
+}

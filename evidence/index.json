@@ -1,0 +1,114 @@
+[
+  {
+    "experiment": "boundary",
+    "run_id": "sha256:892be896a547eabadf18aec798fc3823b5061ef98a839f35229dc1899ee41794",
+    "logical_points": 33,
+    "model_calls": 33,
+    "numeric_hits": 29,
+    "replay_byte_equal": true
+  },
+  {
+    "experiment": "certainty",
+    "run_id": "sha256:017b654168fc184ca63741e0cca5854e75b5833699d768431557857b07420d86",
+    "logical_points": 1001,
+    "model_calls": 1001,
+    "numeric_hits": 964,
+    "replay_byte_equal": true
+  },
+  {
+    "experiment": "diamond",
+    "run_id": "sha256:75247bb81c296f4b50f5f3d6696f8f1f60eb69b676a8088cbe35541dde0272a2",
+    "logical_points": 10001,
+    "model_calls": 10002,
+    "numeric_hits": 5000,
+    "replay_byte_equal": true
+  },
+  {
+    "experiment": "flips",
+    "run_id": "sha256:d925295f5dd365d4e3e539be62623ce9ba69c80f0f306a2b08d2ed0ee4f480f8",
+    "logical_points": 2,
+    "model_calls": 2,
+    "numeric_hits": 1,
+    "replay_byte_equal": true
+  },
+  {
+    "experiment": "resonance",
+    "run_id": "sha256:7d869671eb0b16ceb1544aea03b0bcfb4f91ae87db5ca0f6e0a917a5c66f41ea",
+    "logical_points": 1000002000001,
+    "model_calls": 2000001,
+    "numeric_hits": 34982535,
+    "replay_byte_equal": true
+  },
+  {
+    "experiment": "variant",
+    "run_id": "sha256:fc8cd930126aef152bb1f5a8db013faa1bd5648b0ee96013a651a4001ba2d090",
+    "logical_points": 1000002000001,
+    "model_calls": 2000001,
+    "numeric_hits": 28985529,
+    "replay_byte_equal": true
+  },
+  {
+    "plan": "bijection",
+    "results": {
+      "supported": 32,
+      "counterexample": 1
+    },
+    "counterexamples": [
+      "deliberate-unfolded-overflow"
+    ],
+    "repeat_byte_equal": true
+  },
+  {
+    "plan": "center",
+    "results": {
+      "supported": 10,
+      "counterexample": 2
+    },
+    "counterexamples": [
+      "bad-normalizer",
+      "clamped-terminal"
+    ],
+    "repeat_byte_equal": true
+  },
+  {
+    "plan": "certainty-tests",
+    "results": {
+      "supported": 4
+    },
+    "counterexamples": [],
+    "repeat_byte_equal": true
+  },
+  {
+    "plan": "diamond-tests",
+    "results": {
+      "supported": 4,
+      "counterexample": 1
+    },
+    "counterexamples": [
+      "shared"
+    ],
+    "repeat_byte_equal": true
+  },
+  {
+    "plan": "flips-tests",
+    "results": {
+      "counterexample": 2
+    },
+    "counterexamples": [
+      "single",
+      "triple"
+    ],
+    "repeat_byte_equal": true
+  },
+  {
+    "plan": "margins",
+    "results": {
+      "supported": 12,
+      "counterexample": 1
+    },
+    "counterexamples": [
+      "deliberate-miss"
+    ],
+    "repeat_byte_equal": true
+  }
+]

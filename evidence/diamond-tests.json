@@ -1,0 +1,29 @@
+{
+  "version":"milfoil/v1","operation":"evaluate","claims":[
+    {
+      "id":"positive","statement":"For p in [0,1], (p+1/2)(7/4-p^2) is strictly positive.",
+      "parameters":{"interval":{"box":{"p":[0,1]},"expression":["*",["+","p","1/2"],["-","7/4",["*","p","p"]]],"target":["3/8","21/8"]}},
+      "stages":[{"solvers":["interval"]}]
+    },
+    {
+      "id":"pass","statement":"For p from 1/2 to 1, diamond connectivity is at least 7/16.",
+      "parameters":{"interval":{"box":{"p":["1/2",1]},"expression":["-",1,["*",["-",1,["*","p","p"]],["-",1,["*","p","p"]]]],"target":["7/16",1]}},
+      "stages":[{"solvers":["interval"]}]
+    },
+    {
+      "id":"fail","statement":"For p from 0 to 4999/10000, diamond connectivity is strictly below 7/16.",
+      "parameters":{"interval":{"box":{"p":[0,"4999/10000"]},"expression":["-",1,["*",["-",1,["*","p","p"]],["-",1,["*","p","p"]]]],"target":[0,"4374/10000"]}},
+      "stages":[{"solvers":["interval"]}]
+    },
+    {
+      "id":"tie","statement":"At p=1/2 the exact result for the diamond is 7/16.",
+      "parameters":{"interval":{"box":{"p":["1/2","1/2"]},"expression":["-",1,["*",["-",1,["*","p","p"]],["-",1,["*","p","p"]]]],"target":["7/16","7/16"]}},
+      "stages":[{"solvers":["interval"]}]
+    },
+    {
+      "id":"shared","statement":"If two paths share their first edge and have distinct last edges, p=1/2 still suffices for 7/16.",
+      "parameters":{"interval":{"box":{"p":["1/2","1/2"]},"expression":["*","p",["-",1,["*",["-",1,"p"],["-",1,"p"]]]],"target":["7/16",1]}},
+      "stages":[{"solvers":["interval"]}]
+    }
+  ]
+}

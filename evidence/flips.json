@@ -1,0 +1,15 @@
+{
+  "version": "milfoil/experiment/v1",
+  "question": "Can regrouping 54 independent fair flips change whether a head is certain?",
+  "model": "extremes",
+  "kind": "simulation",
+  "fixed": {},
+  "controls": {"g":[0,1]},
+  "projections": {
+    "tail":{"offset":"1/2","terms":{"g":"3/8"}},
+    "draws":{"offset":54,"terms":{"g":-36}}
+  },
+  "displays":["exceedance"],
+  "targets":{"exceedance":{"min":1}},
+  "sweep":{"retain":2}
+}

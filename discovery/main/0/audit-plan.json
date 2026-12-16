@@ -1,0 +1,190 @@
+{
+  "version": "milfoil/v1",
+  "operation": "evaluate",
+  "claims": [
+    {
+      "id": "block0",
+      "statement": "Check exact signed squared margin (N squared) on differences [-1000000,484].",
+      "parameters": {
+        "interval": {
+          "box": {
+            "d": [
+              -1000000,
+              484
+            ]
+          },
+          "expression": [
+            "+",
+            "9/160000000000",
+            [
+              "*",
+              "-1/4000000000000",
+              [
+                "*",
+                [
+                  "-",
+                  "d",
+                  500
+                ],
+                [
+                  "-",
+                  "d",
+                  500
+                ]
+              ]
+            ]
+          ],
+          "target": [
+            -1,
+            "-1/1000000000000000000000000000000000"
+          ]
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "interval"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "block1",
+      "statement": "Check exact signed squared margin (N squared) on differences [485,500].",
+      "parameters": {
+        "interval": {
+          "box": {
+            "d": [
+              485,
+              500
+            ]
+          },
+          "expression": [
+            "+",
+            "9/160000000000",
+            [
+              "*",
+              "-1/4000000000000",
+              [
+                "*",
+                [
+                  "-",
+                  "d",
+                  500
+                ],
+                [
+                  "-",
+                  "d",
+                  500
+                ]
+              ]
+            ]
+          ],
+          "target": [
+            0,
+            1
+          ]
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "interval"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "block2",
+      "statement": "Check exact signed squared margin (N squared) on differences [500,515].",
+      "parameters": {
+        "interval": {
+          "box": {
+            "d": [
+              500,
+              515
+            ]
+          },
+          "expression": [
+            "+",
+            "9/160000000000",
+            [
+              "*",
+              "-1/4000000000000",
+              [
+                "*",
+                [
+                  "-",
+                  "d",
+                  500
+                ],
+                [
+                  "-",
+                  "d",
+                  500
+                ]
+              ]
+            ]
+          ],
+          "target": [
+            0,
+            1
+          ]
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "interval"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "block3",
+      "statement": "Check exact signed squared margin (N squared) on differences [516,1000000].",
+      "parameters": {
+        "interval": {
+          "box": {
+            "d": [
+              516,
+              1000000
+            ]
+          },
+          "expression": [
+            "+",
+            "9/160000000000",
+            [
+              "*",
+              "-1/4000000000000",
+              [
+                "*",
+                [
+                  "-",
+                  "d",
+                  500
+                ],
+                [
+                  "-",
+                  "d",
+                  500
+                ]
+              ]
+            ]
+          ],
+          "target": [
+            -1,
+            "-1/1000000000000000000000000000000000"
+          ]
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "interval"
+          ]
+        }
+      ]
+    }
+  ]
+}

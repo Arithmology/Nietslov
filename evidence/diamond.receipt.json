@@ -1,0 +1,339 @@
+{
+  "plan": {
+    "displays": {
+      "connected": "probability of at least one open path"
+    },
+    "engine": {
+      "code": "sha256:629ba97f53316195e7085cacfe3577731c3a809de5ee4c865622d52dcc65916f",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "pydantic": "2.14.4",
+        "sympy": "1.14.0"
+      },
+      "kernels": {
+        "backend": "rust",
+        "batch_points": 10000,
+        "batches": 1,
+        "binary": "8fb26f165627601069daff90b07f58f13038b56b1030c61a18b961c7d2addedf"
+      },
+      "milfoil": "0.1.0.dev25+b599080.0550b4d",
+      "python": "3.13.2"
+    },
+    "files": {},
+    "inputs": {
+      "length": "edges per path",
+      "p": "probability each edge is open",
+      "paths": "edge-disjoint paths"
+    },
+    "manifest": {
+      "claims": [],
+      "controls": {
+        "p": {
+          "count": 10001,
+          "start": "0",
+          "step": "0.0001"
+        }
+      },
+      "crossing": {
+        "places": 4
+      },
+      "cutoffs": {},
+      "design": null,
+      "displays": [
+        "connected"
+      ],
+      "fixed": {
+        "length": 2,
+        "paths": 2
+      },
+      "hypotheses": {},
+      "kind": "simulation",
+      "model": "percolation",
+      "parent": null,
+      "patterns": {},
+      "projections": {},
+      "question": "Which independent bond probabilities reach seven sixteenths connectivity?",
+      "steps": [],
+      "sweep": {
+        "budget": 10002,
+        "mode": "exact",
+        "retain": 3,
+        "seed": 0
+      },
+      "targets": {
+        "connected": {
+          "max": null,
+          "min": 0.4375
+        }
+      },
+      "version": "milfoil/experiment/v1"
+    },
+    "manifest_id": "sha256:d207686594d01b1b38fe7ce840f26d868a902953a82c41818b0c9b3fdc77e3cc",
+    "nodes": [
+      {
+        "domain": "0 \u2264 p \u2264 1 and integer path counts and lengths from 1 to 1000000. No other connections or shared edges.",
+        "external": {
+          "length": "length",
+          "p": "p",
+          "paths": "paths"
+        },
+        "links": {},
+        "model": "percolation",
+        "prefix": ""
+      }
+    ],
+    "plan_id": "sha256:db040ca85fdbe8fa9155a8404c550adf168f79493fadbaaf8e393abd89c32dce",
+    "profile": {
+      "budget": 10002,
+      "cardinalities": {
+        "p": 10001
+      },
+      "coverage": "exact",
+      "covered_points": 10001,
+      "crossing_probes_upper_bound": 1,
+      "cutoff_pairs_per_case": {},
+      "evaluations": 10001,
+      "exact_evaluations": 10001,
+      "logical_points": 10001,
+      "mode": "exact",
+      "model_calls_upper_bound": 10002,
+      "seed": 0,
+      "within_budget": true
+    },
+    "roles": {
+      "controlled": [
+        "p"
+      ],
+      "fixed": [
+        "length",
+        "paths"
+      ],
+      "uncertain": []
+    },
+    "version": "milfoil/plan/v1"
+  },
+  "result": {
+    "covered_points": 10001,
+    "crossing": {
+      "bracket": [
+        [
+          0.5,
+          0.43749999999999994
+        ],
+        [
+          0.50005,
+          0.43757500124974996
+        ]
+      ],
+      "control": "p",
+      "display": "connected",
+      "estimate": 0.5,
+      "grid_indices": [
+        5000,
+        5001
+      ],
+      "method": "monotone_half_ticks",
+      "places": 4,
+      "probes": 1,
+      "status": "refined"
+    },
+    "evaluations": 10001,
+    "model_calls": 10002,
+    "omitted_rows": 9998,
+    "rows": [
+      {
+        "controls": {
+          "p": 0
+        },
+        "index": 0,
+        "inputs": {
+          "p": 0
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "connected": 0.0
+          }
+        },
+        "ticks": {
+          "p": 0
+        }
+      },
+      {
+        "controls": {
+          "p": 0.0001
+        },
+        "index": 1,
+        "inputs": {
+          "p": 0.0001
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "connected": 1.9999999900000002e-08
+          }
+        },
+        "ticks": {
+          "p": 1
+        }
+      },
+      {
+        "controls": {
+          "p": 0.0002
+        },
+        "index": 2,
+        "inputs": {
+          "p": 0.0002
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "connected": 7.99999984e-08
+          }
+        },
+        "ticks": {
+          "p": 2
+        }
+      }
+    ],
+    "surfaces": {
+      "baseline": {
+        "boundaries": [
+          {
+            "entering": true,
+            "from": {
+              "controls": {
+                "p": 0.5
+              },
+              "index": 5000
+            },
+            "to": {
+              "controls": {
+                "p": 0.5001
+              },
+              "index": 5001
+            }
+          }
+        ],
+        "boundary_count": 1,
+        "count": 10001,
+        "effect_basis": "first_to_last_at_first_point",
+        "hits": 5000,
+        "interactions": [],
+        "minimum_region_size": 5000,
+        "near_target": {
+          "connected": {
+            "bound": 0.4375,
+            "controls": {
+              "p": 0.5
+            },
+            "index": 5000,
+            "value": 0.43749999999999994
+          }
+        },
+        "observed_cutoffs": {
+          "connected": {
+            "count": 10001,
+            "levels": [
+              {
+                "hits": 1,
+                "threshold": 1
+              },
+              {
+                "hits": 2,
+                "threshold": 0.9999999600039999
+              },
+              {
+                "hits": 3,
+                "threshold": 0.9999998400319984
+              }
+            ],
+            "omitted": 9998
+          }
+        },
+        "omitted_pairs": 0,
+        "ranges": {
+          "connected": {
+            "max": {
+              "controls": {
+                "p": 1
+              },
+              "index": 10000,
+              "value": 1
+            },
+            "min": {
+              "controls": {
+                "p": 0
+              },
+              "index": 0,
+              "value": 0.0
+            }
+          }
+        },
+        "reference": {
+          "controls": {
+            "p": 0
+          },
+          "index": 0
+        },
+        "region_count": 1,
+        "regions": [
+          {
+            "end": {
+              "controls": {
+                "p": 1
+              },
+              "index": 10000
+            },
+            "size": 5000,
+            "start": {
+              "controls": {
+                "p": 0.5001
+              },
+              "index": 5001
+            }
+          }
+        ],
+        "scan_axis": "p",
+        "scan_basis": "declared_order_within_row",
+        "sensitivity": {
+          "p": {
+            "delta": {
+              "connected": 1.0
+            },
+            "from": 0,
+            "to": 1
+          }
+        },
+        "trend_axis": "p",
+        "trends": {
+          "connected": {
+            "falls": 0,
+            "reversals": 0,
+            "rises": 10000,
+            "ties": 0
+          }
+        }
+      }
+    },
+    "targets": {
+      "cases": {
+        "baseline": {
+          "bound": "min",
+          "display": "connected",
+          "status": "counterexample",
+          "witness": {
+            "controls": {
+              "p": 0
+            },
+            "index": 0,
+            "value": 0.0
+          }
+        }
+      },
+      "scope": "All declared grid points, numerical predictions only"
+    }
+  },
+  "run_id": "sha256:75247bb81c296f4b50f5f3d6696f8f1f60eb69b676a8088cbe35541dde0272a2",
+  "version": "milfoil/receipt/v1"
+}

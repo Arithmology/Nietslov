@@ -1,0 +1,1115 @@
+{
+  "version": "milfoil/v1",
+  "operation": "evaluate",
+  "claims": [
+    {
+      "id": "remainder-0-condition-0",
+      "statement": "remainder-0-condition-0. Under the indicated branch, 1*w >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "L": "int",
+            "M": "int",
+            "U": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "L": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "U": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1,
+                "w": -2
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "L": -1,
+                "w": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "w": 1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "remainder-0-condition-1",
+      "statement": "remainder-0-condition-1. Under the indicated branch, 1*C -1*w >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "L": "int",
+            "M": "int",
+            "U": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "L": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "U": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1,
+                "w": -2
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "L": -1,
+                "w": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "C": 1,
+              "w": -1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "remainder-0-condition-2",
+      "statement": "remainder-0-condition-2. Under the indicated branch, 1*M -1*C -1*w >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "L": "int",
+            "M": "int",
+            "U": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "L": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "U": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1,
+                "w": -2
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "L": -1,
+                "w": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "M": 1,
+              "C": -1,
+              "w": -1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "remainder-0-condition-3",
+      "statement": "remainder-0-condition-3. Under the indicated branch, 1*C -1*w -1*L == 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "L": "int",
+            "M": "int",
+            "U": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "L": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "U": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1,
+                "w": -2
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "L": -1,
+                "w": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "C": 1,
+              "w": -1,
+              "L": -1
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "remainder-0-condition-4",
+      "statement": "remainder-0-condition-4. Under the indicated branch, 1*U -1*C -1*w == 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "L": "int",
+            "M": "int",
+            "U": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "L": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "U": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1,
+                "w": -2
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "L": -1,
+                "w": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "U": 1,
+              "C": -1,
+              "w": -1
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "remainder-0-inside",
+      "statement": "remainder-0-inside. Under the indicated branch, 1*C +1*w -1*d >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "L": "int",
+            "M": "int",
+            "U": "int",
+            "d": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "L": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "U": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1,
+                "w": -2
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "L": -1,
+                "w": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d": 1,
+                "L": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "d": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "C": 1,
+              "w": 1,
+              "d": -1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "remainder-1-condition-0",
+      "statement": "remainder-1-condition-0. Under the indicated branch, 1*w >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "L": "int",
+            "M": "int",
+            "U": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "L": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "U": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1,
+                "w": -2
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "L": -1,
+                "w": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "w": 1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "remainder-1-condition-1",
+      "statement": "remainder-1-condition-1. Under the indicated branch, 1*C -1*w >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "L": "int",
+            "M": "int",
+            "U": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "L": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "U": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1,
+                "w": -2
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "L": -1,
+                "w": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "C": 1,
+              "w": -1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "remainder-1-condition-2",
+      "statement": "remainder-1-condition-2. Under the indicated branch, 1*M -1*C -1*w >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "L": "int",
+            "M": "int",
+            "U": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "L": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "U": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1,
+                "w": -2
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "L": -1,
+                "w": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "M": 1,
+              "C": -1,
+              "w": -1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "remainder-1-condition-3",
+      "statement": "remainder-1-condition-3. Under the indicated branch, 1*C -1*w -1*L == 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "L": "int",
+            "M": "int",
+            "U": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "L": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "U": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1,
+                "w": -2
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "L": -1,
+                "w": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "C": 1,
+              "w": -1,
+              "L": -1
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "remainder-1-condition-4",
+      "statement": "remainder-1-condition-4. Under the indicated branch, 1*U -1*C -1*w == 1.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "L": "int",
+            "M": "int",
+            "U": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "L": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "U": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1,
+                "w": -2
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "L": -1,
+                "w": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "U": 1,
+              "C": -1,
+              "w": -1
+            },
+            "op": "==",
+            "rhs": 1
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "remainder-1-inside",
+      "statement": "remainder-1-inside. Under the indicated branch, 1*C +1*w -1*d >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "L": "int",
+            "M": "int",
+            "U": "int",
+            "d": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "L": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "U": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "L": -1,
+                "w": -2
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "L": -1,
+                "w": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d": 1,
+                "L": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "d": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d": 1,
+                "U": -1
+              },
+              "op": "<",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "C": 1,
+              "w": 1,
+              "d": -1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "swap-min",
+      "statement": "swap-min. Under the indicated branch, 1*t >= 1.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "L": "int",
+            "U": "int",
+            "d": "int",
+            "t": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d": 1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d": 1,
+                "L": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "d": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "t": 1,
+                "d": 1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "t": 1
+            },
+            "op": ">=",
+            "rhs": 1
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "swap-lower",
+      "statement": "swap-lower. Under the indicated branch, 1*t +1*U >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "L": "int",
+            "U": "int",
+            "d": "int",
+            "t": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d": 1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d": 1,
+                "L": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "d": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "t": 1,
+                "d": 1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "t": 1,
+              "U": 1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "swap-upper",
+      "statement": "swap-upper. Under the indicated branch, 1*t +1*L <= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "L": "int",
+            "U": "int",
+            "d": "int",
+            "t": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d": 1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d": 1,
+                "L": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "U": 1,
+                "d": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "t": 1,
+                "d": 1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "t": 1,
+              "L": 1
+            },
+            "op": "<=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    }
+  ]
+}

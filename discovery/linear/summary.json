@@ -1,0 +1,8 @@
+{
+  "milfoil": "Milfoil 0.1.0.dev32",
+  "sympy": "1.14.0",
+  "states": 14,
+  "bit_triples": 112,
+  "supported": 168,
+  "period": 12
+}

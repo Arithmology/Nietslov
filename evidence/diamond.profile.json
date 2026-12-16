@@ -1,0 +1,17 @@
+{
+  "cardinalities": {
+    "p": 10001
+  },
+  "logical_points": 10001,
+  "exact_evaluations": 10001,
+  "evaluations": 10001,
+  "covered_points": 10001,
+  "coverage": "exact",
+  "budget": 10002,
+  "mode": "exact",
+  "seed": 0,
+  "model_calls_upper_bound": 10002,
+  "within_budget": true,
+  "crossing_probes_upper_bound": 1,
+  "cutoff_pairs_per_case": {}
+}

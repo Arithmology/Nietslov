@@ -1,0 +1,16 @@
+{
+  "cardinalities": {
+    "tail": 1001
+  },
+  "logical_points": 1001,
+  "exact_evaluations": 1001,
+  "evaluations": 1001,
+  "covered_points": 1001,
+  "coverage": "exact",
+  "budget": 10000,
+  "mode": "exact",
+  "seed": 0,
+  "model_calls_upper_bound": 1001,
+  "within_budget": true,
+  "cutoff_pairs_per_case": {}
+}

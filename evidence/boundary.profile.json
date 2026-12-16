@@ -1,0 +1,16 @@
+{
+  "cardinalities": {
+    "decrease": 33
+  },
+  "logical_points": 33,
+  "exact_evaluations": 33,
+  "evaluations": 33,
+  "covered_points": 33,
+  "coverage": "exact",
+  "budget": 33,
+  "mode": "exact",
+  "seed": 0,
+  "model_calls_upper_bound": 33,
+  "within_budget": true,
+  "cutoff_pairs_per_case": {}
+}

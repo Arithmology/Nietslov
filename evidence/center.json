@@ -1,0 +1,823 @@
+{
+  "version": "milfoil/v1",
+  "operation": "evaluate",
+  "claims": [
+    {
+      "id": "conservation",
+      "statement": "Total output is zero.",
+      "assumptions": [
+        "Dimensionless values (x,y,z) with weights 1,2,3. Outputs (a,b,c) are weighted differences from center m."
+      ],
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "real",
+            "y": "real",
+            "z": "real",
+            "m": "real",
+            "a": "real",
+            "b": "real",
+            "c": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "m": 6,
+                "x": -1,
+                "y": -2,
+                "z": -3
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "a": 1,
+                "x": -1,
+                "m": 1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "b": 1,
+                "y": -2,
+                "m": 2
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "c": 1,
+                "z": -3,
+                "m": 3
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "a": 1,
+              "b": 1,
+              "c": 1
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "first",
+      "statement": "First output matches clique.",
+      "assumptions": [
+        "Dimensionless values (x,y,z) with weights 1,2,3. Outputs (a,b,c) are weighted differences from center m."
+      ],
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "real",
+            "y": "real",
+            "z": "real",
+            "m": "real",
+            "a": "real",
+            "b": "real",
+            "c": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "m": 6,
+                "x": -1,
+                "y": -2,
+                "z": -3
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "a": 1,
+                "x": -1,
+                "m": 1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "b": 1,
+                "y": -2,
+                "m": 2
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "c": 1,
+                "z": -3,
+                "m": 3
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "a": 6,
+              "x": -5,
+              "y": 2,
+              "z": 3
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "second",
+      "statement": "Second output matches clique.",
+      "assumptions": [
+        "Dimensionless values (x,y,z) with weights 1,2,3. Outputs (a,b,c) are weighted differences from center m."
+      ],
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "real",
+            "y": "real",
+            "z": "real",
+            "m": "real",
+            "a": "real",
+            "b": "real",
+            "c": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "m": 6,
+                "x": -1,
+                "y": -2,
+                "z": -3
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "a": 1,
+                "x": -1,
+                "m": 1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "b": 1,
+                "y": -2,
+                "m": 2
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "c": 1,
+                "z": -3,
+                "m": 3
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "b": 6,
+              "x": 2,
+              "y": -8,
+              "z": 6
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "third",
+      "statement": "Third output matches clique.",
+      "assumptions": [
+        "Dimensionless values (x,y,z) with weights 1,2,3. Outputs (a,b,c) are weighted differences from center m."
+      ],
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "real",
+            "y": "real",
+            "z": "real",
+            "m": "real",
+            "a": "real",
+            "b": "real",
+            "c": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "m": 6,
+                "x": -1,
+                "y": -2,
+                "z": -3
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "a": 1,
+                "x": -1,
+                "m": 1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "b": 1,
+                "y": -2,
+                "m": 2
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "c": 1,
+                "z": -3,
+                "m": 3
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "c": 6,
+              "x": 3,
+              "y": 6,
+              "z": -9
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bad-normalizer",
+      "statement": "Negative control. Total output remains zero if the denominator is changed to 5.",
+      "assumptions": [
+        "Dimensionless values (x,y,z) with weights 1,2,3. Outputs (a,b,c) are weighted differences from center m."
+      ],
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "real",
+            "y": "real",
+            "z": "real",
+            "m": "real",
+            "a": "real",
+            "b": "real",
+            "c": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "m": 5,
+                "x": -1,
+                "y": -2,
+                "z": -3
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "a": 1,
+                "x": -1,
+                "m": 1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "b": 1,
+                "y": -2,
+                "m": 2
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "c": 1,
+                "z": -3,
+                "m": 3
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "a": 1,
+              "b": 1,
+              "c": 1
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "free-terminal",
+      "statement": "If c=0, deleting weight 3 preserves the first output.",
+      "assumptions": [
+        "Dimensionless values (x,y,z) with weights 1,2,3. Outputs (a,b,c) are weighted differences from center m."
+      ],
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "real",
+            "y": "real",
+            "z": "real",
+            "m": "real",
+            "a": "real",
+            "b": "real",
+            "c": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "m": 6,
+                "x": -1,
+                "y": -2,
+                "z": -3
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "a": 1,
+                "x": -1,
+                "m": 1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "b": 1,
+                "y": -2,
+                "m": 2
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "c": 1,
+                "z": -3,
+                "m": 3
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "c": 1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "a": 3,
+              "x": -2,
+              "y": 2
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clamped-terminal",
+      "statement": "Negative control. If z=0, deleting weight 3 preserves the first output.",
+      "assumptions": [
+        "Dimensionless values (x,y,z) with weights 1,2,3. Outputs (a,b,c) are weighted differences from center m."
+      ],
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "real",
+            "y": "real",
+            "z": "real",
+            "m": "real",
+            "a": "real",
+            "b": "real",
+            "c": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "m": 6,
+                "x": -1,
+                "y": -2,
+                "z": -3
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "a": 1,
+                "x": -1,
+                "m": 1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "b": 1,
+                "y": -2,
+                "m": 2
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "c": 1,
+                "z": -3,
+                "m": 3
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "z": 1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "a": 3,
+              "x": -2,
+              "y": 2
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tied-terminals",
+      "statement": "If y=z, replacing 2 and 3 by weight 5 recovers the sum of b and c.",
+      "assumptions": [
+        "Dimensionless values (x,y,z) with weights 1,2,3. Outputs (a,b,c) are weighted differences from center m."
+      ],
+      "parameters": {
+        "z3": {
+          "variables": {
+            "x": "real",
+            "y": "real",
+            "z": "real",
+            "m": "real",
+            "a": "real",
+            "b": "real",
+            "c": "real"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "m": 6,
+                "x": -1,
+                "y": -2,
+                "z": -3
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "a": 1,
+                "x": -1,
+                "m": 1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "b": 1,
+                "y": -2,
+                "m": 2
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "c": 1,
+                "z": -3,
+                "m": 3
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "y": 1,
+                "z": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "b": 6,
+              "c": 6,
+              "x": 5,
+              "y": -5
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "W",
+      "statement": "Absolute value of W is below 2^26.",
+      "assumptions": [
+        "Dimensionless positive 16-bit weights, signed 16-bit values, length at most 1024. Bound sums by length times extrema of the summands. W is the weight sum, T the weighted value sum, N the scaled output numerator."
+      ],
+      "parameters": {
+        "interval": {
+          "box": {
+            "w": [
+              1,
+              65535
+            ],
+            "n": [
+              1,
+              1024
+            ]
+          },
+          "expression": [
+            "*",
+            "n",
+            "w"
+          ],
+          "target": [
+            -67108863,
+            67108863
+          ],
+          "integer_variables": [
+            "w",
+            "n"
+          ]
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "interval"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T",
+      "statement": "Absolute value of T is below 2^41.",
+      "assumptions": [
+        "Dimensionless positive 16-bit weights, signed 16-bit values, length at most 1024. Bound sums by length times extrema of the summands. W is the weight sum, T the weighted value sum, N the scaled output numerator."
+      ],
+      "parameters": {
+        "interval": {
+          "box": {
+            "w": [
+              1,
+              65535
+            ],
+            "n": [
+              1,
+              1024
+            ],
+            "v": [
+              -32768,
+              32767
+            ]
+          },
+          "expression": [
+            "*",
+            [
+              "*",
+              "n",
+              "w"
+            ],
+            "v"
+          ],
+          "target": [
+            -2199023255551,
+            2199023255551
+          ],
+          "integer_variables": [
+            "w",
+            "n",
+            "v"
+          ]
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "interval"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Wx",
+      "statement": "Absolute value of Wx is below 2^41.",
+      "assumptions": [
+        "Dimensionless positive 16-bit weights, signed 16-bit values, length at most 1024. Bound sums by length times extrema of the summands. W is the weight sum, T the weighted value sum, N the scaled output numerator."
+      ],
+      "parameters": {
+        "interval": {
+          "box": {
+            "x": [
+              -32768,
+              32767
+            ],
+            "W": [
+              1,
+              67107840
+            ]
+          },
+          "expression": [
+            "*",
+            "W",
+            "x"
+          ],
+          "target": [
+            -2199023255551,
+            2199023255551
+          ],
+          "integer_variables": [
+            "x",
+            "W"
+          ]
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "interval"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "N",
+      "statement": "Absolute value of N is below 2^58.",
+      "assumptions": [
+        "Dimensionless positive 16-bit weights, signed 16-bit values, length at most 1024. Bound sums by length times extrema of the summands. W is the weight sum, T the weighted value sum, N the scaled output numerator."
+      ],
+      "parameters": {
+        "interval": {
+          "box": {
+            "u": [
+              1,
+              65535
+            ],
+            "x": [
+              -32768,
+              32767
+            ],
+            "W": [
+              1,
+              67107840
+            ],
+            "T": [
+              -2198989701120,
+              2198922593280
+            ]
+          },
+          "expression": [
+            "*",
+            "u",
+            [
+              "-",
+              [
+                "*",
+                "W",
+                "x"
+              ],
+              "T"
+            ]
+          ],
+          "target": [
+            -288230376151711743,
+            288230376151711743
+          ],
+          "integer_variables": [
+            "u",
+            "x",
+            "W",
+            "T"
+          ]
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "interval"
+          ]
+        }
+      ]
+    }
+  ]
+}

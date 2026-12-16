@@ -1,0 +1,14 @@
+{"version":"milfoil/v1","operation":"evaluate","claims":[
+    {
+      "id":"nonzero","statement":"Every setting i/1000 with 0 <= i < 1000 has a strictly positive single-draw non-exceedance probability q=1-i/1000.",
+      "parameters":{"interval":{"box":{"i":[0,999]},"expression":["-",1,["*","1/1000","i"]],"target":["1/1000",1]},
+        "z3":{"variables":{"i":"int","q":"real"},"assumptions":[{"coefficients":{"i":1},"op":">=","rhs":0},{"coefficients":{"i":1},"op":"<","rhs":1000},{"coefficients":{"i":1,"q":1000},"op":"==","rhs":1000}],"target":{"coefficients":{"q":1},"op":">","rhs":0}}},
+      "stages":[{"solvers":["interval","z3"]}]
+    },
+    {
+      "id":"zero","statement":"The endpoint i=1000 has zero single-draw non-exceedance probability q.",
+      "parameters":{"interval":{"box":{"i":[1000,1000]},"expression":["-",1,["*","1/1000","i"]],"target":[0,0]},
+        "z3":{"variables":{"i":"int","q":"real"},"assumptions":[{"coefficients":{"i":1},"op":"==","rhs":1000},{"coefficients":{"i":1,"q":1000},"op":"==","rhs":1000}],"target":{"coefficients":{"q":1},"op":"==","rhs":0}}},
+      "stages":[{"solvers":["interval","z3"]}]
+    }
+]}

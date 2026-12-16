@@ -1,0 +1,1058 @@
+{
+  "version": "milfoil/v1",
+  "ok": true,
+  "result": {
+    "profiles": {
+      "logical_possibility": [],
+      "mathematical_possibility": [
+        {
+          "claim": {
+            "id": "raw-8-0",
+            "statement": "Every difference between input points in the same class has component 0 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "raw-8-0",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "d0": "-1",
+                  "d1": "0",
+                  "d2": "-1",
+                  "d3": "0",
+                  "d4": "-1",
+                  "d5": "0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "raw-8-1",
+            "statement": "Every difference between input points in the same class has component 1 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "raw-8-1",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "d0": "-8",
+                  "d1": "-1",
+                  "d2": "-8",
+                  "d3": "-1",
+                  "d4": "-8",
+                  "d5": "-1"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "raw-8-2",
+            "statement": "Every difference between input points in the same class has component 2 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "raw-8-2",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "d0": "-1",
+                  "d1": "0",
+                  "d2": "-1",
+                  "d3": "0",
+                  "d4": "-1",
+                  "d5": "0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "raw-8-3",
+            "statement": "Every difference between input points in the same class has component 3 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "raw-8-3",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "d0": "-8",
+                  "d1": "-1",
+                  "d2": "-8",
+                  "d3": "-1",
+                  "d4": "-8",
+                  "d5": "-1"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "raw-8-4",
+            "statement": "Every difference between input points in the same class has component 4 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "raw-8-4",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "d0": "-1",
+                  "d1": "0",
+                  "d2": "-1",
+                  "d3": "0",
+                  "d4": "-1",
+                  "d5": "0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "raw-8-5",
+            "statement": "Every difference between input points in the same class has component 5 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "raw-8-5",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "d0": "-8",
+                  "d1": "-1",
+                  "d2": "-8",
+                  "d3": "-1",
+                  "d4": "-8",
+                  "d5": "-1"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-8-0",
+            "statement": "Every difference between input points in the same class has component 0 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-8-0",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-8-1",
+            "statement": "Every difference between input points in the same class has component 1 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-8-1",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-8-2",
+            "statement": "Every difference between input points in the same class has component 2 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-8-2",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-8-3",
+            "statement": "Every difference between input points in the same class has component 3 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-8-3",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-8-4",
+            "statement": "Every difference between input points in the same class has component 4 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-8-4",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-8-5",
+            "statement": "Every difference between input points in the same class has component 5 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-8-5",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-9-0",
+            "statement": "Every difference between input points in the same class has component 0 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-9-0",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-9-1",
+            "statement": "Every difference between input points in the same class has component 1 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-9-1",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-9-2",
+            "statement": "Every difference between input points in the same class has component 2 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-9-2",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-9-3",
+            "statement": "Every difference between input points in the same class has component 3 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-9-3",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-9-4",
+            "statement": "Every difference between input points in the same class has component 4 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-9-4",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-9-5",
+            "statement": "Every difference between input points in the same class has component 5 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-9-5",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-10-0",
+            "statement": "Every difference between input points in the same class has component 0 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-10-0",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-10-1",
+            "statement": "Every difference between input points in the same class has component 1 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-10-1",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-10-2",
+            "statement": "Every difference between input points in the same class has component 2 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-10-2",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-10-3",
+            "statement": "Every difference between input points in the same class has component 3 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-10-3",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-10-4",
+            "statement": "Every difference between input points in the same class has component 4 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-10-4",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-10-5",
+            "statement": "Every difference between input points in the same class has component 5 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-10-5",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-11-0",
+            "statement": "Every difference between input points in the same class has component 0 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-11-0",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-11-1",
+            "statement": "Every difference between input points in the same class has component 1 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-11-1",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-11-2",
+            "statement": "Every difference between input points in the same class has component 2 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-11-2",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-11-3",
+            "statement": "Every difference between input points in the same class has component 3 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-11-3",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-11-4",
+            "statement": "Every difference between input points in the same class has component 4 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-11-4",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-11-5",
+            "statement": "Every difference between input points in the same class has component 5 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-11-5",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-12-0",
+            "statement": "Every difference between input points in the same class has component 0 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-12-0",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "d0": "-3",
+                  "d1": "-7",
+                  "d2": "-12",
+                  "d3": "5",
+                  "d4": "1",
+                  "d5": "8"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-12-1",
+            "statement": "Every difference between input points in the same class has component 1 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-12-1",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "d0": "-3",
+                  "d1": "-7",
+                  "d2": "-12",
+                  "d3": "5",
+                  "d4": "1",
+                  "d5": "8"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-12-2",
+            "statement": "Every difference between input points in the same class has component 2 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-12-2",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "d0": "-3",
+                  "d1": "-7",
+                  "d2": "-12",
+                  "d3": "5",
+                  "d4": "1",
+                  "d5": "8"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-12-3",
+            "statement": "Every difference between input points in the same class has component 3 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-12-3",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "d0": "3",
+                  "d1": "7",
+                  "d2": "12",
+                  "d3": "-5",
+                  "d4": "-1",
+                  "d5": "-8"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-12-4",
+            "statement": "Every difference between input points in the same class has component 4 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-12-4",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "d0": "3",
+                  "d1": "7",
+                  "d2": "12",
+                  "d3": "-5",
+                  "d4": "-1",
+                  "d5": "-8"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-12-5",
+            "statement": "Every difference between input points in the same class has component 5 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-12-5",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "d0": "3",
+                  "d1": "7",
+                  "d2": "12",
+                  "d3": "-5",
+                  "d4": "-1",
+                  "d5": "-8"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "physical_feasibility": [],
+      "practical_feasibility": [],
+      "empirical_validity": []
+    }
+  }
+}

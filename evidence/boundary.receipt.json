@@ -1,0 +1,923 @@
+{
+  "plan": {
+    "displays": {
+      "amplitude_m": "m"
+    },
+    "engine": {
+      "code": "sha256:629ba97f53316195e7085cacfe3577731c3a809de5ee4c865622d52dcc65916f",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "pydantic": "2.14.4",
+        "sympy": "1.14.0"
+      },
+      "milfoil": "0.1.0.dev25+b599080.0550b4d",
+      "python": "3.13.2"
+    },
+    "files": {},
+    "inputs": {
+      "damping": "N s/m",
+      "drive": "rad/s",
+      "force_N": "N peak",
+      "mass_kg": "kg",
+      "stiffness": "N/m"
+    },
+    "manifest": {
+      "claims": [],
+      "controls": {
+        "decrease": {
+          "count": 33,
+          "start": 484,
+          "step": 1
+        }
+      },
+      "cutoffs": {},
+      "design": null,
+      "displays": [
+        "amplitude_m"
+      ],
+      "fixed": {
+        "damping": 2e-05,
+        "drive": 1,
+        "force_N": 1.25e-05,
+        "mass_kg": 1.5
+      },
+      "hypotheses": {},
+      "kind": "simulation",
+      "model": "oscillation",
+      "parent": null,
+      "patterns": {},
+      "projections": {
+        "stiffness": {
+          "offset": "1.5005",
+          "terms": {
+            "decrease": "-0.000001"
+          }
+        }
+      },
+      "question": "Which settings meet an inclusive 0.5 m threshold at a 15 micro N/m detuning?",
+      "steps": [],
+      "sweep": {
+        "budget": 33,
+        "mode": "exact",
+        "retain": 34,
+        "seed": 0
+      },
+      "targets": {
+        "amplitude_m": {
+          "max": null,
+          "min": 0.5
+        }
+      },
+      "version": "milfoil/experiment/v1"
+    },
+    "manifest_id": "sha256:ffbd5e7e66bf75d1635bfab83f168d6833b9f0b949520131dc3781cfaa27a504",
+    "nodes": [
+      {
+        "domain": "Positive mass, damping, stiffness and force amplitude. Nonnegative drive. Steady state only.",
+        "external": {
+          "damping": "damping",
+          "drive": "drive",
+          "force_N": "force_N",
+          "mass_kg": "mass_kg",
+          "stiffness": "stiffness"
+        },
+        "links": {},
+        "model": "oscillation",
+        "prefix": ""
+      }
+    ],
+    "plan_id": "sha256:326ab4b09b2cdec41eb2ea9f6db48ae0d704b6d6976291a5cfad6c382dd0dd08",
+    "profile": {
+      "budget": 33,
+      "cardinalities": {
+        "decrease": 33
+      },
+      "coverage": "exact",
+      "covered_points": 33,
+      "cutoff_pairs_per_case": {},
+      "evaluations": 33,
+      "exact_evaluations": 33,
+      "logical_points": 33,
+      "mode": "exact",
+      "model_calls_upper_bound": 33,
+      "seed": 0,
+      "within_budget": true
+    },
+    "roles": {
+      "controlled": [
+        "stiffness"
+      ],
+      "fixed": [
+        "damping",
+        "drive",
+        "force_N",
+        "mass_kg"
+      ],
+      "uncertain": []
+    },
+    "version": "milfoil/plan/v1"
+  },
+  "result": {
+    "covered_points": 33,
+    "evaluations": 33,
+    "model_calls": 33,
+    "omitted_rows": 0,
+    "rows": [
+      {
+        "controls": {
+          "decrease": 484
+        },
+        "index": 0,
+        "inputs": {
+          "stiffness": 1.500016
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.48804300590170346
+          }
+        },
+        "ticks": {
+          "decrease": 0
+        }
+      },
+      {
+        "controls": {
+          "decrease": 485
+        },
+        "index": 1,
+        "inputs": {
+          "stiffness": 1.500015
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.4999999999988208
+          }
+        },
+        "ticks": {
+          "decrease": 1
+        }
+      },
+      {
+        "controls": {
+          "decrease": 486
+        },
+        "index": 2,
+        "inputs": {
+          "stiffness": 1.500014
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.5120199503248996
+          }
+        },
+        "ticks": {
+          "decrease": 2
+        }
+      },
+      {
+        "controls": {
+          "decrease": 487
+        },
+        "index": 3,
+        "inputs": {
+          "stiffness": 1.500013
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.5240272601874102
+          }
+        },
+        "ticks": {
+          "decrease": 3
+        }
+      },
+      {
+        "controls": {
+          "decrease": 488
+        },
+        "index": 4,
+        "inputs": {
+          "stiffness": 1.500012
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.5359330785715107
+          }
+        },
+        "ticks": {
+          "decrease": 4
+        }
+      },
+      {
+        "controls": {
+          "decrease": 489
+        },
+        "index": 5,
+        "inputs": {
+          "stiffness": 1.500011
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.5476349429230981
+          }
+        },
+        "ticks": {
+          "decrease": 5
+        }
+      },
+      {
+        "controls": {
+          "decrease": 490
+        },
+        "index": 6,
+        "inputs": {
+          "stiffness": 1.50001
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.559016994374215
+          }
+        },
+        "ticks": {
+          "decrease": 6
+        }
+      },
+      {
+        "controls": {
+          "decrease": 491
+        },
+        "index": 7,
+        "inputs": {
+          "stiffness": 1.500009
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.5699509407352336
+          }
+        },
+        "ticks": {
+          "decrease": 7
+        }
+      },
+      {
+        "controls": {
+          "decrease": 492
+        },
+        "index": 8,
+        "inputs": {
+          "stiffness": 1.500008
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.580297931803207
+          }
+        },
+        "ticks": {
+          "decrease": 8
+        }
+      },
+      {
+        "controls": {
+          "decrease": 493
+        },
+        "index": 9,
+        "inputs": {
+          "stiffness": 1.500007
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.5899114727279307
+          }
+        },
+        "ticks": {
+          "decrease": 9
+        }
+      },
+      {
+        "controls": {
+          "decrease": 494
+        },
+        "index": 10,
+        "inputs": {
+          "stiffness": 1.500006
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.5986414282636274
+          }
+        },
+        "ticks": {
+          "decrease": 10
+        }
+      },
+      {
+        "controls": {
+          "decrease": 495
+        },
+        "index": 11,
+        "inputs": {
+          "stiffness": 1.500005
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.6063390625905988
+          }
+        },
+        "ticks": {
+          "decrease": 11
+        }
+      },
+      {
+        "controls": {
+          "decrease": 496
+        },
+        "index": 12,
+        "inputs": {
+          "stiffness": 1.500004
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.6128629223074558
+          }
+        },
+        "ticks": {
+          "decrease": 12
+        }
+      },
+      {
+        "controls": {
+          "decrease": 497
+        },
+        "index": 13,
+        "inputs": {
+          "stiffness": 1.500003
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.6180852205427981
+          }
+        },
+        "ticks": {
+          "decrease": 13
+        }
+      },
+      {
+        "controls": {
+          "decrease": 498
+        },
+        "index": 14,
+        "inputs": {
+          "stiffness": 1.500002
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.6218982438810661
+          }
+        },
+        "ticks": {
+          "decrease": 14
+        }
+      },
+      {
+        "controls": {
+          "decrease": 499
+        },
+        "index": 15,
+        "inputs": {
+          "stiffness": 1.500001
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.624220211798781
+          }
+        },
+        "ticks": {
+          "decrease": 15
+        }
+      },
+      {
+        "controls": {
+          "decrease": 500
+        },
+        "index": 16,
+        "inputs": {
+          "stiffness": 1.5
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.625
+          }
+        },
+        "ticks": {
+          "decrease": 16
+        }
+      },
+      {
+        "controls": {
+          "decrease": 501
+        },
+        "index": 17,
+        "inputs": {
+          "stiffness": 1.499999
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.624220211798781
+          }
+        },
+        "ticks": {
+          "decrease": 17
+        }
+      },
+      {
+        "controls": {
+          "decrease": 502
+        },
+        "index": 18,
+        "inputs": {
+          "stiffness": 1.499998
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.6218982438810661
+          }
+        },
+        "ticks": {
+          "decrease": 18
+        }
+      },
+      {
+        "controls": {
+          "decrease": 503
+        },
+        "index": 19,
+        "inputs": {
+          "stiffness": 1.499997
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.6180852205427981
+          }
+        },
+        "ticks": {
+          "decrease": 19
+        }
+      },
+      {
+        "controls": {
+          "decrease": 504
+        },
+        "index": 20,
+        "inputs": {
+          "stiffness": 1.499996
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.6128629223074558
+          }
+        },
+        "ticks": {
+          "decrease": 20
+        }
+      },
+      {
+        "controls": {
+          "decrease": 505
+        },
+        "index": 21,
+        "inputs": {
+          "stiffness": 1.499995
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.6063390625905988
+          }
+        },
+        "ticks": {
+          "decrease": 21
+        }
+      },
+      {
+        "controls": {
+          "decrease": 506
+        },
+        "index": 22,
+        "inputs": {
+          "stiffness": 1.499994
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.5986414282636274
+          }
+        },
+        "ticks": {
+          "decrease": 22
+        }
+      },
+      {
+        "controls": {
+          "decrease": 507
+        },
+        "index": 23,
+        "inputs": {
+          "stiffness": 1.499993
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.5899114727279307
+          }
+        },
+        "ticks": {
+          "decrease": 23
+        }
+      },
+      {
+        "controls": {
+          "decrease": 508
+        },
+        "index": 24,
+        "inputs": {
+          "stiffness": 1.499992
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.580297931803207
+          }
+        },
+        "ticks": {
+          "decrease": 24
+        }
+      },
+      {
+        "controls": {
+          "decrease": 509
+        },
+        "index": 25,
+        "inputs": {
+          "stiffness": 1.499991
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.5699509407352336
+          }
+        },
+        "ticks": {
+          "decrease": 25
+        }
+      },
+      {
+        "controls": {
+          "decrease": 510
+        },
+        "index": 26,
+        "inputs": {
+          "stiffness": 1.49999
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.559016994374215
+          }
+        },
+        "ticks": {
+          "decrease": 26
+        }
+      },
+      {
+        "controls": {
+          "decrease": 511
+        },
+        "index": 27,
+        "inputs": {
+          "stiffness": 1.499989
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.5476349429230981
+          }
+        },
+        "ticks": {
+          "decrease": 27
+        }
+      },
+      {
+        "controls": {
+          "decrease": 512
+        },
+        "index": 28,
+        "inputs": {
+          "stiffness": 1.499988
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.5359330785715107
+          }
+        },
+        "ticks": {
+          "decrease": 28
+        }
+      },
+      {
+        "controls": {
+          "decrease": 513
+        },
+        "index": 29,
+        "inputs": {
+          "stiffness": 1.499987
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.5240272601874102
+          }
+        },
+        "ticks": {
+          "decrease": 29
+        }
+      },
+      {
+        "controls": {
+          "decrease": 514
+        },
+        "index": 30,
+        "inputs": {
+          "stiffness": 1.499986
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.5120199503248996
+          }
+        },
+        "ticks": {
+          "decrease": 30
+        }
+      },
+      {
+        "controls": {
+          "decrease": 515
+        },
+        "index": 31,
+        "inputs": {
+          "stiffness": 1.499985
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.4999999999988208
+          }
+        },
+        "ticks": {
+          "decrease": 31
+        }
+      },
+      {
+        "controls": {
+          "decrease": 516
+        },
+        "index": 32,
+        "inputs": {
+          "stiffness": 1.499984
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 0.48804300590170346
+          }
+        },
+        "ticks": {
+          "decrease": 32
+        }
+      }
+    ],
+    "surfaces": {
+      "baseline": {
+        "boundaries": [
+          {
+            "entering": true,
+            "from": {
+              "controls": {
+                "decrease": 485
+              },
+              "index": 1
+            },
+            "to": {
+              "controls": {
+                "decrease": 486
+              },
+              "index": 2
+            }
+          },
+          {
+            "entering": false,
+            "from": {
+              "controls": {
+                "decrease": 514
+              },
+              "index": 30
+            },
+            "to": {
+              "controls": {
+                "decrease": 515
+              },
+              "index": 31
+            }
+          }
+        ],
+        "boundary_count": 2,
+        "count": 33,
+        "effect_basis": "first_to_last_at_first_point",
+        "hits": 29,
+        "interactions": [],
+        "minimum_region_size": 29,
+        "near_target": {},
+        "observed_cutoffs": {
+          "amplitude_m": {
+            "count": 17,
+            "levels": [
+              {
+                "hits": 1,
+                "threshold": 0.625
+              },
+              {
+                "hits": 3,
+                "threshold": 0.624220211798781
+              },
+              {
+                "hits": 5,
+                "threshold": 0.6218982438810661
+              },
+              {
+                "hits": 7,
+                "threshold": 0.6180852205427981
+              },
+              {
+                "hits": 9,
+                "threshold": 0.6128629223074558
+              },
+              {
+                "hits": 11,
+                "threshold": 0.6063390625905988
+              },
+              {
+                "hits": 13,
+                "threshold": 0.5986414282636274
+              },
+              {
+                "hits": 15,
+                "threshold": 0.5899114727279307
+              },
+              {
+                "hits": 17,
+                "threshold": 0.580297931803207
+              },
+              {
+                "hits": 19,
+                "threshold": 0.5699509407352336
+              },
+              {
+                "hits": 21,
+                "threshold": 0.559016994374215
+              },
+              {
+                "hits": 23,
+                "threshold": 0.5476349429230981
+              },
+              {
+                "hits": 25,
+                "threshold": 0.5359330785715107
+              },
+              {
+                "hits": 27,
+                "threshold": 0.5240272601874102
+              },
+              {
+                "hits": 29,
+                "threshold": 0.5120199503248996
+              },
+              {
+                "hits": 31,
+                "threshold": 0.4999999999988208
+              },
+              {
+                "hits": 33,
+                "threshold": 0.48804300590170346
+              }
+            ],
+            "omitted": 0
+          }
+        },
+        "omitted_pairs": 0,
+        "ranges": {
+          "amplitude_m": {
+            "max": {
+              "controls": {
+                "decrease": 500
+              },
+              "index": 16,
+              "value": 0.625
+            },
+            "min": {
+              "controls": {
+                "decrease": 484
+              },
+              "index": 0,
+              "value": 0.48804300590170346
+            }
+          }
+        },
+        "reference": {
+          "controls": {
+            "decrease": 484
+          },
+          "index": 0
+        },
+        "region_count": 1,
+        "regions": [
+          {
+            "end": {
+              "controls": {
+                "decrease": 514
+              },
+              "index": 30
+            },
+            "size": 29,
+            "start": {
+              "controls": {
+                "decrease": 486
+              },
+              "index": 2
+            }
+          }
+        ],
+        "scan_axis": "decrease",
+        "scan_basis": "declared_order_within_row",
+        "sensitivity": {
+          "decrease": {
+            "delta": {
+              "amplitude_m": 0.0
+            },
+            "from": 484,
+            "to": 516
+          }
+        },
+        "trend_axis": "decrease",
+        "trends": {
+          "amplitude_m": {
+            "falls": 16,
+            "reversals": 1,
+            "rises": 16,
+            "ties": 0
+          }
+        }
+      }
+    },
+    "targets": {
+      "cases": {
+        "baseline": {
+          "bound": "min",
+          "display": "amplitude_m",
+          "status": "counterexample",
+          "witness": {
+            "controls": {
+              "decrease": 484
+            },
+            "index": 0,
+            "value": 0.48804300590170346
+          }
+        }
+      },
+      "scope": "All declared grid points, numerical predictions only"
+    }
+  },
+  "run_id": "sha256:892be896a547eabadf18aec798fc3823b5061ef98a839f35229dc1899ee41794",
+  "version": "milfoil/receipt/v1"
+}

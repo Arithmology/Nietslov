@@ -1,0 +1,32 @@
+{
+  "version": "milfoil/experiment/v1",
+  "question": "Which independent bond probabilities reach seven sixteenths connectivity?",
+  "kind": "simulation",
+  "model": "percolation",
+  "fixed": {
+    "length": 2,
+    "paths": 2
+  },
+  "controls": {
+    "p": {
+      "start": "0",
+      "step": "0.0001",
+      "count": 10001
+    }
+  },
+  "displays": [
+    "connected"
+  ],
+  "targets": {
+    "connected": {
+      "min": 0.4375
+    }
+  },
+  "crossing": {
+    "places": 4
+  },
+  "sweep": {
+    "budget": 10002,
+    "retain": 3
+  }
+}

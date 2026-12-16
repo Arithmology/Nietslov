@@ -1,0 +1,20 @@
+{
+  "grid": [
+    0,
+    8
+  ],
+  "inputs": 531441,
+  "partial_projection_input_counts": [
+    729,
+    729
+  ],
+  "partial_projection_output_counts": [
+    217,
+    217
+  ],
+  "reduced_inputs": 47089,
+  "distinct_outputs": 129,
+  "histograms_identical": true,
+  "weighted_solutions": 11376,
+  "unweighted_solutions": 516
+}

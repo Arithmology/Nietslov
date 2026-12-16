@@ -1,0 +1,6630 @@
+{
+  "version": "milfoil/v1",
+  "operation": "evaluate",
+  "claims": [
+    {
+      "id": "raw-8-0",
+      "statement": "Every difference between input points in the same class has component 0 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "-1",
+                "d2": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1",
+                "d3": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1",
+                "d4": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-1",
+                "d5": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-1",
+                "d4": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "1",
+                "d5": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d0": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "raw-8-1",
+      "statement": "Every difference between input points in the same class has component 1 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "-1",
+                "d2": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1",
+                "d3": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1",
+                "d4": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-1",
+                "d5": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-1",
+                "d4": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "1",
+                "d5": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d1": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "raw-8-2",
+      "statement": "Every difference between input points in the same class has component 2 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "-1",
+                "d2": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1",
+                "d3": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1",
+                "d4": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-1",
+                "d5": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-1",
+                "d4": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "1",
+                "d5": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d2": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "raw-8-3",
+      "statement": "Every difference between input points in the same class has component 3 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "-1",
+                "d2": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1",
+                "d3": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1",
+                "d4": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-1",
+                "d5": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-1",
+                "d4": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "1",
+                "d5": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d3": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "raw-8-4",
+      "statement": "Every difference between input points in the same class has component 4 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "-1",
+                "d2": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1",
+                "d3": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1",
+                "d4": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-1",
+                "d5": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-1",
+                "d4": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "1",
+                "d5": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d4": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "raw-8-5",
+      "statement": "Every difference between input points in the same class has component 5 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "-1",
+                "d2": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "1",
+                "d3": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1",
+                "d4": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d1": "-1",
+                "d5": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d2": "-1",
+                "d4": "1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d3": "1",
+                "d5": "-1"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d5": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-8-0",
+      "statement": "Every difference between input points in the same class has component 0 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d0": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-8-1",
+      "statement": "Every difference between input points in the same class has component 1 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d1": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-8-2",
+      "statement": "Every difference between input points in the same class has component 2 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d2": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-8-3",
+      "statement": "Every difference between input points in the same class has component 3 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d3": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-8-4",
+      "statement": "Every difference between input points in the same class has component 4 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d4": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-8-5",
+      "statement": "Every difference between input points in the same class has component 5 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -8
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 8
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d5": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-9-0",
+      "statement": "Every difference between input points in the same class has component 0 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d0": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-9-1",
+      "statement": "Every difference between input points in the same class has component 1 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d1": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-9-2",
+      "statement": "Every difference between input points in the same class has component 2 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d2": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-9-3",
+      "statement": "Every difference between input points in the same class has component 3 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d3": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-9-4",
+      "statement": "Every difference between input points in the same class has component 4 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d4": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-9-5",
+      "statement": "Every difference between input points in the same class has component 5 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -9
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 9
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d5": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-10-0",
+      "statement": "Every difference between input points in the same class has component 0 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d0": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-10-1",
+      "statement": "Every difference between input points in the same class has component 1 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d1": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-10-2",
+      "statement": "Every difference between input points in the same class has component 2 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d2": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-10-3",
+      "statement": "Every difference between input points in the same class has component 3 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d3": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-10-4",
+      "statement": "Every difference between input points in the same class has component 4 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d4": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-10-5",
+      "statement": "Every difference between input points in the same class has component 5 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -10
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 10
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d5": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-11-0",
+      "statement": "Every difference between input points in the same class has component 0 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d0": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-11-1",
+      "statement": "Every difference between input points in the same class has component 1 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d1": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-11-2",
+      "statement": "Every difference between input points in the same class has component 2 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d2": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-11-3",
+      "statement": "Every difference between input points in the same class has component 3 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d3": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-11-4",
+      "statement": "Every difference between input points in the same class has component 4 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d4": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-11-5",
+      "statement": "Every difference between input points in the same class has component 5 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -11
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 11
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d5": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-12-0",
+      "statement": "Every difference between input points in the same class has component 0 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d0": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-12-1",
+      "statement": "Every difference between input points in the same class has component 1 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d1": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-12-2",
+      "statement": "Every difference between input points in the same class has component 2 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d2": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-12-3",
+      "statement": "Every difference between input points in the same class has component 3 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d3": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-12-4",
+      "statement": "Every difference between input points in the same class has component 4 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d4": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-12-5",
+      "statement": "Every difference between input points in the same class has component 5 zero.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "d0": "int",
+            "d1": "int",
+            "d2": "int",
+            "d3": "int",
+            "d4": "int",
+            "d5": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "d0": "8",
+                "d1": "-17",
+                "d2": "-11",
+                "d3": "-8",
+                "d4": "21",
+                "d5": "-26"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-18",
+                "d1": "1",
+                "d2": "22",
+                "d3": "19",
+                "d4": "-46",
+                "d5": "21"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "7",
+                "d1": "10",
+                "d2": "-13",
+                "d3": "-4",
+                "d4": "19",
+                "d5": "-8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "6",
+                "d1": "-11",
+                "d2": "-6",
+                "d3": "-13",
+                "d4": "22",
+                "d5": "-11"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "-3",
+                "d1": "8",
+                "d2": "-11",
+                "d3": "10",
+                "d4": "1",
+                "d5": "-17"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "10",
+                "d1": "-3",
+                "d2": "6",
+                "d3": "7",
+                "d4": "-18",
+                "d5": "8"
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d0": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d1": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d2": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d3": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d4": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": ">=",
+              "rhs": -12
+            },
+            {
+              "coefficients": {
+                "d5": "1"
+              },
+              "op": "<=",
+              "rhs": 12
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "d5": "1"
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    }
+  ]
+}

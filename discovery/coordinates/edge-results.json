@@ -1,0 +1,559 @@
+{
+  "version": "milfoil/v1",
+  "ok": true,
+  "result": {
+    "profiles": {
+      "logical_possibility": [],
+      "mathematical_possibility": [
+        {
+          "claim": {
+            "id": "mixed-0",
+            "statement": "Every remaining invariant direction has component 0 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-0",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "d0": "-1",
+                  "d1": "1/11",
+                  "d2": "-62/11",
+                  "d3": "-67/11",
+                  "d4": "-53/11",
+                  "d5": "0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-1",
+            "statement": "Every remaining invariant direction has component 1 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-1",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "d0": "0",
+                  "d1": "-1",
+                  "d2": "27/40",
+                  "d3": "16/5",
+                  "d4": "17/8",
+                  "d5": "11/10"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-2",
+            "statement": "Every remaining invariant direction has component 2 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-2",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-3",
+            "statement": "Every remaining invariant direction has component 3 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-3",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-4",
+            "statement": "Every remaining invariant direction has component 4 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-4",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "mixed-5",
+            "statement": "Every remaining invariant direction has component 5 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "mixed-5",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "redundant-factor-0",
+            "statement": "Every remaining invariant direction has component 0 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "redundant-factor-0",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "redundant-factor-1",
+            "statement": "Every remaining invariant direction has component 1 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "redundant-factor-1",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "d0": "0",
+                  "d1": "-1",
+                  "d2": "0",
+                  "d3": "-1",
+                  "d4": "0",
+                  "d5": "-1"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "redundant-factor-2",
+            "statement": "Every remaining invariant direction has component 2 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "redundant-factor-2",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "redundant-factor-3",
+            "statement": "Every remaining invariant direction has component 3 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "redundant-factor-3",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "redundant-factor-4",
+            "statement": "Every remaining invariant direction has component 4 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "redundant-factor-4",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "redundant-factor-5",
+            "statement": "Every remaining invariant direction has component 5 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "redundant-factor-5",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "nonvanishing-factor-1",
+            "statement": "a**2 + 1 is bounded away from zero for all arguments on [0,8].",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "interval",
+              "claim_id": "nonvanishing-factor-1",
+              "kind": "bound",
+              "status": "supported",
+              "details": {
+                "enclosure": [
+                  "1",
+                  "65"
+                ],
+                "target": [
+                  "1",
+                  "1000000000"
+                ]
+              },
+              "limitations": [
+                "Checks only the bound expression and closed box."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "simplified-0",
+            "statement": "Every remaining invariant direction has component 0 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "simplified-0",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "d0": "-1",
+                  "d1": "0",
+                  "d2": "-1",
+                  "d3": "0",
+                  "d4": "-1",
+                  "d5": "0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "simplified-1",
+            "statement": "Every remaining invariant direction has component 1 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "simplified-1",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "d0": "0",
+                  "d1": "-1",
+                  "d2": "0",
+                  "d3": "-1",
+                  "d4": "0",
+                  "d5": "-1"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "simplified-2",
+            "statement": "Every remaining invariant direction has component 2 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "simplified-2",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "simplified-3",
+            "statement": "Every remaining invariant direction has component 3 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "simplified-3",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "simplified-4",
+            "statement": "Every remaining invariant direction has component 4 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "simplified-4",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "simplified-5",
+            "statement": "Every remaining invariant direction has component 5 zero.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "simplified-5",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        }
+      ],
+      "physical_feasibility": [],
+      "practical_feasibility": [],
+      "empirical_validity": []
+    }
+  }
+}

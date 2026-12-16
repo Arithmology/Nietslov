@@ -1,0 +1,7 @@
+{
+  "all_widths": "Reconstructed transitions and verified common monic recurrence and initial values.",
+  "independent_lattice_count": "All widths 0 through 128 matched.",
+  "direct_xy_enumeration": "All widths 0 through 10 matched.",
+  "count64": 46991374479558168764077668379023750876,
+  "count128": 15990336132772236510874088405961663465453189703192844264798730051604345370332
+}

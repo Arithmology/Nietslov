@@ -1,0 +1,266 @@
+{
+  "plan": {
+    "displays": {
+      "amplitude_m": "m",
+      "lag_rad": "rad"
+    },
+    "engine": {
+      "code": "sha256:629ba97f53316195e7085cacfe3577731c3a809de5ee4c865622d52dcc65916f",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "pydantic": "2.14.4",
+        "sympy": "1.14.0"
+      },
+      "milfoil": "0.1.0.dev25+b599080.0550b4d",
+      "python": "3.13.2"
+    },
+    "files": {},
+    "inputs": {
+      "damping": "N s/m",
+      "drive": "rad/s",
+      "force_N": "N peak",
+      "mass_kg": "kg",
+      "stiffness": "N/m"
+    },
+    "manifest": {
+      "claims": [],
+      "controls": {
+        "decrease": {
+          "count": 1000001,
+          "start": 0,
+          "step": "0.000001"
+        },
+        "increase": {
+          "count": 1000001,
+          "start": 0,
+          "step": "0.000001"
+        }
+      },
+      "cutoffs": {},
+      "design": null,
+      "displays": [
+        "amplitude_m",
+        "lag_rad"
+      ],
+      "fixed": {
+        "damping": 1e-05,
+        "drive": 1,
+        "force_N": 1e-05,
+        "mass_kg": 1.5
+      },
+      "hypotheses": {},
+      "kind": "simulation",
+      "model": "oscillation",
+      "parent": null,
+      "patterns": {},
+      "projections": {
+        "stiffness": {
+          "offset": "1.5005",
+          "terms": {
+            "decrease": -1,
+            "increase": 1
+          }
+        }
+      },
+      "question": "Which differential adjustments produce at least half a metre of motion?",
+      "steps": [],
+      "sweep": {
+        "budget": 2000001,
+        "mode": "exact",
+        "retain": 2,
+        "seed": 0
+      },
+      "targets": {
+        "amplitude_m": {
+          "max": null,
+          "min": 0.5
+        }
+      },
+      "version": "milfoil/experiment/v1"
+    },
+    "manifest_id": "sha256:ae7311a18fe2d3735f3b84b78cfc7a332b159d8eee29c68abdd70d5cf23641fc",
+    "nodes": [
+      {
+        "domain": "Positive mass, damping, stiffness and force amplitude. Nonnegative drive. Steady state only.",
+        "external": {
+          "damping": "damping",
+          "drive": "drive",
+          "force_N": "force_N",
+          "mass_kg": "mass_kg",
+          "stiffness": "stiffness"
+        },
+        "links": {},
+        "model": "oscillation",
+        "prefix": ""
+      }
+    ],
+    "plan_id": "sha256:81253e7e69f3a75bab113a19632150bfeb0b8de6ea59cac1a214cbf2a65319ee",
+    "profile": {
+      "budget": 2000001,
+      "cardinalities": {
+        "decrease": 1000001,
+        "increase": 1000001
+      },
+      "coverage": "exact",
+      "covered_points": 1000002000001,
+      "cutoff_pairs_per_case": {},
+      "evaluations": 2000001,
+      "exact_evaluations": 2000001,
+      "logical_points": 1000002000001,
+      "mode": "exact",
+      "model_calls_upper_bound": 2000001,
+      "seed": 0,
+      "within_budget": true
+    },
+    "roles": {
+      "controlled": [
+        "stiffness"
+      ],
+      "fixed": [
+        "damping",
+        "drive",
+        "force_N",
+        "mass_kg"
+      ],
+      "uncertain": []
+    },
+    "version": "milfoil/plan/v1"
+  },
+  "result": {
+    "covered_points": 1000002000001,
+    "evaluations": 2000001,
+    "model_calls": 2000001,
+    "omitted_rows": 1999999,
+    "rows": [
+      {
+        "controls": {
+          "decrease": 0,
+          "increase": 1
+        },
+        "index": 0,
+        "inputs": {
+          "stiffness": 2.5005
+        },
+        "multiplicity": 1,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 9.995002498251374e-06,
+            "lag_rad": 9.99500249841779e-06
+          }
+        },
+        "ticks": {
+          "decrease": 0,
+          "increase": 1000000
+        }
+      },
+      {
+        "controls": {
+          "decrease": 0,
+          "increase": 0.999999
+        },
+        "index": 1,
+        "inputs": {
+          "stiffness": 2.500499
+        },
+        "multiplicity": 2,
+        "predictions": {
+          "baseline": {
+            "amplitude_m": 9.995012488268852e-06,
+            "lag_rad": 9.99501248843527e-06
+          }
+        },
+        "ticks": {
+          "decrease": 0,
+          "increase": 999999
+        }
+      }
+    ],
+    "surfaces": {
+      "baseline": {
+        "boundaries": [],
+        "boundary_count": null,
+        "count": 1000002000001,
+        "effect_basis": null,
+        "hits": 34982535,
+        "interactions": [],
+        "minimum_region_size": null,
+        "near_target": {},
+        "observed_cutoffs": {
+          "amplitude_m": {
+            "reason": "More than 100000 distinct outputs. Specify a cutoff grid."
+          },
+          "lag_rad": {
+            "reason": "More than 100000 distinct outputs. Specify a cutoff grid."
+          }
+        },
+        "omitted_pairs": null,
+        "ranges": {
+          "amplitude_m": {
+            "max": {
+              "controls": {
+                "decrease": 0.0005,
+                "increase": 0
+              },
+              "index": 1000500,
+              "value": 1.0
+            },
+            "min": {
+              "controls": {
+                "decrease": 0,
+                "increase": 1
+              },
+              "index": 0,
+              "value": 9.995002498251374e-06
+            }
+          },
+          "lag_rad": {
+            "max": {
+              "controls": {
+                "decrease": 1,
+                "increase": 0
+              },
+              "index": 2000000,
+              "value": 3.1415826485872924
+            },
+            "min": {
+              "controls": {
+                "decrease": 0,
+                "increase": 1
+              },
+              "index": 0,
+              "value": 9.99500249841779e-06
+            }
+          }
+        },
+        "reference": null,
+        "region_count": null,
+        "regions": [],
+        "scan_axis": null,
+        "scan_basis": null,
+        "sensitivity": {},
+        "trend_axis": null,
+        "trends": {}
+      }
+    },
+    "targets": {
+      "cases": {
+        "baseline": {
+          "bound": "min",
+          "display": "amplitude_m",
+          "status": "counterexample",
+          "witness": {
+            "controls": {
+              "decrease": 0,
+              "increase": 1
+            },
+            "index": 0,
+            "value": 9.995002498251374e-06
+          }
+        }
+      },
+      "scope": "All declared grid points, numerical predictions only"
+    }
+  },
+  "run_id": "sha256:7d869671eb0b16ceb1544aea03b0bcfb4f91ae87db5ca0f6e0a917a5c66f41ea",
+  "version": "milfoil/receipt/v1"
+}

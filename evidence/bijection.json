@@ -1,0 +1,4427 @@
+{
+  "version": "milfoil/v1",
+  "operation": "evaluate",
+  "claims": [
+    {
+      "id": "decode-straight-1",
+      "statement": "decode-straight-1. Under the indicated branch, 1*i >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "r": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "s": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "s": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "r": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "r": -1,
+                "C": -1,
+                "s": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "i": 1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decode-straight-2",
+      "statement": "decode-straight-2. Under the indicated branch, 1*M -1*i >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "r": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "s": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "s": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "r": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "r": -1,
+                "C": -1,
+                "s": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "M": 1,
+              "i": -1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decode-straight-3",
+      "statement": "decode-straight-3. Under the indicated branch, 1*j >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "r": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "s": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "s": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "r": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "r": -1,
+                "C": -1,
+                "s": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "j": 1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decode-straight-4",
+      "statement": "decode-straight-4. Under the indicated branch, 1*M -1*j >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "r": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "s": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "s": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "r": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "r": -1,
+                "C": -1,
+                "s": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "M": 1,
+              "j": -1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decode-straight-5",
+      "statement": "decode-straight-5. Under the indicated branch, 1*j -1*C -1*i +1*w >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "r": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "s": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "s": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "r": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "r": -1,
+                "C": -1,
+                "s": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "j": 1,
+              "C": -1,
+              "i": -1,
+              "w": 1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decode-straight-6",
+      "statement": "decode-straight-6. Under the indicated branch, 1*w -1*j +1*C +1*i >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "r": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "s": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "s": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "r": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "r": -1,
+                "C": -1,
+                "s": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "w": 1,
+              "j": -1,
+              "C": 1,
+              "i": 1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decode-straight-7",
+      "statement": "decode-straight-7. Under the indicated branch, 1*i -1*H < 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "r": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "s": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "s": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "r": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "r": -1,
+                "C": -1,
+                "s": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "i": 1,
+              "H": -1
+            },
+            "op": "<",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decode-straight-8",
+      "statement": "decode-straight-8. Under the indicated branch, 1*r -1*i == 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "r": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "s": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "s": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "r": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "r": -1,
+                "C": -1,
+                "s": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "r": 1,
+              "i": -1
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decode-straight-9",
+      "statement": "decode-straight-9. Under the indicated branch, 1*s -1*j +1*C +1*i == 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "r": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "s": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "s": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "r": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "r": -1,
+                "C": -1,
+                "s": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "s": 1,
+              "j": -1,
+              "C": 1,
+              "i": 1
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "encode-straight-1",
+      "statement": "encode-straight-1. Under the indicated branch, 1*r >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "i": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "j": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "C": -1,
+                "i": -1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "i": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "r": 1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "encode-straight-2",
+      "statement": "encode-straight-2. Under the indicated branch, 1*r -1*H < 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "i": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "j": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "C": -1,
+                "i": -1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "i": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "r": 1,
+              "H": -1
+            },
+            "op": "<",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "encode-straight-3",
+      "statement": "encode-straight-3. Under the indicated branch, 1*s +1*w >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "i": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "j": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "C": -1,
+                "i": -1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "i": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "s": 1,
+              "w": 1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "encode-straight-4",
+      "statement": "encode-straight-4. Under the indicated branch, 1*w -1*s >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "i": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "j": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "C": -1,
+                "i": -1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "i": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "w": 1,
+              "s": -1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "encode-straight-5",
+      "statement": "encode-straight-5. Under the indicated branch, 1*r +1*s -1*H < 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "i": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "j": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "C": -1,
+                "i": -1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "i": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "r": 1,
+              "s": 1,
+              "H": -1
+            },
+            "op": "<",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "encode-straight-6",
+      "statement": "encode-straight-6. Under the indicated branch, 1*i -1*r == 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "i": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "j": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "C": -1,
+                "i": -1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "i": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "i": 1,
+              "r": -1
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "encode-straight-7",
+      "statement": "encode-straight-7. Under the indicated branch, 1*j -1*r -1*C -1*s == 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "i": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "j": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "C": -1,
+                "i": -1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "i": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "j": 1,
+              "r": -1,
+              "C": -1,
+              "s": -1
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decode-folded-1",
+      "statement": "decode-folded-1. Under the indicated branch, 1*i >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "r": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "s": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "s": 1,
+                "H": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "r": -1,
+                "s": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "r": -1,
+                "C": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "i": 1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decode-folded-2",
+      "statement": "decode-folded-2. Under the indicated branch, 1*M -1*i >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "r": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "s": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "s": 1,
+                "H": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "r": -1,
+                "s": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "r": -1,
+                "C": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "M": 1,
+              "i": -1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decode-folded-3",
+      "statement": "decode-folded-3. Under the indicated branch, 1*j >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "r": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "s": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "s": 1,
+                "H": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "r": -1,
+                "s": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "r": -1,
+                "C": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "j": 1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decode-folded-4",
+      "statement": "decode-folded-4. Under the indicated branch, 1*M -1*j >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "r": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "s": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "s": 1,
+                "H": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "r": -1,
+                "s": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "r": -1,
+                "C": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "M": 1,
+              "j": -1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decode-folded-5",
+      "statement": "decode-folded-5. Under the indicated branch, 1*j -1*C -1*i +1*w >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "r": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "s": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "s": 1,
+                "H": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "r": -1,
+                "s": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "r": -1,
+                "C": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "j": 1,
+              "C": -1,
+              "i": -1,
+              "w": 1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decode-folded-6",
+      "statement": "decode-folded-6. Under the indicated branch, 1*w -1*j +1*C +1*i >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "r": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "s": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "s": 1,
+                "H": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "r": -1,
+                "s": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "r": -1,
+                "C": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "w": 1,
+              "j": -1,
+              "C": 1,
+              "i": 1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decode-folded-7",
+      "statement": "decode-folded-7. Under the indicated branch, 1*i -1*H >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "r": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "s": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "s": 1,
+                "H": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "r": -1,
+                "s": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "r": -1,
+                "C": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "i": 1,
+              "H": -1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decode-folded-8",
+      "statement": "decode-folded-8. Under the indicated branch, 1*r -1*j +1*C == 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "r": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "s": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "s": 1,
+                "H": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "r": -1,
+                "s": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "r": -1,
+                "C": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "r": 1,
+              "j": -1,
+              "C": 1
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decode-folded-9",
+      "statement": "decode-folded-9. Under the indicated branch, 1*s -1*i +1*j -1*C == 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "r": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "s": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "s": 1,
+                "H": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "r": -1,
+                "s": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "r": -1,
+                "C": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "s": 1,
+              "i": -1,
+              "j": 1,
+              "C": -1
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "encode-folded-1",
+      "statement": "encode-folded-1. Under the indicated branch, 1*r >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "i": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "j": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "C": -1,
+                "i": -1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "H": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "j": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "i": -1,
+                "j": 1,
+                "C": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "r": 1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "encode-folded-2",
+      "statement": "encode-folded-2. Under the indicated branch, 1*r -1*H < 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "i": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "j": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "C": -1,
+                "i": -1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "H": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "j": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "i": -1,
+                "j": 1,
+                "C": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "r": 1,
+              "H": -1
+            },
+            "op": "<",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "encode-folded-3",
+      "statement": "encode-folded-3. Under the indicated branch, 1*s +1*w >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "i": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "j": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "C": -1,
+                "i": -1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "H": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "j": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "i": -1,
+                "j": 1,
+                "C": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "s": 1,
+              "w": 1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "encode-folded-4",
+      "statement": "encode-folded-4. Under the indicated branch, 1*w -1*s >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "i": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "j": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "C": -1,
+                "i": -1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "H": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "j": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "i": -1,
+                "j": 1,
+                "C": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "w": 1,
+              "s": -1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "encode-folded-5",
+      "statement": "encode-folded-5. Under the indicated branch, 1*r +1*s -1*H >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "i": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "j": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "C": -1,
+                "i": -1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "H": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "j": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "i": -1,
+                "j": 1,
+                "C": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "r": 1,
+              "s": 1,
+              "H": -1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "encode-folded-6",
+      "statement": "encode-folded-6. Under the indicated branch, 1*i -1*r -1*s == 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "i": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "j": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "C": -1,
+                "i": -1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "H": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "j": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "i": -1,
+                "j": 1,
+                "C": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "i": 1,
+              "r": -1,
+              "s": -1
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "encode-folded-7",
+      "statement": "encode-folded-7. Under the indicated branch, 1*j -1*r -1*C == 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "i": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "j": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "C": -1,
+                "i": -1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "j": -1,
+                "C": 1,
+                "i": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "H": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "j": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "i": -1,
+                "j": 1,
+                "C": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "j": 1,
+              "r": -1,
+              "C": -1
+            },
+            "op": "==",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "deliberate-unfolded-overflow",
+      "statement": "deliberate-unfolded-overflow. Under the indicated branch, 1*M -1*j >= 0.",
+      "parameters": {
+        "z3": {
+          "variables": {
+            "C": "int",
+            "H": "int",
+            "M": "int",
+            "i": "int",
+            "j": "int",
+            "r": "int",
+            "s": "int",
+            "w": "int"
+          },
+          "assumptions": [
+            {
+              "coefficients": {
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "C": 1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "M": 1,
+                "C": -1,
+                "w": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "H": 1,
+                "M": -1,
+                "C": 1
+              },
+              "op": "==",
+              "rhs": 1
+            },
+            {
+              "coefficients": {
+                "r": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "r": 1,
+                "H": -1
+              },
+              "op": "<",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "s": 1,
+                "w": 1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "w": 1,
+                "s": -1
+              },
+              "op": ">=",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "i": 1,
+                "r": -1
+              },
+              "op": "==",
+              "rhs": 0
+            },
+            {
+              "coefficients": {
+                "j": 1,
+                "r": -1,
+                "C": -1,
+                "s": -1
+              },
+              "op": "==",
+              "rhs": 0
+            }
+          ],
+          "target": {
+            "coefficients": {
+              "M": 1,
+              "j": -1
+            },
+            "op": ">=",
+            "rhs": 0
+          }
+        }
+      },
+      "stages": [
+        {
+          "solvers": [
+            "z3"
+          ]
+        }
+      ]
+    }
+  ]
+}

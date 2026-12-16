@@ -1,0 +1,27 @@
+{
+  "version": "milfoil/experiment/v1",
+  "question": "Which independent one-draw probabilities guarantee at least one exceedance in 1000 draws?",
+  "kind": "observation",
+  "model": "extremes",
+  "fixed": {
+    "draws": 1000
+  },
+  "controls": {
+    "tail": {
+      "start": "0",
+      "step": "0.001",
+      "count": 1001
+    }
+  },
+  "displays": [
+    "exceedance"
+  ],
+  "targets": {
+    "exceedance": {
+      "min": 1
+    }
+  },
+  "sweep": {
+    "retain": 3
+  }
+}

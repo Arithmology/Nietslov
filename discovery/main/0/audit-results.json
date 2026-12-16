@@ -1,0 +1,142 @@
+{
+  "version": "milfoil/v1",
+  "ok": true,
+  "result": {
+    "profiles": {
+      "logical_possibility": [],
+      "mathematical_possibility": [
+        {
+          "claim": {
+            "id": "block0",
+            "statement": "Check exact signed squared margin (N squared) on differences [-1000000,484].",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "interval",
+              "claim_id": "block0",
+              "kind": "bound",
+              "status": "supported",
+              "details": {
+                "enclosure": [
+                  "-40040009991/160000000000",
+                  "-31/4000000000000"
+                ],
+                "target": [
+                  "-1",
+                  "-1/1000000000000000000000000000000000"
+                ]
+              },
+              "limitations": [
+                "Checks only the bound expression and closed box."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "block1",
+            "statement": "Check exact signed squared margin (N squared) on differences [485,500].",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "interval",
+              "claim_id": "block1",
+              "kind": "bound",
+              "status": "supported",
+              "details": {
+                "enclosure": [
+                  "0",
+                  "9/160000000000"
+                ],
+                "target": [
+                  "0",
+                  "1"
+                ]
+              },
+              "limitations": [
+                "Checks only the bound expression and closed box."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "block2",
+            "statement": "Check exact signed squared margin (N squared) on differences [500,515].",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "interval",
+              "claim_id": "block2",
+              "kind": "bound",
+              "status": "supported",
+              "details": {
+                "enclosure": [
+                  "0",
+                  "9/160000000000"
+                ],
+                "target": [
+                  "0",
+                  "1"
+                ]
+              },
+              "limitations": [
+                "Checks only the bound expression and closed box."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "block3",
+            "statement": "Check exact signed squared margin (N squared) on differences [516,1000000].",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "interval",
+              "claim_id": "block3",
+              "kind": "bound",
+              "status": "supported",
+              "details": {
+                "enclosure": [
+                  "-39960009991/160000000000",
+                  "-31/4000000000000"
+                ],
+                "target": [
+                  "-1",
+                  "-1/1000000000000000000000000000000000"
+                ]
+              },
+              "limitations": [
+                "Checks only the bound expression and closed box."
+              ],
+              "counterexample": null
+            }
+          ]
+        }
+      ],
+      "physical_feasibility": [],
+      "practical_feasibility": [],
+      "empirical_validity": []
+    }
+  }
+}

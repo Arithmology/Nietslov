@@ -1,0 +1,15 @@
+version: milfoil/experiment/v1
+question: Which settings meet an inclusive 0.5 m threshold at a 15 micro N/m detuning?
+kind: simulation
+model: oscillation
+fixed: {mass_kg: 1.5, force_N: 0.0000125, damping: 0.00002, drive: 1}
+controls:
+  decrease: {start: 484, step: 1, count: 33}
+projections:
+  stiffness:
+    offset: "1.5005"
+    terms: {decrease: "-0.000001"}
+displays: [amplitude_m]
+targets:
+  amplitude_m: {min: 0.5}
+sweep: {mode: exact, budget: 33, retain: 34}
