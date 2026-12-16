@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How does a machine discover a variable? · Nietslov</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5f0;color:#153332;font:16px/1.49 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+main{width:min(980px,94%);margin:26px auto 50px}header,.row,.actions,.segments,.pair,.rail,.cell,.opts{display:flex;align-items:center}header,.row,.actions{justify-content:space-between;gap:14px}header{font-weight:600;letter-spacing:1.55px;font-size:12px;text-transform:uppercase;color:#43645f;border-bottom:1px solid #c8d1c9;padding:5px 0 13px}
+h1{font:normal clamp(31px,5.2vw,50px)/1.08 Georgia,serif;letter-spacing:-1.6px;margin:27px 0 10px}p{margin:8px 0}main>p{max-width:850px;color:#425b56}.dashboard{margin:21px 0 18px;border:1px solid #cdd6ca;background:white;border-radius:16px;box-shadow:0 10px 24px #143b3110;overflow:hidden}
+.choices{padding:16px 21px;border-bottom:1px solid #dfE6dd}.row b{font-size:14px}.segments{background:#eff2ed;border-radius:9px;padding:3px;gap:2px;flex-wrap:wrap}
+button{color:#22403c;font:600 14px/1.25 -apple-system,BlinkMacSystemFont,Arial,sans-serif;white-space:nowrap;border-radius:7px;cursor:pointer;background:transparent;border:0;padding:9px 13px}button:hover{background:#deebe4}button[aria-pressed=true],button#run{background:#134a43;color:white}button:disabled{opacity:.42;cursor:default}
+.scene{padding:16px 22px 19px;background:#fcfcf8}.rail{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 10px}.cell{flex-direction:column;justify-content:center;gap:5px;border:1px solid #cfdcd5;flex:1;background:white;padding:10px 0;border-radius:10px}
+.cell b{font:16px ui-monospace,Menlo,monospace;background:#16614f;width:30px;text-align:center;padding:5px 0;border-radius:6px;color:white}.cell small{font-size:11px}.row .tokens{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.tokens span{font:14px ui-monospace,Menlo,monospace;width:25px;padding:4px 0;text-align:center;color:#59736d;border:1px solid #dfe6dd;border-radius:6px}
+.tokens span.on{background:#16614f;border-color:#16614f;color:white}.tokens span.test{box-shadow:0 0 0 2px #db8534}
+#caption{margin:11px 0 0;min-height:24px;font-size:14px}.actions{padding:13px 22px;border-top:1px solid #e1e6dd;flex-wrap:wrap}.actions button{border:1px solid #cdd6ca;margin-right:5px}.actions small,small{color:#526960}.pair{align-items:stretch;gap:20px}.pair article{flex:1;border-top:2px solid #497a6a;padding:13px 8px 10px 0}h2{font-size:17px;margin:0 0 6px}article p,.fine{font-size:14px;color:#425b56}.fine{margin-top:13px}a{color:#155d4d}
+.second{padding:20px 24px}.opts{gap:16px;flex-wrap:wrap;margin:15px 0}.bad{color:#944220}.good{color:#16614f}#outcome{font-weight:600;font-size:15px}.atoms{font:16px ui-monospace,Menlo,monospace;color:#145545}
+@media(max-width:720px){.row{align-items:flex-start;flex-direction:column;gap:8px}.choices,.actions,.second{padding:13px}.segments button,.actions button{padding:8px 10px;font-size:12px}.scene{padding:14px 3%}.rail{grid-template-columns:repeat(2,1fr);gap:7px}.tokens span{font-size:12px;width:20px}.cell strong{font-size:12px}.cell.row{align-items:center}.cell small{font-size:10px}header{font-size:10px}h1{letter-spacing:-.7px}.opts{gap:7px}.pair{flex-direction:column;gap:4px}}
+</style></head>
+<body><main><header><span>Nietslov &nbsp; / &nbsp; Experiment 08</span><span>16 December 2026</span></header>
+<h1>Which symbols belong together?</h1>
+<p>Each working machine appears as an unordered collection of eight symbols. The numbers are anonymous labels. Four different ways of grouping them put exactly one green symbol in every group, for every working machine.</p>
+<section class="dashboard">
+<div class="choices row"><div class="segments" role="group" aria-label="Possible grouping" id="schemes"><button>Grouping A</button><button>Grouping B</button><button>Grouping C</button><button>Grouping D</button></div><button id="sample">Next example →</button></div>
+<div class="scene">
+<div class="row"><small id="source"></small><span class="atoms" id="record"></span></div>
+<div class="rail" id="rail"></div>
+<div id="caption" aria-live="polite"></div></div>
+<div class="actions"><div><button id="run">Test coexistence</button><button id="reset">Reset</button></div><small id="left"></small></div>
+</section>
+<div class="pair"><article><h2>Why observation stalls</h2><p>All four groupings fit even the 1,024 working machines in the complete population. The smallest grouping by number of combinations gives the wrong physical layout.</p></article>
+<article><h2>How to break the tie</h2><p>Orange outlines mark a pair chosen by Milfoil. Test whether both symbols can be installed before checking if the machine works. A yes rules out every grouping that puts them in one slot.</p></article></div>
+<section class="dashboard second"><h2>When pairs stop being enough</h2>
+<p class="fine">Now test behavior. Each switch sets one symbol in a four-symbol part. Symbol 6 stays fixed. Every individual option and every pair appears in a working part. Only one of the eight combinations fails.</p>
+<div class="opts" id="options"></div><div id="outcome" aria-live="polite"></div>
+<p class="fine">The machine needed a new question. Are 0, 5 and 7 all present at once? The answer separates the failed combination from all seven working alternatives.</p></section>
+<p class="fine"><a href="README.md">Findings</a> · <a href="METHOD.md">Proof and reproduction</a> · <a href="probes.json">Probe record</a></p>
+</main><script>
+const data={"questions":[[13,21,26],[9,25],[9,17,22,23],[8,15,18,25],[8,15,17,18,22,23],[7,10,19],[6,14],[5,14,16,24],[2,11,27],[1,3,6,20],[1,3,5,16,20,24],[0,4,12]],"systems":[[0,1,4,5,6,8,10,11],[0,1,4,5,7,8,9,11],[0,2,3,5,6,8,10,11],[0,2,3,5,7,8,9,11]],"trials":[{"pair":[1,5],"result":true,"left":[1,3]},{"pair":[8,17],"result":true,"left":[3]}],"records":[[0,1,2,7,13,14,17,25],[0,1,2,10,14,17,21,25],[0,1,7,8,9,11,14,21],[0,1,7,13,14,22,25,27],[0,1,10,11,14,17,25,26],[0,2,6,7,9,18,24,26],[0,2,6,7,21,23,24,25],[0,2,7,9,14,18,20,26],[0,3,7,8,9,11,14,21],[0,5,6,8,9,10,11,26],[0,5,6,10,11,13,23,25],[0,6,7,8,9,13,24,27],[0,6,7,9,11,15,24,26],[0,6,8,9,10,11,24,26],[1,2,4,7,14,17,21,25],[1,2,4,8,9,10,13,14],[1,2,4,8,9,14,19,26],[1,2,7,8,9,12,14,26],[1,2,8,9,12,13,14,19],[1,2,10,12,14,22,25,26],[1,2,12,13,14,19,23,25],[1,4,7,9,11,14,15,21],[1,4,9,10,14,18,26,27],[1,4,11,14,17,19,25,26],[1,7,12,13,14,17,25,27],[1,9,11,12,13,14,15,19],[1,9,11,12,14,18,19,21],[1,10,12,13,14,17,25,27],[2,3,4,7,9,14,18,26],[2,3,7,8,9,12,14,26],[2,3,7,12,13,14,22,25],[2,3,9,12,14,18,19,26],[2,4,5,6,7,13,22,25],[2,4,5,6,7,17,25,26],[2,4,5,6,8,9,10,26],[2,4,5,6,8,9,19,26],[2,4,6,7,9,18,24,26],[2,4,6,7,13,23,24,25],[2,4,6,7,17,24,25,26],[2,4,6,8,9,19,21,24],[2,4,6,10,16,17,21,25],[2,4,6,10,22,24,25,26],[2,4,6,13,19,23,24,25],[2,7,12,13,14,20,22,25],[3,4,7,9,11,14,15,26],[3,7,12,13,14,22,25,27],[3,8,9,11,12,14,19,21],[3,11,12,14,17,19,25,26],[4,5,6,8,9,10,11,13],[4,5,6,8,9,10,11,26],[4,5,6,9,10,11,18,21],[4,5,6,9,10,18,26,27],[4,5,6,10,11,13,17,25],[4,6,8,9,10,11,24,26],[4,6,8,9,13,19,24,27],[4,6,10,13,16,22,25,27],[6,8,9,10,11,12,13,16],[6,9,11,12,15,19,21,24],[6,10,12,13,17,24,25,27],[6,12,13,17,19,24,25,27],[7,9,12,14,15,20,26,27],[9,11,12,14,18,19,20,21],[11,12,13,14,19,20,23,25],[12,13,14,19,20,22,25,27]],"positive":[[0,1,7,14],[0,1,10,14],[0,3,7,14],[0,5,6,10],[0,6,7,24],[0,6,10,16],[0,6,10,24],[0,7,14,20],[1,4,7,14],[1,4,10,14],[1,4,14,19],[1,7,12,14],[1,10,12,14],[1,12,14,19],[3,4,7,14],[3,7,12,14],[3,12,14,19],[4,5,6,7],[4,5,6,10],[4,5,6,19],[4,6,7,24],[4,6,10,16],[4,6,10,24],[4,6,16,19],[4,6,19,24],[6,7,12,24],[6,10,12,16],[6,10,12,24],[6,12,19,24],[7,12,14,20],[10,12,14,20],[12,14,19,20]],"keys":[[0,4],[5,24],[7,10]]},el=id=>document.getElementById(id);
+let scheme=0,row=0,n=0,choice=[0,0,0];
+const names='ABCD',pretty=xs=>xs.join('  ·  ');
+function paint(){
+ const live=n?data.trials[n-1].left:[0,1,2,3],rec=data.records[row],next=data.trials[n];
+ Array.from(el('schemes').children).forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===scheme));b.disabled=!live.includes(i)});
+ el('source').textContent='Example '+(row+1)+' of '+data.records.length;el('record').textContent=pretty(rec);
+ el('rail').innerHTML=data.systems[scheme].map((j,i)=>'<div class="cell row"><small>Group '+(i+1)+'</small><div class="tokens">'+data.questions[j].map(k=>'<span class="'+(rec.includes(k)?'on ':'')+(next?.pair.includes(k)?'test':'')+'">'+k+'</span>').join('')+'</div></div>').join('');
+ const last=n?data.trials[n-1]:null;
+ el('caption').textContent=(last?'Yes. '+last.pair.join(' and ')+' can coexist. ':'')+(next?'Can '+next.pair.join(' and ')+' occupy different slots in the same machine?':'Grouping D recovers the original slots for the 28 observed symbols.');
+ el('run').disabled=!next;
+ el('run').textContent=next?'Test '+next.pair.join(' and '):'Tests complete';
+ el('left').textContent=live.length+(live.length===1?' grouping remains':' groupings remain')+' · '+live.map(k=>names[k]).join(', ');
+}
+function triple(){
+ const values=data.keys.map((a,i)=>a[choice[i]]).concat(6).sort((a,b)=>a-b);
+ const valid=data.positive.some(p=>p.join()==values.join());
+ el('options').innerHTML=data.keys.map((pair,i)=>'<div class="segments" role="group" aria-label="Choice '+(i+1)+'">'+pair.map((v,k)=>'<button aria-pressed="'+(k===choice[i])+'" onclick="setOption('+i+','+k+')">'+v+'</button>').join('')+'</div>').join('')+'<small>+ 6</small>';
+ el('outcome').textContent=pretty(values)+'   '+(valid?'works':'fails');
+ el('outcome').className=valid?'good':'bad'
+}
+function setOption(i,k){choice[i]=k;triple()}
+Array.from(el('schemes').children).forEach((b,i)=>b.onclick=()=>{scheme=i;paint()});
+el('sample').onclick=()=>{row=(row+1)%data.records.length;paint()};
+el('run').onclick=()=>{const p=data.trials[n++];if(!p.left.includes(scheme))scheme=p.left[0];paint()};
+el('reset').onclick=()=>{scheme=row=n=0;paint()};paint();triple()
+</script></body></html>
