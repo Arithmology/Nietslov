@@ -1,0 +1,3586 @@
+[
+  {
+    "bitmask": "000000000",
+    "recurrent": 441,
+    "cycles": 63,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": true
+  },
+  {
+    "bitmask": "000000001",
+    "recurrent": 413,
+    "cycles": 59,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": true
+  },
+  {
+    "bitmask": "000000010",
+    "recurrent": 413,
+    "cycles": 59,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000000011",
+    "recurrent": 385,
+    "cycles": 55,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000000100",
+    "recurrent": 392,
+    "cycles": 56,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": true
+  },
+  {
+    "bitmask": "000000101",
+    "recurrent": 364,
+    "cycles": 52,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": true
+  },
+  {
+    "bitmask": "000000110",
+    "recurrent": 364,
+    "cycles": 52,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000000111",
+    "recurrent": 336,
+    "cycles": 48,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000001000",
+    "recurrent": 392,
+    "cycles": 56,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000001001",
+    "recurrent": 364,
+    "cycles": 52,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000001010",
+    "recurrent": 364,
+    "cycles": 52,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000001011",
+    "recurrent": 336,
+    "cycles": 48,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000001100",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000001101",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000001110",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000001111",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000010000",
+    "recurrent": 392,
+    "cycles": 56,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000010001",
+    "recurrent": 364,
+    "cycles": 52,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000010010",
+    "recurrent": 364,
+    "cycles": 52,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000010011",
+    "recurrent": 336,
+    "cycles": 48,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000010100",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000010101",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000010110",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000010111",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000011000",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000011001",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000011010",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000011011",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000011100",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000011101",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000011110",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000011111",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000100000",
+    "recurrent": 392,
+    "cycles": 56,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000100001",
+    "recurrent": 364,
+    "cycles": 52,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000100010",
+    "recurrent": 364,
+    "cycles": 52,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000100011",
+    "recurrent": 336,
+    "cycles": 48,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000100100",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000100101",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000100110",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000100111",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000101000",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000101001",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000101010",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000101011",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000101100",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000101101",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000101110",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000101111",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000110000",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000110001",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000110010",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000110011",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000110100",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000110101",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000110110",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000110111",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000111000",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000111001",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000111010",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000111011",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000111100",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000111101",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000111110",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "000111111",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001000000",
+    "recurrent": 392,
+    "cycles": 56,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001000001",
+    "recurrent": 364,
+    "cycles": 52,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001000010",
+    "recurrent": 364,
+    "cycles": 52,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001000011",
+    "recurrent": 336,
+    "cycles": 48,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001000100",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001000101",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001000110",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001000111",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001001000",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001001001",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001001010",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001001011",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001001100",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001001101",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001001110",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001001111",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001010000",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001010001",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001010010",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001010011",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001010100",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001010101",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001010110",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001010111",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001011000",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001011001",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001011010",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001011011",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001011100",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001011101",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001011110",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001011111",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001100000",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001100001",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001100010",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001100011",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001100100",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001100101",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001100110",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001100111",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001101000",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001101001",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001101010",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001101011",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001101100",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001101101",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001101110",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001101111",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001110000",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001110001",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001110010",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001110011",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001110100",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001110101",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001110110",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001110111",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001111000",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001111001",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001111010",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001111011",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001111100",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001111101",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001111110",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "001111111",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010000000",
+    "recurrent": 392,
+    "cycles": 56,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010000001",
+    "recurrent": 364,
+    "cycles": 52,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010000010",
+    "recurrent": 364,
+    "cycles": 52,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010000011",
+    "recurrent": 336,
+    "cycles": 48,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010000100",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010000101",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010000110",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010000111",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010001000",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010001001",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010001010",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010001011",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010001100",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010001101",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010001110",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010001111",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010010000",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010010001",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010010010",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010010011",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010010100",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010010101",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010010110",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010010111",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010011000",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010011001",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010011010",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010011011",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010011100",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010011101",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010011110",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010011111",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010100000",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010100001",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010100010",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010100011",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010100100",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010100101",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010100110",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010100111",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010101000",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010101001",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010101010",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010101011",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010101100",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010101101",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010101110",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010101111",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010110000",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010110001",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010110010",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010110011",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010110100",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010110101",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010110110",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010110111",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010111000",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010111001",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010111010",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010111011",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010111100",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010111101",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010111110",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "010111111",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011000000",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011000001",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011000010",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011000011",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011000100",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011000101",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011000110",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011000111",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011001000",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011001001",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011001010",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011001011",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011001100",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011001101",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011001110",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011001111",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011010000",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011010001",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011010010",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011010011",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011010100",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011010101",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011010110",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011010111",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011011000",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011011001",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011011010",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011011011",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011011100",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011011101",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011011110",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011011111",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011100000",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011100001",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011100010",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011100011",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011100100",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011100101",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011100110",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011100111",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011101000",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011101001",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011101010",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011101011",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011101100",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011101101",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011101110",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011101111",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011110000",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011110001",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011110010",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011110011",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011110100",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011110101",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011110110",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011110111",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011111000",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011111001",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011111010",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011111011",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011111100",
+    "recurrent": 252,
+    "cycles": 36,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011111101",
+    "recurrent": 224,
+    "cycles": 32,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011111110",
+    "recurrent": 224,
+    "cycles": 32,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "011111111",
+    "recurrent": 196,
+    "cycles": 28,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100000000",
+    "recurrent": 392,
+    "cycles": 56,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100000001",
+    "recurrent": 364,
+    "cycles": 52,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100000010",
+    "recurrent": 364,
+    "cycles": 52,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100000011",
+    "recurrent": 336,
+    "cycles": 48,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100000100",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100000101",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100000110",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100000111",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100001000",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100001001",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100001010",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100001011",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100001100",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100001101",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100001110",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100001111",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100010000",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100010001",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100010010",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100010011",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100010100",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100010101",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100010110",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100010111",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100011000",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100011001",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100011010",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100011011",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100011100",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100011101",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100011110",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100011111",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100100000",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100100001",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100100010",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100100011",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100100100",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100100101",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100100110",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100100111",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100101000",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100101001",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100101010",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100101011",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100101100",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100101101",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100101110",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100101111",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100110000",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100110001",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100110010",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100110011",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100110100",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100110101",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100110110",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100110111",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100111000",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100111001",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100111010",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100111011",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100111100",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100111101",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100111110",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "100111111",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101000000",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101000001",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101000010",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101000011",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101000100",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101000101",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101000110",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101000111",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101001000",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101001001",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101001010",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101001011",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101001100",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101001101",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101001110",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101001111",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101010000",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101010001",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101010010",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101010011",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101010100",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101010101",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101010110",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101010111",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101011000",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101011001",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101011010",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101011011",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101011100",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101011101",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101011110",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101011111",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101100000",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101100001",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101100010",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101100011",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101100100",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101100101",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101100110",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101100111",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101101000",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101101001",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101101010",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101101011",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101101100",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101101101",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101101110",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101101111",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101110000",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101110001",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101110010",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101110011",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101110100",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101110101",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101110110",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101110111",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101111000",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101111001",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101111010",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101111011",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101111100",
+    "recurrent": 252,
+    "cycles": 36,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101111101",
+    "recurrent": 224,
+    "cycles": 32,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101111110",
+    "recurrent": 224,
+    "cycles": 32,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "101111111",
+    "recurrent": 196,
+    "cycles": 28,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110000000",
+    "recurrent": 350,
+    "cycles": 50,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110000001",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110000010",
+    "recurrent": 322,
+    "cycles": 46,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110000011",
+    "recurrent": 294,
+    "cycles": 42,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110000100",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110000101",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110000110",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110000111",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110001000",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110001001",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110001010",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110001011",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110001100",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110001101",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110001110",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110001111",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110010000",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110010001",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110010010",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110010011",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110010100",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110010101",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110010110",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110010111",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110011000",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110011001",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110011010",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110011011",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110011100",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110011101",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110011110",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110011111",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110100000",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110100001",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110100010",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110100011",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110100100",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110100101",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110100110",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110100111",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110101000",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110101001",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110101010",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110101011",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110101100",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110101101",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110101110",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110101111",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110110000",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110110001",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110110010",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110110011",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110110100",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110110101",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110110110",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110110111",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110111000",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110111001",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110111010",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110111011",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110111100",
+    "recurrent": 252,
+    "cycles": 36,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110111101",
+    "recurrent": 224,
+    "cycles": 32,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110111110",
+    "recurrent": 224,
+    "cycles": 32,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "110111111",
+    "recurrent": 196,
+    "cycles": 28,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111000000",
+    "recurrent": 315,
+    "cycles": 45,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111000001",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111000010",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111000011",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111000100",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111000101",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111000110",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111000111",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111001000",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111001001",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111001010",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111001011",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111001100",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111001101",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111001110",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111001111",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111010000",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111010001",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111010010",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111010011",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111010100",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111010101",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111010110",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111010111",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111011000",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111011001",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111011010",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111011011",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111011100",
+    "recurrent": 252,
+    "cycles": 36,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111011101",
+    "recurrent": 224,
+    "cycles": 32,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111011110",
+    "recurrent": 224,
+    "cycles": 32,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111011111",
+    "recurrent": 196,
+    "cycles": 28,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111100000",
+    "recurrent": 287,
+    "cycles": 41,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111100001",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111100010",
+    "recurrent": 259,
+    "cycles": 37,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111100011",
+    "recurrent": 231,
+    "cycles": 33,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111100100",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111100101",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111100110",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111100111",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111101000",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111101001",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111101010",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111101011",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111101100",
+    "recurrent": 252,
+    "cycles": 36,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111101101",
+    "recurrent": 224,
+    "cycles": 32,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111101110",
+    "recurrent": 224,
+    "cycles": 32,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111101111",
+    "recurrent": 196,
+    "cycles": 28,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111110000",
+    "recurrent": 266,
+    "cycles": 38,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111110001",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111110010",
+    "recurrent": 238,
+    "cycles": 34,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111110011",
+    "recurrent": 210,
+    "cycles": 30,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111110100",
+    "recurrent": 252,
+    "cycles": 36,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111110101",
+    "recurrent": 224,
+    "cycles": 32,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111110110",
+    "recurrent": 224,
+    "cycles": 32,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111110111",
+    "recurrent": 196,
+    "cycles": 28,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111111000",
+    "recurrent": 252,
+    "cycles": 36,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111111001",
+    "recurrent": 224,
+    "cycles": 32,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111111010",
+    "recurrent": 224,
+    "cycles": 32,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111111011",
+    "recurrent": 196,
+    "cycles": 28,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111111100",
+    "recurrent": 245,
+    "cycles": 35,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111111101",
+    "recurrent": 217,
+    "cycles": 31,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111111110",
+    "recurrent": 217,
+    "cycles": 31,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  },
+  {
+    "bitmask": "111111111",
+    "recurrent": 189,
+    "cycles": 27,
+    "clock_states_in_recurrence": 9,
+    "all_old_cycles_intact": false
+  }
+]

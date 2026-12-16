@@ -1,0 +1,20 @@
+{
+  "component_sizes": [
+    343,
+    49,
+    49
+  ],
+  "minimum": 4,
+  "controls": [
+    0,
+    1,
+    15,
+    20
+  ],
+  "distribution_count": 49,
+  "milfoil": [
+    "supported",
+    "supported",
+    "supported"
+  ]
+}

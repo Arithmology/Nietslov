@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which changes let the loop continue? · Nietslov</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5f0;color:#153332;font:16px/1.48 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+main{width:min(980px,94%);margin:28px auto 50px}header,.row,.actions,.segments,.rail,.cell,.pair{display:flex;align-items:center}header,.row,.actions{justify-content:space-between;gap:12px}header{font-weight:600;letter-spacing:1.55px;font-size:12px;text-transform:uppercase; color:#43645f;border-bottom:1px solid #c8d1c9;padding:5px 0 13px}
+h1{font:normal clamp(31px,5.2vw,51px)/1.07 Georgia,serif;letter-spacing:-1.6px;margin:27px 0 10px}p{margin:8px 0}main>p{max-width:780px;color:#425b56}.dashboard{margin:23px 0 18px;border:1px solid #cdd6ca;background:white;border-radius:16px;box-shadow:0 10px 24px #143b3110;overflow:hidden}
+.choices{padding:18px 24px 12px;border-bottom:1px solid #dfE6dd}.row{margin-bottom:8px}.row b{font-size:14px}.segments{background:#eff2ed;border-radius:9px;padding:3px;gap:2px;flex-wrap:wrap}
+button{color:#22403c;font-size:14px;font-family:inherit;font-weight:600;white-space:nowrap;border-radius:7px;cursor:pointer;background:transparent;border:0;padding:9px 14px}button:hover{background:#deebe4}button[aria-pressed=true],button#play{background:#134a43;color:white}button:disabled{opacity:.42;cursor:default}
+.scene{padding:26px 8% 5px;background:#fcfcf8}.rail{align-items:stretch;justify-content:center}.cell{flex-direction:column;border:1px solid #cfdcd5;flex:1;background:white;padding:13px 2px 12px;gap:4px;border-radius:12px;position:relative}
+.cell.active{background:#e3f6eb;box-shadow:0 0 0 2px #248464;border-color:transparent}.cell strong{font-size:14px}.cell small{color:#506860;font-size:13px}.cell span{font-size:34px;line-height:1.2;font-family:ui-monospace,Menlo,monospace}.pipe{height:2px;background:#73958c;width:11%;align-self:center;position:relative}.pipe:after,.back:after{content:"";position:absolute;right:-1px;top:-4px;border-left:7px solid #73958c;border-top:5px solid transparent;border-bottom:5px solid transparent}
+.back{margin:0 13%;height:34px;border:solid #73958c;border-width:0 2px 2px;position:relative;border-radius:0 0 12px 12px}.back:after{right:auto;left:-4.5px;top:0;transform:rotate(-90deg)}.back span{position:absolute;background:#fcfcf8;bottom:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#526960;padding:0 10px;font-size:12px}
+#caption{margin:25px 0 10px;text-align:center;min-height:26px;font-size:15px}.actions{padding:12px 24px;border-top:1px solid #e1e6dd;flex-wrap:wrap}.actions button{border:1px solid #cdd6ca;margin-right:5px}.actions small{color:#526960}.pair{align-items:stretch;gap:16px}.pair article{flex:1;border-top:2px solid #497a6a;padding:13px 8px 10px 0}h2{font-size:16px;margin:0 0 6px}article p,.fine{font-size:14px;color:#425b56}.fine{margin-top:13px}
+code{font:13px ui-monospace,Menlo,monospace;color:#345a50}table{border-collapse:collapse;font-size:14px}td,th{padding:4px 14px 4px 0;text-align:left}details{font-size:14px;color:#355852;padding:9px 0}summary{cursor:pointer;font-weight:600}a{color:#155d4d}
+@media(max-width:720px){.row{align-items:flex-start;flex-direction:column;gap:6px}.choices,.actions{padding:13px}.segments button,.actions button{padding:8px 10px;font-size:12px}.scene{padding:18px 4% 5px}.pair{flex-direction:column;gap:4px}.cell strong{font-size:12px}.cell small{font-size:11px}.cell span{font-size:28px}.pipe{width:7%}.back{margin:0 14%}header{font-size:10px}h1{letter-spacing:-.7px}}
+
+.cohort{padding:21px 24px}.cohort p,.cohort label{font-size:14px}.cohort input{width:100%;margin:12px 0;accent-color:#166355}
+#bars>div{display:grid;grid-template-columns:78px auto 55px;gap:14px;align-items:center;margin-top:8px;font-size:14px}
+#bars div i{background:#edf1eb;border-radius:4px}#bars div i b{height:13px;border-radius:4px;display:block;background:#438575}#bars span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+</style></head>
+<body><main><header><span>Nietslov &nbsp; / &nbsp; Experiment 06</span><span>16 December 2026</span></header>
+<h1>What must the loop preserve?</h1>
+<p>Three cells pass a bit around a ring. Each cell has four internal states. Try changing every entry in A’s table. Then block one internal change that leaves the outgoing bit untouched.</p>
+<section class="dashboard">
+<div class="choices">
+<div class="row"><b>Cell A</b><div class="segments" id="choice" role="group" aria-label="Cell A response"><button>Original</button><button>All 8 entries changed</button><button>Copy</button><button>Block one write</button></div></div>
+<div class="row"><b>Return path</b><div class="segments" id="wiring" role="group" aria-label="Wiring"><button>Original</button><button>Reverse B’s input</button></div></div>
+</div>
+<div class="scene">
+<div class="rail" id="rail"></div><div class="back"><span>Signal back to A</span></div>
+<div id="caption" aria-live="polite"></div></div>
+<div class="actions"><div><button id="play">Play</button><button id="step">Next change</button><button id="reset">Reset</button></div><small id="meter"></small></div>
+</section>
+<div class="pair">
+<article><h2 id="heading"></h2><p id="finding"></p></article>
+<article><h2>1,024 of 4,096 replacements keep moving</h2><p id="group"></p></article>
+</div>
+<details><summary>Inspect the local rules</summary>
+<p>States 0 and 1 send 0. States 2 and 3 send 1. Each row gives the next state for current states 0, 1, 2 and 3, in that order. The highlighted cell can change next.</p><table><thead><tr><th>Cell</th><th>Receives 0</th><th>Receives 1</th></tr></thead><tbody id="rules"></tbody></table>
+<p>This illustration skips visits with no change and takes the first available change in A, B, C order. The tests cover all 64 starts and all possible single-cell updates with independent random scheduling. The displayed step count measures changes, so it skips waiting time.</p></details>
+<section class="dashboard cohort">
+<h2>How many loops can still change?</h2>
+<p>Run all 4,096 locally settling tables from each of 64 starts. The slider follows visits to A, A, A, B, B, B, C, C, C, A, A, A, including visits that do nothing. Change the return path above to see which group stays active.</p>
+<label for="tick" id="position"></label>
+<input id="tick" type="range" min="0" max="12" value="12" step="1">
+<div id="bars"></div>
+<p class="fine">Each group starts with 65,536 cases. Some start at rest. The same 12 visits occur eventually under independent uniform updates with probability one. Nothing checks whether a loop is still moving during its updates.</p>
+</section>
+<p class="fine">With three possible signals, two responses that disagree everywhere can both keep a loop moving. <a href="README.md">Findings</a> · <a href="METHOD.md">Proof and controls</a> · <a href="replacement.json">Full counts</a></p>
+</main>
+<script>
+const by=id=>document.getElementById(id), A=[[1,2,2,0],[0,0,3,0]],B=[A[1],A[0]], choices=[A,[[2,3,1,3],[1,1,0,1]],B,[[0,2,2,0],A[1]]];
+let mode=0,reverse=0,state,count,timer=null;
+const rules=()=>[choices[mode],reverse?B:A,A],bit=z=>z>>1;
+function moves(s){return rules().map((f,i)=>f[bit(s[(i+2)%3])][s[i]])}
+function walk(s){const t=moves(s);const k=t.findIndex((v,i)=>v!==s[i]);if(k<0)return null;const y=s.slice();y[k]=t[k];return {y,k}}
+function lengthOfCycle(s){const seen=new Map();for(;;){const key=s.join('');if(seen.has(key))return seen.size-seen.get(key);seen.set(key,seen.size);const w=walk(s);if(!w)return 0;s=w.y}}
+function stop(){clearInterval(timer);timer=null;by('play').textContent='Play'}
+function paint(){
+ const step=walk(state),period=lengthOfCycle(state);
+ if(!step)stop();
+ by('rail').innerHTML=state.map((z,i)=>'<div class="cell '+(step?.k===i?'active':'')+'"><strong>Cell '+'ABC'[i]+'</strong><span>'+bit(z)+'</span><small>State '+z+'</small></div>').join('<div class="pipe"></div>');
+ const i=step?.k;
+ by('caption').textContent=step?'Next, '+'ABC'[i]+' moves from state '+state[i]+' to '+step.y[i]+(bit(state[i])===bit(step.y[i])?' and keeps sending '+bit(state[i])+'.':' and sends '+bit(step.y[i])+'.'):'At rest. No cell can change.';
+ by('meter').textContent=count+' change'+(count===1?'':'s')+'  ·  '+(period?period+' changes per cycle':'No recurring changes');
+ by('play').disabled=by('step').disabled=!step;
+}
+function reset(){chart();stop();count=0;state=reverse?[0,0,2]:[0,2,0];
+ for(const [id,index] of [['choice',mode],['wiring',reverse]])Array.from(by(id).children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)));
+ by('heading').textContent=['The first change is invisible outside A','Every entry has changed','A copies a steady input','A single write is missing'][mode];
+ by('finding').textContent=[
+ reverse?'The change to B lets every cell settle. Switch A to Copy to make the ring move again.':'A moves from 0 to 1 without changing its signal. Its next visit changes the signal, allowing B to respond.',
+ reverse?'A’s new table still inverts a steady input. That allows a stable state in this wiring.':'A still inverts a steady input. In the illustrated cycle the loop now takes ten changes to repeat, down from twelve.',
+ reverse?'Changing A as well as B restores circulation. The two changes compensate for one another.':'The signal arrives back at A as it left. Copying allows all three cells to stay put.',
+ reverse?'The intact original also settles with this wiring. Switch A to Copy to recover motion.':'A stays in state 0 when it receives 0. Its immediate signal is unchanged, but the next change never happens. All 64 starts eventually settle under random updates.'
+ ][mode];
+ by('group').textContent='Among the tables that settle uniquely for each held input, every one that keeps this loop moving '+(reverse?'copies':'inverts')+' the input once settled. Reversing B’s input exchanges the two groups.';
+ by('rules').innerHTML=rules().map((r,i)=>'<tr><th>'+'ABC'[i]+'</th>'+r.map(row=>'<td><code>'+row.join(' &nbsp; ')+'</code></td>').join('')+'</tr>').join('');
+ paint()
+}
+function advance(){const w=walk(state);if(w){state=w.y;count++}paint()}
+Array.from(by('choice').children).forEach((b,i)=>b.onclick=()=>{mode=i;reset()});
+Array.from(by('wiring').children).forEach((b,i)=>b.onclick=()=>{reverse=i;reset()});
+by('step').onclick=()=>{stop();advance()};by('reset').onclick=reset;
+const groups={"original":[{"00":64512,"01":63488,"10":65536,"11":64512},{"00":62976,"01":60416,"10":65536,"11":62976},{"00":61824,"01":58112,"10":65536,"11":61824},{"00":61440,"01":57344,"10":65536,"11":61440},{"00":57344,"01":45056,"10":65536,"11":53248},{"00":53248,"01":36864,"10":65536,"11":49152},{"00":49152,"01":32768,"10":65536,"11":49152},{"00":24576,"01":16384,"10":65536,"11":40960},{"00":16384,"01":16384,"10":65536,"11":32768},{"00":16384,"01":0,"10":65536,"11":16384},{"00":8192,"01":0,"10":65536,"11":8192},{"00":2048,"01":0,"10":65536,"11":2048},{"00":0,"01":0,"10":65536,"11":0}],"reverse":[{"00":64512,"01":65536,"10":63488,"11":64512},{"00":62976,"01":65536,"10":60416,"11":62976},{"00":61824,"01":65536,"10":58112,"11":61824},{"00":61440,"01":65536,"10":57344,"11":61440},{"00":53248,"01":65536,"10":45056,"11":57344},{"00":49152,"01":65536,"10":36864,"11":53248},{"00":49152,"01":65536,"10":32768,"11":49152},{"00":40960,"01":65536,"10":16384,"11":24576},{"00":32768,"01":65536,"10":16384,"11":16384},{"00":16384,"01":65536,"10":0,"11":16384},{"00":8192,"01":65536,"10":0,"11":8192},{"00":2048,"01":65536,"10":0,"11":2048},{"00":0,"01":65536,"10":0,"11":0}]};
+function chart(){
+ const t=Number(by('tick').value),counts=groups[reverse?'reverse':'original'][t];
+ by('position').textContent='After '+t+' of 12 visits · '+(reverse?'Reversed input':'Original wiring')+' · '+Object.values(counts).reduce((a,b)=>a+b).toLocaleString('en-US')+' active';
+ by('bars').innerHTML=['00','01','10','11'].map((key,i)=>'<div><span>'+['Always 0','Copy','Invert','Always 1'][i]+'</span><i><b style="width:'+100*counts[key]/65536+'%"></b></i><span>'+counts[key].toLocaleString('en-US')+'</span></div>').join('');
+}
+by('tick').oninput=chart;
+by('play').onclick=()=>{if(timer){stop();return}by('play').textContent='Pause';timer=setInterval(advance,770);advance()};
+reset()
+</script></body></html>

@@ -1,0 +1,1 @@
+{"allowed":{"01 01":["10"],"01 10":["01"],"10 01":["01"],"10 10":["10"]},"all_other_pairs":[],"halts":{"original":false,"fast":false,"block00":true,"block01":true,"block03":false,"block11":false,"block12":true,"block13":true}}
