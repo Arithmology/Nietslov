@@ -1,0 +1,368 @@
+{
+  "version": "milfoil/v1",
+  "ok": true,
+  "result": {
+    "profiles": {
+      "logical_possibility": [],
+      "mathematical_possibility": [
+        {
+          "claim": {
+            "id": "class-0-at-most-4",
+            "statement": "Common neighbors, type 0. At most 4 compatible tokens could accompany both alternatives.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "class-0-at-most-4",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "class-0-at-most-3",
+            "statement": "Common neighbors, type 0. At most 3 compatible tokens could accompany both alternatives.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "class-0-at-most-3",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "x04fad": "0",
+                  "x6287f": "0",
+                  "x760ed": "0",
+                  "x763b7": "0",
+                  "x7de40": "0",
+                  "x8aaff": "0",
+                  "xa3530": "1",
+                  "xa6bb2": "1",
+                  "xa6ca4": "0",
+                  "xb87e1": "1",
+                  "xcc98b": "0",
+                  "xe5c9c": "1"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "class-1-at-most-4",
+            "statement": "Common neighbors, type 1. At most 4 compatible tokens could accompany both alternatives.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "class-1-at-most-4",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "class-1-at-most-3",
+            "statement": "Common neighbors, type 1. At most 3 compatible tokens could accompany both alternatives.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "class-1-at-most-3",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "x019dc": "0",
+                  "x44795": "0",
+                  "x6287f": "0",
+                  "x760a3": "0",
+                  "x760ed": "0",
+                  "x763b7": "1",
+                  "x7924f": "0",
+                  "x7de40": "1",
+                  "x7e62d": "0",
+                  "x8aaff": "0",
+                  "x8cc01": "0",
+                  "xa6506": "1",
+                  "xa6bb2": "0",
+                  "xde708": "0",
+                  "xe5c9c": "0",
+                  "xf7454": "1"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "class-2-at-most-4",
+            "statement": "Common neighbors, type 2. At most 4 compatible tokens could accompany both alternatives.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "class-2-at-most-4",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "class-2-at-most-3",
+            "statement": "Common neighbors, type 2. At most 3 compatible tokens could accompany both alternatives.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "class-2-at-most-3",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "x019dc": "0",
+                  "x04fad": "0",
+                  "x13c30": "0",
+                  "x153eb": "1",
+                  "x2257f": "0",
+                  "x329a7": "0",
+                  "x3c6b3": "0",
+                  "x65320": "0",
+                  "x6fa33": "0",
+                  "x7924f": "0",
+                  "x7de40": "0",
+                  "x8aaff": "0",
+                  "x8cc01": "1",
+                  "xa3530": "0",
+                  "xa6506": "0",
+                  "xa6ca4": "1",
+                  "xaa41b": "0",
+                  "xadaaa": "0",
+                  "xae0d9": "0",
+                  "xb6ebd": "0",
+                  "xb87e1": "0",
+                  "xc4313": "1",
+                  "xcc98b": "0",
+                  "xf7454": "0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "class-3-at-most-4",
+            "statement": "Common neighbors, type 3. At most 4 compatible tokens could accompany both alternatives.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "class-3-at-most-4",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "class-3-at-most-3",
+            "statement": "Common neighbors, type 3. At most 3 compatible tokens could accompany both alternatives.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "class-3-at-most-3",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "x019dc": "0",
+                  "x04fad": "0",
+                  "x13c30": "0",
+                  "x153eb": "0",
+                  "x2257f": "0",
+                  "x329a7": "0",
+                  "x3c6b3": "0",
+                  "x44795": "0",
+                  "x65320": "1",
+                  "x6fa33": "0",
+                  "x760a3": "0",
+                  "x760ed": "0",
+                  "x7924f": "0",
+                  "x7de40": "1",
+                  "x7e62d": "0",
+                  "x8aaff": "0",
+                  "x8cc01": "1",
+                  "xa3530": "0",
+                  "xa6506": "0",
+                  "xa6ca4": "0",
+                  "xaa41b": "0",
+                  "xadaaa": "0",
+                  "xae0d9": "0",
+                  "xb6ebd": "0",
+                  "xb87e1": "0",
+                  "xc4313": "1",
+                  "xcc98b": "0",
+                  "xde708": "0",
+                  "xe5c9c": "0",
+                  "xf7454": "0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "class-4-at-most-4",
+            "statement": "Common neighbors, type 4. At most 4 compatible tokens could accompany both alternatives.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "class-4-at-most-4",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "class-4-at-most-3",
+            "statement": "Common neighbors, type 4. At most 3 compatible tokens could accompany both alternatives.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "class-4-at-most-3",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        }
+      ],
+      "physical_feasibility": [],
+      "practical_feasibility": [],
+      "empirical_validity": []
+    }
+  }
+}

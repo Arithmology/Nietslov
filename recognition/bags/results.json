@@ -1,0 +1,756 @@
+{
+  "version": "milfoil/v1",
+  "ok": true,
+  "result": {
+    "profiles": {
+      "logical_possibility": [],
+      "mathematical_possibility": [
+        {
+          "claim": {
+            "id": "intact-erasure",
+            "statement": "Across all compatible sets of six containing the live tokens, selected count == 1.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "intact-erasure",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "spoof-unique",
+            "statement": "Across all compatible sets of six containing the live tokens, selected count == 1.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "spoof-unique",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "spoof-true-repair",
+            "statement": "Across all compatible sets of six containing the live tokens, selected count == 1.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "spoof-true-repair",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "x0110a": "0",
+                  "x019dc": "0",
+                  "x04fad": "0",
+                  "x052b0": "0",
+                  "x0d066": "0",
+                  "x13c30": "1",
+                  "x153eb": "0",
+                  "x2257f": "0",
+                  "x250d3": "0",
+                  "x329a7": "0",
+                  "x3c6b3": "0",
+                  "x44795": "1",
+                  "x45c1d": "0",
+                  "x487d4": "0",
+                  "x5adec": "0",
+                  "x5cf99": "1",
+                  "x6287f": "0",
+                  "x65320": "1",
+                  "x6fa33": "0",
+                  "x760a3": "0",
+                  "x760ed": "0",
+                  "x763b7": "0",
+                  "x7924f": "0",
+                  "x7de40": "1",
+                  "x7e62d": "0",
+                  "x8aaff": "0",
+                  "x8cc01": "0",
+                  "xa3530": "0",
+                  "xa4efc": "0",
+                  "xa6506": "0",
+                  "xa6bb2": "0",
+                  "xa6ca4": "0",
+                  "xa8d09": "1",
+                  "xaa41b": "0",
+                  "xadaaa": "0",
+                  "xae0d9": "0",
+                  "xb292f": "0",
+                  "xb399e": "0",
+                  "xb6ebd": "0",
+                  "xb87e1": "0",
+                  "xc4313": "0",
+                  "xc5b7a": "0",
+                  "xcb9cd": "0",
+                  "xcc98b": "0",
+                  "xcf4cc": "0",
+                  "xd1f7f": "0",
+                  "xdab72": "0",
+                  "xde708": "0",
+                  "xe5c9c": "0",
+                  "xf25f6": "0",
+                  "xf4991": "0",
+                  "xf7454": "0",
+                  "xfa08a": "0",
+                  "xfafd3": "0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "separate-forced-0",
+            "statement": "Across all compatible sets of six containing the live tokens, selected count == 2.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "separate-forced-0",
+              "kind": "constraint",
+              "status": "supported",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "unsat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": null
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "separate-excluded-0",
+            "statement": "Across all compatible sets of six containing the live tokens, selected count != 2.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "separate-excluded-0",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "x0110a": "0",
+                  "x019dc": "0",
+                  "x04fad": "0",
+                  "x052b0": "0",
+                  "x0d066": "0",
+                  "x13c30": "1",
+                  "x153eb": "0",
+                  "x2257f": "0",
+                  "x250d3": "0",
+                  "x329a7": "0",
+                  "x3c6b3": "0",
+                  "x44795": "0",
+                  "x45c1d": "0",
+                  "x487d4": "0",
+                  "x5adec": "0",
+                  "x5cf99": "0",
+                  "x6287f": "0",
+                  "x65320": "1",
+                  "x6fa33": "0",
+                  "x760a3": "0",
+                  "x760ed": "0",
+                  "x763b7": "0",
+                  "x7924f": "0",
+                  "x7de40": "1",
+                  "x7e62d": "0",
+                  "x8aaff": "0",
+                  "x8cc01": "0",
+                  "xa3530": "0",
+                  "xa4efc": "0",
+                  "xa6506": "0",
+                  "xa6bb2": "0",
+                  "xa6ca4": "0",
+                  "xa8d09": "1",
+                  "xaa41b": "0",
+                  "xadaaa": "0",
+                  "xae0d9": "0",
+                  "xb292f": "0",
+                  "xb399e": "0",
+                  "xb6ebd": "0",
+                  "xb87e1": "0",
+                  "xc4313": "0",
+                  "xc5b7a": "0",
+                  "xcb9cd": "0",
+                  "xcc98b": "0",
+                  "xcf4cc": "0",
+                  "xd1f7f": "1",
+                  "xdab72": "0",
+                  "xde708": "0",
+                  "xe5c9c": "0",
+                  "xf25f6": "0",
+                  "xf4991": "0",
+                  "xf7454": "1",
+                  "xfa08a": "0",
+                  "xfafd3": "0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "adjacent-forced-0",
+            "statement": "Across all compatible sets of six containing the live tokens, selected count == 2.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "adjacent-forced-0",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "x0110a": "0",
+                  "x019dc": "0",
+                  "x04fad": "0",
+                  "x052b0": "0",
+                  "x0d066": "0",
+                  "x13c30": "0",
+                  "x153eb": "0",
+                  "x2257f": "0",
+                  "x250d3": "0",
+                  "x329a7": "0",
+                  "x3c6b3": "0",
+                  "x44795": "0",
+                  "x45c1d": "0",
+                  "x487d4": "0",
+                  "x5adec": "0",
+                  "x5cf99": "0",
+                  "x6287f": "0",
+                  "x65320": "1",
+                  "x6fa33": "0",
+                  "x760a3": "0",
+                  "x760ed": "0",
+                  "x763b7": "0",
+                  "x7924f": "0",
+                  "x7de40": "1",
+                  "x7e62d": "0",
+                  "x8aaff": "0",
+                  "x8cc01": "1",
+                  "xa3530": "0",
+                  "xa4efc": "0",
+                  "xa6506": "0",
+                  "xa6bb2": "0",
+                  "xa6ca4": "0",
+                  "xa8d09": "1",
+                  "xaa41b": "0",
+                  "xadaaa": "0",
+                  "xae0d9": "0",
+                  "xb292f": "0",
+                  "xb399e": "0",
+                  "xb6ebd": "0",
+                  "xb87e1": "0",
+                  "xc4313": "1",
+                  "xc5b7a": "0",
+                  "xcb9cd": "0",
+                  "xcc98b": "0",
+                  "xcf4cc": "0",
+                  "xd1f7f": "1",
+                  "xdab72": "0",
+                  "xde708": "0",
+                  "xe5c9c": "0",
+                  "xf25f6": "0",
+                  "xf4991": "0",
+                  "xf7454": "0",
+                  "xfa08a": "0",
+                  "xfafd3": "0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "adjacent-excluded-0",
+            "statement": "Across all compatible sets of six containing the live tokens, selected count != 2.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "adjacent-excluded-0",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "x0110a": "0",
+                  "x019dc": "0",
+                  "x04fad": "0",
+                  "x052b0": "0",
+                  "x0d066": "0",
+                  "x13c30": "1",
+                  "x153eb": "0",
+                  "x2257f": "0",
+                  "x250d3": "0",
+                  "x329a7": "0",
+                  "x3c6b3": "0",
+                  "x44795": "0",
+                  "x45c1d": "0",
+                  "x487d4": "0",
+                  "x5adec": "0",
+                  "x5cf99": "0",
+                  "x6287f": "0",
+                  "x65320": "1",
+                  "x6fa33": "0",
+                  "x760a3": "0",
+                  "x760ed": "0",
+                  "x763b7": "0",
+                  "x7924f": "0",
+                  "x7de40": "1",
+                  "x7e62d": "0",
+                  "x8aaff": "0",
+                  "x8cc01": "0",
+                  "xa3530": "0",
+                  "xa4efc": "0",
+                  "xa6506": "0",
+                  "xa6bb2": "0",
+                  "xa6ca4": "0",
+                  "xa8d09": "1",
+                  "xaa41b": "0",
+                  "xadaaa": "0",
+                  "xae0d9": "0",
+                  "xb292f": "0",
+                  "xb399e": "0",
+                  "xb6ebd": "0",
+                  "xb87e1": "0",
+                  "xc4313": "0",
+                  "xc5b7a": "0",
+                  "xcb9cd": "0",
+                  "xcc98b": "0",
+                  "xcf4cc": "0",
+                  "xd1f7f": "1",
+                  "xdab72": "0",
+                  "xde708": "0",
+                  "xe5c9c": "0",
+                  "xf25f6": "0",
+                  "xf4991": "0",
+                  "xf7454": "1",
+                  "xfa08a": "0",
+                  "xfafd3": "0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "adjacent-forced-1",
+            "statement": "Across all compatible sets of six containing the live tokens, selected count == 2.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "adjacent-forced-1",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "x0110a": "0",
+                  "x019dc": "0",
+                  "x04fad": "0",
+                  "x052b0": "0",
+                  "x0d066": "0",
+                  "x13c30": "1",
+                  "x153eb": "0",
+                  "x2257f": "0",
+                  "x250d3": "0",
+                  "x329a7": "0",
+                  "x3c6b3": "0",
+                  "x44795": "0",
+                  "x45c1d": "0",
+                  "x487d4": "0",
+                  "x5adec": "0",
+                  "x5cf99": "0",
+                  "x6287f": "0",
+                  "x65320": "1",
+                  "x6fa33": "0",
+                  "x760a3": "0",
+                  "x760ed": "0",
+                  "x763b7": "0",
+                  "x7924f": "0",
+                  "x7de40": "1",
+                  "x7e62d": "0",
+                  "x8aaff": "0",
+                  "x8cc01": "0",
+                  "xa3530": "0",
+                  "xa4efc": "0",
+                  "xa6506": "0",
+                  "xa6bb2": "0",
+                  "xa6ca4": "0",
+                  "xa8d09": "1",
+                  "xaa41b": "0",
+                  "xadaaa": "0",
+                  "xae0d9": "0",
+                  "xb292f": "0",
+                  "xb399e": "0",
+                  "xb6ebd": "0",
+                  "xb87e1": "0",
+                  "xc4313": "0",
+                  "xc5b7a": "0",
+                  "xcb9cd": "0",
+                  "xcc98b": "0",
+                  "xcf4cc": "0",
+                  "xd1f7f": "1",
+                  "xdab72": "0",
+                  "xde708": "0",
+                  "xe5c9c": "0",
+                  "xf25f6": "0",
+                  "xf4991": "0",
+                  "xf7454": "1",
+                  "xfa08a": "0",
+                  "xfafd3": "0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "adjacent-excluded-1",
+            "statement": "Across all compatible sets of six containing the live tokens, selected count != 2.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "adjacent-excluded-1",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "x0110a": "0",
+                  "x019dc": "0",
+                  "x04fad": "0",
+                  "x052b0": "0",
+                  "x0d066": "0",
+                  "x13c30": "0",
+                  "x153eb": "0",
+                  "x2257f": "0",
+                  "x250d3": "0",
+                  "x329a7": "0",
+                  "x3c6b3": "0",
+                  "x44795": "0",
+                  "x45c1d": "0",
+                  "x487d4": "0",
+                  "x5adec": "0",
+                  "x5cf99": "0",
+                  "x6287f": "0",
+                  "x65320": "1",
+                  "x6fa33": "0",
+                  "x760a3": "0",
+                  "x760ed": "0",
+                  "x763b7": "0",
+                  "x7924f": "0",
+                  "x7de40": "1",
+                  "x7e62d": "0",
+                  "x8aaff": "1",
+                  "x8cc01": "0",
+                  "xa3530": "0",
+                  "xa4efc": "0",
+                  "xa6506": "0",
+                  "xa6bb2": "0",
+                  "xa6ca4": "0",
+                  "xa8d09": "1",
+                  "xaa41b": "1",
+                  "xadaaa": "0",
+                  "xae0d9": "0",
+                  "xb292f": "0",
+                  "xb399e": "0",
+                  "xb6ebd": "0",
+                  "xb87e1": "0",
+                  "xc4313": "0",
+                  "xc5b7a": "0",
+                  "xcb9cd": "0",
+                  "xcc98b": "0",
+                  "xcf4cc": "0",
+                  "xd1f7f": "1",
+                  "xdab72": "0",
+                  "xde708": "0",
+                  "xe5c9c": "0",
+                  "xf25f6": "0",
+                  "xf4991": "0",
+                  "xf7454": "0",
+                  "xfa08a": "0",
+                  "xfafd3": "0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "adjacent-forced-2",
+            "statement": "Across all compatible sets of six containing the live tokens, selected count == 2.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "adjacent-forced-2",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "x0110a": "0",
+                  "x019dc": "0",
+                  "x04fad": "0",
+                  "x052b0": "0",
+                  "x0d066": "0",
+                  "x13c30": "0",
+                  "x153eb": "0",
+                  "x2257f": "0",
+                  "x250d3": "0",
+                  "x329a7": "0",
+                  "x3c6b3": "0",
+                  "x44795": "0",
+                  "x45c1d": "0",
+                  "x487d4": "0",
+                  "x5adec": "0",
+                  "x5cf99": "0",
+                  "x6287f": "0",
+                  "x65320": "1",
+                  "x6fa33": "0",
+                  "x760a3": "0",
+                  "x760ed": "0",
+                  "x763b7": "0",
+                  "x7924f": "0",
+                  "x7de40": "1",
+                  "x7e62d": "0",
+                  "x8aaff": "1",
+                  "x8cc01": "0",
+                  "xa3530": "0",
+                  "xa4efc": "0",
+                  "xa6506": "0",
+                  "xa6bb2": "0",
+                  "xa6ca4": "0",
+                  "xa8d09": "1",
+                  "xaa41b": "1",
+                  "xadaaa": "0",
+                  "xae0d9": "0",
+                  "xb292f": "0",
+                  "xb399e": "0",
+                  "xb6ebd": "0",
+                  "xb87e1": "0",
+                  "xc4313": "0",
+                  "xc5b7a": "0",
+                  "xcb9cd": "0",
+                  "xcc98b": "0",
+                  "xcf4cc": "0",
+                  "xd1f7f": "1",
+                  "xdab72": "0",
+                  "xde708": "0",
+                  "xe5c9c": "0",
+                  "xf25f6": "0",
+                  "xf4991": "0",
+                  "xf7454": "0",
+                  "xfa08a": "0",
+                  "xfafd3": "0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "claim": {
+            "id": "adjacent-excluded-2",
+            "statement": "Across all compatible sets of six containing the live tokens, selected count != 2.",
+            "assumptions": [],
+            "domain": {},
+            "units": {},
+            "question": "mathematical_possibility"
+          },
+          "evidence": [
+            {
+              "solver": "z3",
+              "claim_id": "adjacent-excluded-2",
+              "kind": "constraint",
+              "status": "counterexample",
+              "details": {
+                "assumptions": "sat",
+                "negated_target": "sat"
+              },
+              "limitations": [
+                "Checks only the explicitly bound arithmetic, assumptions, and sorts."
+              ],
+              "counterexample": {
+                "assignments": {
+                  "x0110a": "0",
+                  "x019dc": "0",
+                  "x04fad": "0",
+                  "x052b0": "0",
+                  "x0d066": "0",
+                  "x13c30": "0",
+                  "x153eb": "0",
+                  "x2257f": "0",
+                  "x250d3": "0",
+                  "x329a7": "0",
+                  "x3c6b3": "0",
+                  "x44795": "0",
+                  "x45c1d": "0",
+                  "x487d4": "0",
+                  "x5adec": "0",
+                  "x5cf99": "0",
+                  "x6287f": "0",
+                  "x65320": "1",
+                  "x6fa33": "0",
+                  "x760a3": "0",
+                  "x760ed": "0",
+                  "x763b7": "0",
+                  "x7924f": "0",
+                  "x7de40": "1",
+                  "x7e62d": "0",
+                  "x8aaff": "0",
+                  "x8cc01": "1",
+                  "xa3530": "0",
+                  "xa4efc": "0",
+                  "xa6506": "0",
+                  "xa6bb2": "0",
+                  "xa6ca4": "0",
+                  "xa8d09": "1",
+                  "xaa41b": "0",
+                  "xadaaa": "0",
+                  "xae0d9": "0",
+                  "xb292f": "0",
+                  "xb399e": "0",
+                  "xb6ebd": "0",
+                  "xb87e1": "0",
+                  "xc4313": "1",
+                  "xc5b7a": "0",
+                  "xcb9cd": "0",
+                  "xcc98b": "0",
+                  "xcf4cc": "0",
+                  "xd1f7f": "1",
+                  "xdab72": "0",
+                  "xde708": "0",
+                  "xe5c9c": "0",
+                  "xf25f6": "0",
+                  "xf4991": "0",
+                  "xf7454": "0",
+                  "xfa08a": "0",
+                  "xfafd3": "0"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "physical_feasibility": [],
+      "practical_feasibility": [],
+      "empirical_validity": []
+    }
+  }
+}

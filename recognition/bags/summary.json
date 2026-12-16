@@ -1,0 +1,28 @@
+{
+  "observations": 243,
+  "tokens": 54,
+  "pairs": 891,
+  "heldout": 486,
+  "cliques": 729,
+  "interventions": {
+    "one_loss": 2916,
+    "correct_without": 0,
+    "correct_repaired": 2916,
+    "false_unique": 2916,
+    "false_alias_is_valid_elsewhere": 2916,
+    "adjacent_3_completions": 2916,
+    "separate_1_completions": 4374,
+    "correct_marginal_shuffle": 69,
+    "correct_shuffle_within_lost_port": 322
+  },
+  "shuffled_control_candidate_counts": {
+    "0": 1002,
+    "6": 345,
+    "7": 602,
+    "5": 126,
+    "8": 602,
+    "9": 213,
+    "4": 23,
+    "3": 3
+  }
+}
