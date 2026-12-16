@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One proof, many machines · Nietslov</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5f0;color:#153332;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+main{width:min(920px,92%);margin:28px auto 50px}header,.row,.actions,.segments,.rail,.cell,.pair,.route{display:flex;align-items:center}header,.row,.actions{justify-content:space-between;gap:12px}header{font-weight:600;letter-spacing:1.55px;font-size:12px;text-transform:uppercase;color:#43645f;border-bottom:1px solid #c8d1c9;padding:5px 0 13px}
+h1{font:normal clamp(31px,5.2vw,51px)/1.08 Georgia,serif;letter-spacing:-1.6px;margin:27px 0 10px}p{margin:8px 0}main>p{max-width:780px;color:#425b56}.dashboard{margin:23px 0 18px;border:1px solid #cdd6ca;background:white;border-radius:16px;box-shadow:0 10px 24px #143b3110;overflow:hidden}
+.choices{padding:16px 24px;border-bottom:1px solid #dfE6dd}.row b{font-size:14px}.segments{background:#eff2ed;border-radius:9px;padding:3px;gap:2px;flex-wrap:wrap}
+button,select{color:#22403c;font:600 14px/1.25 -apple-system,BlinkMacSystemFont,Arial,sans-serif;white-space:nowrap;border-radius:7px;cursor:pointer;background:transparent;border:0;padding:9px 13px}button:hover{background:#deebe4}button[aria-pressed=true],button#go{background:#134a43;color:white}button:disabled{opacity:.42;cursor:default}
+.scene{padding:18px 6%;background:#fcfcf8}.rail{align-items:stretch;justify-content:center;gap:2%;margin:12px 0 18px}.cell{flex-direction:column;border:1px solid #cfdcd5;flex:1;background:white;padding:13px 2px 12px;gap:4px;border-radius:12px}
+.cell.active{background:#e3f6eb;box-shadow:0 0 0 2px #248464;border-color:transparent}.cell strong{font-size:14px}.cell small{color:#506860;font-size:13px}.cell span{font-size:32px;line-height:1.2;font-family:ui-monospace,Menlo,monospace}.pipe{align-self:center;color:#64887e;font-size:22px}
+#caption{margin:9px 0 5px;text-align:center;min-height:26px;font-size:15px}.actions{padding:14px 24px;border-top:1px solid #e1e6dd;flex-wrap:wrap}.actions button,select{border:1px solid #cdd6ca;margin-right:5px}.actions small,small{color:#526960}.pair{align-items:stretch;gap:16px}.pair article{flex:1;border-top:2px solid #497a6a;padding:13px 8px 10px 0}h2{font-size:17px;margin:0 0 6px}article p,.fine{font-size:14px;color:#425b56}.fine{margin-top:13px}
+.route{justify-content:center;min-height:40px;flex-wrap:wrap;gap:4px}.route span{border-radius:8px;min-width:31px;height:31px;padding:3px 6px;color:#254d47;background:#e4ede7;text-align:center;font-weight:600}.route span:last-child{background:#134a43;color:white}.route .arr{font-size:12px;color:#67877e}.route .arr i{margin:0 5px;font-style:normal}.warn{color:#923e1c}
+code{font:14px ui-monospace,Menlo,monospace;color:#345a50}table{border-collapse:collapse;font-size:14px;width:100%;margin:10px 0}td,th{padding:4px 10px 4px 0;text-align:left;border-bottom:1px solid #dde6dd}details{font-size:14px;color:#355852;padding:9px 0}summary{cursor:pointer;font-weight:600}a{color:#155d4d}
+@media(max-width:700px){.row{align-items:flex-start;flex-direction:column;gap:6px}.choices,.actions{padding:13px}.segments button,.actions button,select{padding:8px;font-size:12px}.scene{padding:14px 4% 5px}.pair{flex-direction:column;gap:4px}.cell strong{font-size:12px}.cell small{font-size:10px}.cell span{font-size:23px}.pipe{font-size:14px}.rail{gap:1%}header{font-size:10px}h1{letter-spacing:-.7px}.route .arr i{margin:0 1px}.route span{min-width:24px;padding:4px 0}.route{gap:2px}}
+</style></head>
+<body><main><header><span>Nietslov &nbsp; / &nbsp; Experiment 07</span><span>16 December 2026</span></header>
+<h1>When two correct rules fail together</h1>
+<p>With the input held fixed, both rules take every starting state to 2. Try each separately, then alternate them. The green card marks the current state.</p>
+<section class="dashboard">
+<div class="choices"><div class="row"><b>How to move</b><div class="segments" id="choice" role="group" aria-label="Update mode"><button>Rule A</button><button>Rule B</button><button>Alternate A / B</button><button>One shared order</button></div></div></div>
+<div class="scene">
+<div class="row"><small id="view"></small><small id="count"></small></div>
+<div class="rail" id="rail"></div>
+<div class="route" id="route"></div>
+<div id="caption" aria-live="polite"></div></div>
+<div class="actions"><div><button id="go">Next move</button><button id="run">Run 6 moves</button><button id="reset">Reset</button></div>
+<label><small>Start at &nbsp;</small><select id="start" aria-label="Starting state"><option>0</option><option>1</option><option>2</option><option>3</option></select></label></div>
+</section>
+<div class="pair">
+<article><h2 id="heading"></h2><p id="explain"></p></article>
+<article><h2>Read the order as a proof</h2><p>Keep one order and always move left. There are only three places to cross. Whatever choices the machine makes, it must reach the first card within three moves and stay there.</p></article>
+</div>
+<details open><summary>Inspect the rules</summary>
+<table><thead><tr><th>Starting state</th><th>0</th><th>1</th><th>2</th><th>3</th></tr></thead>
+<tbody><tr><th>Rule A</th><td>1</td><td>2</td><td>2</td><td>2</td></tr>
+<tr><th>Rule B</th><td>2</td><td>0</td><td>2</td><td>2</td></tr>
+<tr><th>Shared order</th><td>1, 2, 3</td><td>2, 3</td><td>2</td><td>2</td></tr></tbody></table>
+<p>One shared order draws a fresh legal destination on every move. It admits six distinct fixed rules. Rule B needs a different order because it sends 1 to 0. The display orders the cards for the next move.</p></details>
+<p class="fine"><a href="README.md">Findings</a> · <a href="METHOD.md">Proof and reproduction</a> · <a href="verification.json">Original traces</a></p>
+</main>
+<script>
+const by=id=>document.getElementById(id),rules=[[1,2,2,2],[2,0,2,2]],orders=[[2,3,1,0],[2,3,0,1]];
+let mode=2,historyStates=[],labels=[];
+function active(){return mode===2?labels.length%2:mode===1?1:0}
+function move(){
+ const x=historyStates.at(-1),k=active(),order=orders[k];
+ if(x===2)return;
+ const next=mode===3?order[Math.floor(Math.random()*order.indexOf(x))]:rules[k][x];
+ historyStates.push(next);labels.push(mode===3?'':k?'B':'A');
+}
+function paint(){
+ const k=active(),o=orders[k],n=labels.length,x=historyStates.at(-1);
+ by('view').textContent=mode===3?'Same order at every move':'Order for rule '+(k?'B':'A');
+ by('count').textContent=n+' move'+(n===1?'':'s');
+ by('rail').innerHTML=o.map((z,i)=>'<div class="cell '+(x===z?'active':'')+'"><small>'+(i?'Rank '+i:'Root')+'</small><span>'+z+'</span><small>'+(i?(mode===3?'Any left':'To '+rules[k][z]):'Stay')+'</small></div>').join('<div class="pipe">←</div>');
+ let route='';const lo=Math.max(0,n-6);
+ for(let i=lo;i<=n;i++){if(i>lo)route+='<div class="arr"><i>'+labels[i-1]+'</i>→</div>';route+='<span>'+historyStates[i]+'</span>'}
+ by('route').innerHTML=(lo?'… ':'')+route;
+ by('caption').textContent=x===2?'Settled. Further moves leave state 2 unchanged.':mode===3?'Each move can take any state to the left.':(mode===2&&n>=2?'The same two steps repeat forever. ':'')+'Next, '+(k?'B':'A')+' takes '+x+' to '+rules[k][x]+'.';
+ by('caption').className=mode===2&&n>=2&&x!==2?'warn':'';
+ by('go').disabled=by('run').disabled=x===2;
+}
+function reset(){
+ historyStates=[Number(by('start').value)];labels=[];
+ Array.from(by('choice').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===mode)));
+ by('heading').textContent=['A puts 1 before 0','B puts 0 before 1','The two proofs conflict','A different rule at every move'][mode];
+ by('explain').textContent=['Starting at 0, A moves to 1 and then 2. Both changes lower rank.','Starting at 1, B moves to 0 and then 2. Both changes lower rank.','Start at 0. A moves to 1. B reverses that move. Each step goes left in its own order, but the order changes between steps.','The same list sets the legal moves and bounds the time to settle. The machine is free to skip ranks.'][mode];
+ paint();
+}
+Array.from(by('choice').children).forEach((b,i)=>b.onclick=()=>{mode=i;reset()});
+by('start').onchange=by('reset').onclick=reset;
+by('go').onclick=()=>{move();paint()};
+by('run').onclick=()=>{for(let i=0;i<6;i++)move();paint()};reset()
+</script></body></html>
