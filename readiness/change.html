@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The record is in the change · Nietslov</title><style>
+
+*{box-sizing:border-box}body{margin:0;color:#153332;background:#f6f5f0;font:16px/1.49 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+main{width:min(980px,94%);margin:26px auto 42px}header,.row,.keys,.segments,.cards,.controls,.token,.trace,footer,.method{display:flex;align-items:center}header,footer,.row,.controls{justify-content:space-between;gap:14px}
+header{color:#43645f;border-bottom:1px solid #c8d1c9;padding:5px 0 13px}header,.tag{font-size:12px;letter-spacing:1.55px;font-weight:600;text-transform:uppercase}
+h1{font:normal clamp(31px,5.2vw,50px)/1.08 Georgia,serif;letter-spacing:-1.6px;margin:27px 0 10px}p{margin:8px 0}main>p{max-width:855px;color:#425b56}.dashboard{margin:20px 0 16px;border:1px solid #cdd6ca;background:white;border-radius:16px;box-shadow:0 10px 24px #143b3110;overflow:hidden}
+.choices,.controls{padding:15px 20px}.choices,.controls{flex-wrap:wrap;border-bottom:1px solid #dfe6dd}.row b,.controls b{font-size:14px}.segments{background:#eff2ed;border-radius:9px;padding:3px;gap:2px;flex-wrap:wrap}
+button{color:#22403c;font:600 14px/1.25 -apple-system,BlinkMacSystemFont,Arial,sans-serif;white-space:nowrap;border-radius:7px;cursor:pointer;background:transparent;border:0;padding:9px 13px}button:hover{background:#deebe4}button[aria-pressed=true],button.dark{background:#134a43;color:white}button.dark:hover{background:#246256}
+.keys{gap:7px;flex-wrap:wrap}.keys button{border:1px solid #cdd6ca}.scene{padding:18px 22px 14px;background:#fcfcf8;border-bottom:1px solid #dfe6dd}
+.cards{align-items:stretch;gap:15px;margin-top:8px}.token{flex:1;background:white;border:1px solid #cfdcd5;gap:17px;padding:15px;border-radius:11px}.token.stored{border-color:#bd9261;background:#fffbf3}
+.letter{display:block;color:white;text-align:center;width:61px;height:63px;font:38px/63px ui-monospace,Menlo,monospace;background:#16614f;border-radius:10px;flex-shrink:0}.stored .letter{background:#a4421e}.token div b{display:block;margin-bottom:3px;font-size:15px}.token small{display:block}
+small,.fine{color:#526960;font-size:13px}.tag{color:#47706a}#phase{font:normal 26px/1.15 Georgia,serif;margin:17px 0 6px}#caption{font-size:15px;min-height:44px;margin:0}.trace{gap:7px;flex-wrap:wrap;margin:11px 0 3px}.trace span{letter-spacing:3px;background:#eff2ed;padding:6px 9px 6px 12px;border-radius:7px;font:16px ui-monospace,Menlo,monospace}
+.trace span:last-child{background:#175f52;color:white}.trace i{font-style:normal;color:#82948a}.history{padding:13px 22px 18px}.method{align-items:stretch;gap:22px;margin-top:24px}.method article{border-top:2px solid #497a6a;flex:1;padding-top:12px}h2{font-size:17px;margin:0 0 5px}article p{font-size:14px;color:#425b56;margin:5px 0}
+a{color:#155d4d}footer{margin-top:19px;flex-wrap:wrap;border-top:1px solid #cdd6ca;padding-top:14px;font-size:14px}.responses{display:flex;gap:9px;justify-content:space-between;flex-wrap:wrap;margin:9px 0}.responses span{font:14px ui-monospace,monospace;border-radius:5px;padding:6px 9px;background:#e6ebe4}.responses .on{background:#175f52;color:white}
+@media(max-width:720px){.choices,.controls,.scene,.history{padding:13px}.cards{gap:8px}.token{flex-direction:column;align-items:start;padding:11px;gap:9px}.letter{height:46px;width:46px;font-size:29px;line-height:46px}.token div b{font-size:14px}.token small{font-size:12px}button{padding:9px 10px;font-size:12px}.segments{gap:0}.choices{gap:10px}header,.tag{font-size:10px}.method{flex-direction:column;gap:13px}.trace{gap:5px}.trace span{font-size:14px;padding:5px 6px}.history .row{flex-wrap:wrap;gap:7px}#phase{font-size:23px}#caption{min-height:90px}footer{gap:6px}}
+
+.explain{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:9px 0}.explain>div{border:1px solid #dfe6dd;padding:11px 15px;border-radius:10px}.explain .answer{background:#e8f4eb;border-color:#95b9a2}
+.explain b{font:23px Georgia,serif;display:block;margin:4px 0}.explain small{display:block;color:#385753}.cards{margin-bottom:13px}.history{border-top:0}.band{padding:14px 21px 16px}.band p{font-size:14px;margin:3px 0}.scene{padding-bottom:10px}#caption{min-height:0}#phase{font-size:22px;margin-top:8px}.trailtext{color:#597064;font-size:13px}
+@media(max-width:680px){.explain{gap:4px}.explain>div{padding:7px}.explain b{font-size:19px}.explain small{font-size:12px}.band{padding:10px}.controls{gap:8px}.keys{gap:4px}}
+</style></head>
+<body><main><header><span>Nietslov &nbsp; / &nbsp; Experiment 10</span><span>16 December 2026</span></header>
+<h1>The record is in the change</h1>
+<p>Either part can try to update at any moment. Only one can change. Each time it does, it gives the other part the opportunity to act. There is no clock and no flag to check.</p>
+<section class="dashboard">
+<div class="row choices"><div class="keys"><b>Initial input</b><div class="segments" role="group" aria-label="Initial input" id="sources"><button>A</button><button>B</button><button>C</button><button>D</button></div></div>
+<div class="keys"><button id="restart">From start</button><button id="first">First full change</button></div></div>
+<div class="scene">
+<div class="row"><span class="tag">Current pair</span><small id="meter"></small></div>
+<div class="cards"><div class="token" id="card0"><span class="letter" id="v0"></span><div><b id="who0"></b><small id="msg0"></small></div></div><div class="token" id="card1"><span class="letter" id="v1"></span><div><b id="who1"></b><small id="msg1"></small></div></div></div>
+<p id="caption" aria-live="polite"></p>
+<div id="trail" class="trace"></div></div>
+<div class="controls"><div class="keys"><button id="x" class="dark">Try X</button><button id="y" class="dark">Try Y</button><button id="both">Try both</button><button id="stall">Try X × 100</button></div><small id="idle"></small></div>
+<div class="band"><div class="tag">Last change · outside analysis</div>
+<h2 id="phase"></h2>
+<div class="explain"><div><small>Before alone</small><b id="u"></b><small id="uOptions"></small></div><div><small>After alone</small><b id="v"></b><small id="vOptions"></small></div><div class="answer"><small>Both endpoints</small><b id="bothEnds"></b><small id="result"></small></div></div>
+<p id="infer"></p></div></section>
+<div class="method"><article><h2>Try delaying the next action</h2><p>Press the 100-attempt button. The part that just changed cannot change again yet. Let the other part respond. It consumes the information and makes the next change possible.</p></article><article><h2>Where timing stops mattering</h2><p>Each letter occurs in two of the four repeating patterns. Each change belongs to just one. The first move from H prepares the system. From then on, every change identifies the input.</p></article></div>
+<footer><span><a href="README.md">Findings</a> &nbsp; · &nbsp; <a href="METHOD.md">Proof and reproduction</a></span><a href="experiment.html">Try breaking the larger system</a></footer>
+</main><script>
+const {T,results}={"T":{"A":{"A":"A","B":"U","C":"A","D":"A","U":"A","V":"D","H":"A"},"B":{"A":"B","B":"B","C":"V","D":"B","U":"A","V":"B","H":"B"},"C":{"A":"C","B":"C","C":"C","D":"U","U":"C","V":"B","H":"C"},"D":{"A":"V","B":"D","C":"D","D":"D","U":"C","V":"D","H":"D"},"U":{"A":"B","B":"U","C":"D","D":"U","U":"U","V":"U","H":"U"},"V":{"A":"V","B":"C","C":"V","D":"A","U":"V","V":"V","H":"V"},"H":{"A":"U","B":"V","C":"U","D":"V","U":"H","V":"H","H":"H"}},"results":{"checked":1296,"solutions":[{"orientation":[0,0,0,0],"x":[1,4,1,4],"y":[2,0,3,5],"next":[0,3,5,2]},{"orientation":[0,0,1,1],"x":[2,3,3,2],"y":[0,4,1,5],"next":[1,0,5,4]},{"orientation":[0,1,1,0],"x":[0,0,5,5],"y":[1,4,3,2],"next":[2,3,1,4]},{"orientation":[1,0,0,1],"x":[0,0,5,5],"y":[2,3,1,4],"next":[1,4,3,2]},{"orientation":[1,1,0,0],"x":[2,3,3,2],"y":[1,0,5,4],"next":[0,4,1,5]},{"orientation":[1,1,1,1],"x":[1,4,1,4],"y":[0,3,5,2],"next":[2,0,3,5]}],"universal":{"forms":96,"productive_changes":1152},"paths":{"A":["HA","UA","BA","BU","AU","AB","UB","UA"],"B":["HB","VB","CB","CV","BV","BC","VC","VB"],"C":["HC","UC","DC","DU","CU","CD","UD","UC"],"D":["HD","VD","AD","AV","DV","DA","VA","VD"]},"decoding":{"BU":["A","A"],"AU":["A","B"],"AB":["A","U"],"CV":["B","B"],"BV":["B","C"],"BC":["B","V"],"DU":["C","C"],"CU":["C","D"],"CD":["C","U"],"AV":["D","D"],"DV":["D","A"],"AD":["D","V"]},"snapshot":{"A":["A","D"],"B":["A","B"],"C":["B","C"],"D":["C","D"],"U":["A","C"],"V":["B","D"]},"bits":{"equal":{"receipt":2.0,"change":2.0,"first":1.0,"receipt_end":1.0,"snapshot":1.0},"skew":{"receipt":1.3567796494470397,"change":1.3567796494470394,"first":0.7219280948873623,"receipt_end":0.7219280948873623,"snapshot":0.7219280948873623}}}},el=id=>document.getElementById(id);
+let source='A',pair,n,total,path,last;
+function step(w){
+ const [x,y]=pair;
+ const next=(w.includes('X')?T[x][y]:x)+(w.includes('Y')?T[y][x]:y);
+ total++;
+ if(next===pair)return;
+ const i=next[0]!==pair[0]?0:1;
+ last=['XY'[i],pair[i],next[i]];pair=next;n++;
+ path.push(pair);if(path.length>9)path.shift();
+}
+function reset(load){
+ pair='H'+source;n=total=0;last=null;path=[pair];
+ if(load){step('XY');step('XY')}
+ render()
+}
+function render(){
+ Array.from(el('sources').children).forEach((q,i)=>q.setAttribute('aria-pressed',String('ABCD'[i]===source)));
+ let enabled;
+ for(let i=0;i<2;i++){
+  const a=pair[i],b=T[a][pair[1-i]],name='XY'[i];
+  el('card'+i).className='token'+(a===b?'':' stored');
+  el('v'+i).textContent=a;
+  el('who'+i).textContent=name+(a===b?' waits':' can change');
+  el('msg'+i).textContent=a===b?'An attempt leaves '+a+' unchanged.':'An attempt changes '+a+' to '+b+'.';
+  if(a!==b)enabled=i
+ }
+ const active='XY'[enabled],waiting='YX'[enabled];
+ el('caption').textContent='Trying both has exactly the same effect as trying '+active+' alone.';
+ el('stall').textContent='Try '+waiting+' × 100';el('stall').onclick=()=>{for(let i=0;i<100;i++)step(waiting);render()};
+ el('trail').innerHTML=path.map(p=>'<span>'+p+'</span>').join('<i>→</i>');
+ el('idle').textContent=(total-n)+' unchanged';
+ el('meter').textContent=total+(total===1?' attempt':' attempts')+' · '+n+(n===1?' change':' changes');
+ const [actor,u,v]=last||['','–','–'],key=[u,v].sort().join(''),answer=results.decoding[key];
+ el('phase').textContent=last?actor+' changed from '+u+' to '+v:'No change yet';
+ for(const [k,val] of [['u',u],['v',v]]){
+  el(k).textContent=val;
+  el(k+'Options').textContent=val==='H'?'All four inputs':val==='–'?'Waiting':'Input '+results.snapshot[val].join(' or ')
+ }
+ el('bothEnds').textContent=last?u+' ↔ '+v:'–';
+ el('result').textContent=answer?'Only input '+answer[0]:last?'Input '+results.snapshot[v].join(' or '):'Waiting';
+ el('infer').textContent=answer?'Only input '+answer[0]+' produces this change. Its partner must have been in '+answer[1]+'. The machine uses neither the history nor this analysis.':last?'The starting move alone is still ambiguous. Try X once more.':'The input is in Y. Try either part, or both.';
+}
+Array.from(el('sources').children).forEach((b,i)=>b.onclick=()=>{source='ABCD'[i];reset(true)});
+for(const [id,w] of [['x','X'],['y','Y'],['both','XY']])el(id).onclick=()=>{step(w);render()};
+el('restart').onclick=()=>reset(false);el('first').onclick=()=>reset(true);reset(true)
+</script></body></html>
