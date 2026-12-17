@@ -360,3 +360,37 @@ For 41 distinct readings every partition of the 40 gaps works. The
 experiment checks the total against the Bell triangle and reads the
 last address in each size pair. Finally, a proposed model that merges
 both departures from A in `A B A C` must fail verification.
+
+## Which interactions have the same effect?
+
+Run `nietslov run interactions`. The [control](interactions.rs) computes
+x → (ax + u) mod m from zero, reporting only whether x is zero. It tries
+(a,m) = (1,2), (2,3), (3,4) and (5,3). The [learner](../src/interactions.rs)
+starts with the word [0,1,2,3] and its binary outcome. It sees neither
+the formula nor a state bound. The control answers the learner's requests
+and shortest unobserved challenges until all words through length three
+have been tested. There are 86 trials in each case, including the initial
+four-token word.
+
+A state is identified provisionally by its responses to common test
+suffixes. If replay disagrees with a trial, the engine replaces successive
+prefixes with their candidate state representatives. The first changed
+response reveals a suffix that distinguishes two histories previously
+merged. The resulting access histories and suffixes witness a lower
+bound on predictive states. The fitted machine realizes the bound.
+Tokens can share a column when every state gives the same successor
+and permission signal. A difference in either has a distinguishing
+context in the recorded trials.
+
+The four systems give 2, 3, 4 and 3 predictive states and equally many
+action classes. The two modulo-three systems are indistinguishable.
+The control expands learned columns to the original tokens and checks
+the product of the learned and generating machines for any separating
+word. This all-length comparison uses access to the generator only in
+the experiment. It also checks all 4,096 words of length six. The second
+and third systems return true 1,366 and 1,024 times, with 580 in common.
+
+Timings compare predictive class recovery from the full supplied machine
+using `History` with the final fit from the 86 trials. They exclude data
+collection. The modelled tasks use different inputs. In particular,
+learning includes replay and finding separating experiments.

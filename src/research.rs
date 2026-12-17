@@ -91,6 +91,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::induction),
     },
     Experiment {
+        name: "interactions",
+        title: "Can repeated trials reveal both predictive states and interaction effects?",
+        requires: &[],
+        native: Some(experiments::interactions),
+    },
+    Experiment {
         name: "joints",
         title: "Can identical streams require different joint observations?",
         requires: &[],

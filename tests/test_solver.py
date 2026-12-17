@@ -163,6 +163,7 @@ class InterfaceTests(TestCase):
             supports=dict(rows=[[1, 1]], lower=[1]),
             affine=dict(seeds=[0], updates=[[3, 0], [3, 1]], below=[1, 64]),
             exclusion=dict(seeds=[1], updates=[["1/2", 0]], target=0),
+            interactions=dict(trials=[dict(word=[], reading=0), dict(word=[7], reading=0)]),
             induce=dict(readings=["A", "B", "A", "C"], queries=[[3, 2, 0]]),
             history=dict(machine=machine, words=[[0, 0]]),
             distinguish=dict(left=machine, right=machine),

@@ -6,6 +6,7 @@ pub mod finite;
 pub mod grid;
 pub mod history;
 pub mod induction;
+pub mod interactions;
 pub mod linear;
 pub mod relation;
 pub mod sweep;

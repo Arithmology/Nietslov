@@ -697,6 +697,9 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
         )?),
         "cycles" => cycles(&args["successor"])?,
         "reachable" => reachable(args)?,
+        "interactions" => json!(crate::interactions::discover(&parse::<
+            Vec<crate::interactions::Trial<V>>,
+        >(&args["trials"])?)?),
         "induce" => induce(args)?,
         "exclusion" => exclusion(args)?,
         "affine" => {

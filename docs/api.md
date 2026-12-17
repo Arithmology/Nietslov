@@ -46,6 +46,7 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 | `cycles` | `successor`, one destination per state | Each recurrent cycle of the finite function once. |
 | `affine` | `seeds`, `updates`, `below`, optional `budget` | Minimal machine, start indices and reachable intervals for integer arithmetic. |
 | `exclusion` | `seeds`, `updates`, optional `target`, `budget` or `proof` | Discover excluded residue classes or check a specific target under rational affine actions. |
+| `interactions` | `trials` | Ask for a missing observation or infer a predictive machine and action effects from repeatable trials. |
 | `induce` | `readings`, optional `queries`, `budget` or `model` | Infer state and action assignments together or check an explanation against the record. |
 | `history` | `machine` with `start`, `next` and `out`, optional `words` | Actions that can be kept as a set, behavior classes, witnesses and replayable records. |
 | `distinguish` | `left`, `right`, each with `start`, transition rows `next` and state labels `out` | A shortest sequence of input indices separating the machines. An empty sequence separates their initial states. Equivalent machines give `null`. |
@@ -190,6 +191,44 @@ Rust callers use `induction::Space::discover(&readings, budget)`,
 `induction::extremes` and `Model::check` work independently of the index.
 Python exposes `nietslov.induce` with the CLI argument names.
 See [the controls](../experiments/README.md#which-states-and-interactions-do-the-readings-require).
+
+## Learning from repeatable trials
+
+```sh
+nietslov interactions '{"trials":[{"word":[],"reading":1},{"word":[7],"reading":0},{"word":[7,7],"reading":1}]}'
+```
+
+Use this when observations include identifiable attempts from a common
+reset. Give the sequence of opaque nonnegative attempt IDs as `word` and
+the final reading as `reading`. The engine derives the vocabulary from
+those words. In the example it finds a two-state toggle. The trial with
+one attempt gives a zero reading. Its permission is still unknown.
+
+An optional boolean `permission` records reliable evidence that the final
+attempt was allowed or denied. Omit it on reset. A denial is an observed
+outcome of an attempt. Never infer denial from a missing response.
+If any explicit permission is supplied, required transitions also need
+this evidence. Conflicting readings or permission reports for the same
+word violate the deterministic reset assumption.
+
+- `need_attempt` means there is no recorded token to investigate.
+- `ask` gives a `word` to try from reset. The boolean `permission` here
+  indicates whether to **measure** permission. Add the trial to the
+  accumulated set and call again.
+- `hypothesis` gives a smallest predictive `machine` consistent with the
+  trials. Column j corresponds to the raw IDs in `actions[j]`.
+  `permissions[state][j]` is the recorded permission for its representative
+  trial, or null without a signal. Keep this table alongside the machine
+  if permission matters. The machine alone predicts readings.
+
+The raw `histories` reach the inferred states. The `suffixes` are common
+continuations whose recorded responses distinguish the states. A
+`challenge` is a shortest unobserved word using the known tokens.
+It can expose a false merge. Agreement on a finite record cannot rule
+out additional states, unknown tokens or future distinctions.
+
+Rust exposes `interactions::discover(&trials)` and Python exposes
+`nietslov.interactions(trials)`. See [the controls](../experiments/README.md#which-interactions-have-the-same-effect).
 
 ## Learning from histories
 

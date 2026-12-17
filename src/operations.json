@@ -95,6 +95,12 @@
     "returns": "The smallest machine preserving all future comparison vectors, the start for each seed and half-open intervals by state. Null upper endpoint means unbounded. The first seed is the default machine start. Exhaustion returns finished=false and machine=null.",
     "example": {"operation":"affine","seeds":[0],"updates":[[3,0],[3,1]],"below":[1,64]}
   },
+  "interactions": {
+    "required": ["trials"], "optional": [],
+    "usage": "Give repeatable trials from reset as {word,reading}. The word contains opaque nonnegative attempt IDs. Optional permission is an explicit boolean for the final attempt only. Add requested trials to the record and call again.",
+    "returns": "need_attempt if no token is observed. ask gives a missing word and whether permission evidence is needed. hypothesis gives a smallest machine fitting the record, actions grouped by effect, permissions (null if unknown), access histories, distinguishing suffixes and a shortest unobserved challenge. Unseen behavior remains hypothetical.",
+    "example": {"operation":"interactions","trials":[{"word":[],"reading":1},{"word":[7],"reading":0},{"word":[7,7],"reading":1}]}
+  },
   "induce": {
     "required": ["readings"], "optional": ["queries","budget","model"],
     "usage": "Supply one nonempty sequence of exact reading labels. Infer a state per reading and an interaction per gap. Each state has one reading and each observed state-action pair one successor. Query [states,actions,address] with zero-based addresses. Budget counts stored state positions and new counting nodes (default 262144). Pass model alone with readings to check a proposed pair of label sequences.",

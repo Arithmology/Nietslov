@@ -20,6 +20,7 @@ __all__ = [
     "reachable",
     "cycles",
     "affine",
+    "interactions",
     "induce",
     "exclusion",
     "history",
@@ -173,6 +174,11 @@ def affine(seeds, updates, below, *, budget=None):
     return _call(
         "affine", seeds=list(seeds), updates=list(updates), below=list(below), budget=budget
     )
+
+
+def interactions(trials):
+    """Infer predictive states and effects or request a distinguishing trial."""
+    return _call("interactions", trials=list(trials))
 
 
 def induce(readings, *, queries=None, budget=None, model=None):
