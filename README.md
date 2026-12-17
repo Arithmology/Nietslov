@@ -36,3 +36,39 @@ Run from the repository root with Python 3.10 or later in a virtual environment.
 python -m pip install .
 python -m experiments.observations
 ```
+
+## Can a new combination be ruled out before we learn it?
+
+[Two sensors](experiments/joints.py) report whether their source is at the
+low or high end of a three-position range. Both streams have the same six
+initial readings, including an unrelated bit. Both then show the two sensors
+on together for the first time, once for each value of that bit.
+
+| Decoder input | Linear rank before and after | Readings rejected | Joint tests learned |
+| --- | ---: | ---: | ---: |
+| Readings alone | 4 | 0 | 0 |
+| Two laws sharing one source | 4 | 2 | 1 |
+| Same laws with independent sources | 4 | 0 | 0 |
+
+Run `python -m experiments.joints` after installing the package. The decoder
+gets each sensor's law separately. It receives no joint feature or error flag.
+
+`Decoder(sites, relations=[left, right])` takes finite tables. Each row is a
+dictionary of simultaneous assignments. Integer keys index sites from zero,
+strings name hidden variables, and values are rational. Each table allows
+any of its rows. Omitted keys are unconstrained. All tables must allow a
+common assignment. Supply complete alternatives for each law. Treating a
+sample as a complete table would turn missing data into false exclusions.
+
+`observe(values)` learns a compatible reading as before. Otherwise it leaves
+the linear decoder unchanged and returns a `Conflict`. Its `terms` exclude
+the reading even with all other sites free. Dropping any one term permits
+a completion, recorded in the corresponding entry of `witnesses`. This
+gives one inclusion-minimal explanation. Other explanations may exist.
+The decoder reuses that joint test on subsequent observations. You can
+also call `conflict.matches(values)` directly. `read` remains linear and
+does not certify feasibility.
+
+The search can be exponential in the number of tables. It establishes
+incompatibility relative to the supplied laws. It cannot infer from the
+stream alone whether the sources are shared or which reading to change.
