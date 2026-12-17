@@ -11,6 +11,8 @@ __all__ = [
     "Decoder",
     "decode",
     "closure",
+    "sweep",
+    "successor_sweep",
     "factor",
     "nullspace",
     "binary_span",
@@ -63,6 +65,28 @@ def _row(values):
 
 def _weights(rows):
     return [None if row is None else list(map(Fraction, row)) for row in rows]
+
+
+def sweep(factors, observations=(), *, objective="worst", column=None):
+    """Choose a probe across independent finite response tables."""
+    return _call(
+        "sweep",
+        factors=factors,
+        observations=list(observations),
+        objective=objective,
+        column=column,
+    )
+
+
+def successor_sweep(sites, observations=(), *, probes=None, objective="worst"):
+    """Count and distinguish possible successor reachability behaviors."""
+    return _call(
+        "successor_sweep",
+        sites=sites,
+        observations=list(observations),
+        probes=probes,
+        objective=objective,
+    )
 
 
 def closure(sites, observations=(), *, queries=(), budget=None):

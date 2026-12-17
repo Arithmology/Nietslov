@@ -37,6 +37,36 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::exploration),
     },
     Experiment {
+        name: "sweep-closures",
+        title: "Does counting answers save probes over all four-site closures?",
+        requires: &[],
+        native: Some(experiments::sweep_closures),
+    },
+    Experiment {
+        name: "sweep-wirings",
+        title: "Do gains transfer to every four-site successor function?",
+        requires: &[],
+        native: Some(experiments::sweep_wirings),
+    },
+    Experiment {
+        name: "sweep-joints",
+        title: "What if single sites never reveal a consequence?",
+        requires: &[],
+        native: Some(experiments::sweep_joints),
+    },
+    Experiment {
+        name: "sweep-histories",
+        title: "Can one word identify several independent machines faster?",
+        requires: &[],
+        native: Some(experiments::sweep_histories),
+    },
+    Experiment {
+        name: "sweep-scale",
+        title: "Do early gains survive a complete fourteen-site learning run?",
+        requires: &[],
+        native: Some(experiments::sweep_scale),
+    },
+    Experiment {
         name: "histories",
         title: "Which parts of an interaction history can be retained as a set?",
         requires: &[],
