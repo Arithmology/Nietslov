@@ -121,6 +121,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::blindspots),
     },
     Experiment {
+        name: "necessity",
+        title: "Which differences does a changing record have to keep?",
+        requires: &[],
+        native: Some(experiments::necessity),
+    },
+    Experiment {
         name: "joints",
         title: "Can identical streams require different joint observations?",
         requires: &[],

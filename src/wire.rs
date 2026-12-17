@@ -757,6 +757,16 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
         )?),
         "cycles" => cycles(&args["successor"])?,
         "reachable" => reachable(args)?,
+        "necessity" => {
+            let table = parse::<crate::transfer::System>(&args["system"])?;
+            let budget = optional(args, "budget", size)?.unwrap_or(1_048_576);
+            if args["proof"].is_null() {
+                let proof = crate::transfer::necessity(&table, budget)?;
+                json!({"finished":proof.is_some(),"proof":proof})
+            } else {
+                json!({"valid":parse::<crate::transfer::Necessity>(&args["proof"])?.check(&table,budget)?})
+            }
+        }
         "blindspots" => {
             let systems = parse::<Vec<crate::transfer::System>>(&args["systems"])?;
             let budget = optional(args, "budget", size)?.unwrap_or(1_048_576);

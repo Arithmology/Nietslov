@@ -123,6 +123,23 @@ impl Trial<'_> {
     }
 }
 
+// Enumerate effects before imposing any measurement. The raw signature
+// makes a collision impossible, so no probes or reference search are used.
+pub(super) fn effect_graph(table: &System, budget: &mut usize) -> Option<System> {
+    charge(budget, table.len())?;
+    let classes: Vec<_> = (0..table.len()).collect();
+    let trial = Trial {
+        target: table,
+        classes: &classes,
+        reference: table,
+        probes: &[],
+    };
+    let Verdict::Recovered(graph) = trial.search(budget)? else {
+        unreachable!("the raw signature is the entire row")
+    };
+    Some(graph.next)
+}
+
 fn run(table: &System, x: usize, word: &[usize]) -> usize {
     word.iter().fold(x, |y, &a| table[y][a])
 }

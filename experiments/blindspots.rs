@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 
 const BUDGET: usize = 1 << 20;
 
-fn cycle(n: usize, steps: &[usize]) -> System {
+pub(super) fn cycle(n: usize, steps: &[usize]) -> System {
     (0..n)
         .map(|x| steps.iter().map(|a| (x + a) % n).collect())
         .collect()

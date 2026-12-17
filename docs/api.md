@@ -53,6 +53,7 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 | `renewal` | `readings`, optional `attempts`, `budget` | Recover trials from a single history, test arbitrary repetition and plan the next probe and return where supported. |
 | `transfer` | `systems`, optional `budget` or `link` | Find shared measurements and action translations, or check a proposed link. |
 | `blindspots` | `systems`, optional `budget`, `audit` | Detect actions that transfer measurements conflate. Recover their effects or give an obstruction. |
+| `necessity` | `system`, optional `budget`, `proof` | Discover which differences imply others, find erasing continuations or check the result. |
 | `induce` | `readings`, optional `queries`, `budget` or `model` | Infer state and action assignments together or check an explanation against the record. |
 | `history` | `machine` with `start`, `next` and `out`, optional `words` | Actions that can be kept as a set, behavior classes, witnesses and replayable records. |
 | `distinguish` | `left`, `right`, each with `start`, transition rows `next` and state labels `out` | A shortest sequence of input indices separating the machines. An empty sequence separates their initial states. Equivalent machines give `null`. |
@@ -358,6 +359,62 @@ Rust exposes `transfer::audit(&systems, budget)` and
 `Audit::check(&systems, budget)`. Python exposes
 `nietslov.blindspots(systems, budget=None, audit=None)`.
 See [the experiment](../experiments/README.md#what-do-the-measurements-hide).
+
+## Which distinctions are necessary?
+
+```sh
+nietslov necessity '{"system":[[1],[2],[3],[0]]}'
+```
+
+Give one complete action table. No observation, start, target or pair to
+protect is required. Two words have the same **effect** if they end
+together from every starting state. A **record** assigns a value to each
+effect. Its value and the next action must suffice to update it. This
+allows a record that stays constant. It excludes hidden memory of the
+path taken to reach an effect.
+
+The result's `proof.words` lists a shortest word for each effect, starting
+with `[]`. Follow `next[i][a]` to append action a to effect i. For every
+unordered pair of distinct effects, `pairs` answers two separate questions.
+
+- **Can later actions erase the difference?** `erase` indexes a shortest
+  word in `words` that makes the two effects identical. Both sides receive
+  the same continuation. A null value rules out every finite continuation.
+- **Can a changing record ignore it?** `if_equal` assigns a class to each
+  effect. It is the finest record identifying this pair. If it also
+  identifies x and y, every record distinguishing x from y must
+  distinguish the original pair. Otherwise this very record is a
+  counterexample. To run it, start at class `if_equal[0]`. For any effect
+  i in the current class, action a leads to class `if_equal[next[i][a]]`.
+  The choice of i makes no difference.
+
+`forces_constant` is true exactly when `if_equal` has one class. Then any
+record that changes anywhere must distinguish the pair. The table alone
+never demands that a record change. Each pair is tested separately.
+Different optional distinctions may require different records.
+
+In the example, forgetting the difference between zero and one step
+forces every step to look alike. Forgetting the difference between zero
+and two steps leaves the alternating record `[0,1,0,1]`. Neither difference
+can be erased by walking further. In contrast, with `[[0],[0]]` one more
+reset erases the difference between resetting and doing nothing. Any
+changing record must still distinguish their initial effects.
+
+Pass the returned `proof` and original `system` to check the entire result.
+Replay checks the effect graph and word order. It independently composes
+all transformations and connects every pair of common suffix images.
+The connected components must agree exactly with the reported classes.
+
+The work budget defaults to 1,048,576. The number of effects m can grow
+exponentially. Listing all conditional records takes O(m³) entries.
+Discovery returns `finished=false` and `proof=null` on exhaustion. Replay
+returns `valid` with a boolean or null if its separate budget runs out.
+Malformed input is an error.
+
+Rust exposes `transfer::necessity(&table, budget)` and
+`Necessity::check(&table, budget)`. Python exposes
+`nietslov.necessity(system, budget=None, proof=None)`.
+See [the experiment](../experiments/README.md#which-distinctions-can-a-changing-record-ignore).
 
 ## Recovering trials from one history
 

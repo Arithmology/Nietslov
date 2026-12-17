@@ -58,6 +58,16 @@ class ExactTests(TestCase):
 
 
 class FiniteTests(TestCase):
+    def test_necessity(self):
+        system = [[0], [0]]
+        proof = ns.necessity(iter(system))["proof"]
+        self.assertTrue(proof["pairs"][0]["forces_constant"])
+        self.assertEqual(proof["pairs"][0]["erase"], 1)
+        self.assertTrue(ns.necessity(system, proof=proof)["valid"])
+        self.assertIsNone(ns.necessity(system, proof=proof, budget=0)["valid"])
+        proof["pairs"][0]["erase"] = None
+        self.assertFalse(ns.necessity(system, proof=proof)["valid"])
+
     def test_blindspots(self):
         systems = [[[1], [0]], [[1], [2], [3], [0]]]
         result = ns.blindspots(iter(systems))
@@ -203,6 +213,7 @@ class InterfaceTests(TestCase):
             renewal=dict(readings=list("XABACA"), attempts=[9, 0, 1, 1, 0]),
             transfer=dict(systems=[[[0], [0], [1]], [[0, 0], [0, 0], [0, 1]]]),
             blindspots=dict(systems=[[[1], [0]], [[1], [2], [3], [0]]]),
+            necessity=dict(system=[[1], [2], [3], [0]]),
             induce=dict(readings=["A", "B", "A", "C"], queries=[[3, 2, 0]]),
             history=dict(machine=machine, words=[[0, 0]]),
             distinguish=dict(left=machine, right=machine),

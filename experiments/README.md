@@ -655,3 +655,42 @@ the recovered graphs, took 209 µs. Checking the obstruction took 7.4 µs.
 These are local medians of seven release runs, each reporting the median
 of seven batches of 100 calls. The earlier search returns no links in
 either version of the cycle example and remains available unchanged.
+
+## Which distinctions can a changing record ignore?
+
+```sh
+nietslov run necessity
+```
+
+[The experiment](necessity.rs) gives the Rust engine one table at a time.
+The earlier audit recovers the effect of every word. The new operation
+asks what else would disappear if a record treated two effects as equal.
+Every result must reproduce the earlier effect graph and pass independent
+replay. No marker, protected effect or action pairing enters the search.
+
+On ten positions, moves of four and eight generate five effects. Any
+record that changes must distinguish all ten pairs. Add a move of one.
+**Every one of the ten earlier distinctions becomes optional.** The
+engine supplies a record with two values. Both old moves preserve its
+value and the new move exchanges the values. Of the 45 pairs now
+available, 20 are required for any change. All 45 survive every common
+continuation.
+
+A reset gives the converse. Any changing record distinguishes the
+empty word from a reset, but another reset erases that difference.
+Fixed points alone generate just one effect. Five independent switches
+and a button flipping all five generate 32 effects. Each of the 496
+differences can be ignored individually while retaining 16 classes.
+The 496 possible omissions cannot all be made together in a changing
+record.
+
+On cycles of length n from 1 through 16 with a single unit step, the
+independent arithmetic control checks 680 pairs. Identifying i and j
+forces precisely the residue classes modulo gcd(n, j − i). This follows
+by translating the pair around the cycle and joining the resulting edges.
+
+On the expanded ten-position table, the previous single-system audit
+took 10.0 µs, discovery of all 45 conditional records took 28.0 µs and
+independent checking took 10.6 µs. These local release figures are
+medians over seven runs of seven batches of 100 calls. The new search
+runs only when requested.

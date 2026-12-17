@@ -25,6 +25,8 @@ Given local action tables, it can [discover shared measurements](docs/api.md#dis
 and show which consequences carry across systems. It can also
 [test what its own measurements hide](docs/api.md#auditing-blind-spots)
 and construct experiments that recover the missing differences.
+It can [discover which differences any changing record must retain](docs/api.md#which-distinctions-are-necessary)
+and which ones a later action can erase.
 Given a bounded polynomial inequality it can count the solutions and read one by address.
 
 Every experiment tries to improve what the engine can do. [Every change to
@@ -127,6 +129,7 @@ nietslov run interactions
 nietslov run renewal
 nietslov run transfer
 nietslov run blindspots
+nietslov run necessity
 nietslov run sweep-scale
 nietslov run depth
 nietslov run reuse

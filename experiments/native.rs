@@ -176,6 +176,8 @@ mod induction;
 mod interactions;
 #[path = "joints.rs"]
 mod joints;
+#[path = "necessity.rs"]
+mod necessity;
 #[path = "observations.rs"]
 mod observations;
 #[path = "quarter.rs"]
@@ -193,6 +195,7 @@ pub use implications::implications;
 pub use induction::induction;
 pub use interactions::interactions;
 pub use joints::joints;
+pub use necessity::study as necessity;
 pub use observations::observations;
 pub use quarter::quarter;
 pub use renewal::renewal;
