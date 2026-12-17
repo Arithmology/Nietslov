@@ -7,8 +7,10 @@ pub mod relation;
 pub use num_bigint::{BigInt as Int, BigUint as Nat};
 pub use num_rational::BigRational as Rational;
 pub type Result<T> = std::result::Result<T, String>;
+pub mod api;
 #[path = "../experiments/native.rs"]
 pub mod experiments;
 pub mod polynomial;
 pub mod research;
 pub mod wire;
+pub use api::{execute, Session};

@@ -12,7 +12,7 @@ the engine comes with a reproducible experiment.](AGENTS.md)
 
 ## Start with a reading
 
-From a checkout with Rust installed, run
+From a checkout with [Rust](https://rustup.rs/) installed, run
 
 ```sh
 cargo install --locked --path .
@@ -25,8 +25,12 @@ first, so the new reading reconstructs as `[3, 5, 7/2]`. The returned
 
 ## Use the engine in an application
 
-Add `nietslov` as a Cargo dependency. The library and binary run without
-Python, a service or a research checkout.
+The library and binary run without Python, a service or a research checkout.
+Add the library to a Rust application with access to this repository.
+
+```sh
+cargo add nietslov --git https://github.com/mikkokotila/nietslov
+```
 
 ```rust
 use nietslov::{relation::Decoder, Rational};
@@ -41,6 +45,32 @@ fn main() -> nietslov::Result<()> {
     Ok(())
 }
 ```
+
+## Build a human or agent interface
+
+Use the [public API](docs/api.md) through `nietslov::execute` or keep a
+`nietslov::Session` for repeated work. The CLI and JSON agent expose the
+same operations. Ask the installed binary for the inputs and a working
+example of each operation.
+
+```sh
+nietslov describe decode
+echo '{"operation":"describe"}' | nietslov agent
+```
+
+For repeated queries, keep one process open. The first request counts the
+12 points satisfying y ≥ 2x in the box. The next reads point 7 and checks
+membership without sending the graph back.
+
+```sh
+nietslov agent --jsonl <<'EOF'
+{"operation":"index","bounds":[3,5],"expr":["-","x1",["*",2,"x0"]]}
+{"operation":"access","graph":"current","queries":[{"address":7},{"point":[3,0]}]}
+EOF
+```
+
+The second result is `[[0,5],null]`. The point at address 7 is (0, 5).
+The point (3, 0) is outside the relation.
 
 ## Reproduce an experiment
 
@@ -72,6 +102,7 @@ or model calls.
 | Location | Purpose |
 | --- | --- |
 | [Rust library](src/lib.rs) | Exact projection, joins, finite search and counted decision graphs |
+| [Request API](src/api.rs) | One session and [operation catalog](src/operations.json) for all callers |
 | [API reference](docs/api.md) | Operations, inputs, outputs and limits |
 | [Experiments](experiments/) | Native studies, measurements and protocols for earlier work |
 | [Bindings](bindings/) | Access to the same Rust engine from existing Python research |

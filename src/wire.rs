@@ -4,7 +4,7 @@ use crate::{
     polynomial::{rational, PolynomialTest},
     relation,
     relation::{Conflict, Decoder, Key, Row, Tables},
-    Int, Nat, Rational as Q, Result,
+    Int, Nat, Rational as Q, Result, Session,
 };
 use serde_json::{json, Map, Value as V};
 use std::fmt::Display;
@@ -138,48 +138,67 @@ pub fn model(d: &Decoder) -> V {
     }
     value
 }
-fn decode(args: &V) -> Result<V> {
-    let mut decoder = args
-        .get("model")
-        .filter(|m| !m.is_null())
-        .map(restore)
-        .transpose()?;
-    let laws = args.get("relations").filter(|m| !m.is_null());
-    if decoder.is_some() && laws.is_some() {
-        return Err("a resumed model already specifies its relations".into());
+fn decode(session: &mut Session, args: &V) -> Result<V> {
+    let current = args["model"] == "current";
+    let laws = args.get("relations").filter(|v| !v.is_null());
+    let sites = optional(args, "sites", size)?;
+    if !args["model"].is_null() && (laws.is_some() || sites.is_some()) {
+        return Err("a resumed model already specifies its sites and relations".into());
     }
-    let mut rejected = Vec::new();
     let samples = args
         .get("observations")
-        .map(array)
+        .map(|v| list(v, rationals))
         .transpose()?
         .unwrap_or_default();
-    for (i, sample) in samples.iter().enumerate() {
-        let values = rationals(sample)?;
-        if decoder.is_none() {
-            decoder = Some(Decoder::new(
-                values.len(),
-                laws.map(tables).transpose()?.unwrap_or_default(),
-            )?);
+    let live = optional(args, "live", rationals)?;
+    // Validate the whole batch before changing a live stream. Only a
+    // simultaneous update and read can fail after new ports are discovered.
+    let mut fresh = if current {
+        let d = session.decoder.as_ref().ok_or("no current decoder")?;
+        if live.is_some() && !samples.is_empty() {
+            Some(d.clone())
+        } else {
+            None
         }
-        if let Some(j) = decoder.as_mut().unwrap().observe(&values)? {
+    } else if !args["model"].is_null() {
+        Some(restore(&args["model"])?)
+    } else {
+        let n = sites
+            .or_else(|| samples.first().map(Vec::len))
+            .ok_or("expected sites, a model or at least one observation")?;
+        Some(Decoder::new(
+            n,
+            laws.map(tables).transpose()?.unwrap_or_default(),
+        )?)
+    };
+    let d = fresh
+        .as_mut()
+        .or(session.decoder.as_mut())
+        .ok_or("no decoder")?;
+    if samples.iter().any(|r| r.len() != d.weights().len()) {
+        return Err("expected one value per site".into());
+    }
+    let mut rejected = Vec::new();
+    for (i, values) in samples.iter().enumerate() {
+        if let Some(j) = d.observe(values)? {
             rejected.push((i, j));
         }
     }
-    let d = decoder.ok_or("expected a model or at least one observation")?;
-    let mut result = model(&d);
+    let mut result = model(d);
     if !d.relations().is_empty() {
         result["rejected"] = json!(rejected);
         result["conflicts"] = V::Array(d.conflicts().iter().map(conflict).collect());
     }
-    if !args["live"].is_null() {
-        let live = rationals(&args["live"])?;
+    if let Some(live) = live {
         let values = d.read(&live)?;
         result["values"] = if live.is_empty() {
             json!(vec![0; values.len()])
         } else {
             strings(&values)
         };
+    }
+    if fresh.is_some() {
+        session.decoder = fresh;
     }
     Ok(result)
 }
@@ -225,7 +244,7 @@ fn integral_expression(expr: &V) -> bool {
         _ => false,
     }
 }
-fn index(args: &V) -> Result<V> {
+fn index(session: &mut Session, args: &V) -> Result<V> {
     let order = optional(args, "order", order)?;
     let budget = optional(args, "budget", size)?;
     let trace = args
@@ -277,6 +296,7 @@ fn index(args: &V) -> Result<V> {
     );
     out.insert("stats".into(), V::Object(stats));
     out.insert("trace".into(), V::Array(log));
+    session.graph = search.graph;
     Ok(V::Object(out))
 }
 fn optional<T>(v: &V, k: &str, f: impl FnOnce(&V) -> Result<T>) -> Result<Option<T>> {
@@ -343,7 +363,40 @@ fn cycles(v: &V) -> Result<V> {
     Ok(json!(finite::cycles(&list(v, size)?)?))
 }
 
-pub fn solve(op: &str, args: &V) -> Result<V> {
+fn access(graph: &grid::Graph, args: &V) -> Result<V> {
+    Ok(match (args["point"].is_null(), args["address"].is_null()) {
+        (true, false) => numbers(&graph.point(&natural(&args["address"])?)?),
+        (false, true) => {
+            let p = list(&args["point"], integer)?;
+            if p.len() != graph.dimensions() {
+                return Err("expected one integer per coordinate".into());
+            }
+            let Some(coords) = p.iter().map(Int::to_biguint).collect::<Option<Vec<_>>>() else {
+                return Ok(V::Null);
+            };
+            graph.address(&coords)?.map(number).unwrap_or(V::Null)
+        }
+        _ => return Err("supply exactly one address or point".into()),
+    })
+}
+
+fn matches(terms: &V, values: &V) -> Result<V> {
+    let terms = list(terms, |v| match array(v)? {
+        [i, x] => Ok((size(i)?, rational(x)?)),
+        _ => Err("expected [site,value]".into()),
+    })?;
+    let row = rationals(values)?;
+    if terms.iter().any(|(i, _)| *i >= row.len()) {
+        return Err("site outside observation".into());
+    }
+    let c = Conflict {
+        terms,
+        witnesses: vec![],
+    };
+    Ok(json!(c.matches(&row)))
+}
+
+pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
     let rows = &args["rows"];
     Ok(match op {
         "factor" => {
@@ -387,7 +440,7 @@ pub fn solve(op: &str, args: &V) -> Result<V> {
                 .map(row)
                 .collect(),
         ),
-        "decode" => decode(args)?,
+        "decode" => decode(session, args)?,
         "normalize" => {
             let test = PolynomialTest::new(&naturals(&args["bounds"])?, &args["expr"])?;
             let terms: Vec<_> = test
@@ -397,25 +450,36 @@ pub fn solve(op: &str, args: &V) -> Result<V> {
                 .collect();
             json!({"expression":test.expression(),"terms":terms})
         }
-        "index" => index(args)?,
+        "index" => index(session, args)?,
+        "prepare" => {
+            let g = graph(&args["graph"])?;
+            let info = json!({"dimensions":g.dimensions(),"count":number(g.count())});
+            session.graph = Some(g);
+            info
+        }
         "access" => {
-            let graph = graph(&args["graph"])?;
-            match (args["point"].is_null(), args["address"].is_null()) {
-                (true, false) => numbers(&graph.point(&natural(&args["address"])?)?),
-                (false, true) => {
-                    let p = list(&args["point"], integer)?;
-                    if p.len() != graph.dimensions() {
-                        return Err("expected one integer per coordinate".into());
-                    }
-                    let Some(coords) = p.iter().map(Int::to_biguint).collect::<Option<Vec<_>>>()
-                    else {
-                        return Ok(V::Null);
-                    };
-                    graph.address(&coords)?.map(number).unwrap_or(V::Null)
+            let input;
+            let g = if args["graph"] == "current" {
+                session.graph.as_ref().ok_or("no current graph")?
+            } else {
+                input = graph(&args["graph"])?;
+                &input
+            };
+            if let Some(batch) = args.get("queries") {
+                if !args["point"].is_null() || !args["address"].is_null() {
+                    return Err("use queries alone".into());
                 }
-                _ => return Err("supply exactly one address or point".into()),
+                V::Array(list(batch, |query| {
+                    if !query.as_object().is_some_and(|o| o.len() == 1) {
+                        return Err("expected one point or address per query".into());
+                    }
+                    access(g, query)
+                })?)
+            } else {
+                access(g, args)?
             }
         }
+        "matches" => matches(&args["terms"], &args["values"])?,
         _ => return Err(format!("unknown operation {op}")),
     })
 }

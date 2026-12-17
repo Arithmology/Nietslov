@@ -112,7 +112,7 @@ fn explicit_stack_handles_deep_search() {
 
 #[test]
 fn string_labels_keep_input_order() {
-    use nietslov::wire::solve;
+    let solve = |op: &str, v: &serde_json::Value| nietslov::Session::default().call(op, v);
     let r = solve(
         "reachable",
         &json!({"graph":{"b":["a"],"a":["b"]},"starts":["b"]}),

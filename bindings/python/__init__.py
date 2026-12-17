@@ -200,7 +200,7 @@ class Conflict:
     witnesses: tuple
 
     def matches(self, values):
-        return _native.matches(_dump(self.terms), _dump(_row(values)))
+        return _call("matches", terms=self.terms, values=_row(values))
 
 
 class Decoder:

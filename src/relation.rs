@@ -23,6 +23,7 @@ impl Conflict {
     }
 }
 
+#[derive(Clone)]
 struct Laws {
     tables: Tables,
     components: Vec<Vec<usize>>,
@@ -211,6 +212,7 @@ pub fn join(sites: usize, tables: Tables) -> Result<Vec<Row>> {
     Ok(answers)
 }
 
+#[derive(Clone)]
 pub struct Decoder {
     ports: Vec<usize>,
     weights: Vec<Vec<Rational>>,
@@ -219,21 +221,17 @@ pub struct Decoder {
 }
 impl Decoder {
     pub fn new(sites: usize, tables: Tables) -> Result<Self> {
-        if sites == 0 {
-            return Err("a decoder needs at least one site".into());
-        }
-        let laws = Laws::new(sites, tables)?;
-        if laws.complete(Row::new()).is_none() {
-            return Err("relations have no common completion".into());
-        }
-        Ok(Self {
-            ports: vec![],
-            weights: vec![vec![]; sites],
-            laws,
-            conflicts: vec![],
-        })
+        let mut weights = Vec::new();
+        weights
+            .try_reserve_exact(sites)
+            .map_err(|_| "site count exceeds available capacity")?;
+        weights.resize_with(sites, Vec::new);
+        Self::resume(vec![], weights, tables)
     }
     pub fn resume(ports: Vec<usize>, weights: Vec<Vec<Rational>>, tables: Tables) -> Result<Self> {
+        if weights.is_empty() {
+            return Err("a decoder needs at least one site".into());
+        }
         if weights.iter().any(|r| r.len() != ports.len()) {
             return Err("expected one weight per port".into());
         }
@@ -247,10 +245,16 @@ impl Decoder {
                 return Err("port rows must form the identity matrix".into());
             }
         }
-        let mut decoder = Self::new(weights.len(), tables)?;
-        decoder.ports = ports;
-        decoder.weights = weights;
-        Ok(decoder)
+        let laws = Laws::new(weights.len(), tables)?;
+        if laws.complete(Row::new()).is_none() {
+            return Err("relations have no common completion".into());
+        }
+        Ok(Self {
+            ports,
+            weights,
+            laws,
+            conflicts: vec![],
+        })
     }
     pub fn ports(&self) -> &[usize] {
         &self.ports

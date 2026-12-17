@@ -1,0 +1,104 @@
+{
+  "describe": {
+    "required": [], "optional": ["name"],
+    "usage": "Omit name for the complete API or give one operation name.",
+    "returns": "Protocol version, conventions and operation specifications, or one specification.",
+    "example": {"operation":"describe","name":"decode"}
+  },
+  "list": {
+    "required": [], "optional": [],
+    "usage": "List all experiments, including those requiring the optional research environment.",
+    "returns": "Array of {name, title, requires}. Empty requires means native.",
+    "example": {"operation":"list"}
+  },
+  "run": {
+    "required": ["name"], "optional": ["output"],
+    "usage": "Choose a name from list. An optional output path must be a new directory.",
+    "returns": "Recomputed experiment report. With output, also writes result.json and the evidence.",
+    "example": {"operation":"run","name":"observations"}
+  },
+  "decode": {
+    "required": [], "optional": ["observations","sites","model","live","relations"],
+    "usage": "Start with a matrix of observations or positive site count. Alternatively pass a prior result as model, or use model=current in a session. Relations are arrays of tables, each a list of alternative assignment objects. Decimal keys are site indices. Other keys name hidden variables. Each table must allow the reading. Supply relations only on creation. Live values are in port order.",
+    "returns": "Independent ports and reconstruction weights, optional values and relations. Each rejected [observation, conflict] refers to this batch and the returned conflicts. Each conflict provides terms and one witness per omitted term. Live projection does not prove feasibility.",
+    "example": {"operation":"decode","observations":[[2,1,0],[0,1,1]],"live":[3,5]}
+  },
+  "matches": {
+    "required": ["terms","values"], "optional": [],
+    "usage": "Give the [site, rational] pairs from one conflict and a complete reading.",
+    "returns": "True if the reading contains all excluded terms.",
+    "example": {"operation":"matches","terms":[[0,"1"],[1,"0"]],"values":[1,0,2]}
+  },
+  "factor": {
+    "required": ["rows"], "optional": ["queries","modulus"],
+    "usage": "Supply a rectangular rational matrix and optional rows to test. For a finite field give integer entries and a prime modulus.",
+    "returns": "Independent row indices in ports, reconstruction weights and query coordinates. Null indicates a query outside the span.",
+    "example": {"operation":"factor","rows":[[1,2],[3,6]],"queries":[[0,1]]}
+  },
+  "nullspace": {
+    "required": ["rows"], "optional": [],
+    "usage": "Supply a nonempty rectangular matrix of rationals.",
+    "returns": "Pivot and free columns, with one homogeneous basis vector per free column.",
+    "example": {"operation":"nullspace","rows":[[1,2,3]]}
+  },
+  "binary_span": {
+    "required": ["rows"], "optional": [],
+    "usage": "Pack each binary row into one nonnegative integer.",
+    "returns": "Echelon basis over GF(2), keyed by leading bit.",
+    "example": {"operation":"binary_span","rows":[5,3,6]}
+  },
+  "join": {
+    "required": ["sites","tables"], "optional": [],
+    "usage": "Supply a nonnegative site count and a list of tables as in decode. Omitted keys are unconstrained.",
+    "returns": "All distinct compatible assignments including hidden variables.",
+    "example": {"operation":"join","sites":2,"tables":[[{"0":1,"x":1}],[{"1":0,"x":1}]]}
+  },
+  "supports": {
+    "required": ["rows","lower"], "optional": ["upper"],
+    "usage": "Nonnegative integer matrix with inclusive lower and upper bounds per row. The default upper equals lower.",
+    "returns": "All sets of column indices whose row sums lie within the bounds.",
+    "example": {"operation":"supports","rows":[[1,1,1]],"lower":[2]}
+  },
+  "reachable": {
+    "required": ["graph","starts"], "optional": ["allowed"],
+    "usage": "Supply adjacency lists or a name-to-neighbors object, a list of start states and optionally the allowed states.",
+    "returns": "Reachable states in breadth-first order and corresponding distances.",
+    "example": {"operation":"reachable","graph":[[1,2],[0],[]],"starts":[0]}
+  },
+  "cycles": {
+    "required": ["successor"], "optional": [],
+    "usage": "Supply one successor per state in a list or a name-to-name object.",
+    "returns": "Each recurrent cycle once in traversal order.",
+    "example": {"operation":"cycles","successor":[1,2,1,3]}
+  },
+  "distinguish": {
+    "required": ["left","right"], "optional": [],
+    "usage": "Each machine needs a start state, one next row of destination indices per state and one output label per state in out. Machines must share the same alphabet.",
+    "returns": "A shortest separating word as input indices, an empty word for differing initial outputs or null for equivalent machines.",
+    "example": {"operation":"distinguish","left":{"start":0,"next":[[1],[1]],"out":[0,1]},"right":{"start":0,"next":[[0]],"out":[0]}}
+  },
+  "normalize": {
+    "required": ["bounds","expr"], "optional": [],
+    "usage": "Use inclusive integer maxima from zero. Build expressions from rationals, x0, x1, ... and binary arrays [operator,left,right] using +, - or *. A positive constant divided by a provably positive square root minus a positive constant is also supported.",
+    "returns": "Lowered expression and primitive terms as [exponents, coefficient].",
+    "example": {"operation":"normalize","bounds":[4],"expr":["-",["*","1/3","x0"],"1/2"]}
+  },
+  "index": {
+    "required": ["bounds","expr"], "optional": ["order","budget","trace"],
+    "usage": "As in normalize, for expr >= 0. Optional order lists every bit once as [coordinate,power_of_two]. A nonnegative budget limits expansions by completed states. Set trace=true to include exact interval checks.",
+    "returns": "Counted graph, stats and trace. An exhausted budget returns graph=null and stats.finished=false. A completed graph is available as current in this session.",
+    "example": {"operation":"index","bounds":[3,5],"expr":["-","x1",["*",2,"x0"]]}
+  },
+  "prepare": {
+    "required": ["graph"], "optional": [],
+    "usage": "Validate and retain a serialized index graph for repeated access within the session.",
+    "returns": "Dimension and solution counts.",
+    "example": {"operation":"prepare","graph":{"dimensions":1,"order":[[0,1]],"nodes":[[1,0,0,0],[1,1,1,1]],"root":1,"count":2}}
+  },
+  "access": {
+    "required": ["graph"], "optional": ["point","address","queries"],
+    "usage": "Supply graph from index or the string current in a session. Give exactly one integer point or zero-based address, or a queries array of objects each containing one of these.",
+    "returns": "Address of a member, null for a nonmember, point at a valid address, or an array of answers in query order.",
+    "example": {"operation":"access","graph":{"dimensions":1,"order":[[0,1]],"nodes":[[1,0,0,0],[1,1,1,1]],"root":1,"count":2},"queries":[{"point":[0]},{"address":1}]}
+  }
+}

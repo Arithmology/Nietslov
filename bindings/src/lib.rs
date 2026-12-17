@@ -12,7 +12,8 @@ fn parse(raw: &str) -> PyResult<Value> {
 
 #[pyfunction]
 fn invoke(op: &str, request: &str) -> PyResult<String> {
-    wire::solve(op, &parse(request)?)
+    nietslov::Session::default()
+        .call(op, &parse(request)?)
         .map(|v| v.to_string())
         .map_err(error)
 }
@@ -122,20 +123,6 @@ impl Stream {
             .collect())
     }
 }
-#[pyfunction]
-fn matches(terms: &str, values: &str) -> PyResult<bool> {
-    let row = wire::rationals(&parse(values)?).map_err(error)?;
-    let terms: Vec<(usize, Value)> = serde_json::from_str(terms).map_err(error)?;
-    let c = nietslov::relation::Conflict {
-        terms: terms
-            .into_iter()
-            .map(|(i, v)| Ok((i, nietslov::polynomial::rational(&v).map_err(error)?)))
-            .collect::<PyResult<_>>()?,
-        witnesses: vec![],
-    };
-    Ok(c.matches(&row))
-}
-
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Stream>()?;
@@ -145,6 +132,5 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(modular, m)?)?;
     m.add_function(wrap_pyfunction!(reachable, m)?)?;
     m.add_function(wrap_pyfunction!(cycles, m)?)?;
-    m.add_function(wrap_pyfunction!(matches, m)?)?;
     Ok(())
 }
