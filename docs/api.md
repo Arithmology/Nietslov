@@ -42,11 +42,46 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 | `supports` | `rows`, `lower`, optional `upper` | All sets of selected columns whose row sums meet the inclusive bounds. Nonnegative integers only. Omitting `upper` asks for equality. |
 | `reachable` | adjacency lists `graph`, `starts`, optional `allowed` | Reachable states and corresponding minimum edge distances within the allowed states. |
 | `cycles` | `successor`, one destination per state | Each recurrent cycle of the finite function once. |
+| `history` | `machine` with `start`, `next` and `out`, optional `words` | Actions that can be kept as a set, behavior classes, witnesses and replayable records. |
 | `distinguish` | `left`, `right`, each with `start`, transition rows `next` and state labels `out` | A shortest sequence of input indices separating the machines. An empty sequence separates their initial states. Equivalent machines give `null`. |
 | `normalize` | `bounds`, `expr` | Lowered expression and primitive polynomial as exponent and coefficient pairs. |
 | `index` | `bounds`, `expr`, optional `order`, `budget`, `trace` | A counted decision graph for `expr >= 0`, statistics and optional interval trace. Budget exhaustion returns a null graph with `finished=false`. |
 | `prepare` | `graph` | Validate a serialized graph and retain it. Return dimensions and count. |
 | `access` | `graph` and one of `point`, `address` or `queries` | Address of a member, `null` for a nonmember, or the point at a valid address. A batch of point or address objects returns answers in order. |
+
+## Learning from histories
+
+Supply a finite deterministic machine with its starting state, a complete
+table `next[state][action]` and an observable label `out[state]`. Each word
+starts afresh. No action order, implication, settled response or grouping
+of the states is required as a separate input.
+
+```sh
+nietslov history '{"machine":{"start":0,"next":[[1,2],[1,3],[3,0],[3,1]],"out":[0,1,2,3]},"words":[[0,1,0,1]]}'
+```
+
+Here action 0 sets a bit and action 1 toggles another. The result has
+`set_actions=[0]`. The word gives `ordered=[1,1]`, `closed=[0]` and
+`output=1`. Replaying `[1,1,0]` preserves the output after **every**
+subsequent word. The two toggles matter. The witness `[1,1]` versus
+`[1]` produces different outputs.
+
+- `classes` assigns each reachable state a number. States in the same class
+  have equal outputs and matching successor classes for every action.
+  Unreachable states have `null`.
+- `set_actions` contains every action whose presence alone suffices.
+  Each other action has a pair of witness words. Erasing that action
+  from both leaves identical words, yet the original final outputs differ.
+- In each record, `ordered` retains all other actions in order. `closed`
+  lists the set actions that now make no further observable difference,
+  including any already implied by the history. Replay `ordered` followed
+  by `closed`. Intermediate outputs during the replay may differ.
+
+Rust callers prepare `history::History::new(&machine)` once and reuse
+`record(&word)`. Python callers use `nietslov.history(machine, words)`.
+The result concerns the supplied transitions and observable labels.
+[The experiment](../experiments/README.md#when-does-a-history-become-a-set)
+gives the criterion and tests its limits.
 
 ## Learning from probes
 

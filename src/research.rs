@@ -37,6 +37,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::exploration),
     },
     Experiment {
+        name: "histories",
+        title: "Which parts of an interaction history can be retained as a set?",
+        requires: &[],
+        native: Some(experiments::histories),
+    },
+    Experiment {
         name: "joints",
         title: "Can identical streams require different joint observations?",
         requires: &[],

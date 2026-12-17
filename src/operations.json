@@ -77,6 +77,12 @@
     "returns": "Each recurrent cycle once in traversal order.",
     "example": {"operation":"cycles","successor":[1,2,1,3]}
   },
+  "history": {
+    "required": ["machine"], "optional": ["words"],
+    "usage": "Supply a complete finite machine with start, next rows indexed by action and out labels. Optional words are sequences of action indices. Only behavior reachable from start counts.",
+    "returns": "set_actions lists all actions that only need to be recorded as present. classes gives each state a future behavior class or null if unreachable. For each other action two witness words have different final outputs despite agreeing after its removal. Each record gives the ordered remainder, closed set of absorbed actions and final output. Replaying ordered then closed preserves every future output.",
+    "example": {"operation":"history","machine":{"start":0,"next":[[1,2],[1,3],[3,0],[3,1]],"out":[0,1,2,3]},"words":[[0,1,0,1]]}
+  },
   "distinguish": {
     "required": ["left","right"], "optional": [],
     "usage": "Each machine needs a start state, one next row of destination indices per state and one output label per state in out. Machines must share the same alphabet.",

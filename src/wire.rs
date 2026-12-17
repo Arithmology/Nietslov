@@ -485,6 +485,18 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
         )?),
         "cycles" => cycles(&args["successor"])?,
         "reachable" => reachable(args)?,
+        "history" => {
+            let machine = parse::<finite::Machine<V>>(&args["machine"])?;
+            let history = crate::history::History::new(&machine)?;
+            let records = optional(args, "words", |words| {
+                list(words, |word| history.record(&list(word, size)?))
+            })?
+            .unwrap_or_default();
+            json!({
+                "set_actions":history.set_actions(),"classes":history.classes(),
+                "witnesses":history.witnesses(),"records":records
+            })
+        }
         "distinguish" => json!(finite::distinguish::<V>(
             &parse(&args["left"])?,
             &parse(&args["right"])?

@@ -140,6 +140,7 @@ class InterfaceTests(TestCase):
             cycles=dict(successor=[1, 0]),
             join=dict(sites=1, tables=[[{"0": "1/2"}]]),
             supports=dict(rows=[[1, 1]], lower=[1]),
+            history=dict(machine=machine, words=[[0, 0]]),
             distinguish=dict(left=machine, right=machine),
             normalize=params,
             index=dict(**params, trace=True),

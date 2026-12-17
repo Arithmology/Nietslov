@@ -1,5 +1,5 @@
 //! Shared request API for any transport. Typed applications can call the
-//! closure, linear, relation, finite, polynomial, grid and research modules directly.
+//! closure, linear, relation, finite, history, polynomial, grid and research modules directly.
 use crate::{closure::Explorer, grid::Graph, relation::Decoder, research, wire, Result};
 use serde_json::{json, Value};
 use std::{path::Path, sync::LazyLock};

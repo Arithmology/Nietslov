@@ -17,6 +17,7 @@ __all__ = [
     "supports",
     "reachable",
     "cycles",
+    "history",
     "distinguish",
     "normalize",
     "index",
@@ -138,6 +139,11 @@ def cycles(successor):
         found = _native.cycles([ids[successor[k]] for k in labels])
         return [[labels[i] for i in row] for row in found]
     return _native.cycles(list(successor))
+
+
+def history(machine, words=()):
+    """Find actions whose presence suffices to preserve future behavior."""
+    return _call("history", machine=machine, words=list(words))
 
 
 def distinguish(left, right):

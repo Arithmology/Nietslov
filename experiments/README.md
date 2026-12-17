@@ -147,3 +147,66 @@ I/O. The decoder also maintains a rational projection and caches conflicts.
 The narrower binary operation assumes an extensive, monotone, idempotent
 response on up to 64 sites. Passive observations alone cannot exclude a
 reading because the identity operator fits all of them.
+
+## When does a history become a set?
+
+Run `nietslov run histories`. The [engine](../src/history.rs) receives a
+finite transition table, its starting state and the output at each state.
+It receives no candidate sets or settled responses. Two histories have
+the same consequences if every common continuation gives equal outputs.
+The empty continuation counts. Starting with equal output labels, the
+engine splits classes whenever an action enters different classes.
+When splitting stops, induction on continuation length proves equivalence.
+
+An action a can be recorded by presence alone exactly when, in every
+reachable class, aa has the same effect as a and ab has the same effect
+as ba for every b. These tests are necessary because each pair would
+have the same record. They suffice because a can then move to the end
+of any word and duplicate occurrences can collapse. A failure supplies
+a prefix reaching the class, the two alternatives and a continuation
+that exposes their difference.
+
+Fix the ordered remainder of a history and let S be its set of movable
+actions. Let C(S) contain every movable action that leaves the resulting
+class unchanged. Each member of S can move to the end and repeat silently,
+so S ⊆ C(S). Every silent action stays silent after further actions because
+it commutes with them. Thus C is monotone. Appending all silent actions
+preserves the class, so C(C(S)) = C(S). **Closure follows from which
+distinctions the machine can still express.** The conclusion concerns
+final and future outputs. It does not reconstruct the past trace.
+
+The [experiment](histories.rs) checks every labeled three-state table
+with two actions, a fixed starting state and one output bit. For each
+action a separate control defers that action to the end and uses
+`finite::distinguish` to compare every possible word. All classifications
+agreed and every negative witness replayed.
+
+| Actions retained as a set | All machines | Machines with varying output |
+| --- | ---: | ---: |
+| Neither | 2,712 | 2,712 |
+| One | 296 | 296 |
+| Both | 2,824 | 448 |
+
+### Can a single bit reveal a whole closure?
+
+A positive control hides the 256 successor systems from `exploration`.
+A contact records a site and updates an internal phase that depends on
+order and repetition. The only output is the parity of the number of
+legal readings containing all contacted sites. Order independence of
+the output is built into this control. The unrestricted test above
+checks whether the engine rejects that shortcut where it fails.
+
+If an extra site is forced, every surviving reading contains it. Otherwise
+choose an inclusion-maximal surviving reading missing that site. Contact
+all sites of this reading. Now exactly one surviving reading lacks the
+extra site, so adding it flips parity. This argument works for the family
+of fixed sets of **any finite closure**. The tests exercise all 61 closures
+on three sites. The construction is an existence result and can require
+exponentially many states.
+
+All 4,096 inferred sets matched independent graph reachability. Using
+only immediate equality of the output would have falsely declared 2,112
+individual actions redundant. In one installed release run, classifying
+all four actions on the 256 machines took a median 3.31 ms with shared
+classes and 30.65 ms with separate comparisons across seven warm samples.
+The measurement excludes construction of the control machines and I/O.
