@@ -6,7 +6,9 @@ Give Nietslov a stream of readings. It finds which sites you need to keep
 observing to reconstruct the others. Supply laws that relate the sites and
 it can explain why a new reading is impossible. For binary sites that settle
 under a closure operator, it can [choose probes and learn consequences](docs/api.md#learning-from-probes)
-without the laws. For an arbitrary finite machine it can [discover which
+without the laws. Given candidate explanations it can
+[count possible answers](docs/api.md#counting-possible-answers) and choose
+a question that separates them. For an arbitrary finite machine it can [discover which
 actions form a closure](docs/api.md#learning-from-histories) and show why
 the remaining actions need their order or repetition. Given a bounded
 polynomial inequality it can count the solutions and read one by address.
@@ -84,11 +86,13 @@ nietslov run observations --output readings
 nietslov run implications
 nietslov run exploration
 nietslov run histories
+nietslov run sweep-scale
 nietslov run depth
 nietslov run reuse
 ```
 
-The seven native experiments include [five studies of observations](experiments/README.md),
+The twelve native experiments include [five studies of observations](experiments/README.md),
+[five comparisons of probe selection](experiments/sweeps.md),
 a test of decision graphs up to 4,096 bits, and a measurement of repeated
 queries and factorization. Use `--output DIR` to keep the result and evidence
 in a new directory. The [port record](experiments/port.md) explains how we

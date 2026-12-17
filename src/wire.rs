@@ -29,7 +29,7 @@ fn size(x: &V) -> Result<usize> {
         .and_then(|n| usize::try_from(n).ok())
         .ok_or_else(|| "expected a nonnegative index".into())
 }
-fn number(x: impl Display) -> V {
+pub(crate) fn number(x: impl Display) -> V {
     V::Number(serde_json::Number::from_str(&x.to_string()).expect("integer"))
 }
 fn array(x: &V) -> Result<&[V]> {
@@ -396,23 +396,115 @@ fn matches(terms: &V, values: &V) -> Result<V> {
     Ok(json!(c.matches(&row)))
 }
 
+fn mask(x: &V) -> Result<u64> {
+    array(x)?.iter().try_fold(0, |bits, site| {
+        let i = size(site)?;
+        if i >= 64 {
+            return Err("site outside closure domain".into());
+        }
+        Ok(bits | (1u64 << i))
+    })
+}
+
+fn site_mask(x: &V) -> Result<usize> {
+    usize::try_from(mask(x)?).map_err(|_| "site outside successor domain".into())
+}
+
+fn indices(set: u64) -> V {
+    json!((0..64)
+        .filter(|i| set & (1u64 << i) != 0)
+        .collect::<Vec<_>>())
+}
+
+fn sweep(session: &mut Session, args: &V, successors: bool) -> Result<V> {
+    use crate::sweep::{successor_sweep, Objective, Sweep};
+    let objective = match &args["objective"] {
+        V::Null => Objective::Worst,
+        x if x == "worst" => Objective::Worst,
+        x if x == "mean" => Objective::Mean,
+        _ => return Err("expected objective worst or mean".into()),
+    };
+    let pairs = if args["observations"].is_null() {
+        &[][..]
+    } else {
+        array(&args["observations"])?
+    };
+    let mut resolved = V::Null;
+    let (remaining, behaviors, split) = if successors {
+        let observations = pairs
+            .iter()
+            .map(|p| {
+                let [a, b] = array(p)? else {
+                    return Err("expected [seed, response]".into());
+                };
+                Ok((site_mask(a)?, site_mask(b)?))
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let probes = optional(args, "probes", |v| list(v, site_mask))?;
+        let outcome = successor_sweep(
+            size(&args["sites"])?,
+            &observations,
+            probes.as_deref(),
+            objective,
+        )?;
+        if let Some(rows) = outcome.resolved {
+            resolved = V::Array(rows.into_iter().map(|r| indices(r as u64)).collect());
+        }
+        (
+            Nat::from(outcome.remaining),
+            Nat::from(outcome.remaining),
+            outcome.split,
+        )
+    } else {
+        let mut sweep = match (&args["model"], &args["factors"]) {
+            (V::Null, tables) if !tables.is_null() => Sweep::new(parse(tables)?)?,
+            (V::String(s), V::Null) if s == "current" => {
+                session.sweep.clone().ok_or("no current sweep")?
+            }
+            _ => return Err("supply factors or model=current".into()),
+        };
+        for pair in pairs {
+            let [q, a] = array(pair)? else {
+                return Err("expected [probe, answers]".into());
+            };
+            sweep.observe(size(q)?, &list(a, size)?)?;
+        }
+        resolved = json!(sweep.resolved());
+        let split = match optional(args, "column", size)? {
+            Some(p) => {
+                let selected = sweep.split(p)?;
+                resolved.is_null().then_some(selected)
+            }
+            None => sweep.next_probe(objective),
+        };
+        let result = (sweep.remaining(), sweep.behaviors(), split);
+        session.sweep = Some(sweep);
+        result
+    };
+    let probe = match split {
+        None => json!({"status":"complete"}),
+        Some(s) => {
+            let mut answer = json!({"status":if s.worst == remaining {"unresolved"} else {"ask"},
+                "worst":number(s.worst), "sum_squares":number(s.sum_squares)});
+            if successors {
+                answer["seed"] = indices(s.probe as u64);
+            } else {
+                answer["column"] = json!(s.probe);
+            }
+            answer
+        }
+    };
+    let mut result =
+        json!({"remaining":number(remaining),"behaviors":number(behaviors),"probe":probe});
+    if !resolved.is_null() {
+        result["resolved"] = resolved;
+    }
+    Ok(result)
+}
+
 fn closure(session: &mut Session, args: &V) -> Result<V> {
     use crate::closure::{Explorer, Probe, Reading};
 
-    fn mask(x: &V) -> Result<u64> {
-        array(x)?.iter().try_fold(0, |bits, site| {
-            let i = size(site)?;
-            if i >= 64 {
-                return Err("site outside closure domain".into());
-            }
-            Ok(bits | (1u64 << i))
-        })
-    }
-    let indices = |set: u64| {
-        (0..64)
-            .filter(|i| set & (1u64 << i) != 0)
-            .collect::<Vec<_>>()
-    };
     let mut model = match (&args["model"], &args["sites"]) {
         (V::Null, n) => Explorer::new(size(n)?)?,
         (V::String(s), V::Null) if s == "current" => {
@@ -509,6 +601,7 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
         ),
         "decode" => decode(session, args)?,
         "closure" => closure(session, args)?,
+        "sweep" | "successor_sweep" => sweep(session, args, op == "successor_sweep")?,
         "normalize" => {
             let test = PolynomialTest::new(&naturals(&args["bounds"])?, &args["expr"])?;
             let terms: Vec<_> = test

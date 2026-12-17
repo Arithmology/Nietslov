@@ -132,6 +132,8 @@ class InterfaceTests(TestCase):
         machine = dict(start=0, next=[[0]], out=[0])
         params = dict(bounds=[3], expr=["-", "x0", 1])
         inputs = dict(
+            sweep=dict(factors=[[[0, 1], [1, 0]], [[0, 0], [1, 0]]]),
+            successor_sweep=dict(sites=4, observations=[[[0], [0, 2]]]),
             closure=dict(sites=3, observations=[[[0], [0, 1]]], queries=[[0], [1]]),
             factor=dict(rows=[[2], [1]]),
             nullspace=dict(rows=[[1, 2]]),

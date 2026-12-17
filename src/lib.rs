@@ -5,6 +5,7 @@ pub mod grid;
 pub mod history;
 pub mod linear;
 pub mod relation;
+pub mod sweep;
 
 pub use num_bigint::{BigInt as Int, BigUint as Nat};
 pub use num_rational::BigRational as Rational;
