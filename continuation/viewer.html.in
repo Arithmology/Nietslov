@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What continues · Nietslov</title>
+<style>
+*{box-sizing:border-box}body{background:#f7f6f1;color:#142d34;margin:0;font:16px/1.48 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+main{width:min(970px,92%);margin:28px auto 46px}header,.row,.end,.numbers{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header,.mono,small{font:600 12px/1.6 ui-monospace,monospace;letter-spacing:.07em;color:#44616a}
+header{border-bottom:1px solid #bec9c8;padding-bottom:15px}
+h1,h2,.big{font:normal clamp(38px,5.4vw,60px)/1.08 Georgia,serif;letter-spacing:-.03em;margin:26px 0 12px}
+h2{font-size:30px;margin:0}p{margin:8px 0 18px;max-width:760px}
+section{padding:21px 0;border-top:1px solid #bec9c8}
+select,button{background:white;color:inherit;font:inherit;border:1px solid #9aadaf;border-radius:6px;padding:8px 11px;cursor:pointer}
+button[aria-pressed=true]{color:white;background:#193e4a;border-color:#193e4a}
+button:hover,select:hover{border-color:#142d34}
+.plots{display:grid;grid-template-columns:37% 1fr;gap:14px;margin:17px 0 6px}
+.panel{padding:14px 16px;border:1px solid #c8d1cf;border-radius:10px;background:#fffefa}
+svg{display:block;width:100%;height:auto}svg text{font:13px ui-monospace,monospace;fill:#3e565c}
+#network{max-height:234px}#chart{margin:0 auto}
+.numbers{margin:0 12px 0 24px;font:600 15px ui-monospace,monospace}
+.orange{color:#b7461b}.teal{color:#007361}
+.note{font-size:14px;color:#425b60;margin:11px 0}
+input{accent-color:#154456;width:100%;margin:12px 0 0;cursor:ew-resize}
+#current{font:600 14px ui-monospace,monospace}
+#edges{display:grid;grid-template-columns:repeat(15,1fr);gap:5px;margin:17px 0}
+#edges button{padding:9px 0;font:600 14px/1.55 ui-monospace,monospace;border:0}
+#edges button[data-j="0"]{background:#e8ebe6;color:#304449}
+#edges button[data-j="1"]{background:#c2e6df;color:#104842}
+#edges button[data-j="2"]{background:#6ea59e;color:#092629}
+#edges button[data-j="3"]{background:#205454;color:white}
+#edges button[aria-pressed=true]{outline:2px solid #ba461c;outline-offset:1px}
+#change{font-size:19px;font-weight:600}.big{font-size:34px;margin:0 0 3px}
+#timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;background:#ebeee9;border-radius:10px;padding:16px;text-align:center;margin:10px 0}
+a{color:#145a57}.chartlabel{font-size:14px}
+@media(max-width:740px){.plots{grid-template-columns:1fr}#edges{grid-template-columns:repeat(5,1fr)}
+header{font-size:10px}body{font-size:15px}#timeline{gap:4px;padding:11px 3px}
+#timeline small{font-size:10px}.panel{padding:12px}.numbers{font-size:13px;margin:0;gap:4px}h2{font-size:25px}#network{max-height:210px}}
+</style>
+<main>
+<header>NIETSLOV &nbsp; / &nbsp; 15 &nbsp; · &nbsp; CONTINUATION <span>17 DEC 2026</span></header>
+<h1>What continues after a wire breaks?</h1>
+<p>Six sites obey the same equation throughout. Before the cut, A and B agree and F is the average of B and D. After the cut, the first difference drives the second.</p>
+<section>
+<div class="row"><h2>One continuous motion</h2><div><button id="cut" aria-pressed="true">Cut A–E</button> <button id="whole" aria-pressed="false">Leave intact</button></div></div>
+<div class="plots">
+<div class="panel"><div class="mono">NETWORK 954</div><svg id="network" viewBox="0 0 320 232" role="img" aria-label="Six site network with changing values"></svg></div>
+<div class="panel"><div class="mono">TWO DEVIATIONS FROM THE OLD DECODER</div>
+<svg id="chart" viewBox="0 0 520 206" role="img" aria-label="Plots of A minus B and B plus D minus twice F"></svg>
+<div class="numbers"><span class="orange" id="one"></span><span class="teal" id="two"></span></div></div></div>
+<input type="range" min="0" max="600" value="260" id="slider" aria-label="Time in the simulation">
+<div class="row"><span id="current"></span><span class="note">Move the slider across time 2, when the wire can be cut.</span></div>
+<p class="note" id="explain"></p>
+</section>
+<section>
+<div class="row"><h2>How many live values are needed?</h2>
+<label>Network &nbsp;<select id="graph"></select></label></div>
+<p>In a separate discrete test, each button changes one wire. Select a pair to see the number of independent site values carried by the running decoder.</p>
+<div id="edges"></div>
+<div class="row"><span id="change"></span><span class="mono" id="need"></span></div>
+<div id="timeline" aria-live="polite"></div>
+<p class="note">The lower row uses exact arithmetic. Across 1,680 changes, 417 kept the old space and 1,263 required more coordinates. Every case reached the new invariant space within three updates. The upper curves use numerical integration of the continuous equations.</p>
+</section>
+<div class="end"><a href="README.md">Findings</a><a href="METHOD.md">Proof and reproduction</a><a href="replay.json">Milfoil replay</a></div>
+</main>
+<script>
+const [edges,graphs]=PAYLOAD
+const $=id=>document.getElementById(id)
+const labels='ABCDEF'
+const link=([a,b])=>labels[a]+'–'+labels[b]
+let cut=true,all=[],choice=3
+function rate(x,open){
+ let s=x.map(()=>0)
+ for(const [a,b] of edges){
+  if(open&&a===0&&b===4)continue
+  s[a]+=x[b];s[b]+=x[a]
+ }
+ return x.map((v,i)=>1-v-v*s[i])
+}
+function series(open){
+ const h=0.01,states=[Array(6).fill(0)]
+ for(let t=0;t<600;t++){
+  const x=states[t],active=open&&t>=200
+  const next=(k,d)=>x.map((v,i)=>v+h*d*k[i])
+  const a=rate(x,active),b=rate(next(a,.5),active),c=rate(next(b,.5),active),d=rate(next(c,1),active)
+  states.push(x.map((v,i)=>v+h*(a[i]+2*b[i]+2*c[i]+d[i])/6))
+ }
+ return states
+}
+const delta=z=>z[0]-z[1],second=z=>z[1]+z[3]-2*z[5]
+const sx=i=>36+i*0.78, sy=v=>175-660*v
+const line=(x,y,a,b,color,extra='')=>'<line x1="'+x+'" y1="'+y+'" x2="'+a+'" y2="'+b+'" stroke="'+color+'" '+extra+'/>'
+const txt=(x,y,s,align='middle')=>'<text text-anchor="'+align+'" x="'+x+'" y="'+y+'">'+s+'</text>'
+function draw(){
+ const i=+$('slider').value,x=all[i],open=cut&&i>=200
+ const pt=[[95,37],[95,175],[193,107],[282,107],[27,107],[108,107]]
+ let network=''
+ for(let pair of edges){
+   let [a,b]=pair
+   const missing=open&&a===0&&b===4
+   network+=line(...pt[a],...pt[b],missing?'#bf5127':'#9aabaa',missing?'stroke-width="2" stroke-dasharray="5 6"':'stroke-width="2.5"')
+ }
+ pt.forEach(([cx,cy],j)=>{
+   network+='<circle cx="'+cx+'" cy="'+cy+'" r="20" fill="#fffefa" stroke="#1b4753" stroke-width="2"/>'+txt(cx,cy+5,labels[j])
+   let y=cy+(j===0?-25:36)
+   network+='<rect x="'+(cx-24)+'" y="'+(y-12)+'" width="48" height="16" fill="#fffefa"/>'+txt(cx,y,x[j].toFixed(3))
+ })
+ $('network').innerHTML=network
+ let chart=''
+ for(let n of [0,.1,.2])chart+=line(36,sy(n),504,sy(n),'#d7ded9')+txt(32,sy(n)+4,n.toFixed(2),'end')
+ for(let j=0;j<=6;j++)chart+=txt(sx(100*j),196,j)
+ if(cut)chart+=line(sx(200),27,sx(200),175,'#a8633b','stroke-dasharray="4 4"')+txt(sx(200),18,'cut')
+ for(let [f,c]of [[delta,'#ba4a22'],[second,'#007967']]){
+  chart+='<polyline points="'+all.map((z,t)=>sx(t)+','+sy(f(z))).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="2.7"/>'
+  chart+='<circle cx="'+sx(i)+'" cy="'+sy(f(x))+'" r="5" fill="'+c+'"/>'
+ }
+ $('chart').innerHTML=chart+line(sx(i),27,sx(i),175,'#364c50','stroke-width="1"')
+ const fixed=v=>(Math.abs(v)<1e-10?0:v).toFixed(5)
+ $('one').textContent='A − B = '+fixed(delta(x));$('two').textContent='B + D − 2F = '+fixed(second(x))
+ $('current').textContent='t = '+(i/100).toFixed(2)+' · '+(open?'A–E open':'A–E connected')
+ $('explain').textContent=cut?'At the cut, A loses an inhibitory input. Its difference from B grows immediately. D multiplies that difference in the rate of the second deviation. Its initial slope is zero.':'Both differences remain zero. The individual sites still evolve. Their values obey the original decoder throughout.'
+}
+function select(open){cut=open;all=series(cut);$('cut').setAttribute('aria-pressed',String(open));$('whole').setAttribute('aria-pressed',String(!open));draw()}
+function show(idx){
+ choice=idx
+ const [id,changes]=graphs[+$('graph').value]
+ $('edges').innerHTML=changes.map((r,j)=>'<button data-idx="'+j+'" data-j="'+(r[6]-r[3])+'" aria-pressed="'+(j===idx)+'" title="'+(r[2]?'Remove ':'Add ')+link(r)+'">'+link(r)+'<br>+'+(r[6]-r[3])+'</button>').join('')
+ const r=changes[idx],result=r.slice(3)
+ $('change').textContent=(r[2]?'Remove ':'Add ')+link(r)
+ $('need').textContent=r[6]===6?'ALL SIX NEEDED':(r[6]===r[3]?'UNCHANGED SPACE':r[6]-r[3]+' EXTRA')
+ $('timeline').innerHTML=result.map((v,i)=>'<div><div class="big">'+v+'</div><small>'+(i?'UPDATE '+i:'BEFORE')+'</small></div>').join('')
+}
+$('graph').innerHTML=graphs.map(([id],j)=>'<option value="'+j+'">'+id+'</option>').join('')
+$('graph').value=String(graphs.findIndex(g=>g[0]===954))
+$('graph').onchange=()=>show(choice)
+$('edges').onclick=e=>{let b=e.target.closest('button');if(b)show(+b.dataset.idx)}
+$('cut').onclick=()=>select(true);$('whole').onclick=()=>select(false);$('slider').oninput=draw
+select(true);show(3)
+</script></html>
