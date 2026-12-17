@@ -21,6 +21,8 @@ and point out distinctions every explanation must make. From one continuous
 history it can [find reusable trials and test their limits](docs/api.md#recovering-trials-from-one-history).
 With repeatable
 trials it can [choose a follow-up and learn an executable machine](docs/api.md#learning-from-repeatable-trials).
+Given local action tables, it can [discover shared measurements](docs/api.md#discovering-transfers)
+and show which consequences carry across systems.
 Given a bounded polynomial inequality it can count the solutions and read one by address.
 
 Every experiment tries to improve what the engine can do. [Every change to
@@ -121,12 +123,13 @@ nietslov run absence
 nietslov run induction
 nietslov run interactions
 nietslov run renewal
+nietslov run transfer
 nietslov run sweep-scale
 nietslov run depth
 nietslov run reuse
 ```
 
-The seventeen experiments without external dependencies include [ten studies of observations](experiments/README.md),
+The eighteen experiments without external dependencies include [eleven studies of observations](experiments/README.md),
 [five comparisons of probe selection](experiments/sweeps.md),
 a test of decision graphs up to 4,096 bits, and a measurement of repeated
 queries and factorization. Use `--output DIR` to keep the result and evidence

@@ -25,6 +25,7 @@ __all__ = [
     "affine",
     "interactions",
     "renewal",
+    "transfer",
     "induce",
     "exclusion",
     "history",
@@ -194,6 +195,14 @@ def affine(seeds, updates, below, *, budget=None):
     """Discover the reachable machine for affine updates and strict comparisons."""
     return _call(
         "affine", seeds=list(seeds), updates=list(updates), below=list(below), budget=budget
+    )
+
+
+def transfer(systems, *, budget=None, link=None):
+    """Discover shared measurements and action translations, or check a link."""
+    return _call(
+        "transfer", systems=[[list(row) for row in table] for table in systems],
+        budget=budget, link=link,
     )
 
 

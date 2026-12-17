@@ -506,3 +506,82 @@ On the twelve-token example, recovery and learning took 8.7 µs versus
 The experiment checks equality of the learned results before timing.
 These workloads exclude gathering observations and measure different
 amounts of work.
+
+## Which consequences transfer?
+
+```sh
+nietslov run transfer
+```
+
+[The experiment](transfer.rs) gives the engine six complete tables without
+outputs, paired starts, shared action names or a proposed connection.
+It returns twelve links. Only the six-state and nine-state tables support
+two-way transfer, in two distinct readings.
+
+The finer reading groups the six states in pairs and the nine in triples.
+On the left, check whether action 0 changes the start, then whether
+repeating it changes the endpoint again. On the right, compare action 1
+with doing nothing and with action 2. These different experiments reveal
+the same three levels. A direct drop on the right takes two steps on the
+left. Motion inside a level can translate to the empty word. For example,
+once either side enters the bottom level it can never return to a higher
+one. Independent reachability searches check the implied inclusions for
+all 112 matched pairs of starts across the twelve links.
+
+### Why the search works
+
+From a state x, let K(x) contain all pairs of words with equal endpoints.
+Run words in parallel from two starts. The first collision on only one
+side supplies a separating test. If none occurs, the paired endpoints
+form a bijection of the two reachable parts that respects every action,
+so no such test exists. At most n − 1 successful tests separate all
+distinct K values on n states. Prefixing both words by the same action
+shows that starts with equal K values still agree after each action.
+
+Any reading determined by these experiments must group states with equal
+K values. The engine merges classes and propagates each merge through all
+actions. This reaches every stable coarsening, since merges within a
+desired stable partition can only force further merges within it.
+For each alignment of equal-size readings, every source action must act
+like one destination word on the entire reading. This condition suffices
+by concatenation. Searching the finite set of simultaneous effects avoids
+a maximum word length.
+
+Two negative controls matter. State numbers can label the phases of a
+cycle but no endpoint comparison can tell them apart. Also, two constant
+resets can take **each** start to either state. They can never exchange
+both states with **one** word. The only possible effects are the identity
+and the two constants. The one-way link records this closed set and the
+missing swap for independent replay.
+
+### Approach versus attainment
+
+Starting at one, multiply by a digit divided by five. The digit sets
+{1,2,4} and {0,3,4} have the same mean and largest digit. Both processes
+approach zero, and only the second can reach it. The control supplies a
+finite encoding of the numerator product modulo five. For these digits,
+zero modulo five is equivalent to an actual zero product.
+
+The search separates the singleton zero from the other residues on both
+sides. Only the first system's actions transfer to the second, since all
+three preserve the reading while the second system also has a reset.
+Both alignments survive, so assigning the singleton the same arithmetic
+meaning on both sides needs separate justification. The experiment checks
+the original rationals with `exclusion`. Discovery receives neither the
+rational problem nor a designated zero.
+
+### Cost
+
+The earlier `History` operation gives one class with blank outputs.
+Given the three levels as outputs it reproduces the discovered partition
+on each table. Ten alternating release runs gave median times of 3.5 µs
+for those two supplied-output fits, 17.4 µs for discovery on the same pair,
+34.3 µs on all six systems and 1.5 µs for replaying the three-level link.
+These are local medians of seven batches of 100 calls per run. Discovery
+also finds the tests, coarser readings, alignments and translations.
+
+Looking up complete alignments by effect took about 6% longer on this
+small pair than scanning effects in the prototype. On a five-state cycle
+with a swap and a collapse, the lookup finished all 120 alignments under
+the default budget. The scan stopped after 39. With a larger budget the
+certificates agreed.

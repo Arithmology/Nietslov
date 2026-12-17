@@ -51,6 +51,7 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 | `exclusion` | `seeds`, `updates`, optional `target`, `budget` or `proof` | Discover excluded residue classes or check a specific target under rational affine actions. |
 | `interactions` | `trials` | Ask for a missing observation or infer a predictive machine and action effects from repeatable trials. |
 | `renewal` | `readings`, optional `attempts`, `budget` | Recover trials from a single history, test arbitrary repetition and plan the next probe and return where supported. |
+| `transfer` | `systems`, optional `budget` or `link` | Find shared measurements and action translations, or check a proposed link. |
 | `induce` | `readings`, optional `queries`, `budget` or `model` | Infer state and action assignments together or check an explanation against the record. |
 | `history` | `machine` with `start`, `next` and `out`, optional `words` | Actions that can be kept as a set, behavior classes, witnesses and replayable records. |
 | `distinguish` | `left`, `right`, each with `start`, transition rows `next` and state labels `out` | A shortest sequence of input indices separating the machines. An empty sequence separates their initial states. Equivalent machines give `null`. |
@@ -245,6 +246,57 @@ Rust callers use `induction::Space::discover(&readings, budget)`,
 `induction::extremes` and `Model::check` work independently of the index.
 Python exposes `nietslov.induce` with the CLI argument names.
 See [the controls](../experiments/README.md#which-states-and-interactions-do-the-readings-require).
+
+## Discovering transfers
+
+```sh
+nietslov transfer '{"systems":[[[0],[0],[1]],[[0,0],[0,0],[0,1]],[[1],[0]]]}'
+```
+
+Give two or more complete deterministic tables. Each row lists one state's
+successors under local actions numbered from zero. State numbers and columns
+have no shared meaning. The search takes no start, target, outputs, probes
+or proposed pairing.
+
+Each link names two systems by index. For each side, run both words of
+each test from the same raw state and compare the endpoints. The vector
+of yes/no answers determines a value in `left_classes` or `right_classes`.
+The arrays give that value in row order. Equal readings must always give
+equal next readings under the same local action.
+
+`forward[a]` is a shortest word on the right implementing left action
+`a` from **every** matching start. An empty word leaves the reading
+unchanged. Concatenation translates any finite sequence. Reachability of
+measured values therefore carries forward and exclusion carries back.
+`backward` describes the opposite translation. A missing direction is
+`null`. Its `obstruction.action` requires a simultaneous effect outside
+`obstruction.closed`, a set of vectors containing the identity and closed
+under all destination actions. Each vector lists the images of classes
+0, 1, … in order.
+
+Here the first two tables share three values. Action 0 on the right
+requires two applications of action 0 on the left. There is also a
+two-value reading. No combination of endpoint comparisons can identify
+the phase of the third table's cycle.
+
+With `finished=true`, the result covers every pair, nonconstant stable
+reading obtainable from endpoint comparisons, and alignment up to common
+renaming. Different alignments can disagree. A fact about a particular
+named state needs an interpretation consistent with the chosen alignment.
+Durations, probabilities and differences hidden by a reading have no
+guarantee. The search can grow exponentially or worse. The default budget
+of 1,048,576 charges work on state pairs, tests, partitions, word effects,
+alignments and certificates. With `finished=false`, returned certificates
+still hold and missing links remain open.
+
+Pass one returned `link` with the original `systems` to check it without
+search. Replay checks readability, stability, each translation and any
+obstruction. It returns `valid` and a conflict on failure. Malformed input
+is an error. Replay does not check minimality or completeness of a list.
+Rust exposes `transfer::discover(&systems, budget)` and
+`Link::check(&systems)`. Python exposes
+`nietslov.transfer(systems, budget=None, link=None)`.
+See [the controls](../experiments/README.md#which-consequences-transfer).
 
 ## Recovering trials from one history
 
