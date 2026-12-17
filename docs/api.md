@@ -42,12 +42,36 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 | `supports` | `rows`, `lower`, optional `upper` | All sets of selected columns whose row sums meet the inclusive bounds. Nonnegative integers only. Omitting `upper` asks for equality. |
 | `reachable` | adjacency lists `graph`, `starts`, optional `allowed` | Reachable states and corresponding minimum edge distances within the allowed states. |
 | `cycles` | `successor`, one destination per state | Each recurrent cycle of the finite function once. |
+| `affine` | `seeds`, `updates`, `below`, optional `budget` | Minimal machine, start indices and reachable intervals for integer arithmetic. |
 | `history` | `machine` with `start`, `next` and `out`, optional `words` | Actions that can be kept as a set, behavior classes, witnesses and replayable records. |
 | `distinguish` | `left`, `right`, each with `start`, transition rows `next` and state labels `out` | A shortest sequence of input indices separating the machines. An empty sequence separates their initial states. Equivalent machines give `null`. |
 | `normalize` | `bounds`, `expr` | Lowered expression and primitive polynomial as exponent and coefficient pairs. |
 | `index` | `bounds`, `expr`, optional `order`, `budget`, `trace` | A counted decision graph for `expr >= 0`, statistics and optional interval trace. Budget exhaustion returns a null graph with `finished=false`. |
 | `prepare` | `graph` | Validate a serialized graph and retain it. Return dimensions and count. |
 | `access` | `graph` and one of `point`, `address` or `queries` | Address of a member, `null` for a nonmember, or the point at a valid address. A batch of point or address objects returns answers in order. |
+
+## Discovering the state space
+
+```sh
+nietslov affine '{"seeds":[0],"updates":[[3,0],[3,1]],"below":[1,64]}'
+```
+
+Each action `[a,b]` replaces x with ax + b. Outputs are the truth values of
+x < t in the order of the thresholds in `below`. All numbers are exact
+nonnegative integers. The example asks whether x is zero and whether it is
+below 64. The engine discovers six reachable states. Give the returned
+`machine` directly to `history` or `distinguish`.
+
+State i represents a half-open interval `intervals[i]`, with a null upper
+endpoint for an unbounded interval. Some intervals may contain integers
+that no input produces. Intervals unreachable from every seed are omitted.
+`starts` gives the state of each seed. The first is `machine.start`.
+
+`budget` limits the number of intervals before unreachable ones are
+dropped. The default is 65,536. On exhaustion the engine returns
+`finished=false` and a null machine. In Rust, `affine::discover` returns
+`Ok(None)` in this case. Python exposes `nietslov.affine` with the CLI
+argument names. See [the derivation and controls](../experiments/README.md#when-does-unbounded-arithmetic-have-a-finite-description).
 
 ## Learning from histories
 

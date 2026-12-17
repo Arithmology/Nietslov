@@ -43,6 +43,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::histories),
     },
     Experiment {
+        name: "arithmetic",
+        title: "Can unbounded arithmetic reveal its own finite state space?",
+        requires: &[],
+        native: Some(experiments::arithmetic),
+    },
+    Experiment {
         name: "joints",
         title: "Can identical streams require different joint observations?",
         requires: &[],

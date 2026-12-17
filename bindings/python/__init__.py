@@ -17,6 +17,7 @@ __all__ = [
     "supports",
     "reachable",
     "cycles",
+    "affine",
     "history",
     "distinguish",
     "normalize",
@@ -139,6 +140,13 @@ def cycles(successor):
         found = _native.cycles([ids[successor[k]] for k in labels])
         return [[labels[i] for i in row] for row in found]
     return _native.cycles(list(successor))
+
+
+def affine(seeds, updates, below, *, budget=None):
+    """Discover the reachable machine for affine updates and strict comparisons."""
+    return _call(
+        "affine", seeds=list(seeds), updates=list(updates), below=list(below), budget=budget
+    )
 
 
 def history(machine, words=()):

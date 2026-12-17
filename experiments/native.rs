@@ -154,6 +154,8 @@ pub fn reuse() -> Result<Value> {
     )
 }
 
+#[path = "affine.rs"]
+mod arithmetic;
 #[path = "exploration.rs"]
 mod exploration;
 #[path = "histories.rs"]
@@ -164,6 +166,7 @@ mod implications;
 mod joints;
 #[path = "observations.rs"]
 mod observations;
+pub use arithmetic::arithmetic;
 pub use exploration::exploration;
 pub use histories::histories;
 pub use implications::implications;

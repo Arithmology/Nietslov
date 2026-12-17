@@ -77,6 +77,12 @@
     "returns": "Each recurrent cycle once in traversal order.",
     "example": {"operation":"cycles","successor":[1,2,1,3]}
   },
+  "affine": {
+    "required": ["seeds","updates","below"], "optional": ["budget"],
+    "usage": "Use nonnegative integers. Give one or more seeds, actions [a,b] for x -> a*x+b and thresholds t for x < t. Budget caps the full partition including unreachable intervals (default 65536).",
+    "returns": "The smallest machine preserving all future comparison vectors, the start for each seed and half-open intervals by state. Null upper endpoint means unbounded. The first seed is the default machine start. Exhaustion returns finished=false and machine=null.",
+    "example": {"operation":"affine","seeds":[0],"updates":[[3,0],[3,1]],"below":[1,64]}
+  },
   "history": {
     "required": ["machine"], "optional": ["words"],
     "usage": "Supply a complete finite machine with start, next rows indexed by action and out labels. Optional words are sequences of action indices. Only behavior reachable from start counts.",

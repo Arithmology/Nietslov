@@ -71,7 +71,7 @@ pub fn cycles(successor: &[usize]) -> Result<Vec<Vec<usize>>> {
     Ok(result)
 }
 
-#[derive(serde::Deserialize)]
+#[derive(Clone, serde::Deserialize, serde::Serialize)]
 pub struct Machine<T> {
     pub start: usize,
     pub next: Vec<Vec<usize>>,

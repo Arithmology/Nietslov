@@ -8,8 +8,10 @@ it can explain why a new reading is impossible. For binary sites that settle
 under a closure operator, it can [choose probes and learn consequences](docs/api.md#learning-from-probes)
 without the laws. For an arbitrary finite machine it can [discover which
 actions form a closure](docs/api.md#learning-from-histories) and show why
-the remaining actions need their order or repetition. Given a bounded
-polynomial inequality it can count the solutions and read one by address.
+the remaining actions need their order or repetition. For nonnegative
+integer affine updates and threshold observations it can also
+[derive the finite machine](docs/api.md#discovering-the-state-space).
+Given a bounded polynomial inequality it can count the solutions and read one by address.
 
 Every experiment tries to improve what the engine can do. [Every change to
 the engine comes with a reproducible experiment.](AGENTS.md)
@@ -84,11 +86,12 @@ nietslov run observations --output readings
 nietslov run implications
 nietslov run exploration
 nietslov run histories
+nietslov run arithmetic
 nietslov run depth
 nietslov run reuse
 ```
 
-The seven native experiments include [five studies of observations](experiments/README.md),
+The eight native experiments include [six studies of observations](experiments/README.md),
 a test of decision graphs up to 4,096 bits, and a measurement of repeated
 queries and factorization. Use `--output DIR` to keep the result and evidence
 in a new directory. The [port record](experiments/port.md) explains how we
