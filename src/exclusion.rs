@@ -414,6 +414,89 @@ impl<'a> System<'a> {
     }
 }
 
+/// Portable witness for a non-attained limit under increasing affine maps.
+/// The problem travels with the witness. No search state or verifier is needed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Certificate {
+    pub seeds: Vec<Q>,
+    pub updates: Vec<(Q, Q)>,
+    pub target: Q,
+    pub interval: [Q; 2],
+    pub points: Vec<Q>,
+    pub cycle: Vec<usize>,
+    pub suffix: Vec<usize>,
+}
+
+impl System<'_> {
+    /// Export only a discovered cyclic limit with a bounded invariant interval.
+    pub fn certify(&self, target: &Q, budget: usize) -> Result<Certificate> {
+        let proof = self
+            .discover(target, budget)?
+            .ok_or("search inconclusive")?;
+        let (
+            Proof::Limit {
+                points,
+                cycle,
+                suffix,
+            },
+            Some(lo),
+            Some(hi),
+        ) = (proof, &self.lower, &self.upper)
+        else {
+            return Err("certificate requires a cyclic limit on a bounded interval".into());
+        };
+        if !self.updates.iter().all(|(a, _)| a.is_positive()) {
+            return Err("certificate requires strictly increasing updates".into());
+        }
+        Ok(Certificate {
+            seeds: self.seeds.to_vec(),
+            updates: self.updates.to_vec(),
+            target: target.clone(),
+            interval: [lo.clone(), hi.clone()],
+            points,
+            cycle,
+            suffix,
+        })
+    }
+}
+
+impl Certificate {
+    pub fn proof(&self) -> Proof {
+        Proof::Limit {
+            points: self.points.clone(),
+            cycle: self.cycle.clone(),
+            suffix: self.suffix.clone(),
+        }
+    }
+
+    /// Check the supplied invariant directly, without rediscovering it.
+    pub fn verify(&self) -> bool {
+        let [lo, hi] = &self.interval;
+        if self.seeds.is_empty()
+            || !self
+                .seeds
+                .iter()
+                .chain(&self.points)
+                .all(|x| lo <= x && x <= hi)
+            || !self
+                .updates
+                .iter()
+                .all(|(a, b)| a.is_positive() && a * lo + b >= *lo && a * hi + b <= *hi)
+        {
+            return false;
+        }
+        let system = System {
+            seeds: &self.seeds,
+            updates: &self.updates,
+            lower: Some(lo.clone()),
+            upper: Some(hi.clone()),
+            spacing: None,
+            cover: None,
+        };
+        system.verify(&self.target, &self.proof())
+    }
+}
+
 /// A finite partition discovered without a target. Reachable residues
 /// are given in discovery order so verification can check both halves.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

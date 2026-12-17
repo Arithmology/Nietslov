@@ -27,6 +27,10 @@ fn arguments(op: &str, args: &[String]) -> Result<Value> {
         ("run", [name]) => Ok(json!({"name":name})),
         ("run", [name, flag, dir]) if flag == "--output" => Ok(json!({"name":name,"output":dir})),
         ("run", _) => Err("expected run NAME [--output DIR]".into()),
+        ("verify", [flag, verifier, raw]) if flag == "--verifier" => {
+            Ok(json!({"certificate":parse(raw)?,"verifier":verifier}))
+        }
+        ("lean_source", [flag, raw]) if flag == "--raw" => Ok(json!({"certificate":parse(raw)?})),
         ("decode", _) => {
             let mut request = json!({});
             let mut args = args;
@@ -162,6 +166,9 @@ fn run() -> Result<ExitCode> {
                         study["title"].as_str().unwrap()
                     );
                 }
+            }
+            "lean_source" if args.first().is_some_and(|s| s == "--raw") => {
+                print!("{}", result.as_str().ok_or("expected Lean source")?);
             }
             "run" | "decode" => {
                 for (key, v) in result.as_object().ok_or("expected an object")? {

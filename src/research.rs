@@ -25,6 +25,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::observations),
     },
     Experiment {
+        name: "quarter",
+        title: "Can Lean independently prove that 1/4 is approached but never reached?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::quarter),
+    },
+    Experiment {
         name: "implications",
         title: "When does the span of closed observations admit an impossible reading?",
         requires: &[],
@@ -261,6 +267,16 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
             fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
         fs::create_dir(dir).map_err(|e| e.to_string())?;
+        if name == "quarter" {
+            let certificate = &result["certificate"];
+            let c = crate::wire::parse_certificate(certificate)?;
+            fs::write(dir.join("certificate.json"), format!("{certificate}\n"))
+                .map_err(|e| e.to_string())?;
+            fs::write(dir.join("lean-toolchain"), crate::lean::TOOLCHAIN)
+                .map_err(|e| e.to_string())?;
+            fs::write(dir.join("Proof.lean"), crate::lean::source(&c))
+                .map_err(|e| e.to_string())?;
+        }
         let text = serde_json::to_string_pretty(&result).map_err(|e| e.to_string())?;
         fs::write(dir.join("result.json"), text + "\n").map_err(|e| e.to_string())?;
     }
