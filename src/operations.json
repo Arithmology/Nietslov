@@ -23,6 +23,18 @@
     "returns": "Independent ports and reconstruction weights, optional values and relations. Each rejected [observation, conflict] refers to this batch and the returned conflicts. Each conflict provides terms and one witness per omitted term. Live projection does not prove feasibility.",
     "example": {"operation":"decode","observations":[[2,1,0],[0,1,1]],"live":[3,5]}
   },
+  "sweep": {
+    "required": [], "optional": ["factors","model","observations","objective","column"],
+    "usage": "Supply independent response tables in factors or resume model=current. Each table lists hypotheses by probe column, with nonnegative integer answers. Repeated rows carry weight. Observations are [column, answers], one answer per factor. Minimize worst (default) or mean remaining mass or score a specific column.",
+    "returns": "Remaining weighted count, distinct behaviors and a probe. Status ask gives column, worst and sum_squares (divide by remaining for the mean). Complete returns predictions by factor in resolved. Unresolved means the requested column cannot split distinct behaviors.",
+    "example": {"operation":"sweep","factors":[[[0,0],[0,1],[1,1]],[[1,0],[0,0]]],"observations":[[1,[1,0]]],"objective":"mean"}
+  },
+  "successor_sweep": {
+    "required": ["sites"], "optional": ["observations","probes","objective"],
+    "usage": "Assume one successor per site (1 to 14). Give [seed,response] observations as site lists and optional candidate seeds in probes. Defaults to all initial sizes, then singletons. Minimize worst (default) or mean remaining distinct behaviors.",
+    "returns": "Remaining behavior count and a probe. Status ask gives seed, worst and sum_squares (divide by remaining for the mean). Complete means unique behavior in this family and resolved gives singleton responses. Unresolved means no supplied probe separates it.",
+    "example": {"operation":"successor_sweep","sites":4,"observations":[[[0],[0,2]]]}
+  },
   "closure": {
     "required": [], "optional": ["sites","model","observations","queries","budget"],
     "usage": "Start with 1 to 64 sites or use model=current in a session. Each observation is [seed,response], where response is the least settled superset of seed. Use [X,X] for a passive settled reading. All sets, including queries, are arrays of site indices. Budget limits probe search nodes per call (default 4096).",

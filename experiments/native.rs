@@ -154,6 +154,10 @@ pub fn reuse() -> Result<Value> {
     )
 }
 
+#[path = "sweeps.rs"]
+mod sweeps;
+pub use sweeps::{sweep_closures, sweep_histories, sweep_joints, sweep_scale, sweep_wirings};
+
 #[path = "exploration.rs"]
 mod exploration;
 #[path = "histories.rs"]

@@ -33,6 +33,8 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 | `list` | None | Experiment names, questions and requirements. |
 | `run` | `name`, optional `output` | Recomputed report and optional evidence in a new directory. |
 | `decode` | `observations`, `sites` or `model`, optional `relations`, `live` | Model, optional live reconstruction, rejected readings and explanations. |
+| `sweep` | `factors` or `model="current"`, optional `observations`, `objective`, `column` | Count compatible hypotheses, choose a probe and recover the predictions. |
+| `successor_sweep` | `sites`, optional `observations`, `objective`, `probes` | Count distinct reachability behaviors and choose a seed. |
 | `closure` | `sites` or `model="current"`, optional `observations`, `queries`, `budget` | Exact bounds, settled reading verdicts and the next distinguishing probe. |
 | `matches` | `terms`, `values` | Whether a reading contains all the supplied conflict terms. |
 | `factor` | `rows`, optional `queries`, `modulus` | Independent row indices, reconstruction weights and coordinates for each query. A query outside the span gives `null`. Supply a prime modulus for integer rows over a finite field. |
@@ -83,6 +85,67 @@ The result concerns the supplied transitions and observable labels.
 [The experiment](../experiments/README.md#when-does-a-history-become-a-set)
 gives the criterion and tests its limits.
 
+## Counting possible answers
+
+Use `sweep` when you can list what each candidate predicts for each
+question. Each row is a candidate and each column a probe. Answers are
+nonnegative integers. Put candidates with shared constraints in one table.
+Multiple tables describe independent choices. Each probe must report a
+separate answer for each table.
+
+```sh
+nietslov agent --jsonl <<'JSONL'
+{"operation":"sweep","factors":[[[0,0],[0,1],[1,1]],[[1,0],[0,0]]]}
+{"operation":"sweep","model":"current","observations":[[0,[0,1]]]}
+{"operation":"sweep","model":"current","observations":[[1,[1,0]]]}
+JSONL
+```
+
+The six initial combinations predict four different responses to column
+zero. Seeing `[0,1]` leaves two combinations. Column one then distinguishes
+them. The final `resolved` rows are `[[0,1],[1,0]]`. An impossible batch
+leaves the previous model intact. Outside a session, send the tables and
+all observations together.
+
+`remaining` counts compatible row combinations including repeated rows.
+`behaviors` counts distinct predictions. Let b be the number of remaining
+combinations giving a particular answer. The default `objective="worst"`
+minimizes the largest b. With `objective="mean"` every row combination has
+equal weight, so the expected remaining count is `sum_squares / remaining`,
+where `sum_squares` sums b² over answers. Both scores factor across
+independent tables. The solver multiplies the local results using arbitrary
+precision. Work per sweep depends on the individual tables. Ties go to the
+lowest column. The scores optimize one step.
+
+Pass `column` to score just one probe. An `ask` splits the population.
+`unresolved` means the restricted choice cannot separate the remaining
+behaviors. `complete` means every answer is known within the supplied family.
+Rust callers use `sweep::Sweep::new`, `observe`, `split`, `next_probe` and
+`resolved`. Clones share the prepared tables. Python exposes `nietslov.sweep`.
+
+### One successor per site
+
+Use `successor_sweep` when each of 1–14 sites has one unknown successor
+and a probe returns all sites reachable from its seed, including the seed.
+Count each distinct reachability behavior once. The general `closure`
+operation admits additional joint rules and can require further probes.
+
+```sh
+nietslov successor_sweep '{"sites":14}'
+nietslov successor_sweep '{"sites":4,"observations":[[[0],[0,2]]],"probes":[[1],[2,3]]}'
+```
+
+Send the full transcript on each call. The first call uses symmetry to
+score every seed size. Later calls score singleton seeds, whose responses
+determine every union. Give `probes` to choose another set of candidate
+seeds. Ties use the lowest bit mask. At completion `resolved[i]` contains
+the sites reachable from i. Several wirings can still agree on every answer.
+
+Rust's `sweep::successor_sweep` takes bit masks with bit i for site i.
+The CLI, agent and Python's `nietslov.successor_sweep` use lists of sites.
+The search can take exponential time and space. The [five studies](../experiments/sweeps.md)
+measure how many observations the choices save over complete runs.
+
 ## Learning from probes
 
 Use `closure` when activating a set of sites returns its least settled
@@ -126,7 +189,7 @@ EOF
 ```
 
 The last result contains `"values":["3","5","7/2"]`. A session retains
-one decoder, one closure explorer and one graph. The last successful `decode` supplies
+one decoder, one closure explorer, one sweep and one graph. The last successful `decode` supplies
 `"model":"current"`. To resume in another process, pass the previous
 result object as `model`. Its ports, weights and relations suffice.
 A new model does not inherit the previous conflict cache.
