@@ -27,6 +27,7 @@ def main(argv=None):
     learn.add_argument(
         "--model", help="JSON with ports and weights from an earlier run"
     )
+    learn.add_argument("--relations", help="JSON array of tables of allowed assignments")
     learn.add_argument("--live", help="JSON array of new values in port order")
     commands.add_parser(
         "agent",
@@ -42,7 +43,7 @@ def main(argv=None):
             if not isinstance(args, dict):
                 raise ValueError("expected a JSON object")
         elif args["operation"] == "decode":
-            for key in ("observations", "live", "model"):
+            for key in ("observations", "live", "model", "relations"):
                 if args[key] is not None:
                     args[key] = json.loads(args[key], parse_float=str)
         operation = args.pop("operation", None)

@@ -28,6 +28,7 @@ stream, `Decoder(sites)` exposes `observe(values)` and `read(live)`.
 ```sh
 nietslov list
 nietslov run observations
+nietslov run joints
 nietslov decode '[[2,1,0],[0,1,1]]' --live '[3,5]'
 ```
 
@@ -52,7 +53,7 @@ with a nonzero status. Use strings for exact fractions such as `"1/3"`.
 
 | Python API | Agent request |
 | --- | --- |
-| `nietslov.decode(observations, live=None, model=None)` | `{"operation":"decode","observations":[[2,1]],"live":[3]}` |
+| `nietslov.decode(observations, live=None, model=None, relations=None)` | `{"operation":"decode","observations":[[2,1]],"live":[3]}` |
 | `nietslov.research.list_experiments()` | `{"operation":"list"}` |
 | `nietslov.research.run_experiment(name, output=None)` | `{"operation":"run","name":"observations"}` |
 
@@ -87,3 +88,58 @@ We check that the learned and reference spaces have equal dimension and
 that every reference basis vector can be reconstructed. After six observations
 we freeze the decoder. Reading only its selected sites reproduces all six
 values at step seven in every network.
+
+## Can a new combination be ruled out before we learn it?
+
+[Two sensors](experiments/joints.py) report whether their source is at the
+low or high end of a three-position range. Both streams have the same six
+initial readings, including an unrelated bit. Both then show the two sensors
+on together for the first time, once for each value of that bit.
+
+| Decoder input | Linear rank before and after | Readings rejected | Joint tests learned |
+| --- | ---: | ---: | ---: |
+| Readings alone | 4 | 0 | 0 |
+| Two laws sharing one source | 4 | 2 | 1 |
+| Same laws with independent sources | 4 | 0 | 0 |
+
+Run `nietslov run joints` after installing the package. The decoder
+gets each sensor's law separately. It receives no joint feature or error flag.
+
+`Decoder(sites, relations=[left, right])` takes finite tables. Each row is a
+dictionary of simultaneous assignments. Integer keys and decimal strings
+index sites from zero. Other strings name hidden variables. Values are
+rational. Each table allows any of its rows. Omitted keys are unconstrained. All tables must allow a
+common assignment. Supply complete alternatives for each law. Treating a
+sample as a complete table would turn missing data into false exclusions.
+
+`observe(values)` learns a compatible reading as before. Otherwise it leaves
+the linear decoder unchanged and returns a `Conflict`. Its `terms` exclude
+the reading even with all other sites free. Dropping any one term permits
+a completion, recorded in the corresponding entry of `witnesses`. This
+gives one inclusion-minimal explanation. Other explanations may exist.
+The decoder reuses that joint test on subsequent observations. You can
+also call `conflict.matches(values)` directly. `read` remains linear and
+does not certify feasibility.
+
+The search can be exponential in the number of tables. It establishes
+incompatibility relative to the supplied laws. It cannot infer from the
+stream alone whether the sources are shared or which reading to change.
+
+The same experiment inserts 16 independent hidden bits between the two
+sensor laws. There are 65,536 assignments to these bits. Earlier, for a
+fixed incompatible source, the search retried the last sensor for every
+assignment. Now it tries just one. If a row adds no binding that a later
+table can read, a failure further down cannot be repaired by choosing a
+different row here. The excluded pair is unchanged.
+
+Pass the same tables to `decode`, `nietslov decode --relations`, or the JSON
+agent. For example, these laws copy a shared bit to two sites.
+
+```sh
+nietslov decode '[[0,0],[1,0],[1,0]]' --relations '[[{"0":0,"x":0},{"0":1,"x":1}],[{"1":0,"x":0},{"1":1,"x":1}]]'
+```
+
+The two rejected rows share a single conflict. Each entry in `rejected`
+pairs a zero-based observation index with an index into `conflicts`.
+Pass the returned model to resume with the same laws. The conflict cache
+and rejection indices are local to each batch.

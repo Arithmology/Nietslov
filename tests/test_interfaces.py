@@ -59,3 +59,31 @@ class InterfaceTests(TestCase):
             self.assertEqual(json.loads((target / "result.json").read_text()), result)
             with self.assertRaises(FileExistsError):
                 run_experiment("observations", target)
+
+    def test_conflicts_round_trip_through_both_interfaces(self):
+        tables = [[{i: x, "source": x} for x in (0, 1)] for i in (0, 1)]
+        rows = [[0, 0], [1, 0], [1, 0]]
+        model = agent(operation="decode", observations=rows, relations=tables)["result"]
+        self.assertEqual(model["ports"], [])
+        self.assertEqual(model["rejected"], [[1, 0], [2, 0]])
+        conflict, = model["conflicts"]
+        self.assertEqual(conflict["terms"], [[0, "1"], [1, "0"]])
+        self.assertEqual(len(conflict["witnesses"]), 2)
+        again = agent(operation="decode", model=model, observations=[[1, 1], [1, 0]])
+        self.assertEqual(again["result"]["ports"], [0])
+        self.assertEqual(again["result"]["rejected"], [[1, 0]])
+        self.assertFalse(agent(operation="decode", model=model, relations=[])["ok"])
+        for bad in ([[1]], {}, [[{"0": 0, "00": 0}]]):
+            self.assertFalse(agent(operation="decode", observations=rows, relations=bad)["ok"])
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(main(["decode", json.dumps(rows), "--relations", json.dumps(tables)]), 0)
+        self.assertIn('rejected  [[1, 0], [2, 0]]', output.getvalue())
+
+    def test_joints_experiment(self):
+        self.assertIn("joints", {entry["name"] for entry in list_experiments()})
+        result = run_experiment("joints")
+        self.assertEqual(result["shared"]["terms"], [[1, 1], [2, 1]])
+        self.assertEqual(result["shared"]["rejected"], 2)
+        self.assertEqual(result["separate"]["rejected"], 0)
+        self.assertEqual(agent(operation="run", name="joints")["result"], result)

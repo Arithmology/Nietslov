@@ -16,15 +16,19 @@ from ._studies import STEPS
 
 _ROOT = Path(next(iter(_nietslov_archive.__path__)))
 _NUMERICAL = "numerical-representations"
+_BASE = {
+    "observations": "Can successive rational readings replace one algebraic snapshot?",
+    "joints": "Can identical streams require different joint observations?",
+}
 
 
 def list_experiments():
     """Return each bundled experiment's name, question and prerequisites."""
     result = []
-    for name in ("observations", _NUMERICAL, *STEPS):
+    for name in (*_BASE, _NUMERICAL, *STEPS):
         requires = []
-        if name == "observations":
-            title = "Can successive rational readings replace one algebraic snapshot?"
+        if name in _BASE:
+            title = _BASE[name]
         else:
             requires.append("research")
             if name in ("law", "interaction"):
@@ -120,16 +124,16 @@ def _regenerate(name, work):
 
 def run_experiment(name, output=None):
     """Run a named experiment, optionally keeping its evidence in a new directory."""
-    if name not in ("observations", _NUMERICAL, *STEPS):
+    if name not in (*_BASE, _NUMERICAL, *STEPS):
         raise ValueError(f"Unknown experiment: {name}")
     if output is not None and Path(output).exists():
         raise FileExistsError(f"Output directory already exists: {output}")
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp) / name
-        if name == "observations":
-            from _nietslov_archive.experiments.observations import run
+        if name in _BASE:
+            from importlib import import_module
 
-            result = run()
+            result = import_module(f"_nietslov_archive.experiments.{name}").run()
             work.mkdir()
         else:
             result = _regenerate(name, work)
