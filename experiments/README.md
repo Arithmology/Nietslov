@@ -296,3 +296,24 @@ with 3x and 3x+2. For each integer t from 0 to 729, the existing `affine`
 engine tests equality using the two cuts t and t+1. Both paths must agree
 with the ternary digits of t before timing. Each sample measures one batch
 of 730 queries, excluding setup and verification.
+
+### Discovering impossible events without naming them
+
+The same `absence` experiment gives `System::exclusions` just the seed
+zero, 3x and 3x+1, and a budget of 4,096 residue states. The engine
+reduces the updates at successive moduli and closes each finite graph
+from the seeds. It retains exclusions modulo 3, 9, 27 and 81. A proof
+lists the reached residues in discovery order and their complement.
+The verifier checks that each reached entry follows from a seed or
+earlier entry, and that every successor stays in the list.
+
+As an independent control, reduction modulo 81 retains four ternary
+digits. Each digit can be zero or one, so exactly 16 remainders occur.
+The experiment compares all 81 results with direct digit inspection and
+with the preceding point search on 0 through 80. The timing compares
+one complete discovery with 81 separate point searches. On this domain
+each reachable residue is itself reachable as an integer.
+
+The excluded remainders include 64. Adding a reset to two invalidates
+the old proof. The new system must admit the route 0 → 2 → 7 → 21 → 64,
+and none of its discovered exclusions may rule that route out.

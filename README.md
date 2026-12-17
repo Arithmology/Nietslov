@@ -14,7 +14,8 @@ the remaining actions need their order or repetition. For nonnegative
 integer affine updates and threshold observations it can also
 [derive the finite machine](docs/api.md#discovering-the-state-space).
 For rational affine updates it can [prove a value can never occur](docs/api.md#proving-exclusion)
-even when the orbit comes arbitrarily close.
+even when the orbit comes arbitrarily close. Omit the target to discover
+whole families of impossible values.
 Given a bounded polynomial inequality it can count the solutions and read one by address.
 
 Every experiment tries to improve what the engine can do. [Every change to

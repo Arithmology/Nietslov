@@ -225,3 +225,65 @@ fn arithmetic_exclusion_propagates_through_multiple_predecessors() {
         assert!(!sys.verify(&t, &broken));
     }
 }
+
+#[test]
+fn no_target_or_modulus_is_needed_to_exclude_whole_progressions() {
+    let mut r = json!({"operation":"exclusion","seeds":[0],"updates":[[3,0],[3,1]]});
+    let result = execute(&r).unwrap();
+    let classes = result["classes"].as_array().unwrap();
+    assert_eq!(
+        classes
+            .iter()
+            .map(|c| c["modulus"].as_u64().unwrap())
+            .collect::<Vec<_>>(),
+        [3, 9, 27, 81]
+    );
+    assert_eq!(classes[3]["reachable"].as_array().unwrap().len(), 16);
+    assert!(classes[3]["excluded"]
+        .as_array()
+        .unwrap()
+        .contains(&json!(64)));
+    r["proof"] = result;
+    assert_eq!(execute(&r).unwrap(), json!({"valid":true}));
+    r["updates"] = json!([[3, 0], [3, 1], [0, 2]]);
+    assert_eq!(execute(&r).unwrap(), json!({"valid":false}));
+    r["proof"] = json!(null);
+    r["target"] = json!(64);
+    assert_eq!(execute(&r).unwrap()["word"], json!([2, 1, 0, 1]));
+    r["target"] = json!(null);
+    r["budget"] = json!(4);
+    assert_eq!(execute(&r).unwrap(), json!({"status":"unknown"}));
+}
+
+#[test]
+fn reductions_respect_denominators_negative_signs_and_certificate_order() {
+    let seeds = [q(0, 1)];
+    let actions = [(q(-1, 3), q(-2, 3))];
+    let sys = System::new(&seeds, &actions).unwrap();
+    let proofs = sys.exclusions(5).unwrap();
+    assert_eq!(proofs.len(), 1);
+    let mut p = proofs[0].clone();
+    assert_eq!((p.modulus, &p.excluded), (2, &vec![1]));
+    assert!(sys.verify_residues(&p));
+    p.modulus = 3;
+    p.excluded.push(2);
+    assert!(!sys.verify_residues(&p));
+    p.modulus = usize::MAX;
+    assert!(!sys.verify_residues(&p));
+    let actions = [(q(3, 1), q(0, 1)), (q(3, 1), q(1, 1))];
+    let sys = System::new(&seeds, &actions).unwrap();
+    let mut p = sys.exclusions(5).unwrap().pop().unwrap();
+    p.reachable.swap(0, 1);
+    assert!(!sys.verify_residues(&p));
+    p.reachable[0] = 0;
+    assert!(!sys.verify_residues(&p));
+    p.reachable = vec![0, 2];
+    p.excluded = vec![1];
+    assert!(!sys.verify_residues(&p));
+    let actions = [(q(1, 1), q(1, 1))];
+    assert!(System::new(&seeds, &actions)
+        .unwrap()
+        .exclusions(4096)
+        .unwrap()
+        .is_empty());
+}

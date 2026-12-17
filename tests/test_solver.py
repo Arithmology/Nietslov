@@ -128,6 +128,14 @@ class IndexTests(TestCase):
 
 
 class InterfaceTests(TestCase):
+    def test_exclusions_without_a_target(self):
+        params = dict(seeds=[0], updates=[[3, 0], [3, 1]])
+        proof = ns.exclusion(**params, budget=5)
+        self.assertEqual(proof["classes"][0]["excluded"], [2])
+        self.assertTrue(ns.exclusion(**params, proof=proof)["valid"])
+        params["updates"].append([0, 2])
+        self.assertFalse(ns.exclusion(**params, proof=proof)["valid"])
+
     def test_engine_operations_match_both_interfaces(self):
         machine = dict(start=0, next=[[0]], out=[0])
         params = dict(bounds=[3], expr=["-", "x0", 1])
