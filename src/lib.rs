@@ -2,6 +2,7 @@
 pub mod closure;
 pub mod finite;
 pub mod grid;
+pub mod history;
 pub mod linear;
 pub mod relation;
 

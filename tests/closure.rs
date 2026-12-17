@@ -138,3 +138,32 @@ fn one_trigger_suffices_for_all_sites() {
         }
     }
 }
+
+#[test]
+fn one_bit_of_output_can_realize_every_three_site_closure() {
+    use nietslov::{finite::Machine, history::History};
+    for model in closures() {
+        let fixed: Vec<_> = (0..8).filter(|&i| model[i] == i as u64).collect();
+        let m = Machine {
+            start: 0,
+            next: (0..8)
+                .map(|x| (0..3).map(|i| x | (1 << i)).collect())
+                .collect(),
+            out: (0..8)
+                .map(|x| fixed.iter().filter(|&&y| x & !y == 0).count() % 2)
+                .collect(),
+        };
+        let h = History::new(&m).unwrap();
+        assert_eq!(h.set_actions(), [0, 1, 2]);
+        for (x, expected) in model.iter().enumerate() {
+            let word: Vec<_> = (0..3).filter(|i| x & (1 << i) != 0).collect();
+            let found = h
+                .record(&word)
+                .unwrap()
+                .closed
+                .iter()
+                .fold(0u64, |set, i| set | (1 << i));
+            assert_eq!(found, *expected);
+        }
+    }
+}

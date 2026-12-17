@@ -156,6 +156,8 @@ pub fn reuse() -> Result<Value> {
 
 #[path = "exploration.rs"]
 mod exploration;
+#[path = "histories.rs"]
+mod histories;
 #[path = "implications.rs"]
 mod implications;
 #[path = "joints.rs"]
@@ -163,6 +165,7 @@ mod joints;
 #[path = "observations.rs"]
 mod observations;
 pub use exploration::exploration;
+pub use histories::histories;
 pub use implications::implications;
 pub use joints::joints;
 pub use observations::observations;

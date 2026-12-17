@@ -78,7 +78,7 @@ pub struct Machine<T> {
     pub out: Vec<T>,
 }
 impl<T> Machine<T> {
-    fn alphabet(&self) -> Result<usize> {
+    pub(crate) fn alphabet(&self) -> Result<usize> {
         let n = self.out.len();
         if self.start >= n || self.next.len() != n {
             return Err("expected a valid start and one output per state".into());
@@ -102,7 +102,15 @@ pub fn distinguish<T: PartialEq>(
     if left.alphabet()? != right.alphabet()? {
         return Err("different alphabets".into());
     }
-    let start = (left.start, right.start);
+    Ok(separate(left, right, (left.start, right.start)))
+}
+
+// The caller has validated both machines and their shared alphabet.
+pub(crate) fn separate<T: PartialEq>(
+    left: &Machine<T>,
+    right: &Machine<T>,
+    start: (usize, usize),
+) -> Option<Vec<usize>> {
     let mut parents = HashMap::from([(start, None)]);
     let mut queue = VecDeque::from([start]);
     while let Some((x, y)) = queue.pop_front() {
@@ -114,7 +122,7 @@ pub fn distinguish<T: PartialEq>(
                 node = parent;
             }
             word.reverse();
-            return Ok(Some(word));
+            return Some(word);
         }
         for (symbol, (&a, &b)) in left.next[x].iter().zip(&right.next[y]).enumerate() {
             parents.entry((a, b)).or_insert_with(|| {
@@ -123,7 +131,7 @@ pub fn distinguish<T: PartialEq>(
             });
         }
     }
-    Ok(None)
+    None
 }
 
 #[derive(Clone)]
