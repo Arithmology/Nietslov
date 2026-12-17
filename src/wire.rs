@@ -757,6 +757,15 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
         )?),
         "cycles" => cycles(&args["successor"])?,
         "reachable" => reachable(args)?,
+        "blindspots" => {
+            let systems = parse::<Vec<crate::transfer::System>>(&args["systems"])?;
+            let budget = optional(args, "budget", size)?.unwrap_or(1_048_576);
+            if args["audit"].is_null() {
+                json!(crate::transfer::audit(&systems, budget)?)
+            } else {
+                json!({"valid":parse::<crate::transfer::Audit>(&args["audit"])?.check(&systems,budget)?})
+            }
+        }
         "transfer" => {
             let systems = parse::<Vec<crate::transfer::System>>(&args["systems"])?;
             if args["link"].is_null() {

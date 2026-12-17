@@ -585,3 +585,73 @@ small pair than scanning effects in the prototype. On a five-state cycle
 with a swap and a collapse, the lookup finished all 120 alignments under
 the default budget. The scan stopped after 39. With a larger budget the
 certificates agreed.
+
+## What do the measurements hide?
+
+```sh
+nietslov run blindspots
+```
+
+[The audit](blindspots.rs) starts with the same six- and nine-state
+tables. Both earlier transfers still work. Now the engine also discovers
+a limit in each direction. For **every** sequence w in the six-state
+system, repeating w twice and four times gives the same raw effect.
+The nine-state system has a rotation that breaks that equation. Every
+sequence on the nine-state side gives equal results after two and five
+repetitions. A swap on the six-state side breaks that equation. The
+three-level reading misses both differences.
+
+### How the audit challenges its own measurements
+
+Take the finest classes used by `transfer`. Compare two action histories
+from each common start. Equal final classes mean no subsequent action
+followed by a local endpoint test can separate those results. But the
+two histories can still lead to different endpoints when compared
+directly. The engine finds such a pair and uses the start where they
+disagree to add an experiment. Only equality between outcomes from
+the same start matters.
+
+With one table, each added experiment compares the effects of words
+at a start that was previously unnecessary for distinguishing states.
+At most one such experiment per start suffices. The resulting graph
+has one row per distinct action effect. An arbitrary number of identical
+disconnected copies of a state with only self-loops needs just one row.
+
+With a second table as reference, the engine can replace each target
+action by any reference word, including the empty word. It reuses the
+reference's own graph of effects to try these substitutions. When one
+exposes a collision it adds that experiment and searches again. If none
+works, the colliding histories form an equation valid for every reference
+substitution and false in the target. No combination of those experiments
+can repair this loss. Different probes may use different substitutions.
+
+Each successful refinement separates two previously identical records.
+There are finitely many starts and substitutions by effect. If a search
+completes without a remaining collision, the returned graph gives a
+finite proof. It starts at the empty word, contains every next step, and
+has a unique raw effect for each combined reading. Induction covers any
+word length. This guarantee requires complete tables and access to
+endpoint comparisons from a common start.
+
+### Controls and cost
+
+On five- and ten-position cycles, moves of 4 and 8 give five effects
+each. Adding a move of 1 leaves every position indistinguishable within
+each cycle. The effects now number five and ten. Repeating any word five
+times restores every five-cycle start. Five unit steps on the ten-cycle
+violate that law. For 144 ordered pairs of unit-step cycles through size
+twelve, reference period p hides an obstruction on target period q
+exactly when q does not divide p. All 109 such obstructions were found.
+
+Six permutations and a six-cycle have equally many effects. The audit
+finds that changing the order of two actions matters only on the
+permutation side. Another control uses two buttons that individually
+stop changing the state after one press. Their composition can act as
+a swap and is needed to separate a pair of words.
+
+On the expanded five- and ten-position pair, the earlier transfer
+search took 5.4 µs. Auditing both systems and both directions, including
+the recovered graphs, took 209 µs. Checking the obstruction took 7.4 µs.
+These are local medians of seven release runs, each reporting the median
+of seven batches of 100 calls. The earlier search returns no links in
+either version of the cycle example and remains available unchanged.

@@ -75,8 +75,8 @@ fn products() -> Result<Value> {
     Ok(json!({"digits":digits,"tables":tables,"discovered":report,"rational_control":exact}))
 }
 
-pub fn transfer() -> Result<Value> {
-    let systems: Vec<System> = vec![
+pub(super) fn examples() -> Vec<System> {
+    vec![
         (0usize..6)
             .map(|i| vec![i.saturating_sub(2).max(i % 2), i ^ 1])
             .collect(),
@@ -93,7 +93,11 @@ pub fn transfer() -> Result<Value> {
         vec![vec![1], vec![0]],
         vec![vec![0, 1], vec![0, 1]],
         vec![vec![1, 0], vec![0, 0]],
-    ];
+    ]
+}
+
+pub fn transfer() -> Result<Value> {
+    let systems = examples();
     let report = checked(&systems)?;
     let both: Vec<_> = report
         .links

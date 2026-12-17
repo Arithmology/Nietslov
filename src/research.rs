@@ -115,6 +115,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::transfer),
     },
     Experiment {
+        name: "blindspots",
+        title: "Which different actions does the engine itself identify?",
+        requires: &[],
+        native: Some(experiments::blindspots),
+    },
+    Experiment {
         name: "joints",
         title: "Can identical streams require different joint observations?",
         requires: &[],
