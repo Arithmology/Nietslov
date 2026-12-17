@@ -4,8 +4,10 @@
 
 Give Nietslov a stream of readings. It finds which sites you need to keep
 observing to reconstruct the others. Supply laws that relate the sites and
-it can explain why a new reading is impossible. Give it a bounded polynomial
-inequality and it can count the solutions and read one by address.
+it can explain why a new reading is impossible. For binary sites that settle
+under a closure operator, it can [choose probes and learn consequences](docs/api.md#learning-from-probes)
+without the laws. Given a bounded polynomial inequality it can count the
+solutions and read one by address.
 
 Every experiment tries to improve what the engine can do. [Every change to
 the engine comes with a reproducible experiment.](AGENTS.md)
@@ -78,11 +80,12 @@ The point (3, 0) is outside the relation.
 nietslov list
 nietslov run observations --output readings
 nietslov run implications
+nietslov run exploration
 nietslov run depth
 nietslov run reuse
 ```
 
-The five native experiments include [three studies of observations](experiments/README.md),
+The six native experiments include [four studies of observations](experiments/README.md),
 a test of decision graphs up to 4,096 bits, and a measurement of repeated
 queries and factorization. Use `--output DIR` to keep the result and evidence
 in a new directory. The [port record](experiments/port.md) explains how we

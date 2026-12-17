@@ -396,6 +396,61 @@ fn matches(terms: &V, values: &V) -> Result<V> {
     Ok(json!(c.matches(&row)))
 }
 
+fn closure(session: &mut Session, args: &V) -> Result<V> {
+    use crate::closure::{Explorer, Probe, Reading};
+
+    fn mask(x: &V) -> Result<u64> {
+        array(x)?.iter().try_fold(0, |bits, site| {
+            let i = size(site)?;
+            if i >= 64 {
+                return Err("site outside closure domain".into());
+            }
+            Ok(bits | (1u64 << i))
+        })
+    }
+    let indices = |set: u64| {
+        (0..64)
+            .filter(|i| set & (1u64 << i) != 0)
+            .collect::<Vec<_>>()
+    };
+    let mut model = match (&args["model"], &args["sites"]) {
+        (V::Null, n) => Explorer::new(size(n)?)?,
+        (V::String(s), V::Null) if s == "current" => {
+            session.explorer.clone().ok_or("no current closure model")?
+        }
+        _ => return Err("supply sites or model=current".into()),
+    };
+    if !args["observations"].is_null() {
+        let batch = array(&args["observations"])?;
+        for (i, pair) in batch.iter().enumerate() {
+            let [seed, response] = array(pair)? else {
+                return Err(format!("expected [seed, response] at observation {i}"));
+            };
+            model
+                .observe(mask(seed)?, mask(response)?)
+                .map_err(|e| format!("observation {i}: {e}"))?;
+        }
+    }
+    let answer = |query: &V| {
+        let bounds = model.bounds(mask(query)?)?;
+        let reading = match bounds.reading {
+            Reading::Forced => "forced",
+            Reading::Excluded => "excluded",
+            Reading::Undetermined => "undetermined",
+        };
+        Ok(json!({"lower":indices(bounds.lower),"upper":indices(bounds.upper),"reading":reading}))
+    };
+    let answers = optional(args, "queries", |q| list(q, answer))?.unwrap_or_default();
+    let budget = optional(args, "budget", size)?.unwrap_or(4096);
+    let probe = match model.next_probe(budget) {
+        Probe::Ask(seed) => json!({"status":"ask","seed":indices(seed)}),
+        Probe::Complete => json!({"status":"complete"}),
+        Probe::Exhausted => json!({"status":"exhausted"}),
+    };
+    session.explorer = Some(model);
+    Ok(json!({"answers":answers,"probe":probe}))
+}
+
 pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
     let rows = &args["rows"];
     Ok(match op {
@@ -441,6 +496,7 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
                 .collect(),
         ),
         "decode" => decode(session, args)?,
+        "closure" => closure(session, args)?,
         "normalize" => {
             let test = PolynomialTest::new(&naturals(&args["bounds"])?, &args["expr"])?;
             let terms: Vec<_> = test

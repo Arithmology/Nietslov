@@ -1,4 +1,5 @@
 //! Exact linear, relational and finite representations.
+pub mod closure;
 pub mod finite;
 pub mod grid;
 pub mod linear;

@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from nietslov import decode
+from nietslov import closure, decode
 from installed_cli import command
 from nietslov.research import list_experiments, run_experiment
 
@@ -82,6 +82,19 @@ class InterfaceTests(TestCase):
         self.assertEqual(result["shared"]["rejected"], 2)
         self.assertEqual(result["separate"]["rejected"], 0)
         self.assertEqual(agent(operation="run", name="joints")["result"], result)
+
+    def test_unseen_readings_with_equal_size_and_frequency(self):
+        observations = [[[0], [0, 2, 3]], [[1], [1, 2, 3]]]
+        queries = [[0, 1], [2, 3], [2]]
+        result = closure(4, observations, queries=queries)
+        self.assertEqual(
+            result["answers"],
+            [
+                {"lower": [0, 1, 2, 3], "upper": [0, 1, 2, 3], "reading": "excluded"},
+                {"lower": [2, 3], "upper": [2, 3], "reading": "forced"},
+                {"lower": [2], "upper": [2, 3], "reading": "undetermined"},
+            ],
+        )
 
     def test_implications(self):
         result = run_experiment("implications")

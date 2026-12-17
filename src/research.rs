@@ -31,6 +31,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::implications),
     },
     Experiment {
+        name: "exploration",
+        title: "Can probes reveal necessary consequences without supplied laws?",
+        requires: &[],
+        native: Some(experiments::exploration),
+    },
+    Experiment {
         name: "joints",
         title: "Can identical streams require different joint observations?",
         requires: &[],

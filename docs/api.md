@@ -1,8 +1,9 @@
 # API reference
 
 The [Rust library](../src/lib.rs) exposes typed operations for embedding.
-Use `relation::Decoder` for streams and `grid::Graph` for repeated address
-queries. Both keep prepared state in memory. Use `nietslov::execute(&request)`
+Use `relation::Decoder` for streams, `closure::Explorer` for probes and
+`grid::Graph` for repeated address queries. Each keeps state in memory.
+Use `nietslov::execute(&request)`
 for a single JSON value or `Session::default().execute(&request)` for a
 stateful caller. Each returns `Result<serde_json::Value, String>`.
 
@@ -32,6 +33,7 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 | `list` | None | Experiment names, questions and requirements. |
 | `run` | `name`, optional `output` | Recomputed report and optional evidence in a new directory. |
 | `decode` | `observations`, `sites` or `model`, optional `relations`, `live` | Model, optional live reconstruction, rejected readings and explanations. |
+| `closure` | `sites` or `model="current"`, optional `observations`, `queries`, `budget` | Exact bounds, settled reading verdicts and the next distinguishing probe. |
 | `matches` | `terms`, `values` | Whether a reading contains all the supplied conflict terms. |
 | `factor` | `rows`, optional `queries`, `modulus` | Independent row indices, reconstruction weights and coordinates for each query. A query outside the span gives `null`. Supply a prime modulus for integer rows over a finite field. |
 | `nullspace` | `rows` | Pivot and free columns, with one rational solution to the homogeneous system per free column. |
@@ -46,6 +48,38 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 | `prepare` | `graph` | Validate a serialized graph and retain it. Return dimensions and count. |
 | `access` | `graph` and one of `point`, `address` or `queries` | Address of a member, `null` for a nonmember, or the point at a valid address. A batch of point or address objects returns answers in order. |
 
+## Learning from probes
+
+Use `closure` when activating a set of sites returns its least settled
+superset. This assumes a deterministic closure operator. The response
+contains the seed, grows monotonically with it and stays unchanged when
+probed again. Each observation is a pair `[seed,response]` of site lists.
+If you only know that X is settled, send `[X,X]`.
+
+```sh
+nietslov closure '{"sites":4,"observations":[[[0],[0,2,3]],[[1],[1,2,3]]],"queries":[[0,1],[2,3],[2]]}'
+```
+
+Neither two-site query has appeared. Any settled set containing 0 or 1
+must include both 2 and 3. So `[0,1]` is excluded. The intersection
+`[2,3]` is forced to be settled. Whether `[2]` settles alone remains
+undetermined. Each answer includes the smallest and largest possible
+response across all compatible closure operators. Equal bounds determine
+the response exactly.
+
+For `probe.status="ask"`, activate the returned seed and add its response.
+In `agent --jsonl` use `"model":"current"` in place of `sites` for the
+next batch. A failed batch leaves the previous model intact. A seed of
+`[]` is a real probe. `complete` means every response is determined.
+`exhausted` means the search ran out of nodes. Raise `budget` to retry
+the search from the start. The default is 4,096 nodes per call.
+Search and the total number of probes can be exponential.
+
+Rust callers use `closure::Explorer::new(sites)`, `observe(seed, response)`,
+`bounds(seed)` and `next_probe(budget)`. There are 1 to 64 sites and
+bit i of a `u64` represents site i. See the [experiment](../experiments/exploration.rs)
+for the loop. Python's `nietslov.closure` takes the same arrays as the CLI.
+
 ## Retaining work
 
 ```sh
@@ -57,7 +91,7 @@ EOF
 ```
 
 The last result contains `"values":["3","5","7/2"]`. A session retains
-one decoder and one graph. The last successful `decode` supplies
+one decoder, one closure explorer and one graph. The last successful `decode` supplies
 `"model":"current"`. To resume in another process, pass the previous
 result object as `model`. Its ports, weights and relations suffice.
 A new model does not inherit the previous conflict cache.

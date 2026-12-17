@@ -132,6 +132,7 @@ class InterfaceTests(TestCase):
         machine = dict(start=0, next=[[0]], out=[0])
         params = dict(bounds=[3], expr=["-", "x0", 1])
         inputs = dict(
+            closure=dict(sites=3, observations=[[[0], [0, 1]]], queries=[[0], [1]]),
             factor=dict(rows=[[2], [1]]),
             nullspace=dict(rows=[[1, 2]]),
             binary_span=dict(rows=[2, 3]),

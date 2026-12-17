@@ -2,24 +2,20 @@
 use super::{q, reconstruct};
 use crate::{
     finite, grid, linear,
-    relation::{join, Decoder, Key::Site, Row},
+    relation::{join, Decoder, Key::Site, Row, Tables},
     Nat, Result,
 };
 use num_traits::{One, ToPrimitive};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 
-pub fn implications() -> Result<Value> {
-    const N: usize = 4;
-    let (mut total, mut impossible, mut exact, mut constrained) = (0, 0, 0, 0);
-    let mut maps = 0;
-    for code in 0..N.pow(N as u32) {
+pub(super) const N: usize = 4;
+
+pub(super) fn systems() -> impl Iterator<Item = (Vec<usize>, Tables)> {
+    (0..N.pow(N as u32)).map(|code| {
         let next: Vec<_> = (0..N).map(|i| (code / N.pow(i as u32)) % N).collect();
-        let transitions: Vec<_> = next.iter().map(|&i| vec![i]).collect();
-        let mut expr = json!(0);
         let mut laws = vec![];
         for (i, &j) in next.iter().enumerate() {
-            expr = json!(["-", expr, ["*", format!("x{i}"), ["-", 1, format!("x{j}")]]]);
             laws.push(
                 [(0, 0), (0, 1), (1, 1)]
                     .into_iter()
@@ -27,6 +23,19 @@ pub fn implications() -> Result<Value> {
                     .map(|(a, b)| Row::from([(Site(i), q(a)), (Site(j), q(b))]))
                     .collect(),
             );
+        }
+        (next, laws)
+    })
+}
+
+pub fn implications() -> Result<Value> {
+    let (mut total, mut impossible, mut exact, mut constrained) = (0, 0, 0, 0);
+    let mut maps = 0;
+    for (next, laws) in systems() {
+        let transitions: Vec<_> = next.iter().map(|&i| vec![i]).collect();
+        let mut expr = json!(0);
+        for (i, &j) in next.iter().enumerate() {
+            expr = json!(["-", expr, ["*", format!("x{i}"), ["-", 1, format!("x{j}")]]]);
         }
         let mut plain = Decoder::new(N, vec![])?;
         let mut guarded = Decoder::new(N, laws.clone())?;

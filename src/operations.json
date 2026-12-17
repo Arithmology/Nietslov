@@ -23,6 +23,12 @@
     "returns": "Independent ports and reconstruction weights, optional values and relations. Each rejected [observation, conflict] refers to this batch and the returned conflicts. Each conflict provides terms and one witness per omitted term. Live projection does not prove feasibility.",
     "example": {"operation":"decode","observations":[[2,1,0],[0,1,1]],"live":[3,5]}
   },
+  "closure": {
+    "required": [], "optional": ["sites","model","observations","queries","budget"],
+    "usage": "Start with 1 to 64 sites or use model=current in a session. Each observation is [seed,response], where response is the least settled superset of seed. Use [X,X] for a passive settled reading. All sets, including queries, are arrays of site indices. Budget limits probe search nodes per call (default 4096).",
+    "returns": "Answers give the least and greatest compatible response to each query. As a settled reading the query is forced, excluded or undetermined. Probe status is ask with a distinguishing seed, complete if all responses are determined, or exhausted if more search is needed.",
+    "example": {"operation":"closure","sites":4,"observations":[[[0],[0,2,3]],[[1],[1,2,3]]],"queries":[[0,1],[2,3],[2]]}
+  },
   "matches": {
     "required": ["terms","values"], "optional": [],
     "usage": "Give the [site, rational] pairs from one conflict and a complete reading.",

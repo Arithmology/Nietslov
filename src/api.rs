@@ -1,6 +1,6 @@
 //! Shared request API for any transport. Typed applications can call the
-//! linear, relation, finite, polynomial, grid and research modules directly.
-use crate::{grid::Graph, relation::Decoder, research, wire, Result};
+//! closure, linear, relation, finite, polynomial, grid and research modules directly.
+use crate::{closure::Explorer, grid::Graph, relation::Decoder, research, wire, Result};
 use serde_json::{json, Value};
 use std::{path::Path, sync::LazyLock};
 
@@ -15,7 +15,7 @@ pub fn describe() -> Value {
         "protocol":1,
         "request":"One JSON object with operation and its named arguments. Indices start at zero. Use integers or rational strings such as 1/3 for exact values.",
         "response":"On success {ok:true,result}. On failure {ok:false,error}. Finite enumeration and decision graphs may use exponential space.",
-        "session":"Use nietslov agent --jsonl for one request and response per line. The last successful decode and completed index or prepare are available as model or graph using the string current. An exhausted index clears the current graph. Start a new process to reset.",
+        "session":"Use nietslov agent --jsonl for one request and response per line. Use model=current for the last successful decode or closure of the same kind, and graph=current for the last completed index or prepare. An exhausted index clears the current graph. Start a new process to reset.",
         "operations":*OPERATIONS
     })
 }
@@ -26,11 +26,12 @@ pub fn specification(name: &str) -> Result<&'static Value> {
         .ok_or_else(|| format!("unknown operation {name}, use describe"))
 }
 
-/// One caller owns at most one prepared graph and one live decoder.
+/// One caller owns at most one graph, one decoder and one closure explorer.
 #[derive(Default)]
 pub struct Session {
     pub(crate) graph: Option<Graph>,
     pub(crate) decoder: Option<Decoder>,
+    pub(crate) explorer: Option<Explorer>,
 }
 
 /// Execute a self-contained request with no shared state.
