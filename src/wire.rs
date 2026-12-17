@@ -306,6 +306,67 @@ fn parse<T: serde::de::DeserializeOwned>(v: &V) -> Result<T> {
     serde_json::from_value(v.clone()).map_err(|e| e.to_string())
 }
 
+fn updates<T>(v: &V, value: fn(&V) -> Result<T>) -> Result<Vec<(T, T)>> {
+    list(v, |pair| {
+        let [a, b] = array(pair)? else {
+            return Err("expected an [a,b] update".into());
+        };
+        Ok((value(a)?, value(b)?))
+    })
+}
+
+fn exclusion(args: &V) -> Result<V> {
+    use crate::exclusion::{Proof, System};
+    let seeds = rationals(&args["seeds"])?;
+    let actions = updates(&args["updates"], rational)?;
+    let system = System::new(&seeds, &actions)?;
+    let target = rational(&args["target"])?;
+    let budget = optional(args, "budget", size)?;
+    let p = &args["proof"];
+    if !p.is_null() {
+        if budget.is_some() {
+            return Err("verification takes no search budget".into());
+        }
+        let fields = p.as_object().ok_or("expected an exclusion proof")?.len();
+        let proof = match p["status"].as_str() {
+            Some("hit") if fields == 3 => Proof::Hit {
+                seed: size(&p["seed"])?,
+                word: list(&p["word"], size)?,
+            },
+            Some("separated") if fields == 3 => Proof::Separated {
+                points: rationals(&p["points"])?,
+                bounds: rationals(&p["bounds"])?,
+            },
+            Some("limit") if fields == 3 => Proof::Dense {
+                points: rationals(&p["points"])?,
+                divisor: integer(&p["divisor"])?,
+            },
+            Some("limit") if fields == 4 => Proof::Limit {
+                points: rationals(&p["points"])?,
+                cycle: list(&p["cycle"], size)?,
+                suffix: list(&p["suffix"], size)?,
+            },
+            _ => return Err("expected a hit, separated or limit proof".into()),
+        };
+        return Ok(json!({"valid":system.verify(&target,&proof)}));
+    }
+    Ok(match system.discover(&target, budget.unwrap_or(4096))? {
+        Some(Proof::Hit { seed, word }) => json!({"status":"hit","seed":seed,"word":word}),
+        Some(Proof::Separated { points, bounds }) => {
+            json!({"status":"separated","points":strings(&points),"bounds":strings(&bounds)})
+        }
+        Some(Proof::Dense { points, divisor }) => {
+            json!({"status":"limit","points":strings(&points),"divisor":number(divisor)})
+        }
+        Some(Proof::Limit {
+            points,
+            cycle,
+            suffix,
+        }) => json!({"status":"limit","points":strings(&points),"cycle":cycle,"suffix":suffix}),
+        None => json!({"status":"unknown"}),
+    })
+}
+
 // A JSON object labels the states. Assign dense indices once, in input order.
 struct Labels<'a> {
     ids: indexmap::IndexSet<&'a str>,
@@ -577,13 +638,9 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
         )?),
         "cycles" => cycles(&args["successor"])?,
         "reachable" => reachable(args)?,
+        "exclusion" => exclusion(args)?,
         "affine" => {
-            let updates = list(&args["updates"], |pair| {
-                let [a, b] = array(pair)? else {
-                    return Err("expected an [a,b] update".into());
-                };
-                Ok((natural(a)?, natural(b)?))
-            })?;
+            let updates = updates(&args["updates"], natural)?;
             let result = crate::affine::discover(
                 &naturals(&args["seeds"])?,
                 &updates,

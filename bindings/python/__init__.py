@@ -20,6 +20,7 @@ __all__ = [
     "reachable",
     "cycles",
     "affine",
+    "exclusion",
     "history",
     "distinguish",
     "normalize",
@@ -170,6 +171,18 @@ def affine(seeds, updates, below, *, budget=None):
     """Discover the reachable machine for affine updates and strict comparisons."""
     return _call(
         "affine", seeds=list(seeds), updates=list(updates), below=list(below), budget=budget
+    )
+
+
+def exclusion(seeds, updates, target, *, budget=None, proof=None):
+    """Discover or check a proof of reachability or exclusion."""
+    return _call(
+        "exclusion",
+        seeds=list(seeds),
+        updates=list(updates),
+        target=target,
+        budget=budget,
+        proof=proof,
     )
 
 
