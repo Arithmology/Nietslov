@@ -109,6 +109,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::renewal),
     },
     Experiment {
+        name: "transfer",
+        title: "Which experiments and consequences can two systems share?",
+        requires: &[],
+        native: Some(experiments::transfer),
+    },
+    Experiment {
         name: "joints",
         title: "Can identical streams require different joint observations?",
         requires: &[],

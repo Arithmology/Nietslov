@@ -113,6 +113,12 @@
     "returns": "The smallest machine preserving all future comparison vectors, the start for each seed and half-open intervals by state. Null upper endpoint means unbounded. The first seed is the default machine start. Exhaustion returns finished=false and machine=null.",
     "example": {"operation":"affine","seeds":[0],"updates":[[3,0],[3,1]],"below":[1,64]}
   },
+  "transfer": {
+    "required": ["systems"], "optional": ["budget","link"],
+    "usage": "Give two or more local action tables. Rows are states, columns are actions, entries are destination state indices within that table. No shared labels or outputs are required. Budget limits search work (default 1048576). To replay a certificate pass a link instead of a budget.",
+    "returns": "Each link gives left and right system indices, classes readable from local tests (pairs of action words with equal or unequal endpoints), and shortest forward and backward destination words per source action. Empty words preserve the measured class. A null direction has an obstruction, an action excluded by a closed set of simultaneous effects. Only finished=true establishes completeness up to class renaming. Checking a link replays tests, translations and any obstruction and returns valid or a conflict.",
+    "example": {"operation":"transfer","systems":[[[0],[0],[1]],[[0,0],[0,0],[0,1]],[[1],[0]]]}
+  },
   "renewal": {
     "required": ["readings"], "optional": ["attempts","budget"],
     "usage": "Give one continuous, nonempty sequence of exact readings. For recorded attempts give one nonnegative ID per gap. Omit attempts for autonomous evolution. Budget (default 262144) bounds search and replay, and separately the trial learner's inputs and prefix checks.",

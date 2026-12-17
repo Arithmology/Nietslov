@@ -757,6 +757,21 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
         )?),
         "cycles" => cycles(&args["successor"])?,
         "reachable" => reachable(args)?,
+        "transfer" => {
+            let systems = parse::<Vec<crate::transfer::System>>(&args["systems"])?;
+            if args["link"].is_null() {
+                let budget = optional(args, "budget", size)?.unwrap_or(1_048_576);
+                json!(crate::transfer::discover(&systems, budget)?)
+            } else {
+                if !args["budget"].is_null() {
+                    return Err("link checking takes only systems and link".into());
+                }
+                match parse::<crate::transfer::Link>(&args["link"])?.check(&systems)? {
+                    Ok(()) => json!({"valid":true}),
+                    Err(conflict) => json!({"valid":false,"conflict":conflict}),
+                }
+            }
+        }
         "renewal" => json!(crate::renewal::discover(
             array(&args["readings"])?,
             optional(args, "attempts", |a| list(a, size))?.as_deref(),

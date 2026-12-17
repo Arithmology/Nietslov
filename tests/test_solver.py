@@ -58,6 +58,17 @@ class ExactTests(TestCase):
 
 
 class FiniteTests(TestCase):
+    def test_discovered_transfer_replays(self):
+        systems = [[[0], [0], [1]], [[0, 0], [0, 0], [0, 1]]]
+        result = ns.transfer(iter(systems))
+        self.assertTrue(result["finished"])
+        link = result["links"][0]
+        self.assertEqual(link["backward"][0], [0, 0])
+        self.assertTrue(ns.transfer(systems, link=link)["valid"])
+        link["backward"][0].pop()
+        self.assertFalse(ns.transfer(systems, link=link)["valid"])
+        self.assertFalse(ns.transfer(systems, budget=0)["finished"])
+
     def test_return_without_supplied_boundaries(self):
         passive = ns.renewal("ABABABA")
         self.assertEqual(passive["access"]["through"], 6)
@@ -180,6 +191,7 @@ class InterfaceTests(TestCase):
             exclusion=dict(seeds=[1], updates=[["1/2", 0]], target=0),
             interactions=dict(trials=[dict(word=[], reading=0), dict(word=[7], reading=0)]),
             renewal=dict(readings=list("XABACA"), attempts=[9, 0, 1, 1, 0]),
+            transfer=dict(systems=[[[0], [0], [1]], [[0, 0], [0, 0], [0, 1]]]),
             induce=dict(readings=["A", "B", "A", "C"], queries=[[3, 2, 0]]),
             history=dict(machine=machine, words=[[0, 0]]),
             distinguish=dict(left=machine, right=machine),
