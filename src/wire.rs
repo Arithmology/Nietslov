@@ -320,14 +320,32 @@ fn exclusion(args: &V) -> Result<V> {
     let seeds = rationals(&args["seeds"])?;
     let actions = updates(&args["updates"], rational)?;
     let system = System::new(&seeds, &actions)?;
-    let target = rational(&args["target"])?;
     let budget = optional(args, "budget", size)?;
     let p = &args["proof"];
-    if !p.is_null() {
-        if budget.is_some() {
-            return Err("verification takes no search budget".into());
+    if !p.is_null() && budget.is_some() {
+        return Err("verification takes no search budget".into());
+    }
+    let budget = budget.unwrap_or(4096);
+    let fields = p.as_object().map_or(0, Map::len);
+    if args["target"].is_null() {
+        if !p.is_null() {
+            if fields != 2 || p["status"] != "residues" {
+                return Err("expected a residue proof".into());
+            }
+            let classes: Vec<crate::exclusion::Residues> = parse(&p["classes"])?;
+            return Ok(
+                json!({"valid":!classes.is_empty() && classes.iter().all(|c| system.verify_residues(c))}),
+            );
         }
-        let fields = p.as_object().ok_or("expected an exclusion proof")?.len();
+        let classes = system.exclusions(budget)?;
+        return Ok(if classes.is_empty() {
+            json!({"status":"unknown"})
+        } else {
+            json!({"status":"residues","classes":classes})
+        });
+    }
+    let target = rational(&args["target"])?;
+    if !p.is_null() {
         let proof = match p["status"].as_str() {
             Some("hit") if fields == 3 => Proof::Hit {
                 seed: size(&p["seed"])?,
@@ -350,7 +368,7 @@ fn exclusion(args: &V) -> Result<V> {
         };
         return Ok(json!({"valid":system.verify(&target,&proof)}));
     }
-    Ok(match system.discover(&target, budget.unwrap_or(4096))? {
+    Ok(match system.discover(&target, budget)? {
         Some(Proof::Hit { seed, word }) => json!({"status":"hit","seed":seed,"word":word}),
         Some(Proof::Separated { points, bounds }) => {
             json!({"status":"separated","points":strings(&points),"bounds":strings(&bounds)})

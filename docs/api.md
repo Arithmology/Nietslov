@@ -45,7 +45,7 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 | `reachable` | adjacency lists `graph`, `starts`, optional `allowed` | Reachable states and corresponding minimum edge distances within the allowed states. |
 | `cycles` | `successor`, one destination per state | Each recurrent cycle of the finite function once. |
 | `affine` | `seeds`, `updates`, `below`, optional `budget` | Minimal machine, start indices and reachable intervals for integer arithmetic. |
-| `exclusion` | `seeds`, `updates`, `target`, optional `budget` or `proof` | Find or check a finite hit, positive gap or unreachable limit under rational affine actions. |
+| `exclusion` | `seeds`, `updates`, optional `target`, `budget` or `proof` | Discover excluded residue classes or check a specific target under rational affine actions. |
 | `history` | `machine` with `start`, `next` and `out`, optional `words` | Actions that can be kept as a set, behavior classes, witnesses and replayable records. |
 | `distinguish` | `left`, `right`, each with `start`, transition rows `next` and state labels `out` | A shortest sequence of input indices separating the machines. An empty sequence separates their initial states. Equivalent machines give `null`. |
 | `normalize` | `bounds`, `expr` | Lowered expression and primitive polynomial as exponent and coefficient pairs. |
@@ -77,6 +77,30 @@ dropped. The default is 65,536. On exhaustion the engine returns
 argument names. See [the derivation and controls](../experiments/README.md#when-does-unbounded-arithmetic-have-a-finite-description).
 
 ## Proving exclusion
+
+```sh
+nietslov exclusion '{"seeds":[0],"updates":[[3,0],[3,1]]}'
+```
+
+Omit `target` to discover impossible events. Here the engine finds
+exclusions modulo 3, 9, 27 and 81. For example, 64 is excluded modulo 81,
+so no sequence can reach 64, 145, 226 or any other value in that class.
+
+The `residues` result gives `classes`, each with a `modulus`, `reachable`
+remainders in discovery order and the sorted `excluded` complement.
+A reachable remainder says that some value has this remainder. To ask
+about one exact value, supply `target`. A rational x = n/d reduces
+to n times the modular inverse of d. The engine skips moduli where
+an input denominator has no inverse.
+
+Discovery tries m = 2, 3, …, charging m units of `budget` per attempt
+(default 4,096, through m = 90). It skips a report if each exclusion
+already follows from a reported divisor of m. No discovery within
+budget gives `unknown`. Pass the result as `proof` without `target`
+to check its classes. In Rust, use `System::exclusions(budget)` and
+`verify_residues(&class)`. An empty result leaves the question open.
+
+For a specific target, run
 
 ```sh
 nietslov exclusion '{"seeds":[0],"updates":[["1/3",0],["1/3","2/3"]],"target":"1/4"}'

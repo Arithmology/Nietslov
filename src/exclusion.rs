@@ -413,3 +413,117 @@ impl<'a> System<'a> {
         true
     }
 }
+
+/// A finite partition discovered without a target. Reachable residues
+/// are given in discovery order so verification can check both halves.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Residues {
+    pub modulus: usize,
+    pub reachable: Vec<usize>,
+    pub excluded: Vec<usize>,
+}
+
+impl Residues {
+    fn implies(&self, m: usize, r: usize) -> bool {
+        m % self.modulus == 0 && self.excluded.binary_search(&(r % self.modulus)).is_ok()
+    }
+}
+
+impl System<'_> {
+    // Reduction commutes with every permitted action when all input
+    // denominators are invertible. Otherwise this quotient is unusable.
+    fn quotient(&self, m: usize) -> Option<(Vec<usize>, Vec<Vec<usize>>)> {
+        let modulus = Int::from(m);
+        let reduce = |x: &Q| {
+            let n = if x.is_integer() {
+                x.numer().mod_floor(&modulus)
+            } else {
+                (x.numer() * x.denom().modinv(&modulus)?).mod_floor(&modulus)
+            };
+            usize::try_from(n).ok()
+        };
+        let starts = self.seeds.iter().map(reduce).collect::<Option<Vec<_>>>()?;
+        let steps = self
+            .updates
+            .iter()
+            .map(|(a, b)| Some((reduce(a)? as u128, reduce(b)? as u128)))
+            .collect::<Option<Vec<_>>>()?;
+        let graph = (0..m)
+            .map(|x| {
+                steps
+                    .iter()
+                    .map(|(a, b)| ((a * x as u128 + b) % m as u128) as usize)
+                    .collect()
+            })
+            .collect();
+        Some((starts, graph))
+    }
+
+    /// Find whole families of excluded values without a target or
+    /// modulus. Charge m states for each attempted modulus m = 2,3,...
+    /// Omit a partition if smaller divisors already explain all its gaps.
+    pub fn exclusions(&self, mut budget: usize) -> Result<Vec<Residues>> {
+        let mut proofs: Vec<Residues> = vec![];
+        for m in 2.. {
+            if m > budget {
+                break;
+            }
+            budget -= m;
+            let Some((seeds, graph)) = self.quotient(m) else {
+                continue;
+            };
+            let reachable = finite::reachable(&graph, &seeds, None)?.states;
+            if reachable.len() == m {
+                continue;
+            }
+            let mut possible = vec![false; m];
+            for &r in &reachable {
+                possible[r] = true;
+            }
+            let excluded: Vec<_> = (0..m).filter(|&r| !possible[r]).collect();
+            if excluded
+                .iter()
+                .any(|&r| !proofs.iter().any(|p| p.implies(m, r)))
+            {
+                proofs.push(Residues {
+                    modulus: m,
+                    reachable,
+                    excluded,
+                });
+            }
+        }
+        Ok(proofs)
+    }
+
+    /// Check just the claimed modulus. Every reached residue needs a
+    /// seed or earlier predecessor, and no move may enter the complement.
+    pub fn verify_residues(&self, proof: &Residues) -> bool {
+        let m = proof.modulus;
+        if m < 2 || proof.excluded.is_empty() || proof.reachable.len() + proof.excluded.len() != m {
+            return false;
+        }
+        let Some((seeds, graph)) = self.quotient(m) else {
+            return false;
+        };
+        let mut seen = vec![false; m];
+        for s in seeds {
+            seen[s] = true;
+        }
+        let mut used = vec![false; m];
+        for &r in &proof.reachable {
+            if r >= m || !seen[r] || used[r] {
+                return false;
+            }
+            used[r] = true;
+            for &y in &graph[r] {
+                seen[y] = true;
+            }
+        }
+        proof
+            .excluded
+            .iter()
+            .copied()
+            .eq((0..m).filter(|&r| !seen[r]))
+    }
+}

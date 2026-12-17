@@ -125,10 +125,74 @@ pub fn absence() -> Result<Value> {
     }
     Ok(json!({
         "grid":{"denominator":scale,"hit":hits,"limit":limits,"separated":separated},
+        "without_target":unnamed()?,
         "first_hit":word.len(),
         "late_budget_32":"unknown",
         "forbidden_divisors":{"two_thirds":first.to_string(),"three_quarters":second.to_string()},
         "reset_budget_64":"unknown",
         "integer":{"targets":targets.len(),"affine":sample(2,prior)?,"exclusion":sample(2,discover)?}
+    }))
+}
+
+// No event or modulus goes into discovery. For this system, reducing
+// modulo 81 keeps the last four digits, each independently 0 or 1.
+// On 0..81 these residues coincide with the reachable integers.
+fn unnamed() -> Result<Value> {
+    let seeds = [q(0)];
+    let actions = [(q(3), q(0)), (q(3), q(1))];
+    let system = System::new(&seeds, &actions)?;
+    let search = || system.exclusions(4096);
+    let classes = search()?;
+    if !classes.iter().all(|c| system.verify_residues(c)) {
+        return Err("invalid residue proof".into());
+    }
+    let digits = classes
+        .iter()
+        .find(|c| c.modulus == 81)
+        .ok_or("missed four-digit exclusions")?;
+    let targets: Vec<_> = (0..81).map(q).collect();
+    let individual = || {
+        targets
+            .iter()
+            .map(|t| {
+                system
+                    .discover(t, 64)?
+                    .ok_or_else(|| "incomplete point search".to_string())
+            })
+            .collect::<Result<Vec<_>>>()
+    };
+    for (i, p) in individual()?.iter().enumerate() {
+        let missing = Nat::from(i).to_str_radix(3).contains('2');
+        if digits.excluded.contains(&i) != missing
+            || matches!(p, Proof::Hit { .. }) == missing
+            || !system.verify(&targets[i], p)
+        {
+            return Err(format!("disagreement at {i}"));
+        }
+    }
+
+    // One new permitted action invalidates the old certificate.
+    let modified = [(q(3), q(0)), (q(3), q(1)), (q(0), q(2))];
+    let reset = System::new(&seeds, &modified)?;
+    let hit = reset.discover(&q(64), 64)?.ok_or("missing reset witness")?;
+    let Proof::Hit { word, .. } = &hit else {
+        return Err("excluded possible value".into());
+    };
+    if reset.verify_residues(digits)
+        || !reset.verify(&q(64), &hit)
+        || reset
+            .exclusions(4096)?
+            .iter()
+            .any(|c| c.excluded.contains(&(64 % c.modulus)))
+    {
+        return Err("failed reset control".into());
+    }
+    Ok(json!({
+        "moduli":classes.iter().map(|c|c.modulus).collect::<Vec<_>>(),
+        "reachable_mod_81":digits.reachable,
+        "excluded_mod_81":digits.excluded.len(),
+        "reset_word":word,
+        "individual":sample(10,individual)?,
+        "discovery":sample(10,search)?
     }))
 }

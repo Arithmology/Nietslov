@@ -174,8 +174,8 @@ def affine(seeds, updates, below, *, budget=None):
     )
 
 
-def exclusion(seeds, updates, target, *, budget=None, proof=None):
-    """Discover or check a proof of reachability or exclusion."""
+def exclusion(seeds, updates, target=None, *, budget=None, proof=None):
+    """Find excluded residue classes or check a specific target or proof."""
     return _call(
         "exclusion",
         seeds=list(seeds),
