@@ -100,3 +100,50 @@ also compares the complete set of admissible readings with the join of the
 tables and with an independently addressed polynomial relation. The laws
 are supplied. The agreement does not establish that the linear observations
 alone reveal those laws.
+
+## Which consequences can the engine discover?
+
+Run `nietslov run exploration`. The [experiment](exploration.rs) uses the
+same 256 four-site systems as `implications`. Only the apparatus sees the
+transitions. The learner can activate a set of sites and observe its least
+settled superset. An independent check enumerates legal readings from the
+hidden transitions and intersects those containing the seed.
+
+| Evidence | Proven impossible | Proven settled | Undetermined |
+| --- | ---: | ---: | ---: |
+| Four settled responses with seeds removed | 0 | 1,138 | 2,958 |
+| The same responses paired with their singleton seeds | 2,512 | 1,138 | 446 |
+| Engine chooses probes from scratch | 2,512 | 1,584 | 0 |
+
+All 1,288 false positives of the linear decoder are among the 2,512
+exclusions. The 446 open readings really are settled in these systems,
+but the singleton evidence also fits systems with additional joint
+requirements. After just the first two probes, six systems already have
+two unseen two-site readings for which the engine proves opposite verdicts.
+The [API example](../docs/api.md#learning-from-probes) shows how.
+
+For an observed pair A → B, every settled superset of A must include B,
+and B itself must be settled. Repeatedly applying those implications
+gives the least compatible closure L. Intersecting observed settled
+supersets gives the greatest U, taking the full set when there are none.
+Both constructions reproduce every consistent pair. This makes the
+bounds attainable, including when they disagree. The engine asks for an
+X with L(X) = X and U(X) larger. If none exists, U fixes every L(X),
+so L(X) ⊆ U(X) ⊆ U(L(X)) = L(X) everywhere.
+
+Starting fresh, the engine needed 4–12 probes per system. It asked for
+2,003 responses and inferred the other 2,093. All 4,096 matched the
+control. Searching large sets first took 2,077 probes. Trying the empty
+set early raised that to 2,113. Testing nonempty lower endpoints reduced
+it to 2,000. Discarding redundant premises changed the search order and
+cost three extra probes. The retained version also finishes both 64-site
+controls within 128 probes each. No optimality claim follows.
+
+On one release run, the median time per prepared batch of 4,096 readings
+was 3.11 ms for the decoder with supplied tables and 39.8 µs for learned
+bounds after singleton probes. Both identified the same exclusions.
+These are seven warmed samples, excluding training, probe selection and
+I/O. The decoder also maintains a rational projection and caches conflicts.
+The narrower binary operation assumes an extensive, monotone, idempotent
+response on up to 64 sites. Passive observations alone cannot exclude a
+reading because the identity operator fits all of them.

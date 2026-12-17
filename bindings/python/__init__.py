@@ -10,6 +10,7 @@ __all__ = [
     "Conflict",
     "Decoder",
     "decode",
+    "closure",
     "factor",
     "nullspace",
     "binary_span",
@@ -60,6 +61,17 @@ def _row(values):
 
 def _weights(rows):
     return [None if row is None else list(map(Fraction, row)) for row in rows]
+
+
+def closure(sites, observations=(), *, queries=(), budget=None):
+    """Bound settled responses and ask for a distinguishing seed."""
+    return _call(
+        "closure",
+        sites=sites,
+        observations=list(observations),
+        queries=list(queries),
+        budget=budget,
+    )
 
 
 def factor(rows, *, queries=(), modulus=None):

@@ -128,3 +128,39 @@ fn exact_numbers_cross_json_without_a_float_round_trip() {
         json!(["1/3", "1/30", "10000000000000000000000000000000000000001/3"])
     );
 }
+
+#[test]
+fn closure_probes_resume_atomically() {
+    let mut session = Session::default();
+    let start = json!({"operation":"closure","sites":1});
+    let again = json!({"operation":"closure","model":"current","queries":[[]]});
+    assert!(session.execute(&again).is_err());
+    let first = session.execute(&start).unwrap();
+    assert_eq!(first["probe"], json!({"status":"ask","seed":[]}));
+    let mut request = again.clone();
+    request["observations"] = json!([[[], [0]], [[], []]]);
+    assert!(session.execute(&request).is_err());
+    assert_eq!(session.execute(&again).unwrap()["probe"], first["probe"]);
+    request["observations"] = json!([]);
+    request["budget"] = json!(0);
+    assert_eq!(
+        session.execute(&request).unwrap()["probe"]["status"],
+        "exhausted"
+    );
+    request["observations"] = json!([[[], [0]]]);
+    let last = session.execute(&request).unwrap();
+    assert_eq!(last["probe"]["status"], "complete");
+    assert_eq!(
+        last["answers"],
+        json!([{"lower":[0],"upper":[0],"reading":"excluded"}])
+    );
+    for bad in [
+        json!({"sites":1,"queries":[[64]]}),
+        json!({"sites":2,"observations":[[[0]]]}),
+        json!({"sites":2,"observations":[[[],[2]]]}),
+        json!({"sites":2,"model":"current"}),
+    ] {
+        assert!(session.call("closure", &bad).is_err());
+        assert_eq!(session.execute(&again).unwrap(), last);
+    }
+}
