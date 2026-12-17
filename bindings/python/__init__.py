@@ -10,6 +10,7 @@ __all__ = [
     "Conflict",
     "Decoder",
     "certify",
+    "construct",
     "verify",
     "lean_source",
     "decode",
@@ -115,6 +116,11 @@ def certify(seeds, updates, target, *, budget=None):
     return _call(
         "certify", seeds=list(seeds), updates=list(updates), target=target, budget=budget
     )
+
+
+def construct(problem, *, budget=None):
+    """Search for infinitely many solutions from a power-sum or run problem."""
+    return _call("construct", problem=problem, budget=budget)
 
 
 def verify(certificate, *, verifier="native"):

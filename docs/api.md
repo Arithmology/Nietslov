@@ -32,6 +32,7 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 | `describe` | Optional `name` | Complete operation catalog or one specification. |
 | `list` | None | Experiment names, questions and requirements. |
 | `run` | `name`, optional `output` | Recomputed report and optional evidence in a new directory. |
+| `construct` | `problem`, optional `budget` | [Infinite family](#discovering-infinite-families) with a certificate, or `unknown`, plus search evidence. |
 | `certify` | `seeds`, `updates`, `target`, optional `budget` | A [portable limit certificate](#portable-certificates). |
 | `verify` | `certificate`, optional `verifier` | Checked problem, verifier (`native` by default or `lean`) and `valid`. |
 | `lean_source` | `certificate` | Self-contained Lean source string. |
@@ -84,6 +85,61 @@ dropped. The default is 65,536. On exhaustion the engine returns
 `finished=false` and a null machine. In Rust, `affine::discover` returns
 `Ok(None)` in this case. Python exposes `nietslov.affine` with the CLI
 argument names. See [the derivation and controls](../experiments/README.md#when-does-unbounded-arithmetic-have-a-finite-description).
+
+## Discovering infinite families
+
+```sh
+nietslov construct '{"problem":{"sum":{"power":3,"terms":3,"value":2}}}'
+echo '{"operation":"construct","problem":{"run":{"power":3,"counts":[2,3,4,4,3,2]}}}' | nietslov agent
+nietslov run constructions --output families
+nietslov verify --verifier lean - < families/certificate1.json
+nietslov lean_source --raw - < families/certificate1.json > Family.lean
+```
+
+Supply one question. Every base is an integer and the exponent is 2, 3 or 4.
+
+- `sum` asks for infinitely many distinct ordered tuples of two or three
+  bases whose powers add to `value`, a signed 64-bit integer.
+- `run` asks for infinitely many positive starts N such that N+i requires
+  exactly `counts[i]` powers. Supply 1–16 counts between 1 and 4.
+
+The solver derives independent positions (`anchors`, zero-based) by
+appending unit powers to shorter representations. It computes the shortest
+sums modulo 2 through 16 and joins matching observations by start. It tries
+integer polynomials of degree at most four and infers two-state recurrences
+from triples of observations using exact linear algebra. A run currently
+requires at most two independent positions of at most two terms each and
+a common modular proof of minimality.
+
+`rounds` records the base radius, observations retained, up to 16 example
+starts, histories tested for polynomials and recurrences, and the number of
+uniquely inferred steps. `work` counts sampling probes, histories and step
+trials. The optional `budget` defaults to 8,000,000. Each round keeps up to
+32,768 observations and tries up to 100,000 ordered histories per length
+from 2 to 5. The largest possible radius is 2048. A search can finish below
+budget. `unknown` with a null certificate is inconclusive, including when
+no supported plan exists. The observations need not exhaust the box.
+
+For `found`, pass the returned `certificate` field to `verify` or
+`lean_source`. Compare the checked `problem` with the question. The
+`nietslov/family/v1` witness describes an orbit starting at (0,0).
+`step=[p,q]` sends (x,y) to (1+x+p·y, x+q·y). Each base in `rows` has
+coefficients in the order 1, x, x², x³, x⁴, y. An independent checker can
+verify the initial sum or row differences, then prove they are invariant
+under substitution of the step. For a run, the first row starts positive,
+stays in one residue class modulo `modulus` and grows strictly. Shorter
+sums must miss each required residue. For a fixed sum, `measure` gives the
+sign and one-based index of a coordinate that grows strictly. Growth follows
+from a positive constant increment with all other coefficients nonnegative
+on the nonnegative state space. The unused field is zero.
+
+Rust callers use `construction::discover`, the `verify` and `lean_source`
+methods on `construction::Certificate`, `wire::{family_certificate, parse_family}`
+and `lean::verify_family`.
+Native replay checks polynomial identities without repeating discovery.
+Lean export requires a valid witness. The generated theorem proves the
+quantified claim directly. Rejected input to the exporter or failure of
+the external proof returns an error.
 
 ## Portable certificates
 
@@ -701,7 +757,7 @@ echo '{"operation":"list"}' | nietslov agent
 echo '{"operation":"run","name":"observations","output":"readings"}' | nietslov agent
 ```
 
-Native studies run in-process. The `quarter` study also invokes Lean 4.37.1. For the archived research, install the
+Native studies run in-process. The `quarter` and `constructions` studies also invoke Lean 4.37.1. For the archived research, install the
 [research package](../README.md#reproduce-an-experiment). The native CLI
 looks for the Python interpreter next to it, then `python3` on PATH.
 Set `NIETSLOV_PYTHON` to the research environment's interpreter to select

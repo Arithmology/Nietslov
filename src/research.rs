@@ -25,6 +25,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::observations),
     },
     Experiment {
+        name: "constructions",
+        title: "Can a question alone yield a verified infinite family?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::constructions),
+    },
+    Experiment {
         name: "quarter",
         title: "Can Lean independently prove that 1/4 is approached but never reached?",
         requires: &["Lean 4.37.1"],
@@ -291,6 +297,22 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
             fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
         fs::create_dir(dir).map_err(|e| e.to_string())?;
+        if name == "constructions" {
+            fs::write(dir.join("lean-toolchain"), crate::lean::TOOLCHAIN)
+                .map_err(|e| e.to_string())?;
+            for (i, case) in result["cases"].as_array().unwrap().iter().enumerate() {
+                if let Some(cert) = case.get("certificate") {
+                    let c = crate::wire::parse_family(cert)?;
+                    fs::write(
+                        dir.join(format!("certificate{i}.json")),
+                        format!("{cert}\n"),
+                    )
+                    .map_err(|e| e.to_string())?;
+                    fs::write(dir.join(format!("Proof{i}.lean")), c.lean_source()?)
+                        .map_err(|e| e.to_string())?;
+                }
+            }
+        }
         if name == "quarter" {
             let certificate = &result["certificate"];
             let c = crate::wire::parse_certificate(certificate)?;

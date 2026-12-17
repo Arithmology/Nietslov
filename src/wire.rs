@@ -703,15 +703,57 @@ fn closure(session: &mut Session, args: &V) -> Result<V> {
     Ok(json!({"answers":answers,"probe":probe}))
 }
 
+pub fn family_certificate(c: &crate::construction::Certificate) -> V {
+    json!({"schema":"nietslov/family/v1","problem":c.problem,
+        "witness":{"rows":c.rows,"step":c.step,"modulus":c.modulus,"measure":c.measure}})
+}
+
+pub fn parse_family(v: &V) -> Result<crate::construction::Certificate> {
+    let w = &v["witness"];
+    let c = crate::construction::Certificate {
+        problem: parse(&v["problem"])?,
+        rows: parse(&w["rows"])?,
+        step: parse(&w["step"])?,
+        modulus: size(&w["modulus"])?,
+        measure: parse(&w["measure"])?,
+    };
+    if &family_certificate(&c) != v {
+        return Err("invalid family certificate".into());
+    }
+    Ok(c)
+}
+
 pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
     let rows = &args["rows"];
     Ok(match op {
+        "construct" => {
+            let problem = parse(&args["problem"])?;
+            let budget =
+                optional(args, "budget", size)?.unwrap_or(crate::construction::DEFAULT_BUDGET);
+            let d = crate::construction::discover(&problem, budget)?;
+            let certificate = d.certificate.as_ref().map(family_certificate);
+            json!({"status":if certificate.is_some() {"found"}else{"unknown"},"certificate":certificate,
+                "work":d.work,"rounds":d.rounds,"anchors":d.anchors})
+        }
         "certify" => {
             let seeds = rationals(&args["seeds"])?;
             let actions = updates(&args["updates"], rational)?;
             let sys = crate::exclusion::System::new(&seeds, &actions)?;
             let budget = optional(args, "budget", size)?.unwrap_or(4096);
             certificate(&sys.certify(&rational(&args["target"])?, budget)?)
+        }
+        "verify" | "lean_source" if args["certificate"]["schema"] == "nietslov/family/v1" => {
+            let c = parse_family(&args["certificate"])?;
+            if op == "lean_source" {
+                return Ok(V::String(c.lean_source()?));
+            }
+            let verifier = args.get("verifier").map_or(Some("native"), V::as_str);
+            let valid = match verifier {
+                Some("native") => c.verify(),
+                Some("lean") => crate::lean::verify_family(&c)?,
+                _ => return Err("expected verifier native or lean".into()),
+            };
+            json!({"problem":c.problem,"verifier":verifier,"valid":valid})
         }
         "verify" => {
             let c = parse_certificate(&args["certificate"])?;
