@@ -85,6 +85,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::absence),
     },
     Experiment {
+        name: "induction",
+        title: "Which states and interactions can jointly explain an unlabelled record?",
+        requires: &[],
+        native: Some(experiments::induction),
+    },
+    Experiment {
         name: "joints",
         title: "Can identical streams require different joint observations?",
         requires: &[],

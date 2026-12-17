@@ -315,6 +315,47 @@ fn updates<T>(v: &V, value: fn(&V) -> Result<T>) -> Result<Vec<(T, T)>> {
     })
 }
 
+fn induce(args: &V) -> Result<V> {
+    use crate::induction::{extremes, forks, Model, Space};
+    let readings = array(&args["readings"])?;
+    if !args["model"].is_null() {
+        if !args["budget"].is_null() || !args["queries"].is_null() {
+            return Err("model checking takes only readings and model".into());
+        }
+        let model: Model = parse(&args["model"])?;
+        return Ok(match model.check(readings)? {
+            Ok(rules) => json!({"valid":true,"rules":rules}),
+            Err(conflict) => json!({"valid":false,"conflict":conflict}),
+        });
+    }
+    let queries = optional(args, "queries", |qs| {
+        list(qs, |q| {
+            let [s, k, i] = array(q)? else {
+                return Err("expected [states, actions, address]".into());
+            };
+            Ok((size(s)?, size(k)?, natural(i)?))
+        })
+    })?
+    .unwrap_or_default();
+    let budget = optional(args, "budget", size)?.unwrap_or(262144);
+    let Some(space) = Space::discover(readings, budget)? else {
+        return Ok(
+            json!({"finished":false,"forks":forks(readings),"extremes":extremes(readings)?}),
+        );
+    };
+    let counts: Vec<_> = space.counts().map(|((states, actions), count)| {
+        json!({"states":states,"actions":actions,"count":number(count)})
+    }).collect();
+    let models: Vec<_> = queries
+        .iter()
+        .map(|(s, k, i)| space.model(*s, *k, i))
+        .collect();
+    Ok(json!({
+        "finished":true,"forks":forks(readings),"counts":counts,
+        "frontier":space.frontier(),"models":models
+    }))
+}
+
 fn exclusion(args: &V) -> Result<V> {
     use crate::exclusion::{Proof, System};
     let seeds = rationals(&args["seeds"])?;
@@ -656,6 +697,7 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
         )?),
         "cycles" => cycles(&args["successor"])?,
         "reachable" => reachable(args)?,
+        "induce" => induce(args)?,
         "exclusion" => exclusion(args)?,
         "affine" => {
             let updates = updates(&args["updates"], natural)?;

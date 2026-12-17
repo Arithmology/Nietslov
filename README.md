@@ -15,7 +15,9 @@ integer affine updates and threshold observations it can also
 [derive the finite machine](docs/api.md#discovering-the-state-space).
 For rational affine updates it can [prove a value can never occur](docs/api.md#proving-exclusion)
 even when the orbit comes arbitrarily close. Omit the target to discover
-whole families of impossible values.
+whole families of impossible values. With just an ordered record of readings,
+Nietslov can [infer states and interactions together](docs/api.md#inferring-states-and-interactions)
+and point out distinctions every explanation must make.
 Given a bounded polynomial inequality it can count the solutions and read one by address.
 
 Every experiment tries to improve what the engine can do. [Every change to
@@ -93,12 +95,13 @@ nietslov run exploration
 nietslov run histories
 nietslov run arithmetic
 nietslov run absence
+nietslov run induction
 nietslov run sweep-scale
 nietslov run depth
 nietslov run reuse
 ```
 
-The fourteen native experiments include [seven studies of observations](experiments/README.md),
+The fifteen native experiments include [eight studies of observations](experiments/README.md),
 [five comparisons of probe selection](experiments/sweeps.md),
 a test of decision graphs up to 4,096 bits, and a measurement of repeated
 queries and factorization. Use `--output DIR` to keep the result and evidence

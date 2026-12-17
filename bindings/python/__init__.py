@@ -20,6 +20,7 @@ __all__ = [
     "reachable",
     "cycles",
     "affine",
+    "induce",
     "exclusion",
     "history",
     "distinguish",
@@ -171,6 +172,17 @@ def affine(seeds, updates, below, *, budget=None):
     """Discover the reachable machine for affine updates and strict comparisons."""
     return _call(
         "affine", seeds=list(seeds), updates=list(updates), below=list(below), budget=budget
+    )
+
+
+def induce(readings, *, queries=None, budget=None, model=None):
+    """Infer states and interactions or check a proposed assignment."""
+    return _call(
+        "induce",
+        readings=list(readings),
+        queries=None if queries is None else list(queries),
+        budget=budget,
+        model=model,
     )
 
 

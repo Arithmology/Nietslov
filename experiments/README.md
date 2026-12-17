@@ -317,3 +317,46 @@ each reachable residue is itself reachable as an integer.
 The excluded remainders include 64. Adding a reset to two invalidates
 the old proof. The new system must admit the route 0 → 2 → 7 → 21 → 64,
 and none of its discovered exclusions may rule that route out.
+
+## Which states and interactions do the readings require?
+
+Run `nietslov run induction`. The [engine](../src/induction.rs) receives
+one ordered record. A representation assigns state labels to positions
+and action labels to gaps. Equal states must emit equal readings. Equal
+source states with equal actions must give equal successors. Conversely,
+if both conditions hold, the assignments define a partial deterministic
+machine that replays the record. This characterizes the entire space on
+observed occurrences. It cannot settle which untried actions are possible.
+
+For each state assignment up to renaming, group the steps by source and
+destination. An action can be reused on the same edge, borrowed from a
+different source or introduced for the first time. If k names have been
+used, u at this source and v on this edge, those choices have multiplicities
+v, k − u and 1. The engine stores these counts and shares the computation
+across assignments with the same edge boundaries. It can recover an
+individual explanation by following one path through the counts.
+
+Two extremes also follow directly. With one state per reading, the
+largest number of different successors of a reading is the minimum
+action count. With just one action, the first repeated state forces the
+remaining suffix to agree with an earlier occurrence. The longest such
+suffix, including overlaps, gives the earliest possible repeat. Both
+constructions run in linear expected time.
+
+The [experiment](induction.rs) checks every reading pattern through
+length six up to relabelling. An independent control tries every pair
+of partitions, rejects violations and compares the surviving set to
+every address. It also checks both extremes. There are 278 patterns
+and 93,887 compatible assignments across them.
+
+For `A B A C A D`, the existing `Sweep` receives all 6,070 deterministic
+assignments of six positions and five gaps before seeing the readings.
+It filters them using unequal readings and counts the remaining size
+pairs. The new engine starts with only the record. Timing excludes
+construction of the supplied table and requires identical counts.
+The minimal pairs of state and action counts are (4,3), (5,2) and (6,1).
+
+For 41 distinct readings every partition of the 40 gaps works. The
+experiment checks the total against the Bell triangle and reads the
+last address in each size pair. Finally, a proposed model that merges
+both departures from A in `A B A C` must fail verification.

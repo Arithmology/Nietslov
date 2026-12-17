@@ -168,6 +168,8 @@ mod exploration;
 mod histories;
 #[path = "implications.rs"]
 mod implications;
+#[path = "induction.rs"]
+mod induction;
 #[path = "joints.rs"]
 mod joints;
 #[path = "observations.rs"]
@@ -177,6 +179,7 @@ pub use arithmetic::arithmetic;
 pub use exploration::exploration;
 pub use histories::histories;
 pub use implications::implications;
+pub use induction::induction;
 pub use joints::joints;
 pub use observations::observations;
 
