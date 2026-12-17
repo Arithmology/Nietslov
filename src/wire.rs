@@ -757,6 +757,11 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
         )?),
         "cycles" => cycles(&args["successor"])?,
         "reachable" => reachable(args)?,
+        "renewal" => json!(crate::renewal::discover(
+            array(&args["readings"])?,
+            optional(args, "attempts", |a| list(a, size))?.as_deref(),
+            optional(args, "budget", size)?.unwrap_or(262144)
+        )?),
         "interactions" => json!(crate::interactions::discover(&parse::<
             Vec<crate::interactions::Trial<V>>,
         >(&args["trials"])?)?),

@@ -113,6 +113,12 @@
     "returns": "The smallest machine preserving all future comparison vectors, the start for each seed and half-open intervals by state. Null upper endpoint means unbounded. The first seed is the default machine start. Exhaustion returns finished=false and machine=null.",
     "example": {"operation":"affine","seeds":[0],"updates":[[3,0],[3,1]],"below":[1,64]}
   },
+  "renewal": {
+    "required": ["readings"], "optional": ["attempts","budget"],
+    "usage": "Give one continuous, nonempty sequence of exact readings. For recorded attempts give one nonnegative ID per gap. Omit attempts for autonomous evolution. Budget (default 262144) bounds search and replay, and separately the trial learner's inputs and prefix checks.",
+    "returns": "access reports minimum size, count of smallest fits, shared visits to the present state, trial spans [start,end], observed order and a new schedule of trial indices. through is the inclusive state bound supporting all schedules on observed edges. obstruction shows the first failing fit. With attempts, learning gives measured spans, an interactions inference and an optional plan of trial indices for the next probe and return. No control or permission is assumed. On exhaustion finished=false and only completed bounds stand.",
+    "example": {"operation":"renewal","readings":[0,2,0,1,0,1,0,2,0,1,0,2,0],"attempts":[1,1,0,1,0,0,1,1,0,0,1,0]}
+  },
   "interactions": {
     "required": ["trials"], "optional": [],
     "usage": "Give repeatable trials from reset as {word,reading}. The word contains opaque nonnegative attempt IDs. Optional permission is an explicit boolean for the final attempt only. Add requested trials to the record and call again.",

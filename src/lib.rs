@@ -9,6 +9,7 @@ pub mod induction;
 pub mod interactions;
 pub mod linear;
 pub mod relation;
+pub mod renewal;
 pub mod sweep;
 
 pub use num_bigint::{BigInt as Int, BigUint as Nat};

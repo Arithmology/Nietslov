@@ -58,6 +58,16 @@ class ExactTests(TestCase):
 
 
 class FiniteTests(TestCase):
+    def test_return_without_supplied_boundaries(self):
+        passive = ns.renewal("ABABABA")
+        self.assertEqual(passive["access"]["through"], 6)
+        self.assertIsNone(passive["learning"])
+        report = ns.renewal("ABACA", attempts=iter([0, 1, 0, 1]))
+        self.assertEqual(report["access"]["visits"], [4])
+        self.assertIsNone(ns.renewal("ABA", budget=0)["access"])
+        with self.assertRaises(ValueError):
+            ns.renewal("ABA", attempts=[0])
+
     def test_all_completions_include_irrelevant_choices(self):
         a, b = [{0: 2}, {0: 3}, {0: 3}], [{"h": 0}, {"h": 1}]
         self.assertEqual(len(ns.join(1, [a, b])), 4)
@@ -169,6 +179,7 @@ class InterfaceTests(TestCase):
             affine=dict(seeds=[0], updates=[[3, 0], [3, 1]], below=[1, 64]),
             exclusion=dict(seeds=[1], updates=[["1/2", 0]], target=0),
             interactions=dict(trials=[dict(word=[], reading=0), dict(word=[7], reading=0)]),
+            renewal=dict(readings=list("XABACA"), attempts=[9, 0, 1, 1, 0]),
             induce=dict(readings=["A", "B", "A", "C"], queries=[[3, 2, 0]]),
             history=dict(machine=machine, words=[[0, 0]]),
             distinguish=dict(left=machine, right=machine),

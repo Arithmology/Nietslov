@@ -50,6 +50,7 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 | `affine` | `seeds`, `updates`, `below`, optional `budget` | Minimal machine, start indices and reachable intervals for integer arithmetic. |
 | `exclusion` | `seeds`, `updates`, optional `target`, `budget` or `proof` | Discover excluded residue classes or check a specific target under rational affine actions. |
 | `interactions` | `trials` | Ask for a missing observation or infer a predictive machine and action effects from repeatable trials. |
+| `renewal` | `readings`, optional `attempts`, `budget` | Recover trials from a single history, test arbitrary repetition and plan the next probe and return where supported. |
 | `induce` | `readings`, optional `queries`, `budget` or `model` | Infer state and action assignments together or check an explanation against the record. |
 | `history` | `machine` with `start`, `next` and `out`, optional `words` | Actions that can be kept as a set, behavior classes, witnesses and replayable records. |
 | `distinguish` | `left`, `right`, each with `start`, transition rows `next` and state labels `out` | A shortest sequence of input indices separating the machines. An empty sequence separates their initial states. Equivalent machines give `null`. |
@@ -244,6 +245,67 @@ Rust callers use `induction::Space::discover(&readings, budget)`,
 `induction::extremes` and `Model::check` work independently of the index.
 Python exposes `nietslov.induce` with the CLI argument names.
 See [the controls](../experiments/README.md#which-states-and-interactions-do-the-readings-require).
+
+## Recovering trials from one history
+
+```sh
+nietslov renewal '{"readings":["A","B","A","B","A","B","A"]}'
+nietslov renewal '{"readings":[0,2,0,1,0,1,0,2,0,1,0,2,0],"attempts":[1,1,0,1,0,0,1,1,0,0,1,0]}'
+```
+
+Give an ordered record ending **now**. Each state emits one exact reading.
+The same attempt in the same state has the same successor. For an autonomous
+process omit `attempts`. This assumes one fixed evolution step per gap.
+For recorded attempts give one opaque nonnegative ID per gap. The engine
+receives no state count, trial markers, return word or designated start.
+
+The `access` result describes the evidence for repetition.
+
+- `minimum` counts states in a smallest deterministic realization. `models`
+  counts such fits on visited positions up to renaming. Unobserved transitions
+  have no assigned destinations. `visits` gives positions sharing the final
+  state in **every** smallest fit. This is a hypothesis about the present.
+- `trials` gives one representative span `[l,r]` per distinct word between
+  consecutive visits. Read the attempts at indices `l..r` excluding `r`
+  and their responses at `l+1..=r`. `order` is the recorded sequence of
+  trial indices. `challenge` is a shortest unseen sequence of those indices.
+  An empty trial list means no common earlier visit was established.
+- `through` is the largest completed state count for which **every** fit
+  up to that size supports **every** finite trial schedule from now, with
+  identical readings on observed transitions. Hidden states may change.
+  `obstruction.states` gives a first larger fit that loses this property.
+  From its last state run the trial indices in `schedule`. On the final
+  trial, `step` indexes the attempted gap in the input. `observed` points
+  to the conflicting successor reading or is null for a missing transition.
+  Missing evidence leaves the response open. Without trials both fields
+  are null. A finite record alone gives no upper bound on the real state count.
+
+When attempts and visits permit it, `learning.evidence` lists the actual
+spans used by [the trial learner](#learning-from-repeatable-trials).
+`learning.inference` is its answer. The engine checks a proposed machine
+against every recorded prefix from each shared visit. A disagreement adds
+the corresponding observed span and triggers a new fit. For the next
+missing word or challenge, `learning.plan` lists trial indices that run
+the probe and complete its return. A null plan means these trials cannot
+supply that prefix. No attempt is assumed controllable or permitted.
+Append actual outcomes to the history and call again. A new measurement
+can revoke the previous identification.
+
+In the first example, two states suffice. Every fit through six states
+continues the alternation. Seven distinct states can leave the next step
+open. In the second example the learner asks for `000`. The plan `[2,1]`
+expands to `00` then `01`. The fourth step completes the return.
+
+The default budget of 262144 covers search nodes and replay steps.
+The autonomous fit charges one unit per reading. Learning has a separate
+allowance of the same size for refit inputs and prefix checks. With
+`finished=false`, an incomplete minimum returns `access=null`. Later
+exhaustion retains completed layers only. An unfinished learning pass
+gives `learning=null`. Search with multiple attempts can be exponential.
+
+Rust exposes `renewal::discover(&readings, attempts, budget)` and Python
+exposes `nietslov.renewal(readings, attempts=None, budget=None)`.
+See [the experiment](../experiments/README.md#can-one-history-supply-its-own-trials).
 
 ## Learning from repeatable trials
 
