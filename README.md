@@ -45,6 +45,26 @@ The first two sites are independent. The third is the second minus half the
 first, so the new reading reconstructs as `[3, 5, 7/2]`. The returned
 `ports` and `weights` let any caller resume without the original readings.
 
+## Can a question alone yield infinitely many solutions?
+
+Ask for infinitely many positive starts where six consecutive integers
+need exactly 2, 3, 4, 4, 3 and 2 cubes of integers, respectively.
+
+```sh
+nietslov construct '{"problem":{"run":{"power":3,"counts":[2,3,4,4,3,2]}}}'
+```
+
+Nietslov chooses which positions to solve together, finds examples and
+infers a recurrence. Its first starts are 2, 56 and 1946. The
+[certificate](docs/api.md#discovering-infinite-families) proves that the
+starts grow forever and each count is minimal. Prepending 1 to the counts
+asks a harder question. The same search finds seven examples and returns
+`unknown` for infinitude.
+
+With Lean 4.37.1 installed, run `nietslov run constructions --output families`
+to repeat [both searches and a fixed-sum control](experiments/constructions.rs)
+and verify every discovered family independently.
+
 ## Can a finite sequence reach 1/4?
 
 Start at zero. At each step choose x/3 or (x+2)/3. Nietslov discovers
@@ -135,7 +155,7 @@ nietslov run depth
 nietslov run reuse
 ```
 
-The nineteen experiments without external dependencies include [twelve studies of observations](experiments/README.md),
+The twenty experiments without external dependencies include [thirteen studies of observations](experiments/README.md),
 [five comparisons of probe selection](experiments/sweeps.md),
 a test of decision graphs up to 4,096 bits, and a measurement of repeated
 queries and factorization. Use `--output DIR` to keep the result and evidence

@@ -164,6 +164,8 @@ mod absence;
 mod arithmetic;
 #[path = "blindspots.rs"]
 mod blindspots;
+#[path = "constructions.rs"]
+mod constructions;
 #[path = "exploration.rs"]
 mod exploration;
 #[path = "histories.rs"]
@@ -189,6 +191,7 @@ mod transfer;
 pub use absence::absence;
 pub use arithmetic::arithmetic;
 pub use blindspots::blindspots;
+pub use constructions::study as constructions;
 pub use exploration::exploration;
 pub use histories::histories;
 pub use implications::implications;

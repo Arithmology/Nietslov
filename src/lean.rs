@@ -65,9 +65,7 @@ fn proved(output: &Output, name: &str) -> bool {
             == format!("'{name}' depends on axioms: [propext, Classical.choice, Quot.sound]")
 }
 
-/// Require a kernel proof for either verdict. An unavailable or inconclusive
-/// checker is an error, never a rejection or a fallback to native verification.
-pub fn verify(c: &Certificate) -> Result<bool> {
+fn require_toolchain() -> Result<()> {
     let pin = TOOLCHAIN.trim();
     let version = pin.split_once(":v").unwrap().1;
     let out = lean()
@@ -79,6 +77,27 @@ pub fn verify(c: &Certificate) -> Result<bool> {
     {
         return Err(format!("requires {pin} on PATH"));
     }
+    Ok(())
+}
+
+/// Check a generated orbit proof independently. Failure to compile is an error.
+pub fn verify_family(c: &crate::construction::Certificate) -> Result<bool> {
+    require_toolchain()?;
+    let output = check(&c.lean_source()?)?;
+    if proved(&output, "certified") {
+        return Ok(true);
+    }
+    Err(format!(
+        "Lean could not verify family: {}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    ))
+}
+
+/// Require a kernel proof for either verdict. An unavailable or inconclusive
+/// checker is an error, never a rejection or a fallback to native verification.
+pub fn verify(c: &Certificate) -> Result<bool> {
+    require_toolchain()?;
     let output = check(&source(c))?;
     if proved(&output, "certified") {
         return Ok(true);

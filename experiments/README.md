@@ -256,6 +256,42 @@ The forward path also classifies actions. Both methods agree on class
 counts and future outputs. Counting shows that compression can disappear.
 The number of boundaries can grow linearly with the largest threshold.
 
+## Can the solver discover a construction from the question alone?
+
+Run `nietslov run constructions --output families` with Lean 4.37.1 on PATH.
+The [experiment](constructions.rs) gives [the engine](../docs/api.md#discovering-infinite-families)
+each question independently. No examples, reduced equation, residue,
+formula or recurrence enter the search.
+
+| Question | Result |
+| --- | --- |
+| Infinitely many triples of cubes summing to 2 | A cubic polynomial family |
+| Infinitely many positive starts with minimum cube counts 2, 3, 4, 4, 3, 2 | A growing recurrence |
+| The same question with 1 prepended | Seven observed starts, infinitude unknown |
+
+For the first question, the previous finite index and the new sampler each
+find three ordered triples with bases in [−4,4]. Stopping after the 81 pair
+probes yields no construction. Given room to continue, the solver recovers
+the bases 1−6t³, −6t² and 1+6t³. The local release medians over seven
+batches were 1.59 ms to build the finite index, 1.77 µs to sample the first
+box and 26.2 ms to discover and check the family natively. Only the index
+supports subsequent address queries. Lean verification runs outside the
+measured loop.
+
+For the six counts, the engine keeps positions 0 and 5, derives the
+interior rows by adding unit cubes and infers the update
+(x,y) ↦ (1+x+4y, x+5y) starting at (0,0). The first starts are 2, 56
+and 1946. Modulo 9, shorter representations miss every required residue.
+
+For the seven counts it independently chooses positions 0 and 6.
+The final round reaches base radius 1536. It tests 112 ordered histories
+for polynomials and 35 triples for recurrences. None yields a proof.
+The search is bounded and leaves this question open.
+
+`result.json` includes the rounds and timing samples. Each success writes
+a portable certificate and a proof. Run `(cd families && lean Proof0.lean &&
+lean Proof1.lean)` to check the two quantified claims without Nietslov.
+
 ## Can Lean independently prove the result for 1/4?
 
 Run `nietslov run quarter --output quarter` with Lean 4.37.1 on PATH.
