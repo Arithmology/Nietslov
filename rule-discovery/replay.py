@@ -1,7 +1,7 @@
 """Reissue all standalone Milfoil requests and independently audit the key comparisons."""
 import hashlib,sys,collections,milfoil,importlib.metadata
 from kernel import load,save,base,distinguish
-from milfoil.agent import run as mf
+from certificates import mf
 
 for entry in (base/'frozen.sha256').read_text().splitlines():
     sha,name=entry.split()
@@ -16,7 +16,7 @@ for path in sorted([*base.glob('*-solver.json'),base/'certificates.json']):
         result=mf(rec['request'])
         raw=rec['response']
         e=evidence(result);old=evidence(raw)
-        assert e['status']==old['status'] and e['status'] in ['supported','counterexample']
+        assert e['status']==old['status'] and e['status'] in ['supported','counterexample'],e
         exact+=int(result==raw)
         if e['status']=='counterexample':
             spec=rec['request']['claims'][0]['parameters']['z3']

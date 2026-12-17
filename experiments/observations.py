@@ -4,8 +4,8 @@ import json
 from fractions import Fraction
 from pathlib import Path
 
-from continuation.number import Field
-from nietslov import Decoder
+from ..continuation.number import Field
+from nietslov import Decoder, decode
 
 SOURCE = Path(__file__).resolve().parents[1] / "continuation"
 
@@ -39,11 +39,11 @@ def run():
     misses = [set() for _ in range(6)]
     for network in networks:
         stream = readings(network)
-        decoder = Decoder(6)
+        model = None
         for step, missed in enumerate(misses, 1):
             values = next(stream)
-            decoder.observe(values)
-            if not matches(decoder, network):
+            model = decode([values], model=model)
+            if not matches(Decoder.from_model(model), network):
                 missed.add(network["id"])
             if step == 4:
                 control = Decoder(6)
@@ -52,22 +52,22 @@ def run():
                     single.add(network["id"])
 
         unseen = next(stream)
-        if reconstruct(decoder, unseen) != unseen:
-            raise AssertionError(f"Seventh reading failed on network {network['id']}")
+        live = [unseen[i] for i in model["ports"]]
+        if decode(model=model, live=live)["values"] != unseen:
+            raise RuntimeError(f"Seventh reading failed on network {network['id']}")
 
     total = len(networks)
-    print(f"Snapshot at step four: {total - len(single)}/{total}")
-    print("Successive observations:", [total - len(missed) for missed in misses])
-    print(f"Seventh reading reconstructed on all {total} networks")
-
     controls = json.loads((SOURCE / "controls.json").read_text())["degrees"]
     by_degree = {case["d"]: set(case["miss"]) for case in controls}
     if single != by_degree[1]:
-        raise AssertionError("Single snapshot disagrees with the rational control")
+        raise RuntimeError("Single snapshot disagrees with the rational control")
     for step, missed in enumerate(misses, 1):
         if missed != by_degree[step]:
-            raise AssertionError(f"Different networks recovered at degree {step}")
+            raise RuntimeError(f"Different networks recovered at degree {step}")
 
-
-if __name__ == "__main__":
-    run()
+    return {
+        "networks": total,
+        "single_snapshot": total - len(single),
+        "successive": [total - len(missed) for missed in misses],
+        "seventh_reconstructed": total,
+    }
