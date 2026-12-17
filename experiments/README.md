@@ -255,3 +255,44 @@ at 64 and 3.26 µs at 4,096. Running `History` on a prebuilt register took
 The forward path also classifies actions. Both methods agree on class
 counts and future outputs. Counting shows that compression can disappear.
 The number of boundaries can grow linearly with the largest threshold.
+
+## When can an event be excluded forever?
+
+Run `nietslov run absence`. Start at zero and allow x → x/3 or
+x → (x+2)/3 in any order. The [engine](../src/exclusion.rs) asks which
+values could precede the target. It follows every possible last action
+backwards, discharging predecessors outside a derived invariant interval
+or lattice. A seed or a matching constant action gives a concrete word.
+Otherwise a closed list of predecessors excludes its own first occurrence.
+A first occurrence would have to follow an earlier one.
+
+For a point q with predecessor p under x → ax + b, distances obey
+|ax + b − q| = |a| |x − p|. Starting from the seed and boundary distances,
+the engine reduces bounds until every inequality holds or it finds a
+cycle whose product of absolute slopes is below one. The cycle supplies
+a sequence approaching the target. Replaying a proof needs only the local
+inequalities or exclusions and the indicated word.
+
+The [control](absence.rs) removes middle thirds six times. On the grid
+i/729 the surviving intervals have width one grid unit. Their 64 left
+endpoints are finite words. Their 64 right endpoints require infinitely
+many trailing twos. The other 602 points lie in gaps. Each result must
+pass verification and each lower bound must fit the independently measured
+gap. The first possible hit of 2/3¹⁰²⁴ takes 1,024 actions. A budget of
+32 must leave that question open.
+
+With x → 2x/3 or (2x+1)/3, the two images cover [0,1]. Every point
+admits arbitrarily long inverse paths, so the forward orbit from zero
+comes arbitrarily close. Every finite denominator divides a power of
+three. The engine excludes 1/2 by finding the forbidden factor two.
+Changing the slopes to 3/4 and the offsets to 0 and 1/4 invalidates
+that proof. The two predecessors of 1/2 are now 1/3 and 2/3.
+Both require the forbidden factor three. Adding a reset to 1/6 to the
+first system instead admits both primes. At 64 backward points the
+search for 1/2 returns `unknown`.
+
+The timing comparison uses the common integer domain, starting at zero
+with 3x and 3x+2. For each integer t from 0 to 729, the existing `affine`
+engine tests equality using the two cuts t and t+1. Both paths must agree
+with the ternary digits of t before timing. Each sample measures one batch
+of 730 queries, excluding setup and verification.

@@ -95,6 +95,12 @@
     "returns": "The smallest machine preserving all future comparison vectors, the start for each seed and half-open intervals by state. Null upper endpoint means unbounded. The first seed is the default machine start. Exhaustion returns finished=false and machine=null.",
     "example": {"operation":"affine","seeds":[0],"updates":[[3,0],[3,1]],"below":[1,64]}
   },
+  "exclusion": {
+    "required": ["seeds","updates","target"], "optional": ["budget","proof"],
+    "usage": "Give rational seeds, actions [a,b] for x -> a*x+b and one rational target. Any finite word is allowed. Budget caps distinct backward points (default 4096). Supply a completed result as proof instead of a budget to verify it.",
+    "returns": "hit gives a seed index and word. separated proves a positive distance with points and bounds, target first. limit proves exclusion with arbitrary approach, by points and a cycle repeated before a suffix, or by a forbidden denominator divisor in a densely covered interval. unknown makes no claim. Verification returns valid.",
+    "example": {"operation":"exclusion","seeds":[0],"updates":[["1/3",0],["1/3","2/3"]],"target":"1/4"}
+  },
   "history": {
     "required": ["machine"], "optional": ["words"],
     "usage": "Supply a complete finite machine with start, next rows indexed by action and out labels. Optional words are sequences of action indices. Only behavior reachable from start counts.",

@@ -45,6 +45,7 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 | `reachable` | adjacency lists `graph`, `starts`, optional `allowed` | Reachable states and corresponding minimum edge distances within the allowed states. |
 | `cycles` | `successor`, one destination per state | Each recurrent cycle of the finite function once. |
 | `affine` | `seeds`, `updates`, `below`, optional `budget` | Minimal machine, start indices and reachable intervals for integer arithmetic. |
+| `exclusion` | `seeds`, `updates`, `target`, optional `budget` or `proof` | Find or check a finite hit, positive gap or unreachable limit under rational affine actions. |
 | `history` | `machine` with `start`, `next` and `out`, optional `words` | Actions that can be kept as a set, behavior classes, witnesses and replayable records. |
 | `distinguish` | `left`, `right`, each with `start`, transition rows `next` and state labels `out` | A shortest sequence of input indices separating the machines. An empty sequence separates their initial states. Equivalent machines give `null`. |
 | `normalize` | `bounds`, `expr` | Lowered expression and primitive polynomial as exponent and coefficient pairs. |
@@ -74,6 +75,41 @@ dropped. The default is 65,536. On exhaustion the engine returns
 `finished=false` and a null machine. In Rust, `affine::discover` returns
 `Ok(None)` in this case. Python exposes `nietslov.affine` with the CLI
 argument names. See [the derivation and controls](../experiments/README.md#when-does-unbounded-arithmetic-have-a-finite-description).
+
+## Proving exclusion
+
+```sh
+nietslov exclusion '{"seeds":[0],"updates":[["1/3",0],["1/3","2/3"]],"target":"1/4"}'
+```
+
+Give the complete list of allowed actions x → ax + b. Any finite word,
+including the empty word, may act on any seed. The engine derives its
+own invariant from the rational inputs. A finite record alone cannot
+justify excluding an event under other possible actions.
+
+- `hit` gives a `seed` index and a `word` of action indices in execution order.
+- `separated` proves that every reachable value stays at least `bounds[i]`
+  from `points[i]`. The target comes first. The bound can be conservative.
+- `limit` proves that the target never occurs and that the infimum
+  distance is zero. In the example the excluded `points` are 1/4 and
+  3/4. Repeating `cycle` [1,0] divides the error by nine each time.
+  Apply `suffix` after the repetitions. A second form gives a `divisor`
+  coprime to all reachable denominators. It excludes the target or
+  its predecessors in an interval covered by contracting images.
+- `unknown` makes no claim. The default `budget` allows 4,096 distinct
+  backward points. Some searches can keep growing without bound.
+
+Pass the completed result as `proof` with the original inputs to check
+it without searching. For example, the following returns `{"valid":true}`.
+
+```sh
+nietslov exclusion '{"seeds":[0],"updates":[["1/3",0],["1/3","2/3"]],"target":"1/4","proof":{"status":"limit","points":["1/4","3/4"],"cycle":[1,0],"suffix":[]}}'
+```
+
+Rust callers prepare `exclusion::System::new(&seeds, &updates)` once
+and reuse `discover(&target, budget)` and `verify(&target, &proof)`.
+`Ok(None)` means unknown. Python exposes `nietslov.exclusion` with the
+CLI argument names. See [the experiment](../experiments/README.md#when-can-an-event-be-excluded-forever).
 
 ## Learning from histories
 

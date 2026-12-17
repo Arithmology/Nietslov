@@ -79,6 +79,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::arithmetic),
     },
     Experiment {
+        name: "absence",
+        title: "When can an event that has never occurred be excluded forever?",
+        requires: &[],
+        native: Some(experiments::absence),
+    },
+    Experiment {
         name: "joints",
         title: "Can identical streams require different joint observations?",
         requires: &[],

@@ -158,6 +158,8 @@ pub fn reuse() -> Result<Value> {
 mod sweeps;
 pub use sweeps::{sweep_closures, sweep_histories, sweep_joints, sweep_scale, sweep_wirings};
 
+#[path = "absence.rs"]
+mod absence;
 #[path = "affine.rs"]
 mod arithmetic;
 #[path = "exploration.rs"]
@@ -170,6 +172,7 @@ mod implications;
 mod joints;
 #[path = "observations.rs"]
 mod observations;
+pub use absence::absence;
 pub use arithmetic::arithmetic;
 pub use exploration::exploration;
 pub use histories::histories;

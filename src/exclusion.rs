@@ -1,0 +1,415 @@
+//! Point reachability under any finite word of rational affine updates.
+//! Work backwards from the proposed event. A closed set of missing
+//! predecessors proves exclusion even when the forward orbit is infinite.
+use crate::{finite, Int, Rational as Q, Result};
+use indexmap::IndexMap;
+use num_integer::Integer;
+use num_traits::{One, Signed, Zero};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Proof {
+    Hit {
+        seed: usize,
+        word: Vec<usize>,
+    },
+    /// Each point stays at least its corresponding distance away.
+    /// The first point is the target. Bounds need not be sharp.
+    Separated {
+        points: Vec<Q>,
+        bounds: Vec<Q>,
+    },
+    /// No point in the list occurs. Repeating cycle before suffix
+    /// approaches the first point arbitrarily closely.
+    Limit {
+        points: Vec<Q>,
+        cycle: Vec<usize>,
+        suffix: Vec<usize>,
+    },
+    /// Reachable denominators stay coprime to divisor. Together with
+    /// the listed exclusions this rules out the target even though
+    /// contracting images cover the invariant interval.
+    Dense {
+        points: Vec<Q>,
+        divisor: Int,
+    },
+}
+
+pub struct System<'a> {
+    seeds: &'a [Q],
+    updates: &'a [(Q, Q)],
+    lower: Option<Q>,
+    upper: Option<Q>,
+    spacing: Option<Q>,
+    cover: Option<Int>,
+}
+
+// The first parent of each predecessor gives a forward route to the target.
+type Edge = (usize, usize); // action, vertex
+type Search = IndexMap<Q, Option<Edge>>;
+fn route(nodes: &Search, mut i: usize) -> Vec<usize> {
+    let mut word = Vec::new();
+    while let Some((action, parent)) = nodes[i] {
+        word.push(action);
+        i = parent;
+    }
+    word
+}
+
+impl<'a> System<'a> {
+    /// Prepare invariant bounds once, independently of any target.
+    pub fn new(seeds: &'a [Q], updates: &'a [(Q, Q)]) -> Result<Self> {
+        let origin = seeds.first().ok_or("expected at least one seed")?;
+        let mut lo = seeds.iter().min().unwrap().clone();
+        let mut hi = seeds.iter().max().unwrap().clone();
+        let (lower, upper) = if updates.iter().all(|(a, _)| !a.is_negative()) {
+            for (a, b) in updates {
+                if a < &Q::one() {
+                    let fixed = b / (Q::one() - a);
+                    lo = lo.min(fixed.clone());
+                    hi = hi.max(fixed);
+                }
+            }
+            (
+                updates.iter().all(|(a, b)| a * &lo + b >= lo).then_some(lo),
+                updates.iter().all(|(a, b)| a * &hi + b <= hi).then_some(hi),
+            )
+        } else if updates.iter().all(|(a, _)| a.abs() < Q::one()) {
+            let r = updates.iter().fold(lo.abs().max(hi.abs()), |r, (a, b)| {
+                r.max(b.abs() / (Q::one() - a.abs()))
+            });
+            (Some(-&r), Some(r))
+        } else {
+            (None, None)
+        };
+
+        // For integer slopes the differences from the origin remain
+        // multiples of the gcd of seed differences and one-step offsets.
+        let spacing = updates.iter().all(|(a, _)| a.is_integer()).then(|| {
+            seeds
+                .iter()
+                .map(|x| x - origin)
+                .chain(updates.iter().map(|(a, b)| a * origin + b - origin))
+                .fold(Q::zero(), |g, d| {
+                    Q::new(g.numer().gcd(d.numer()), g.denom().lcm(d.denom()))
+                })
+        });
+        let cover = lower.as_ref().zip(upper.as_ref()).and_then(|(lo, hi)| {
+            if lo == hi {
+                return None;
+            }
+            // Every point has a preimage in the interval under a strict
+            // contraction. Pulling back n times then running the word
+            // from any seed gives error at most width * max_slope^n.
+            let mut images: Vec<_> = updates
+                .iter()
+                .filter(|(a, _)| a.abs() < Q::one())
+                .map(|(a, b)| {
+                    if a.is_negative() {
+                        (a * hi + b, a * lo + b)
+                    } else {
+                        (a * lo + b, a * hi + b)
+                    }
+                })
+                .collect();
+            images.sort_unstable();
+            let mut end = lo;
+            for (l, r) in &images {
+                if l > end {
+                    return None;
+                }
+                end = end.max(r);
+            }
+            if end < hi {
+                return None;
+            }
+            // Reduced denominators can only inherit prime factors
+            // from the seeds and the complete action list.
+            Some(
+                seeds
+                    .iter()
+                    .chain(updates.iter().flat_map(|(a, b)| [a, b]))
+                    .fold(Int::one(), |d, x| d.lcm(x.denom())),
+            )
+        });
+        Ok(Self {
+            seeds,
+            updates,
+            lower,
+            upper,
+            spacing,
+            cover,
+        })
+    }
+
+    fn distance(&self, x: &Q) -> Q {
+        let d = match (&self.lower, &self.upper) {
+            (Some(lo), _) if x < lo => lo - x,
+            (_, Some(hi)) if x > hi => x - hi,
+            _ => Q::zero(),
+        };
+        let Some(step) = &self.spacing else {
+            return d;
+        };
+        let origin = &self.seeds[0];
+        let offset = if origin.is_zero() {
+            x.abs()
+        } else {
+            (x - origin).abs()
+        };
+        if step.is_zero() {
+            return offset;
+        }
+        let r = offset % step;
+        if r.is_zero() {
+            d
+        } else {
+            d.max(r.clone().min(step - r))
+        }
+    }
+
+    // Strip every prime supported by the inputs without factoring.
+    // A surviving factor excludes this point. Only use this shortcut
+    // when the cover independently settles the distance question.
+    fn forbidden(&self, x: &Q) -> Option<Int> {
+        let base = self.cover.as_ref()?;
+        let mut d = x.denom().clone();
+        while !d.is_one() {
+            let common = base.gcd(&d);
+            if common.is_one() {
+                return Some(d);
+            }
+            d /= common;
+        }
+        None
+    }
+
+    /// Return None if the budget for distinct inverse points runs out
+    /// before a proof is found. The budget never certifies absence.
+    pub fn discover(&self, target: &Q, budget: usize) -> Result<Option<Proof>> {
+        if budget == 0 {
+            return Ok(None);
+        }
+        let distance = self.distance(target);
+        if distance.is_positive() {
+            return Ok(Some(Proof::Separated {
+                points: vec![target.clone()],
+                bounds: vec![distance],
+            }));
+        }
+        if let Some(divisor) = self.forbidden(target) {
+            return Ok(Some(Proof::Dense {
+                points: vec![target.clone()],
+                divisor,
+            }));
+        }
+        let mut divisor = Int::one();
+        let mut nodes = Search::from([(target.clone(), None)]);
+        let mut edges = Vec::new();
+        let mut bounds = Vec::new();
+        let mut truncated = false;
+        while let Some((point, _)) = nodes.get_index(edges.len()) {
+            let i = edges.len();
+            let point = point.clone();
+            let mut row = Vec::new();
+            if let Some(seed) = self.seeds.iter().position(|x| x == &point) {
+                return Ok(Some(Proof::Hit {
+                    seed,
+                    word: route(&nodes, i),
+                }));
+            }
+            // Lattice points are already a full step apart. No
+            // distance propagation is necessary in that case.
+            let mut bound = self
+                .spacing
+                .clone()
+                .unwrap_or_else(|| self.seeds.iter().map(|x| (x - &point).abs()).min().unwrap());
+            for (action, (a, b)) in self.updates.iter().enumerate() {
+                let delta = &point - b;
+                if a.is_zero() {
+                    if delta.is_zero() {
+                        let mut word = vec![action];
+                        word.extend(route(&nodes, i));
+                        return Ok(Some(Proof::Hit { seed: 0, word }));
+                    }
+                    bound = bound.min(delta.abs());
+                    continue;
+                }
+                let prior = delta / a;
+                let d = self.distance(&prior);
+                if !d.is_zero() {
+                    if self.spacing.is_none() {
+                        bound = bound.min(a.abs() * d);
+                    }
+                    continue;
+                }
+                if let Some(factor) = self.forbidden(&prior) {
+                    divisor = divisor.lcm(&factor);
+                    continue;
+                }
+                let entry = nodes.entry(prior);
+                let j = entry.index();
+                if j == budget {
+                    // A pending point may still be a seed or a reset.
+                    truncated = true;
+                    continue;
+                }
+                entry.or_insert(Some((action, i)));
+                if self.spacing.is_none() {
+                    row.push((action, j));
+                }
+            }
+            bounds.push(bound);
+            edges.push(row);
+        }
+        if truncated {
+            return Ok(None);
+        }
+        if !divisor.is_one() {
+            return Ok(Some(Proof::Dense {
+                points: nodes.into_keys().collect(),
+                divisor,
+            }));
+        }
+        self.separate(nodes, edges, bounds).map(Some)
+    }
+
+    // Relax d[i] <= |a| d[j] along each inverse edge. Every chosen
+    // successor records a strict improvement. Around a chosen cycle,
+    // at least one successor has become strictly smaller since its
+    // predecessor's last update (including a self-update).
+    // Multiplying around the cycle therefore gives a factor below one.
+    // Without such cycles the minima are attained on simple paths.
+    fn separate(&self, nodes: Search, edges: Vec<Vec<Edge>>, mut bounds: Vec<Q>) -> Result<Proof> {
+        if self.spacing.is_some() {
+            return Ok(Proof::Separated {
+                bounds,
+                points: nodes.into_keys().collect(),
+            });
+        }
+        let mut next: Vec<_> = (0..nodes.len()).collect();
+        let mut actions = vec![None; nodes.len()];
+        loop {
+            let mut changed = false;
+            for (i, row) in edges.iter().enumerate().rev() {
+                for &(action, j) in row {
+                    let candidate = self.updates[action].0.abs() * &bounds[j];
+                    if candidate < bounds[i] {
+                        bounds[i] = candidate;
+                        next[i] = j;
+                        actions[i] = Some(action);
+                        changed = true;
+                    }
+                }
+            }
+            if !changed {
+                return Ok(Proof::Separated {
+                    points: nodes.into_keys().collect(),
+                    bounds,
+                });
+            }
+            for path in finite::cycles(&next)? {
+                if actions[path[0]].is_some() {
+                    let suffix = route(&nodes, path[0]);
+                    let cycle = path.iter().rev().map(|&j| actions[j].unwrap()).collect();
+                    return Ok(Proof::Limit {
+                        points: nodes.into_keys().collect(),
+                        cycle,
+                        suffix,
+                    });
+                }
+            }
+        }
+    }
+
+    fn apply(&self, x: &Q, word: &[usize]) -> Option<Q> {
+        word.iter().try_fold(x.clone(), |x, &i| {
+            let (a, b) = self.updates.get(i)?;
+            Some(a * x + b)
+        })
+    }
+
+    /// Check only the supplied witness and local induction obligations.
+    /// No search, depth limit or trust in a reported verdict is required.
+    pub fn verify(&self, target: &Q, proof: &Proof) -> bool {
+        let (points, bounds, divisor) = match proof {
+            Proof::Dense { points, divisor } => {
+                if divisor <= &Int::one()
+                    || !self
+                        .cover
+                        .as_ref()
+                        .is_some_and(|base| base.gcd(divisor).is_one())
+                    || !self.distance(target).is_zero()
+                {
+                    return false;
+                }
+                (points, None, Some(divisor))
+            }
+            Proof::Hit { seed, word } => {
+                return self
+                    .seeds
+                    .get(*seed)
+                    .and_then(|x| self.apply(x, word))
+                    .as_ref()
+                    == Some(target)
+            }
+            Proof::Separated { points, bounds } => {
+                if bounds.len() != points.len() || !bounds.iter().all(Q::is_positive) {
+                    return false;
+                }
+                (points, Some(bounds), None)
+            }
+            Proof::Limit {
+                points,
+                cycle,
+                suffix,
+            } => {
+                let Some(b) = self.apply(&Q::zero(), cycle) else {
+                    return false;
+                };
+                let a = self.apply(&Q::one(), cycle).unwrap() - &b;
+                if a.abs() >= Q::one()
+                    || self.apply(&(b / (Q::one() - a)), suffix).as_ref() != Some(target)
+                {
+                    return false;
+                }
+                (points, None, None)
+            }
+        };
+        let forbidden = |x: &Q| divisor.is_some_and(|d| !x.denom().gcd(d).is_one());
+        let ids: std::collections::HashMap<_, _> =
+            points.iter().enumerate().map(|(i, x)| (x, i)).collect();
+        if points.first() != Some(target) || ids.len() != points.len() {
+            return false;
+        }
+        for (i, q) in points.iter().enumerate() {
+            let enough = |d: Q| bounds.map_or_else(|| d.is_positive(), |r| d >= r[i]);
+            if forbidden(q) || enough(self.distance(q)) {
+                continue;
+            }
+            if !self.seeds.iter().all(|x| enough((x - q).abs())) {
+                return false;
+            }
+            for (a, b) in self.updates {
+                if a.is_zero() {
+                    if !enough((b - q).abs()) {
+                        return false;
+                    }
+                    continue;
+                }
+                let p = (q - b) / a;
+                if forbidden(&p) || enough(a.abs() * self.distance(&p)) {
+                    continue;
+                }
+                let Some(&j) = ids.get(&p) else {
+                    return false;
+                };
+                if let Some(r) = bounds {
+                    if !enough(a.abs() * &r[j]) {
+                        return false;
+                    }
+                }
+            }
+        }
+        true
+    }
+}

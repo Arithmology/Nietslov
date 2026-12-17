@@ -143,6 +143,7 @@ class InterfaceTests(TestCase):
             join=dict(sites=1, tables=[[{"0": "1/2"}]]),
             supports=dict(rows=[[1, 1]], lower=[1]),
             affine=dict(seeds=[0], updates=[[3, 0], [3, 1]], below=[1, 64]),
+            exclusion=dict(seeds=[1], updates=[["1/2", 0]], target=0),
             history=dict(machine=machine, words=[[0, 0]]),
             distinguish=dict(left=machine, right=machine),
             normalize=params,
