@@ -13,6 +13,17 @@ def sensors(shared):
     return left, right
 
 
+def independent_choices(count):
+    # The hidden bits occur in one table each. No later law reads them.
+    left, right = sensors(True)
+    middle = [[{f"bit{i}": value} for value in (0, 1)] for i in range(count)]
+    decoder = Decoder(4, relations=[left, *middle, right])
+    conflict = decoder.observe((1, 1, 1, 0))
+    if conflict is None or conflict.terms != ((1, 1), (2, 1)):
+        raise AssertionError("independent bits changed the conflict")
+    print("independent assignments", 2**count, "same exclusion")
+
+
 def run():
     # Site 0 is constant. Site 3 is an unrelated reading.
     history = [(1, x, y, z) for x, y in [(0, 0), (0, 1), (1, 0)] for z in (0, 1)]
@@ -42,3 +53,4 @@ def run():
 
 if __name__ == "__main__":
     run()
+    independent_choices(16)

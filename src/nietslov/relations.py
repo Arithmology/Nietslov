@@ -29,6 +29,8 @@ class Relations:
             return {k: Fraction(v) for k, v in row.items()}
 
         self._tables = tuple(tuple(map(normalize, table)) for table in tables)
+        self._last = {key: i for i, table in enumerate(self._tables)
+                      for row in table for key in row}
         self.conflicts = ()
         if self._complete({}) is None:
             raise ValueError("relations have no common completion")
@@ -43,15 +45,17 @@ class Relations:
             elif len(stack) > len(self._tables):
                 return current
             else:
-                table = self._tables[len(stack) - 1]
-                stack.append(self._extensions(current, table))
+                stack.append(self._extensions(current, len(stack) - 1))
         return None
 
-    @staticmethod
-    def _extensions(current, table):
-        for row in table:
+    def _extensions(self, current, index):
+        for row in self._tables[index]:
             if all(current.get(k, v) == v for k, v in row.items()):
                 yield current | row
+                # If this choice added no constraint on later tables, a
+                # different choice here cannot rescue a failed suffix.
+                if all(k in current or self._last[k] == index for k in row):
+                    return
 
     def conflict(self, values):
         if not self._tables:

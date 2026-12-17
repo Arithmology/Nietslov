@@ -52,3 +52,14 @@ class RelationTests(TestCase):
         for tables in ([[]], [[{"a": 0}], [{"a": 1}]], [[{-1: 0}]], [[{1: 0}]]):
             with self.subTest(tables=tables), self.assertRaises(ValueError):
                 Decoder(1, relations=tables)
+
+    def test_only_shared_assignments_can_constrain_later_tables(self):
+        tables = [
+            [{"link": 0}, {"link": 1}],
+            [{"local": 4}, {"local": 5}],
+            [{"link": 1, 0: 3}],
+        ]
+        decoder = Decoder(1, relations=tables)
+        conflict = decoder.observe((2,))
+        self.assertEqual(dict(conflict.witnesses[0]), {"link": 1, "local": 4, 0: 3})
+        self.assertIsNone(decoder.observe((3,)))

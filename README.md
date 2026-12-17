@@ -72,3 +72,10 @@ does not certify feasibility.
 The search can be exponential in the number of tables. It establishes
 incompatibility relative to the supplied laws. It cannot infer from the
 stream alone whether the sources are shared or which reading to change.
+
+The same experiment inserts 16 independent hidden bits between the two
+sensor laws. There are 65,536 assignments to these bits. Earlier, for a
+fixed incompatible source, the search retried the last sensor for every
+assignment. Now it tries just one. If a row adds no binding that a later
+table can read, a failure further down cannot be repaired by choosing a
+different row here. The excluded pair is unchanged.
