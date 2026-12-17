@@ -59,7 +59,7 @@ impl Model {
     }
 }
 
-fn encode<T: Eq + Hash>(readings: &[T]) -> (Vec<usize>, usize) {
+pub(crate) fn encode<T: Eq + Hash>(readings: &[T]) -> (Vec<usize>, usize) {
     let mut ids = HashMap::new();
     let states = readings
         .iter()
@@ -121,9 +121,21 @@ pub fn extremes<T: Eq + Hash>(readings: &[T]) -> Result<Vec<Model>> {
     // remaining suffix to match its earlier occurrence. The Z array
     // of the reversed readings finds the longest such suffix, allowing
     // overlap. Repeating at that shift realizes the lower bound.
+    let z = suffix_matches(readings);
+    let shift = (1..n).rev().max_by_key(|&d| z[d]).unwrap();
+    let states = orbit(n, n - z[shift], shift);
+    ends.push(Model {
+        states,
+        actions: vec![0; n - 1],
+    });
+    Ok(ends)
+}
+
+/// z[d] counts trailing readings matching those d positions earlier.
+pub(crate) fn suffix_matches<T: Eq>(readings: &[T]) -> Vec<usize> {
+    let n = readings.len();
     let mut z = vec![0; n];
     let (mut left, mut right) = (0, 0);
-    let (mut longest, mut shift) = (0, 1);
     for d in 1..n {
         if d < right {
             z[d] = z[d - left].min(right - d);
@@ -134,20 +146,16 @@ pub fn extremes<T: Eq + Hash>(readings: &[T]) -> Result<Vec<Model>> {
         if d + z[d] > right {
             (left, right) = (d, d + z[d]);
         }
-        if z[d] > longest {
-            (longest, shift) = (z[d], d);
-        }
     }
-    let split = n - longest;
+    z
+}
+
+pub(crate) fn orbit(n: usize, split: usize, shift: usize) -> Vec<usize> {
     let mut states: Vec<_> = (0..split).collect();
     for i in split..n {
         states.push(states[i - shift]);
     }
-    ends.push(Model {
-        states,
-        actions: vec![0; n - 1],
-    });
-    Ok(ends)
+    states
 }
 
 // Sort steps by (source, destination). For the next step only three

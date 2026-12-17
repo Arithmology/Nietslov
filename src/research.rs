@@ -103,6 +103,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::interactions),
     },
     Experiment {
+        name: "renewal",
+        title: "Can a continuous history supply its own repeatable trials?",
+        requires: &[],
+        native: Some(experiments::renewal),
+    },
+    Experiment {
         name: "joints",
         title: "Can identical streams require different joint observations?",
         requires: &[],

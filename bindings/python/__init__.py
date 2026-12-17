@@ -24,6 +24,7 @@ __all__ = [
     "cycles",
     "affine",
     "interactions",
+    "renewal",
     "induce",
     "exclusion",
     "history",
@@ -193,6 +194,16 @@ def affine(seeds, updates, below, *, budget=None):
     """Discover the reachable machine for affine updates and strict comparisons."""
     return _call(
         "affine", seeds=list(seeds), updates=list(updates), below=list(below), budget=budget
+    )
+
+
+def renewal(readings, *, attempts=None, budget=None):
+    """Discover reusable trials and challenge them from one continuous trace."""
+    return _call(
+        "renewal",
+        readings=list(readings),
+        attempts=None if attempts is None else list(attempts),
+        budget=budget,
     )
 
 

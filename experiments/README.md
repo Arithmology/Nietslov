@@ -421,3 +421,88 @@ Timings compare predictive class recovery from the full supplied machine
 using `History` with the final fit from the 86 trials. They exclude data
 collection. The modelled tasks use different inputs. In particular,
 learning includes replay and finding separating experiments.
+
+## Can one history supply its own trials?
+
+```sh
+nietslov run renewal
+```
+
+[The experiment](renewal.rs) gives the engine one uninterrupted sequence
+of readings with one opaque token per step. No restart, state count,
+transition table or trial boundaries are supplied. A hidden counter t
+increases forever. At odd steps the reading is the current binary token
+plus one. At even steps it is zero. No word can bring opposite phases
+to the same phase, so the system has no global reset word.
+
+### What comes back
+
+The engine enumerates partial deterministic explanations by increasing
+numbers of visited states. It intersects the visits to the current state
+in every smallest explanation. Each interval between consecutive common
+visits can be traversed again in all those explanations. No recovered
+word can be a proper prefix of another. Such a prefix would have created
+an intermediate common visit.
+
+The engine then tries to break repeatability with successively larger
+explanations. Starting at the final state of each fit, it applies every
+trial from each reachable trial boundary. It checks every intermediate
+response and includes the resulting boundary states in the search.
+Closure proves agreement for every finite composition by induction on
+the number of trials. This permits drift in the hidden state. A missing
+transition or a different reading yields a finite obstruction. A state
+per position always leaves the last state without an observed exit.
+The bound concerns visited transitions in the model class. No finite
+record rules out that last explanation.
+
+As a negative control, the readings A B A C A under attempts 0 1 0 1
+have two minimum four-state explanations. They disagree on which earlier
+A is the present one. The engine withholds the trial.
+
+### Observation and control
+
+In eight autonomous streams the token at positive step t is the parity
+of the number of set bits of kt, for odd k from 1 to 15. Doubling a
+multiplier gives the same stream. The experiment records each missing
+probe after 32 steps and lets the system run unchanged for another 32.
+Six probes enter the learner's measured evidence. The two remaining
+probes stay open at this horizon. The control checks the actual token
+windows independently at the generator's known phase. These counts
+describe the eight chosen streams.
+
+For k = 1, the first twelve steps already supply all four two-step
+trials. The learner requests 000. Every three consecutive positive
+integers include a pair 2j, 2j+1 whose bit parities are opposite.
+This source can never supply 000. An alternative source with the same
+history accepts future attempts. In that case the engine proposes
+00 followed by 01. The first three steps run the probe. The fourth
+completes the trial. The experiment executes six successive plans on
+the same growing stream and checks every reading.
+
+Across all 4,096 twelve-token words, 1,560 yield machines matching the
+three-state response rule for every continuation, checked by product
+traversal. Two histories contain just one token type. The other 2,534
+produce requests for missing evidence. The experiment checks each
+proposed plan for the requested prefix and return phase.
+
+### Autonomous readings and cost
+
+With a single step type, the first repeated state fixes a periodic tail.
+For n readings, a k-state fit with k < n and period d exists exactly when
+the final n − k readings match those d positions earlier. The reversed
+Z array gives all such lengths in linear time. Shared visits lie on
+every minimum cycle, separated by a common multiple of the periods.
+A competing period preserves every future reading exactly when it is a
+multiple of the repeating block's primitive period and its whole block
+lies within the matching periodic suffix. The longest match violating
+this condition gives a smallest dissenting orbit.
+
+On 4,097 alternating readings, two states suffice and every fit through
+4,096 states continues the alternation. Across five release runs the
+median of the reported medians was 39.0 µs for renewal and 105.2 µs for
+the earlier induction extremes, which supplies the minimum state count.
+On the twelve-token example, recovery and learning took 8.7 µs versus
+3.2 µs for fitting the same seven already separated observations.
+The experiment checks equality of the learned results before timing.
+These workloads exclude gathering observations and measure different
+amounts of work.
