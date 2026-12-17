@@ -1,29 +1,11 @@
 """One exact representation of a vector of numbers. No model of a fault or reference decoder."""
 from number import Field,prime
-from fractions import Fraction
+from nietslov import factor
 
 def pack(X,p=prime):
-    # Row reduction on X with one companion identity. P lists each row
-    # in the basis Z of independent original rows (the live coordinates).
-    U=[];E=[];P=[];ports=[];Z=[]
-    def mod(x):return x%p if p else x
-    for i,x in enumerate(X):
-        row=x[:]
-        coeff=[0]*len(U)
-        for (k,v),basis in zip(U,E):
-            a=row[k]
-            row=[mod(b-a*c)for b,c in zip(row,v)]
-            for j,c in enumerate(basis):coeff[j]=mod(coeff[j]+a*c)
-        k=next((k for k,x in enumerate(row)if x),None)
-        if k is None:
-            P.append(coeff)
-        else:
-            inv=pow(row[k],-1,p) if p else Fraction(1,row[k])
-            U.append((k,[mod(x*inv)for x in row]))
-            E.append([mod(-c*inv)for c in coeff]+[inv])
-            Z.append(x[:]);ports.append(i)
-            P.append([0]*(len(Z)-1)+[1])
-    return ports,[r+[0]*(len(Z)-len(r)) for r in P],Z
+    model=factor(X,modulus=p or None)
+    ports=model['ports']
+    return ports,model['weights'],[X[i][:] for i in ports]
 
 def row_value(F,r,Z):
     return [F.norm(sum(a*v[j]for a,v in zip(r,Z)))for j in range(F.d)]

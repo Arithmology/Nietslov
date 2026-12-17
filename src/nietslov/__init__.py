@@ -1,14 +1,27 @@
-"""Learn linear representations from successive exact observations."""
+"""Discover and query representations of exact observations and finite relations."""
 
-from fractions import Fraction
+from .finite import cycles, distinguish, reachable, supports
+from .grid import access, index, normalize
+from .linear import _extend, _numbers, binary_span, factor, nullspace
+from .relations import Conflict, Relations, join
 
-from .relations import Conflict, Relations
 
-
-def _numbers(values):
-    if isinstance(values, (str, bytes, dict)):
-        raise ValueError("expected an array of rational numbers")
-    return tuple(map(Fraction, values))
+__all__ = [
+    "Conflict",
+    "Decoder",
+    "decode",
+    "factor",
+    "nullspace",
+    "binary_span",
+    "supports",
+    "reachable",
+    "cycles",
+    "distinguish",
+    "normalize",
+    "index",
+    "access",
+    "join",
+]
 
 
 class Decoder:
@@ -46,19 +59,9 @@ class Decoder:
         conflict = self._relations.conflict(values)
         if conflict is not None:
             return conflict
-        predicted = self.read(values[i] for i in self.ports)
-        residual = [x - y for x, y in zip(values, predicted)]
-        pivot = next((i for i, x in enumerate(residual) if x), None)
-        if pivot is None:
-            return
-
-        # The new port contributes only its departure from the old prediction.
-        # This correction vanishes on every previously represented observation.
-        old = self._rows[pivot]
-        for i, row in enumerate(self._rows):
-            weight = residual[i] / residual[pivot]
-            self._rows[i] = tuple(a - weight * b for a, b in zip(row, old)) + (weight,)
-        self.ports += (pivot,)
+        ports = list(self.ports)
+        _extend(self._rows, ports, values, len(self._rows))
+        self.ports = tuple(ports)
 
     @property
     def weights(self):
@@ -74,10 +77,10 @@ class Decoder:
         rows = [_numbers(row) for row in model["weights"]]
         if any(len(row) != len(ports) for row in rows):
             raise ValueError("expected one weight per port in each row")
-        for index, port in enumerate(ports):
+        for position, port in enumerate(ports):
             if type(port) is not int or not 0 <= port < len(rows):
                 raise ValueError("port outside the model")
-            if any(value != (j == index) for j, value in enumerate(rows[port])):
+            if any(value != (j == position) for j, value in enumerate(rows[port])):
                 raise ValueError("port rows must form the identity matrix")
         decoder = cls(len(rows), relations=model.get("relations", ()))
         decoder.ports, decoder._rows = ports, rows
@@ -90,12 +93,14 @@ def decode(observations=(), live=None, model=None, relations=None):
         raise ValueError("a resumed model already specifies its relations")
     decoder = Decoder.from_model(model) if model is not None else None
     rejected = []
-    for index, sample in enumerate(observations):
+    for position, sample in enumerate(observations):
         if decoder is None:
-            decoder = Decoder(len(sample), relations=() if relations is None else relations)
+            decoder = Decoder(
+                len(sample), relations=() if relations is None else relations
+            )
         conflict = decoder.observe(sample)
         if conflict is not None:
-            rejected.append((index, decoder.conflicts.index(conflict)))
+            rejected.append((position, decoder.conflicts.index(conflict)))
     if decoder is None:
         raise ValueError("expected a model or at least one observation")
     result = {"ports": decoder.ports, "weights": decoder.weights}

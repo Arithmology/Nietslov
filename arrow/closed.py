@@ -10,15 +10,10 @@ def power(pair,n,t,c=1,d=0):
     if t<0:return power(pair[::-1],n,-t,c,d)[::-1]
     for _ in range(t):pair=step(pair,n,c,d)
     return pair
+from nietslov import binary_span
+
 def dim(rows):
-    pivots={}
-    for v in rows:
-        while v:
-            i=v.bit_length()
-            if i not in pivots:
-                pivots[i]=v;break
-            v^=pivots[i]
-    return len(pivots)
+    return len(binary_span(rows))
 def translate(pair,n,i):
     a,b=pair
     return rotate(a,n,i)|(rotate(b,n,i)<<n)

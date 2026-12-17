@@ -1,6 +1,7 @@
 """Only input is an array of categorical records, eight fields of four symbols.
 The hypothesis class is a partition into finite maps with common cycle profiles."""
 import numpy as np
+from nietslov import cycles,join as complete
 from itertools import product, permutations, combinations
 from pathlib import Path
 from collections import Counter
@@ -8,15 +9,8 @@ import json
 V=range(4)
 maps=list(product(V,repeat=4))
 def signature(m):
-    seen=set();cycles=[];support=[]
-    for i in range(len(m)):
-        local={}
-        while i not in seen:
-            local[i]=len(local);seen.add(i);i=m[i]
-        if i in local:
-            cycle=list(local)[local[i]:]
-            cycles.append(len(cycle));support.extend(cycle)
-    return tuple(sorted(cycles)),tuple(sorted(support))
+    recurrent=cycles(m)
+    return tuple(sorted(map(len,recurrent))),tuple(sorted(i for row in recurrent for i in row))
 profiles=sorted({signature(m)[0] for m in maps})
 index=np.array([profiles.index(signature(m)[0]) for m in maps],dtype=np.int8)
 # All independent maps from each field's anonymous alphabet to the four positions.
@@ -55,7 +49,10 @@ def join(parts,rows):
         for i,k,v in zip(part['fields'],part['key'],m):z[i]=k.index(v)
     return tuple(z)
 def predict(parts):
-    return {join(parts,rows) for rows in product(*map(allow,parts))}
+    tables=[[{i:k.index(v) for i,k,v in zip(part['fields'],part['key'],m)}
+             for m in allow(part)] for part in parts]
+    n=sum(len(part['fields']) for part in parts)
+    return {tuple(int(row[i]) for i in range(n)) for row in complete(n,tables)}
 if __name__=='__main__':
     here=Path(__file__).parent
     records=json.loads((here/'examples.json').read_text())

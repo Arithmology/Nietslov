@@ -2,6 +2,7 @@
 from itertools import product,combinations
 from math import lcm,gcd
 from sympy import Matrix
+from nietslov import nullspace,supports
 
 def primitive(v):
     scale=lcm(*(int(x.q) for x in v))
@@ -14,9 +15,10 @@ def cone(observed):
     assert set().union(*observed)==set(range(n))
     A=Matrix([[int(j in s) for j in range(n)] for s in observed])
     D=A[1:,:]-Matrix.ones(A.rows-1,1)*A[0,:]
-    pivots=list(D.rref()[1])
-    checked=sorted(set(range(n))-set(pivots))
-    basis=[primitive(v) for v in D.nullspace()]
+    kernel=nullspace(D.tolist())
+    pivots=kernel['pivots']
+    checked=kernel['free']
+    basis=[primitive(Matrix(v)) for v in kernel['basis']]
     assert len(checked)==len(basis) and basis
     # Start with the free coordinates nonnegative. Then impose nonnegativity
     # on one more coordinate at a time, keeping the extreme directions only.
@@ -41,27 +43,9 @@ def cone(observed):
         laws.append(dict(total=k,weights=r))
     return len(basis),laws
 def binary(rows,N):
-    # Solve nonnegative integer linear equations on indicator variables using
-    # residual capacities. Values are unknown until forced or branched on.
-    cols=[[(i,r[j]) for i,(r,k) in enumerate(rows) if r[j]] for j in range(N)]
-    def walk(rest,need,chosen):
-        if not any(need):
-            assert all(cols[j] for j in rest)
-            yield frozenset(chosen);return
-        active=tuple(j for j in rest if all(need[i]>=w for i,w in cols[j]))
-        if not active:return
-        best=None
-        for i,k in enumerate(need):
-            if not k:continue
-            r=rows[i][0];opts=[j for j in active if r[j]]
-            if sum(r[j] for j in opts)<k:return
-            if best is None or len(best)>len(opts):best=opts
-        j=best[0];others=tuple(q for q in active if q!=j)
-        after=need.copy()
-        for i,w in cols[j]:after[i]-=w
-        yield from walk(others,after,chosen+[j])
-        yield from walk(others,need,chosen)
-    return sorted(walk(tuple(range(N)),[k for r,k in rows],[]),key=lambda a:tuple(sorted(a)))
+    coefficients,totals=zip(*rows)
+    assert all(len(row)==N for row in coefficients)
+    return list(map(frozenset,supports(coefficients,totals)))
 
 def derive(S):
     dim,laws=cone(S)

@@ -16,7 +16,7 @@ class Conflict:
         return all(Fraction(values[i]) == value for i, value in self.terms)
 
 
-class Relations:
+class _Tables:
     """Each table permits any one of its rows. All tables must agree."""
 
     def __init__(self, sites, tables):
@@ -41,37 +41,62 @@ class Relations:
         if isinstance(tables, (str, bytes, dict)):
             raise ValueError("expected an array of relation tables")
         self._tables = tuple(tuple(map(normalize, table)) for table in tables)
-        self._last = {key: i for i, table in enumerate(self._tables)
-                      for row in table for key in row}
-        self.conflicts = ()
-        if self._complete({}) is None:
-            raise ValueError("relations have no common completion")
+        self._last = {
+            key: i
+            for i, table in enumerate(self._tables)
+            for row in table
+            for key in row
+        }
 
     @property
     def tables(self):
         return tuple(tuple(row.copy() for row in table) for table in self._tables)
 
-    def _complete(self, known):
-        """Find one compatible choice of rows without materializing the join."""
+    def solutions(self, known, *, first=False):
+        """Extend partial assignments by one table at a time."""
         stack = [iter((known,))]
         while stack:
             current = next(stack[-1], None)
             if current is None:
                 stack.pop()
             elif len(stack) > len(self._tables):
-                return current
+                yield current
             else:
-                stack.append(self._extensions(current, len(stack) - 1))
-        return None
+                stack.append(self._extensions(current, len(stack) - 1, first))
 
-    def _extensions(self, current, index):
+    def _extensions(self, current, index, first):
         for row in self._tables[index]:
             if all(current.get(k, v) == v for k, v in row.items()):
                 yield current | row
                 # If this choice added no constraint on later tables, a
                 # different choice here cannot rescue a failed suffix.
-                if all(k in current or self._last[k] == index for k in row):
+                if first and all(k in current or self._last[k] == index for k in row):
                     return
+
+
+def join(sites, tables):
+    """Enumerate distinct compatible assignments across all relation tables."""
+    if type(sites) is not int or sites < 0:
+        raise ValueError("expected a nonnegative site count")
+    result = []
+    seen = set()
+    for assignment in _Tables(sites, tables).solutions({}):
+        key = frozenset(assignment.items())
+        if key not in seen:
+            seen.add(key)
+            result.append(assignment)
+    return result
+
+
+class Relations(_Tables):
+    def __init__(self, sites, tables):
+        super().__init__(sites, tables)
+        self.conflicts = ()
+        if self._complete({}) is None:
+            raise ValueError("relations have no common completion")
+
+    def _complete(self, known):
+        return next(self.solutions(known, first=True), None)
 
     def conflict(self, values):
         if not self._tables:

@@ -2,7 +2,7 @@
 from itertools import product, permutations, combinations
 import numpy as np
 from collections import Counter
-import sympy as sp
+from nietslov import nullspace
 from census import inspect,code
 from lib import save,get
 # x,q,r are the common receiver states. a,b are the two initial partner
@@ -51,7 +51,7 @@ def main():
         C=C[valid];stats.update(no_collapse=len(C))
         D=matrix(C)
         for k in deficient(D):
-            c=C[k].tolist();N=sp.Matrix(D[k]).nullspace()
+            c=C[k].tolist();N=nullspace(D[k].tolist())['basis']
             if len(N)==1:continue
             stats.update(nonconstant=1)
             distinct=len({tuple(v[i]for v in N)for i in range(7)})==7

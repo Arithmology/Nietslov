@@ -8,27 +8,20 @@ def candidates(edges):
         t=dict(zip(states,outputs))
         yield {(x,y):((t[x,y],y),(x,t[y,x]))for x,y in states}
 
+from nietslov import reachable
+
 def reach(g,h):
-    seen={h}
-    while True:
-        new=seen.union(*(set(g[i])for i in seen))
-        if new==seen:return seen
-        seen=new
+    return set(reachable(g,[h])['states'])
 
 def fair(g,mask):
     # Does any strongly connected subset of these vertices contain
     # internal attempts by both participants? Self loops count as attempts.
+    reverse={i:[] for i in g}
+    for i,row in g.items():
+        for j in row:reverse[j].append(i)
     for h in sorted(mask):
-        r={h}
-        while True:
-            t=r.union(*(set(g[i])for i in r))&mask
-            if t==r:break
-            r=t
-        s={h}
-        while True:
-            t=s|{i for i in r if any(x in s for x in g[i])}
-            if t==s:break
-            s=t
+        r=reachable(g,[h],allowed=mask)['states']
+        s=set(reachable(reverse,[h],allowed=r)['states'])
         if all(any(g[i][a]in s for i in s)for a in (0,1)):return True
     return False
 

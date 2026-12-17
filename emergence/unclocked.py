@@ -3,6 +3,7 @@ from lib import *
 from fractions import Fraction as R
 import itertools as it
 import numpy as np
+from nietslov import reachable
 
 def transfer(rule,x,i):
     v=(x>>((i-1)%len(rule)))&1
@@ -30,12 +31,12 @@ def responsive(rule):
         assert len(core)==2
         cycle=sorted(core)
     # Backward reachability from the closed core, allowing any positive rates.
-    hit=core.copy()
-    layers=[len(core)]
-    while len(hit)<len(F):
-        add={x for x,row in enumerate(F) if set(row)&hit}-hit
-        assert add
-        layers.append(len(add));hit|=add
+    reverse=[[] for row in F]
+    for x,row in enumerate(F):
+        for y in row:reverse[y].append(x)
+    distances=reachable(reverse,core)['distances']
+    assert len(distances)==len(F)
+    layers=list(collections.Counter(distances).values())
     return dict(rule=rule,least=least,core=cycle,backwards=layers),F
 
 def rest(rule):

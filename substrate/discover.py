@@ -1,6 +1,6 @@
 """Search without a target relation. Each witness is an independent dependence among incoming currents."""
 from lib import *
-import sympy as sp
+from nietslov import factor
 
 def primitive(v):
     den=math.lcm(*(x.denominator for x in v))
@@ -27,8 +27,8 @@ def find():
             v=primitive([Fraction(e['counterexample']['assignments'].get(f'c{k}','0')) for k in range(6)])
             assert v[i] and all(sum(x*y for x,y in zip(v,row))==0 for row in list(zip(*a))+basis)
             basis.append(v)
-        M=sp.Matrix(a)
-        assert len(basis)==6-M.rank()
+        rank=len(factor(a)['ports'])
+        assert len(basis)==len(factor(basis)['ports'])==6-rank
         nrows=len(set(map(tuple,a)))
         clusters=len(basis)-(6-nrows)
         unique=len(g['fixed'])==6

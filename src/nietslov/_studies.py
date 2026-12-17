@@ -53,3 +53,21 @@ STEPS = {
         "continuous information replay panel"
     ),
 }
+
+# Frozen data and hand-authored displays. All other JSON and HTML files
+# are outputs. They must be generated in a clean directory on every run.
+INPUTS = {
+    "discovery": "blind.json ground-truth.json resonance.json",
+    "rule-discovery": "labels.json worlds.json",
+    "substrate": "milfoil-inquiry.json",
+    "recognition": "bags/orbits.json forecast.json graphs.json labels.json worlds.json",
+    "emergence": "clock/clock-programs.json experiment.html",
+    "compression": "experiment.html",
+    "interpretation": "examples.json",
+    "interaction": "milfoil-inquiry.json",
+    "law": "milfoil-inquiry.json prior.json",
+    "arrow": "direct.json",
+    "time": "milfoil-inquiry.json prior.json",
+    "contradiction": "key.json previous.json records.json",
+    "continuation": "networks.json milfoil-inquiry.json",
+}

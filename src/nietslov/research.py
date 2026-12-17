@@ -12,12 +12,13 @@ from pathlib import Path
 
 import _nietslov_archive
 
-from ._studies import STEPS
+from ._studies import INPUTS, STEPS
 
 _ROOT = Path(next(iter(_nietslov_archive.__path__)))
 _NUMERICAL = "numerical-representations"
 _BASE = {
     "observations": "Can successive rational readings replace one algebraic snapshot?",
+    "implications": "When does the span of closed observations admit an impossible reading?",
     "joints": "Can identical streams require different joint observations?",
 }
 
@@ -68,10 +69,25 @@ def _regenerate(name, work):
 
     source = _ROOT / ("evidence" if name == _NUMERICAL else name)
     _check_inputs(source)
-    shutil.copytree(source, work, ignore=shutil.ignore_patterns("__pycache__"))
+    inputs = set(INPUTS.get(name, "").split())
+
+    def generated(file):
+        if file.suffix not in {".json", ".html"}:
+            return False
+        if name == _NUMERICAL:
+            return file.name.endswith(
+                (".receipt.json", ".profile.json", ".result.json")
+            )
+        return file.relative_to(source).as_posix() not in inputs
+
+    outputs = [p.relative_to(source) for p in source.rglob("*") if generated(p)]
+
+    def ignore(path, files):
+        return [f for f in files if f == "__pycache__" or generated(Path(path) / f)]
+
+    shutil.copytree(source, work, ignore=ignore)
     steps = "reproduce" if name == _NUMERICAL else STEPS[name]
     report = "verification.json" if name == "discovery" else "replay.json"
-    (work / report).unlink(missing_ok=True)
     env = dict(os.environ, PYTHONHASHSEED="0", PYTHONDONTWRITEBYTECODE="1")
     env.pop("PYTHONOPTIMIZE", None)
     env["PATH"] = (
@@ -81,12 +97,15 @@ def _regenerate(name, work):
         for step in steps.split():
             script = work / (step + ".py")
             args = [sys.executable, script]
-            if name == "discovery" and step == "discover":
+            if name == _NUMERICAL:
+                args.append(source)
+            elif name == "discovery" and step == "discover":
                 args.extend(["resonance.json", "main"])
             elif name == "discovery" and step == "sweep":
                 args = [
                     sys.executable,
                     _ROOT / "evidence/reproduce.py",
+                    source,
                     "reference/sweep.yaml",
                 ]
             print(step, file=log, flush=True)
@@ -100,6 +119,9 @@ def _regenerate(name, work):
             )
             if task.returncode:
                 raise RuntimeError(f"{name}/{step} failed: {task.stderr[-1000:]}")
+    for path in outputs:
+        if not (work / path).is_file():
+            raise RuntimeError(f"{name} did not regenerate {path}")
     actual = json.loads((work / report).read_text())
     if (source / report).exists():
         expected = json.loads((source / report).read_text())

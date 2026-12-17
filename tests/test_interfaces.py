@@ -87,3 +87,12 @@ class InterfaceTests(TestCase):
         self.assertEqual(result["shared"]["rejected"], 2)
         self.assertEqual(result["separate"]["rejected"], 0)
         self.assertEqual(agent(operation="run", name="joints")["result"], result)
+
+    def test_implications(self):
+        result = run_experiment("implications")
+        self.assertEqual(result["readings"], 4096)
+        self.assertEqual(result["admissible"], 1584)
+        self.assertEqual(result["linear_exact_maps"], 24)
+        self.assertEqual(result["linear_false_positives"], 1288)
+        self.assertEqual(result["constrained_exact_maps"], result["maps"])
+        self.assertEqual(agent(operation="run", name="implications")["result"], result)
