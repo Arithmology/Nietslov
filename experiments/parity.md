@@ -68,5 +68,5 @@ b/bin/nietslov run implications
 ```
 
 Each line gives the name, files compared, byte-identical files and digest
-of the compared evidence. The new [implications study](implications.py)
+of the compared evidence. The new [implications study](implications.rs)
 uses direct enumeration as its own baseline.

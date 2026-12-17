@@ -2,6 +2,7 @@
 import itertools,json,hashlib,time
 from pathlib import Path
 from discover import access,save
+from nietslov import prepare
 root=Path(__file__).parent
 read=lambda path:json.loads((root/path).read_text())
 hashes={file:hashlib.sha256((root/file).read_bytes()).hexdigest() for file in ('discover.py','blind.json','ground-truth.json')}
@@ -24,11 +25,12 @@ for j,(item,truth) in enumerate(zip(read('blind.json'),read('ground-truth.json')
     assert expected==list(map(tuple,truth)), j
     graph=read(base/'graph.json')
     assert graph['count']==len(truth)
-    ranks=[access(graph,point=p) for p in x]
+    prepared=prepare(graph)
+    ranks=[access(prepared,point=p) for p in x]
     assert [p for p,a in zip(x,ranks) if a is not None]==expected
     assert sorted(a for a in ranks if a is not None)==list(range(len(expected)))
     for p,a in zip(x,ranks):
-        if a is not None:assert tuple(access(graph,address=a))==p
+        if a is not None:assert tuple(access(prepared,address=a))==p
     summary=read(base/'summary.json')
     row={'index':j,'frozen':frozen,'grid':len(x),'valid':len(truth),'nodes':len(graph['nodes'])-2,'winner':summary.get('winner','high only'),'checks':summary.get('total_checks',summary.get('checks')),'exhaustive':True}
     report.append(row);print(row)

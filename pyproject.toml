@@ -1,15 +1,12 @@
 [build-system]
-requires = ["setuptools>=77"]
+requires = ["setuptools>=77", "setuptools-rust>=1.12"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "nietslov"
-version = "0.1.0"
+version = "0.2.0"
 description = "An experimental engine for discovering representations from observations"
 requires-python = ">=3.10"
-
-[project.scripts]
-nietslov = "nietslov.cli:main"
 
 [project.optional-dependencies]
 research = [
@@ -20,7 +17,7 @@ research = [
 
 [tool.setuptools]
 packages = ["nietslov", "_nietslov_archive"]
-package-dir = {nietslov = "src/nietslov", "_nietslov_archive" = "."}
+package-dir = {nietslov = "bindings/python", "_nietslov_archive" = "."}
 include-package-data = false
 
 [tool.setuptools.package-data]
@@ -33,3 +30,14 @@ include-package-data = false
 
 [tool.setuptools.exclude-package-data]
 "*" = ["**/__pycache__/*", "*.pyc"]
+
+[[tool.setuptools-rust.ext-modules]]
+target = "nietslov._native"
+path = "bindings/Cargo.toml"
+binding = "PyO3"
+args = ["--locked"]
+
+[[tool.setuptools-rust.bins]]
+target = "nietslov"
+path = "Cargo.toml"
+args = ["--locked"]

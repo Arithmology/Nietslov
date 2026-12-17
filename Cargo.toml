@@ -1,0 +1,25 @@
+[package]
+name = "nietslov"
+version = "0.2.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Exact representations of observations and finite relations"
+repository = "https://github.com/mikkokotila/nietslov"
+include = [
+    "src/*.rs", "src/operations.json", "/README.md", "/Cargo.lock", "tests/*.rs",
+    "experiments/*.rs", "continuation/networks.json", "continuation/controls.json",
+]
+
+[dependencies]
+num-bigint = "0.4"
+num-integer = "0.1"
+num-rational = "0.4"
+num-traits = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["arbitrary_precision", "preserve_order"] }
+indexmap = "2"
+
+[workspace]
+members = ["bindings"]
+default-members = ["."]
+resolver = "2"

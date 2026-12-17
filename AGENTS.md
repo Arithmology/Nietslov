@@ -7,17 +7,32 @@ with a reproducible experiment in the same pull request.**
 
 ## API first
 
-- Implement each capability in the public Python API first. The engine must
+- Implement every capability in the public Rust API first. The engine must
   work without a checkout, research dependencies or a particular interface.
 - Give humans and agents access to every capability through that API.
   Keep the CLI and the structured agent interface in sync with it, including
-  inputs, results and errors. Neither should require private imports,
-  direct script execution or parsing human output to complete a task.
+  inputs, results and errors. Register the operation, inputs, result and a
+  runnable example in `src/operations.json`. Verify it through `describe` and
+  the installed CLI, including the agent transport. Neither interface should
+  require private imports, direct script execution or parsing human output
+  to complete a task.
 - Keep reusable behavior in the package. Keep the question, setup, controls
   and evidence in the experiment.
 
+## Keep the hot path hot
+
+- Factor independent subproblems and common expressions wherever applicable.
+  Prepare, validate and compile once. Keep parsing, serialization, setup and
+  evidence gathering outside repeated computation.
+- Measure the changed path against its predecessor in release mode. Report
+  the workload, results and any regressions. Verify equality independently
+  of timings.
+
 ## One engine
 
+- The standalone crate and binary must run without a Python runtime.
+  Research bindings only adapt data and call the Rust API. Keep study
+  dependencies and independent controls outside the solver.
 - Every experiment must use the public engine for the computation it studies.
   Move reusable solving logic into the package. Keep independent calculations
   as explicit controls. They must never supply a missing result.
