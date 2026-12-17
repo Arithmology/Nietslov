@@ -58,6 +58,16 @@ class ExactTests(TestCase):
 
 
 class FiniteTests(TestCase):
+    def test_blindspots(self):
+        systems = [[[1], [0]], [[1], [2], [3], [0]]]
+        result = ns.blindspots(iter(systems))
+        self.assertTrue(result["finished"])
+        audit = result["audits"][2]
+        self.assertTrue(ns.blindspots(systems, audit=audit)["valid"])
+        self.assertIsNone(ns.blindspots(systems, budget=0, audit=audit)["valid"])
+        audit["verdict"]["obstruction"]["words"][1].pop()
+        self.assertFalse(ns.blindspots(systems, audit=audit)["valid"])
+
     def test_discovered_transfer_replays(self):
         systems = [[[0], [0], [1]], [[0, 0], [0, 0], [0, 1]]]
         result = ns.transfer(iter(systems))
@@ -192,6 +202,7 @@ class InterfaceTests(TestCase):
             interactions=dict(trials=[dict(word=[], reading=0), dict(word=[7], reading=0)]),
             renewal=dict(readings=list("XABACA"), attempts=[9, 0, 1, 1, 0]),
             transfer=dict(systems=[[[0], [0], [1]], [[0, 0], [0, 0], [0, 1]]]),
+            blindspots=dict(systems=[[[1], [0]], [[1], [2], [3], [0]]]),
             induce=dict(readings=["A", "B", "A", "C"], queries=[[3, 2, 0]]),
             history=dict(machine=machine, words=[[0, 0]]),
             distinguish=dict(left=machine, right=machine),

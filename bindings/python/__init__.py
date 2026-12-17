@@ -26,6 +26,7 @@ __all__ = [
     "interactions",
     "renewal",
     "transfer",
+    "blindspots",
     "induce",
     "exclusion",
     "history",
@@ -195,6 +196,14 @@ def affine(seeds, updates, below, *, budget=None):
     """Discover the reachable machine for affine updates and strict comparisons."""
     return _call(
         "affine", seeds=list(seeds), updates=list(updates), below=list(below), budget=budget
+    )
+
+
+def blindspots(systems, *, budget=None, audit=None):
+    """Audit the original state measurements or replay a returned audit."""
+    return _call(
+        "blindspots", systems=[[list(row) for row in table] for table in systems],
+        budget=budget, audit=audit,
     )
 
 

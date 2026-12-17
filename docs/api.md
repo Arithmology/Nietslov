@@ -52,6 +52,7 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 | `interactions` | `trials` | Ask for a missing observation or infer a predictive machine and action effects from repeatable trials. |
 | `renewal` | `readings`, optional `attempts`, `budget` | Recover trials from a single history, test arbitrary repetition and plan the next probe and return where supported. |
 | `transfer` | `systems`, optional `budget` or `link` | Find shared measurements and action translations, or check a proposed link. |
+| `blindspots` | `systems`, optional `budget`, `audit` | Detect actions that transfer measurements conflate. Recover their effects or give an obstruction. |
 | `induce` | `readings`, optional `queries`, `budget` or `model` | Infer state and action assignments together or check an explanation against the record. |
 | `history` | `machine` with `start`, `next` and `out`, optional `words` | Actions that can be kept as a set, behavior classes, witnesses and replayable records. |
 | `distinguish` | `left`, `right`, each with `start`, transition rows `next` and state labels `out` | A shortest sequence of input indices separating the machines. An empty sequence separates their initial states. Equivalent machines give `null`. |
@@ -297,6 +298,66 @@ Rust exposes `transfer::discover(&systems, budget)` and
 `Link::check(&systems)`. Python exposes
 `nietslov.transfer(systems, budget=None, link=None)`.
 See [the controls](../experiments/README.md#which-consequences-transfer).
+
+## Auditing blind spots
+
+```sh
+nietslov blindspots '{"systems":[[[1],[0]],[[1],[2],[3],[0]]]}'
+```
+
+Give one or more complete deterministic tables in the same format as
+`transfer`. The engine computes its finest state measurements again.
+It then asks which different sequences of actions these measurements
+identify, even if every coarser reading and all future actions are
+available. A word means a sequence of local column indices, with `[]`
+for doing nothing.
+
+On both cycles above every state looks alike. Try doing nothing and
+moving one step. The new states still look alike. Comparing the two
+endpoints **from a common start** reveals that the words did different
+things. On the four-cycle the difference between doing nothing and
+moving twice survives this comparison too. No experiment substituting
+a word from the two-cycle for the step can expose that difference.
+Repeating any such word twice restores every two-cycle start.
+
+The report contains `classes` in row order and `audits` for the systems
+themselves, then for every ordered pair of distinct systems. Each audit
+asks whether experiments in the `reference` can recover the raw effects
+hidden by the `target` measurements.
+
+- A probe's `collision` gives two target words whose final classes agree
+  from every start and whose earlier probe results also agree. Its
+  `start` and `endpoints` exhibit a raw disagreement. The probe's own
+  `start` is in the reference. Replace each target letter a with
+  `images[a]` and run the two translations from that reference start.
+  Their endpoints differ. Each probe may use a different substitution.
+- `verdict.recovered` is an executable machine on target letters. For
+  each reachable row, `out` gives the target endpoints from all starts
+  followed by one reference endpoint per probe. Replace the first block
+  with its original classes. The resulting observations identify exactly
+  one row. The machine is closed under every action, so this holds for
+  all finite words. An empty probe list means no effect needed repair.
+- `verdict.obstruction` gives a remaining collision. Every substitution
+  by reference words, including empty words, makes the two words agree
+  everywhere in the reference. No collection of those probes suffices.
+
+The numbers in a row identify endpoints for replay. Only equality within
+each coordinate matters. There is no shared naming or designated origin.
+The audit assumes access to both endpoints from the same start. It cannot
+recover differences erased before the tables were supplied. Its guarantee
+covers action effects. Timing, cost and interpretations remain outside it.
+
+The budget defaults to 1,048,576 units of work on measurements, rows,
+paths and substitutions. Joint histories and assignments can grow
+exponentially. With `finished=false`, only completed audits are returned.
+Omitted cases remain undecided. To replay a single audit pass it as
+`audit` with the original `systems`. The result is `valid` with a boolean
+or `null` on insufficient budget. Invalid input structure is an error.
+
+Rust exposes `transfer::audit(&systems, budget)` and
+`Audit::check(&systems, budget)`. Python exposes
+`nietslov.blindspots(systems, budget=None, audit=None)`.
+See [the experiment](../experiments/README.md#what-do-the-measurements-hide).
 
 ## Recovering trials from one history
 

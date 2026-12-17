@@ -5,6 +5,10 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
+#[path = "blindspots.rs"]
+mod blindspots;
+pub use blindspots::{audit, Audit, Inspection, Probe, Verdict, Witness};
+
 /// Rows are states, columns are actions, entries are destination states.
 pub type System = Vec<Vec<usize>>;
 
@@ -69,6 +73,13 @@ pub enum Conflict {
 fn validate(tables: &[System]) -> Result<()> {
     if tables.len() < 2 {
         return Err("expected at least two systems".into());
+    }
+    validate_tables(tables)
+}
+
+fn validate_tables(tables: &[System]) -> Result<()> {
+    if tables.is_empty() {
+        return Err("expected at least one system".into());
     }
     for table in tables {
         let width = table.first().map_or(0, Vec::len);

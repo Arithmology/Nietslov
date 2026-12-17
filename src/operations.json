@@ -113,6 +113,12 @@
     "returns": "The smallest machine preserving all future comparison vectors, the start for each seed and half-open intervals by state. Null upper endpoint means unbounded. The first seed is the default machine start. Exhaustion returns finished=false and machine=null.",
     "example": {"operation":"affine","seeds":[0],"updates":[[3,0],[3,1]],"below":[1,64]}
   },
+  "blindspots": {
+    "required": ["systems"], "optional": ["budget","audit"],
+    "usage": "Give one or more complete local action tables as in transfer. Look for words that differ at raw endpoints but agree under every state measurement used by transfer. Try the system itself and each other table as a source of additional experiments. Default work budget 1048576. Pass a returned audit to check it.",
+    "returns": "classes gives the original measured classes. Each audit gives a target, reference, probes exposing previously invisible collisions, and a verdict. recovered is a closed machine of joint effects. obstruction is a collision that no substitution of reference words can expose. Only finished=true covers all ordered pairs. Replay returns valid=true or false, or null on budget exhaustion.",
+    "example": {"operation":"blindspots","systems":[[[1],[0]],[[1],[2],[3],[0]]]}
+  },
   "transfer": {
     "required": ["systems"], "optional": ["budget","link"],
     "usage": "Give two or more local action tables. Rows are states, columns are actions, entries are destination state indices within that table. No shared labels or outputs are required. Budget limits search work (default 1048576). To replay a certificate pass a link instead of a budget.",

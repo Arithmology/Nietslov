@@ -162,6 +162,8 @@ pub use sweeps::{sweep_closures, sweep_histories, sweep_joints, sweep_scale, swe
 mod absence;
 #[path = "affine.rs"]
 mod arithmetic;
+#[path = "blindspots.rs"]
+mod blindspots;
 #[path = "exploration.rs"]
 mod exploration;
 #[path = "histories.rs"]
@@ -184,6 +186,7 @@ mod renewal;
 mod transfer;
 pub use absence::absence;
 pub use arithmetic::arithmetic;
+pub use blindspots::blindspots;
 pub use exploration::exploration;
 pub use histories::histories;
 pub use implications::implications;
