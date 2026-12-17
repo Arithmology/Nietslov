@@ -9,6 +9,10 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 mod blindspots;
 pub use blindspots::{audit, Audit, Inspection, Probe, Verdict, Witness};
 
+#[path = "necessity.rs"]
+mod necessity;
+pub use necessity::{necessity, Difference, Necessity};
+
 /// Rows are states, columns are actions, entries are destination states.
 pub type System = Vec<Vec<usize>>;
 

@@ -27,6 +27,7 @@ __all__ = [
     "renewal",
     "transfer",
     "blindspots",
+    "necessity",
     "induce",
     "exclusion",
     "history",
@@ -196,6 +197,13 @@ def affine(seeds, updates, below, *, budget=None):
     """Discover the reachable machine for affine updates and strict comparisons."""
     return _call(
         "affine", seeds=list(seeds), updates=list(updates), below=list(below), budget=budget
+    )
+
+
+def necessity(system, *, budget=None, proof=None):
+    """Discover what erasing each difference entails, or check a proof."""
+    return _call(
+        "necessity", system=[list(row) for row in system], budget=budget, proof=proof,
     )
 
 

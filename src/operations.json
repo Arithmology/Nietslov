@@ -113,6 +113,12 @@
     "returns": "The smallest machine preserving all future comparison vectors, the start for each seed and half-open intervals by state. Null upper endpoint means unbounded. The first seed is the default machine start. Exhaustion returns finished=false and machine=null.",
     "example": {"operation":"affine","seeds":[0],"updates":[[3,0],[3,1]],"below":[1,64]}
   },
+  "necessity": {
+    "required": ["system"], "optional": ["budget","proof"],
+    "usage": "Give one complete action table. No outputs or protected differences. Budget limits work on effects and pairs (default 1048576). Pass a returned proof to check it.",
+    "returns": "proof.words names every action effect and next appends one action. For each pair, erase indexes a shortest word making the effects equal, or null if none exists. if_equal is the finest deterministic record identifying the pair. forces_constant means identifying it rules out every change in that record. Insufficient budget gives finished=false and proof=null, or valid=null during replay.",
+    "example": {"operation":"necessity","system":[[1],[2],[3],[0]]}
+  },
   "blindspots": {
     "required": ["systems"], "optional": ["budget","audit"],
     "usage": "Give one or more complete local action tables as in transfer. Look for words that differ at raw endpoints but agree under every state measurement used by transfer. Try the system itself and each other table as a source of additional experiments. Default work budget 1048576. Pass a returned audit to check it.",
