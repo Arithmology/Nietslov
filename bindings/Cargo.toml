@@ -1,0 +1,17 @@
+[package]
+name = "nietslov-python"
+version = "0.2.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+nietslov = { path = ".." }
+pyo3 = { version = "0.27", features = ["extension-module","abi3-py310","num-bigint"] }
+serde_json = { version = "1", features = ["arbitrary_precision","preserve_order"] }
+
+[build-dependencies]
+pyo3-build-config = "0.27"

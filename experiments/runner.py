@@ -1,4 +1,4 @@
-"""Public research API. Only archived experiments need the research extra."""
+"""Reproduce the original studies using their pinned research tools."""
 
 import json
 import os
@@ -16,32 +16,6 @@ from ._studies import INPUTS, STEPS
 
 _ROOT = Path(next(iter(_nietslov_archive.__path__)))
 _NUMERICAL = "numerical-representations"
-_BASE = {
-    "observations": "Can successive rational readings replace one algebraic snapshot?",
-    "implications": "When does the span of closed observations admit an impossible reading?",
-    "joints": "Can identical streams require different joint observations?",
-}
-
-
-def list_experiments():
-    """Return each bundled experiment's name, question and prerequisites."""
-    result = []
-    for name in (*_BASE, _NUMERICAL, *STEPS):
-        requires = []
-        if name in _BASE:
-            title = _BASE[name]
-        else:
-            requires.append("research")
-            if name in ("law", "interaction"):
-                requires.append("c++17")
-            source = _ROOT / name / "README.md"
-            if name == _NUMERICAL:
-                source = _ROOT / "numerical-representations.md"
-            elif name == "discovery":
-                source = _ROOT / "discovery/findings.md"
-            title = source.read_text(encoding="utf-8").splitlines()[0].lstrip("# ")
-        result.append({"name": name, "title": title, "requires": requires})
-    return result
 
 
 def _check_inputs(folder):
@@ -146,20 +120,21 @@ def _regenerate(name, work):
 
 def run_experiment(name, output=None):
     """Run a named experiment, optionally keeping its evidence in a new directory."""
-    if name not in (*_BASE, _NUMERICAL, *STEPS):
+    if name not in (_NUMERICAL, *STEPS):
         raise ValueError(f"Unknown experiment: {name}")
     if output is not None and Path(output).exists():
         raise FileExistsError(f"Output directory already exists: {output}")
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp) / name
-        if name in _BASE:
-            from importlib import import_module
-
-            result = import_module(f"_nietslov_archive.experiments.{name}").run()
-            work.mkdir()
-        else:
-            result = _regenerate(name, work)
+        result = _regenerate(name, work)
         if output is not None:
             (work / "result.json").write_text(json.dumps(result, indent=2) + "\n")
             shutil.copytree(work, output)
         return result
+
+
+if __name__ == "__main__":
+    try:
+        print(json.dumps(run_experiment(*sys.argv[1:])))
+    except (ValueError, RuntimeError, OSError) as exc:
+        sys.exit(str(exc))

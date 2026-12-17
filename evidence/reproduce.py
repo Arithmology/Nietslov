@@ -7,7 +7,7 @@ from collections import Counter
 from pathlib import Path
 
 
-from nietslov import access, index
+from nietslov import access, index, prepare
 
 
 def sweep(source, reference):
@@ -81,7 +81,8 @@ def addresses_in(limit, low, high):
     d = ["-", "x1", "x0"]
     expr = ["*", ["-", d, low], ["-", high, d]]
     graph = index([limit, limit], expr)["graph"]
-    return sorted(tuple(access(graph, address=i)) for i in range(graph["count"]))
+    prepared = prepare(graph)
+    return sorted(tuple(access(prepared, address=i)) for i in range(graph["count"]))
 
 
 def audit():

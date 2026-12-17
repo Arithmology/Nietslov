@@ -1,14 +1,12 @@
 import json
-from contextlib import redirect_stdout
 from fractions import Fraction
-from io import StringIO
 from itertools import product
 from random import Random
 from unittest import TestCase
 from unittest.mock import patch
 
 import nietslov as ns
-from nietslov.cli import main
+from installed_cli import command
 
 
 class ExactTests(TestCase):
@@ -147,21 +145,19 @@ class InterfaceTests(TestCase):
             access=dict(graph=ns.index(**params)["graph"], address=1),
         )
         self.assertEqual(
-            set(inputs), set(ns.__all__) - {"Decoder", "Conflict", "decode"}
+            set(inputs), set(ns.__all__) - {"Decoder", "Conflict", "decode", "prepare"}
         )
         for name, kwargs in inputs.items():
             expected = json.loads(json.dumps(getattr(ns, name)(**kwargs), default=str))
             with self.subTest(operation=name):
-                output = StringIO()
-                with redirect_stdout(output):
-                    self.assertEqual(main([name, json.dumps(kwargs)]), 0)
-                self.assertEqual(json.loads(output.getvalue()), expected)
+                proc = command(name, json.dumps(kwargs))
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                self.assertEqual(json.loads(proc.stdout), expected)
                 request = json.dumps(dict(operation=name, **kwargs))
-                response = StringIO()
-                with patch("sys.stdin", StringIO(request)), redirect_stdout(response):
-                    self.assertEqual(main(["agent"]), 0)
+                response = command("agent", stdin=request)
+                self.assertEqual(response.returncode, 0, response.stderr)
                 self.assertEqual(
-                    json.loads(response.getvalue()), dict(ok=True, result=expected)
+                    json.loads(response.stdout), dict(ok=True, result=expected)
                 )
 
 
@@ -169,7 +165,7 @@ class ReproductionTests(TestCase):
     def test_reference_output_cannot_fill_in_for_a_missing_computation(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory
-        from nietslov import research
+        from _nietslov_archive.experiments import runner as research
 
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -1,0 +1,202 @@
+//! The experiment catalog is separate from the mathematics.
+use crate::{experiments, Result};
+use serde::Serialize;
+use serde_json::Value;
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+#[derive(Serialize)]
+pub struct Experiment {
+    pub name: &'static str,
+    pub title: &'static str,
+    pub requires: &'static [&'static str],
+    #[serde(skip)]
+    native: Option<fn() -> Result<Value>>,
+}
+
+pub const CATALOG: &[Experiment] = &[
+    Experiment {
+        name: "observations",
+        title: "Can successive rational readings replace one algebraic snapshot?",
+        requires: &[],
+        native: Some(experiments::observations),
+    },
+    Experiment {
+        name: "implications",
+        title: "When does the span of closed observations admit an impossible reading?",
+        requires: &[],
+        native: Some(experiments::implications),
+    },
+    Experiment {
+        name: "joints",
+        title: "Can identical streams require different joint observations?",
+        requires: &[],
+        native: Some(experiments::joints),
+    },
+    Experiment {
+        name: "numerical-representations",
+        title: "A number you can use in reverse",
+        requires: &["research"],
+        native: None,
+    },
+    Experiment {
+        name: "discovery",
+        title: "Let the relation determine what to remember",
+        requires: &["research"],
+        native: None,
+    },
+    Experiment {
+        name: "rule-discovery",
+        title: "When the machine chooses its next experiment",
+        requires: &["research"],
+        native: None,
+    },
+    Experiment {
+        name: "substrate",
+        title: "How little does a numerical machine need to be told?",
+        requires: &["research"],
+        native: None,
+    },
+    Experiment {
+        name: "recognition",
+        title: "When the machine can replace part of itself",
+        requires: &["research"],
+        native: None,
+    },
+    Experiment {
+        name: "emergence",
+        title: "When the loop supplies its own requirement",
+        requires: &["research"],
+        native: None,
+    },
+    Experiment {
+        name: "compression",
+        title: "One order can build a machine and prove its behavior",
+        requires: &["research"],
+        native: None,
+    },
+    Experiment {
+        name: "interpretation",
+        title: "How a machine can discover a space of interpretations",
+        requires: &["research"],
+        native: None,
+    },
+    Experiment {
+        name: "interaction",
+        title: "How an observation can prepare its own experiment",
+        requires: &["research", "c++17"],
+        native: None,
+    },
+    Experiment {
+        name: "readiness",
+        title: "The record is in the change",
+        requires: &["research"],
+        native: None,
+    },
+    Experiment {
+        name: "law",
+        title: "Where a response comes from",
+        requires: &["research", "c++17"],
+        native: None,
+    },
+    Experiment {
+        name: "arrow",
+        title: "An interaction that implies a larger copy of itself",
+        requires: &["research"],
+        native: None,
+    },
+    Experiment {
+        name: "time",
+        title: "The empty house",
+        requires: &["research"],
+        native: None,
+    },
+    Experiment {
+        name: "contradiction",
+        title: "What a contradiction forces",
+        requires: &["research"],
+        native: None,
+    },
+    Experiment {
+        name: "continuation",
+        title: "What continues when a decoder fails?",
+        requires: &["research"],
+        native: None,
+    },
+    Experiment {
+        name: "depth",
+        title: "How deep a decision graph can we address exactly?",
+        requires: &[],
+        native: Some(experiments::depth),
+    },
+    Experiment {
+        name: "reuse",
+        title: "What changes when independent work is factored and a graph is reused?",
+        requires: &[],
+        native: Some(experiments::reuse),
+    },
+];
+
+fn interpreter() -> PathBuf {
+    if let Some(path) = env::var_os("NIETSLOV_PYTHON") {
+        return PathBuf::from(path);
+    }
+    env::current_exe()
+        .ok()
+        .map(|exe| {
+            exe.with_file_name(if cfg!(windows) {
+                "python.exe"
+            } else {
+                "python"
+            })
+        })
+        .filter(|p| p.is_file())
+        .unwrap_or_else(|| PathBuf::from("python3"))
+}
+
+// Only the historical protocols need the optional research environment.
+fn archived(name: &str, output: Option<&Path>) -> Result<Value> {
+    let mut command = Command::new(interpreter());
+    command.args(["-I", "-m", "_nietslov_archive.experiments.runner", name]);
+    if let Some(dir) = output {
+        command.arg(dir);
+    }
+    let reply = command
+        .output()
+        .map_err(|e| format!("install nietslov[research] to reproduce {name} ({e})"))?;
+    if !reply.status.success() {
+        let detail = String::from_utf8_lossy(&reply.stderr);
+        if detail.contains("No module named '_nietslov_archive") {
+            return Err(format!("install nietslov[research] to reproduce {name}"));
+        }
+        return Err(detail.trim().into());
+    }
+    serde_json::from_slice(&reply.stdout).map_err(|e| format!("invalid {name} report ({e})"))
+}
+
+/// Run from the bundled inputs. Never replace an existing evidence directory.
+pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
+    let study = CATALOG
+        .iter()
+        .find(|e| e.name == name)
+        .ok_or_else(|| format!("unknown experiment {name}"))?;
+    if output.is_some_and(Path::exists) {
+        return Err("output directory already exists".into());
+    }
+    let Some(run) = study.native else {
+        return archived(name, output);
+    };
+    let result = run()?;
+    if let Some(dir) = output {
+        if let Some(parent) = dir.parent() {
+            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        fs::create_dir(dir).map_err(|e| e.to_string())?;
+        let text = serde_json::to_string_pretty(&result).map_err(|e| e.to_string())?;
+        fs::write(dir.join("result.json"), text + "\n").map_err(|e| e.to_string())?;
+    }
+    Ok(result)
+}

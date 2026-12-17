@@ -1,23 +1,18 @@
-import io
 import json
-from contextlib import redirect_stdout
 from fractions import Fraction
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
-from unittest.mock import patch
 
 from nietslov import decode
-from nietslov.cli import main
+from installed_cli import command
 from nietslov.research import list_experiments, run_experiment
 
 
 def agent(**request):
-    output = io.StringIO()
-    with patch("sys.stdin", io.StringIO(json.dumps(request))), redirect_stdout(output):
-        code = main(["agent"])
-    response = json.loads(output.getvalue())
-    assert response["ok"] == (code == 0)
+    proc = command("agent", stdin=json.dumps(request))
+    response = json.loads(proc.stdout)
+    assert response["ok"] == (proc.returncode == 0)
     return response
 
 
@@ -53,9 +48,9 @@ class InterfaceTests(TestCase):
         self.assertEqual(result["successive"], [5, 24, 57, 84, 104, 112])
         self.assertEqual(result["seventh_reconstructed"], 112)
         self.assertEqual(agent(operation="run", name="observations")["result"], result)
-        with TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()):
+        with TemporaryDirectory() as tmp:
             target = Path(tmp) / "evidence"
-            self.assertEqual(main(["run", "observations", "--output", str(target)]), 0)
+            self.assertEqual(command("run", "observations", "--output", str(target)).returncode, 0)
             self.assertEqual(json.loads((target / "result.json").read_text()), result)
             with self.assertRaises(FileExistsError):
                 run_experiment("observations", target)
@@ -75,10 +70,10 @@ class InterfaceTests(TestCase):
         self.assertFalse(agent(operation="decode", model=model, relations=[])["ok"])
         for bad in ([[1]], {}, [[{"0": 0, "00": 0}]]):
             self.assertFalse(agent(operation="decode", observations=rows, relations=bad)["ok"])
-        output = io.StringIO()
-        with redirect_stdout(output):
-            self.assertEqual(main(["decode", json.dumps(rows), "--relations", json.dumps(tables)]), 0)
-        self.assertIn('rejected  [[1, 0], [2, 0]]', output.getvalue())
+        proc = command("decode", json.dumps(rows), "--relations", json.dumps(tables))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        lines = dict(line.split("  ", 1) for line in proc.stdout.splitlines())
+        self.assertEqual(json.loads(lines["rejected"]), [[1, 0], [2, 0]])
 
     def test_joints_experiment(self):
         self.assertIn("joints", {entry["name"] for entry in list_experiments()})
