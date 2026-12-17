@@ -1,7 +1,23 @@
 """Coinductive certificates. A relation with equal outputs closed under either next input."""
 import milfoil
-from milfoil.agent import run as mf
+from milfoil.agent import run as evaluate
 from kernel import *
+
+def mf(request):
+    """Retry a timed-out Z3 conjunction without changing any constraint."""
+    from copy import deepcopy
+    for attempt in range(3):
+        response = evaluate(request)
+        if not response['ok'] or attempt == 2:
+            return response
+        item = response['result']['profiles']['mathematical_possibility'][0]['evidence'][0]
+        if (item['status'] != 'inconclusive'
+                or item['details'].get('reason') not in ('timeout', 'canceled')):
+            return response
+        print("Retrying timed-out claim", item['claim_id'], flush=True)
+        request = deepcopy(request)
+        request['claims'][0]['parameters']['z3']['assumptions'].reverse()
+
 def pair(i,j):return f'r{i}_{j}'
 def cmp(d,op,k=0):return dict(coefficients=d,op=op,rhs=k)
 def certificate(w,h,label):

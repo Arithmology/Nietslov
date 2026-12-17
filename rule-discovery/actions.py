@@ -49,7 +49,10 @@ def enumerate_maps(t,gens,tag):
         h=tuple(next(j for j in R if int(vals[f(i,j)])) for i in R)
         assert h not in found and h[0]==0 and all(h[t[i][j]]==t[h[i]][h[j]] for i in R for j in R)
         found.append(h)
-        asm.append(cmp({f(i,h[i]):1 for i in R},'<=',n-1))
+        # Every action is a word in the buttons. Right extension and the
+        # fixed identity determine the entire map from its generator images.
+        key=gens or [0]
+        asm.append(cmp({f(i,h[i]):1 for i in key},'<=',len(key)-1))
     # Order by the images of the buttons, only as a deterministic naming convention.
     found.sort(key=lambda h:tuple(h[g] for g in gens))
     return found,records

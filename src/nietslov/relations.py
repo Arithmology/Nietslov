@@ -21,19 +21,35 @@ class Relations:
 
     def __init__(self, sites, tables):
         def normalize(row):
-            for key in row:
-                if isinstance(key, str):
-                    continue  # A hidden variable shared by name across tables.
-                if type(key) is not int or not 0 <= key < sites:
+            if not isinstance(row, dict):
+                raise ValueError("expected a dictionary of assignments")
+            result = {}
+            for key, value in row.items():
+                # JSON object keys arrive as strings.
+                if isinstance(key, str) and key.isdecimal():
+                    key = int(key)
+                if type(key) is int:
+                    if not 0 <= key < sites:
+                        raise ValueError("site outside the observation")
+                elif not isinstance(key, str):
                     raise ValueError("expected a site index or a hidden variable name")
-            return {k: Fraction(v) for k, v in row.items()}
+                if key in result:
+                    raise ValueError("duplicate assignment")
+                result[key] = Fraction(value)
+            return result
 
+        if isinstance(tables, (str, bytes, dict)):
+            raise ValueError("expected an array of relation tables")
         self._tables = tuple(tuple(map(normalize, table)) for table in tables)
         self._last = {key: i for i, table in enumerate(self._tables)
                       for row in table for key in row}
         self.conflicts = ()
         if self._complete({}) is None:
             raise ValueError("relations have no common completion")
+
+    @property
+    def tables(self):
+        return tuple(tuple(row.copy() for row in table) for table in self._tables)
 
     def _complete(self, known):
         """Find one compatible choice of rows without materializing the join."""

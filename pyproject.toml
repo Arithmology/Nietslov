@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,5 +8,28 @@ version = "0.1.0"
 description = "An experimental engine for discovering representations from observations"
 requires-python = ">=3.10"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[project.scripts]
+nietslov = "nietslov.cli:main"
+
+[project.optional-dependencies]
+research = [
+    "milfoil @ https://github.com/autonomio/Milfoil/archive/91ac60a85c8b58e0de9f68bd078ca4bcd684059e.zip",
+    "z3-solver==5.5.0.0",
+    "scipy==1.18.1",
+]
+
+[tool.setuptools]
+packages = ["nietslov", "_nietslov_archive"]
+package-dir = {nietslov = "src/nietslov", "_nietslov_archive" = "."}
+include-package-data = false
+
+[tool.setuptools.package-data]
+"_nietslov_archive" = [
+    "arrow/**/*", "compression/**/*", "continuation/**/*", "contradiction/**/*",
+    "experiments/**/*", "discovery/**/*", "emergence/**/*", "evidence/**/*", "interaction/**/*",
+    "interpretation/**/*", "law/**/*", "readiness/**/*", "recognition/**/*",
+    "rule-discovery/**/*", "substrate/**/*", "time/**/*", "numerical-representations.md",
+]
+
+[tool.setuptools.exclude-package-data]
+"*" = ["**/__pycache__/*", "*.pyc"]

@@ -21,13 +21,14 @@ def independent_choices(count):
     conflict = decoder.observe((1, 1, 1, 0))
     if conflict is None or conflict.terms != ((1, 1), (2, 1)):
         raise AssertionError("independent bits changed the conflict")
-    print("independent assignments", 2**count, "same exclusion")
+    return 2**count
 
 
 def run():
     # Site 0 is constant. Site 3 is an unrelated reading.
     history = [(1, x, y, z) for x, y in [(0, 0), (0, 1), (1, 0)] for z in (0, 1)]
     unseen = [(1, 1, 1, z) for z in (0, 1)]
+    results = {}
     for name, tables in [("linear", ()), ("shared", sensors(True)), ("separate", sensors(False))]:
         decoder = Decoder(4, relations=tables)
         for row in history:
@@ -39,7 +40,7 @@ def run():
             raise AssertionError("linear rank should already be full")
         if rejected != (unseen if name == "shared" else []):
             raise AssertionError("unexpected rejection")
-        print(name, "rank", len(before), "rejected", len(rejected), "joints", len(decoder.conflicts))
+        results[name] = dict(rank=len(before), rejected=len(rejected), joints=len(decoder.conflicts))
         if rejected:
             joint, = decoder.conflicts
             # Enumerate physical sources independently of the decoder.
@@ -48,9 +49,10 @@ def run():
                 row = (1, *bits)
                 if joint.matches(row) == (row in legal):
                     raise AssertionError("joint disagrees with the source")
-            print("excluded together", dict(joint.terms))
+            results[name]["terms"] = [[i, int(value)] for i, value in joint.terms]
+    results["independent_assignments"] = independent_choices(16)
+    return results
 
 
 if __name__ == "__main__":
-    run()
-    independent_choices(16)
+    print(run())
