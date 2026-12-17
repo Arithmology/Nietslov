@@ -172,3 +172,22 @@ fn fractional_intervals_and_primitives() {
         &[(vec![0], Int::from(-3)), (vec![1], Int::from(2))]
     );
 }
+
+#[test]
+fn disconnected_laws_keep_witness_order_and_detect_an_impossible_suffix() {
+    // Each pair admits two choices, but later pairs do not depend on them.
+    let mut tables = Vec::new();
+    for i in 0..24 {
+        let a = Key::Hidden(format!("a{i}"));
+        let choices = vec![Row::from([(a.clone(), q(0))]), Row::from([(a, q(1))])];
+        tables.extend([choices.clone(), choices]);
+    }
+    tables.push(vec![Row::from([(Key::Site(0), q(0))])]);
+    let mut d = Decoder::new(1, tables.clone()).unwrap();
+    assert_eq!(d.observe(&[q(1)]).unwrap(), Some(0));
+    let witness = &d.conflicts()[0].witnesses[0];
+    assert_eq!(witness.len(), 25);
+    assert_eq!(witness.get_index(24).unwrap().0, &Key::Site(0));
+    tables.push(vec![Row::from([(Key::Site(0), q(1))])]);
+    assert!(Decoder::new(1, tables).is_err());
+}

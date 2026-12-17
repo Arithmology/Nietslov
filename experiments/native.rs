@@ -97,6 +97,27 @@ pub fn reuse() -> Result<Value> {
         .iter()
         .map(|r| r.iter().cloned().map(Rational::from_integer).collect())
         .collect();
+    let fit = linear::factor(&fractions, &[])?;
+    let reduced = linear::factor_mod(&matrix, &[], &modulus)?;
+    for (i, row) in matrix.iter().enumerate() {
+        for (j, want) in row.iter().enumerate() {
+            let value: Rational = fit
+                .ports
+                .iter()
+                .zip(&fit.weights[i])
+                .map(|(&k, c)| c * &fractions[k][j])
+                .sum();
+            let residue: Int = reduced
+                .ports
+                .iter()
+                .zip(&reduced.weights[i])
+                .map(|(&k, c)| c * &matrix[k][j])
+                .sum();
+            if value != fractions[i][j] || residue % &modulus != *want {
+                return Err("factorization failed to reconstruct an input".into());
+            }
+        }
+    }
     let rational = sample(5, || linear::factor(&fractions, &[]))?;
     let modular = sample(50, || linear::factor_mod(&matrix, &[], &modulus))?;
     let incidence: Vec<Vec<_>> = (0..10)
@@ -111,9 +132,24 @@ pub fn reuse() -> Result<Value> {
     {
         return Err("independent choices mismatch".into());
     }
+    // A contradiction in the last component cannot be repaired by any of
+    // the 2^24 combinations allowed by the independent pairs before it.
+    use crate::relation::{join, Key, Row};
+    let mut laws = Vec::new();
+    for i in 0..24 {
+        let bit = Key::Hidden(format!("bit{i}"));
+        let choices = vec![Row::from([(bit.clone(), q(0))]), Row::from([(bit, q(1))])];
+        laws.extend([choices.clone(), choices]);
+    }
+    laws.push(vec![Row::from([(Key::Site(0), q(0))])]);
+    laws.push(vec![Row::from([(Key::Site(0), q(1))])]);
+    let completions = join(1, laws)?.len();
+    if completions != 0 {
+        return Err("accepted contradictory assignments".into());
+    }
     let supports = sample(3, || finite::supports(&incidence, &totals, None))?;
     Ok(
-        json!({"points":count,"queries":addresses.len(),"choices":choices.len(),
+        json!({"points":count,"queries":addresses.len(),"choices":choices.len(),"contradictory_completions":completions,
         "rebuilt":rebuild,"prepared":prepared,"rational":rational,"modular":modular,"supports":supports}),
     )
 }

@@ -5,7 +5,10 @@ use crate::{
 };
 use indexmap::IndexMap;
 use num_traits::{One, Signed, Zero};
-use std::collections::{HashMap, HashSet};
+use std::{
+    borrow::Cow,
+    collections::{HashMap, HashSet},
+};
 
 pub type Bit = (usize, Nat);
 pub type Node = (usize, usize, usize, Nat);
@@ -16,6 +19,7 @@ pub struct Graph {
     nodes: Vec<Node>,
     root: usize,
     count: Nat,
+    splits: Vec<Nat>,
 }
 pub struct Check {
     pub lo: Vec<Nat>,
@@ -87,52 +91,90 @@ impl Graph {
         if ways(&nodes, root, 0) != count {
             return Err("invalid graph count".into());
         }
-        Ok(Self {
+        Ok(Self::prepare(dimensions, order, nodes, root, count))
+    }
+
+    fn prepare(
+        dimensions: usize,
+        order: Vec<Bit>,
+        nodes: Vec<Node>,
+        root: usize,
+        count: Nat,
+    ) -> Self {
+        // Store each left subtree's cardinality once. Skipped levels are
+        // implicit, so no additional graph nodes are needed for free bits.
+        let mut splits = vec![Nat::zero(), Nat::zero()];
+        splits.extend(
+            nodes
+                .iter()
+                .skip(2)
+                .map(|(d, l, _, _)| ways(&nodes, *l, d + 1)),
+        );
+        Self {
             dimensions,
             order,
             nodes,
             root,
             count,
-        })
+            splits,
+        }
     }
-    fn walk(&self, point: Option<&[Nat]>, address: Option<&Nat>) -> (usize, Nat, Vec<Nat>) {
-        let mut out = vec![Nat::zero(); self.dimensions];
-        let mut rank = Nat::zero();
+    fn branch(&self, id: usize, level: usize) -> (usize, usize, Cow<'_, Nat>) {
+        let (d, l, r, _) = self.nodes[id];
+        if d == level {
+            (l, r, Cow::Borrowed(&self.splits[id]))
+        } else {
+            (id, id, Cow::Owned(ways(&self.nodes, id, level + 1)))
+        }
+    }
+
+    /// Unrank one address. Only the residual address and result change.
+    pub fn point(&self, address: &Nat) -> Result<Vec<Nat>> {
+        if address >= &self.count {
+            return Err("address outside the relation".into());
+        }
+        let mut out = Vec::new();
+        out.try_reserve_exact(self.dimensions)
+            .map_err(|_| "invalid graph dimensions")?;
+        out.resize(self.dimensions, Nat::zero());
+        let mut residual = address.clone();
         let mut id = self.root;
         for (level, (j, h)) in self.order.iter().enumerate() {
-            let (d, l, r, _) = self.nodes[id];
-            let (left, right) = if level < d { (id, id) } else { (l, r) };
-            let split = ways(&self.nodes, left, level + 1);
-            let high = match point {
-                Some(p) => !(&p[*j] & h).is_zero(),
-                None => address.unwrap() >= &(&rank + &split),
-            };
-            if high {
+            let (left, right, split) = self.branch(id, level);
+            if residual >= *split {
                 out[*j] += h;
-                rank += split;
+                residual -= split.as_ref();
                 id = right;
             } else {
                 id = left;
             }
         }
-        (id, rank, out)
-    }
-    pub fn point(&self, address: &Nat) -> Result<Vec<Nat>> {
-        if address >= &self.count {
-            return Err("address outside the relation".into());
-        }
-        let (id, rank, out) = self.walk(None, Some(address));
-        if id != 1 || rank != *address {
-            return Err("inconsistent decision graph".into());
-        }
         Ok(out)
     }
+
+    /// Rank a member. Every set bit must be present in the decision order.
     pub fn address(&self, point: &[Nat]) -> Result<Option<Nat>> {
         if point.len() != self.dimensions {
             return Err("expected one integer per coordinate".into());
         }
-        let (id, rank, out) = self.walk(Some(point), None);
-        Ok((id == 1 && out == point).then_some(rank))
+        let mut remaining: u64 = point.iter().map(Nat::count_ones).sum();
+        let mut rank = Nat::zero();
+        let mut id = self.root;
+        for (level, (j, h)) in self.order.iter().enumerate() {
+            if id == 0 {
+                return Ok(None);
+            }
+            let (d, l, _, _) = self.nodes[id];
+            if point[*j].bit(h.bits() - 1) {
+                let (_, right, split) = self.branch(id, level);
+                rank += split.as_ref();
+                remaining -= 1;
+                id = right;
+            } else if d == level {
+                id = l;
+            }
+        }
+        Ok((id == 1 && remaining == 0).then_some(rank))
     }
 }
 
@@ -143,7 +185,7 @@ struct Key {
     poly: Terms,
 }
 enum Task {
-    Visit(Key, Vec<Nat>),
+    Visit(Key, Vec<Nat>, usize),
     Reject,
     Reduce(Key),
 }
@@ -176,14 +218,22 @@ pub fn index(
     trace: bool,
 ) -> Result<Search> {
     let dimensions = bounds.len();
-    let test = PolynomialTest::new(bounds, expr)?;
+    let mut test = PolynomialTest::new(bounds, expr)?;
     let order = bit_order(bounds, order)?;
     let n = order.len();
-    let mut masks = vec![vec![Nat::zero(); dimensions]; n + 1];
+    // Only the chosen axis changes at a level. Retain its remaining
+    // bits, and count the axes still clipped by a non-power-of-two bound.
+    let mut suffix = vec![Nat::zero(); dimensions];
+    let mut rest = vec![Nat::zero(); n];
     for (i, (j, h)) in order.iter().enumerate().rev() {
-        masks[i] = masks[i + 1].clone();
-        masks[i][*j] += h;
+        rest[i] = suffix[*j].clone();
+        suffix[*j] += h;
     }
+    let clipped = suffix
+        .iter()
+        .zip(bounds)
+        .filter(|(mask, b)| mask != b)
+        .count();
     let mut poly = test.terms.clone();
     for (i, b) in bounds.iter().enumerate() {
         if b.is_zero() {
@@ -202,6 +252,7 @@ pub fn index(
             poly,
         },
         vec![Nat::zero(); dimensions],
+        clipped,
     )];
     let mut answers = Vec::new();
     let mut finished = true;
@@ -224,7 +275,7 @@ pub fn index(
                 seen.insert(key, id);
                 answers.push(id);
             }
-            Task::Visit(key, lo) => {
+            Task::Visit(key, lo, clipped) => {
                 if let Some(&id) = seen.get(&key) {
                     *stats.entry("reused").or_insert(0) += 1;
                     answers.push(id);
@@ -255,24 +306,25 @@ pub fn index(
                         log.push(Check {
                             lo: lo.clone(),
                             hi: lo.iter().zip(cap).map(|(x, c)| x + c).collect(),
-                            interval,
+                            interval: test.endpoints(),
                         });
                     }
                     sign
                 };
-                if sign == Some(0) || (sign == Some(1) && cap == &masks[d]) {
+                if sign == Some(0) || (sign == Some(1) && clipped == 0) {
                     let id = sign.unwrap();
                     seen.insert(key, id);
                     answers.push(id);
                     continue;
                 }
                 let (j, h) = order.get(d).ok_or("undecided point")?;
+                let others = clipped - usize::from(clipped > 0 && cap[*j] != &rest[d] + h);
                 let child = |add: &Nat| {
                     if add > &cap[*j] {
                         return Task::Reject;
                     }
                     let mut cc = cap.clone();
-                    cc[*j] = (&cap[*j] - add).min(masks[d + 1][*j].clone());
+                    cc[*j] = (&cap[*j] - add).min(rest[d].clone());
                     let mut start = lo.clone();
                     start[*j] += add;
                     let poly = if sign == Some(1) {
@@ -280,6 +332,7 @@ pub fn index(
                     } else {
                         translate(p, *j, add, cc[*j].is_zero())
                     };
+                    let clipped = others + usize::from(cc[*j] != rest[d]);
                     Task::Visit(
                         Key {
                             level: d + 1,
@@ -287,6 +340,7 @@ pub fn index(
                             poly,
                         },
                         start,
+                        clipped,
                     )
                 };
                 let left = child(&Nat::zero());
@@ -300,13 +354,7 @@ pub fn index(
     let graph = if finished {
         let root = answers.pop().unwrap();
         let count = ways(&nodes, root, 0);
-        Some(Graph {
-            dimensions,
-            order,
-            nodes,
-            root,
-            count,
-        })
+        Some(Graph::prepare(dimensions, order, nodes, root, count))
     } else {
         None
     };

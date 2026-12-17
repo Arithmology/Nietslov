@@ -48,7 +48,11 @@ impl Arithmetic for Modular<'_> {
 }
 
 pub(crate) fn project(row: &[Rational], live: &[Rational]) -> Rational {
-    row.iter().zip(live).map(|(a, b)| a * b).sum()
+    row.iter()
+        .zip(live)
+        .filter(|(a, b)| !a.is_zero() && !b.is_zero())
+        .map(|(a, b)| a * b)
+        .sum()
 }
 
 fn extend<A: Arithmetic>(
@@ -66,6 +70,7 @@ fn extend<A: Arithmetic>(
             let v = row
                 .iter()
                 .zip(ports.iter())
+                .filter(|(w, i)| !w.is_zero() && !values[**i].is_zero())
                 .fold(value.clone(), |sum, (w, &i)| {
                     sum - w.clone() * values[i].clone()
                 });
@@ -79,12 +84,21 @@ fn extend<A: Arithmetic>(
         return Ok(());
     };
     // This correction vanishes on all previous columns.
-    let old = weights[pivot].clone();
+    let old: Vec<_> = weights[pivot]
+        .iter()
+        .enumerate()
+        .filter(|(_, w)| !w.is_zero())
+        .map(|(j, w)| (j, w.clone()))
+        .collect();
     let inverse = field.inverse(&residual[pivot])?;
     for (row, r) in weights.iter_mut().zip(residual) {
+        if r.is_zero() {
+            row.push(r);
+            continue;
+        }
         let k = field.reduce(r * inverse.clone());
-        for (a, b) in row.iter_mut().zip(&old) {
-            *a = field.reduce(a.clone() - k.clone() * b.clone());
+        for (j, b) in &old {
+            row[*j] = field.reduce(row[*j].clone() - k.clone() * b.clone());
         }
         row.push(k);
     }
@@ -97,6 +111,9 @@ pub(crate) fn observe(
     ports: &mut Vec<usize>,
     values: &[Rational],
 ) -> Result<()> {
+    if ports.len() == weights.len() {
+        return Ok(());
+    }
     extend(&Exact, weights, ports, values, weights.len(), &mut [])
 }
 
@@ -112,8 +129,13 @@ fn factor_over<A: Arithmetic>(
     let mut weights = vec![vec![]; rows.len() + queries.len()];
     let mut ports = Vec::new();
     let mut outside = vec![false; queries.len()];
+    let mut values = Vec::with_capacity(weights.len());
     for j in 0..width {
-        let values: Vec<_> = rows.iter().chain(queries).map(|r| r[j].clone()).collect();
+        if queries.is_empty() && ports.len() == rows.len() {
+            break;
+        }
+        values.clear();
+        values.extend(rows.iter().chain(queries).map(|r| r[j].clone()));
         extend(
             &field,
             &mut weights,
@@ -123,11 +145,13 @@ fn factor_over<A: Arithmetic>(
             &mut outside,
         )?;
     }
-    let mut order: Vec<_> = (0..ports.len()).collect();
-    order.sort_unstable_by_key(|i| ports[*i]);
-    ports.sort_unstable();
-    for row in &mut weights {
-        *row = order.iter().map(|&i| row[i].clone()).collect();
+    if !ports.is_sorted() {
+        let mut order: Vec<_> = (0..ports.len()).collect();
+        order.sort_unstable_by_key(|i| ports[*i]);
+        ports.sort_unstable();
+        for row in &mut weights {
+            *row = order.iter().map(|&i| row[i].clone()).collect();
+        }
     }
     let queries = weights
         .split_off(rows.len())

@@ -1,21 +1,22 @@
 //! Exact arithmetic for the bounded polynomial decision graph.
 use crate::{Int, Nat, Rational as Q, Result};
+use indexmap::IndexSet;
 use num_integer::Integer;
 use num_traits::{One, Signed, Zero};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
 pub type Terms = Vec<(Vec<usize>, Int)>;
-type Polynomial = BTreeMap<Vec<usize>, Q>;
+type Polynomial = BTreeMap<Vec<usize>, Int>;
 pub type Interval = (Q, Q);
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Binary {
     Add,
     Sub,
     Mul,
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 enum Op {
     Variable(usize),
     Constant(Q),
@@ -24,7 +25,9 @@ enum Op {
 
 pub struct PolynomialTest {
     pub(crate) expression: Value,
-    code: Vec<Op>,
+    code: Vec<Step>,
+    denominator: Int,
+    values: Vec<(Int, Int)>,
     pub(crate) terms: Terms,
 }
 pub fn rational(v: &Value) -> Result<Q> {
@@ -57,7 +60,7 @@ pub fn rational(v: &Value) -> Result<Q> {
 }
 
 // Postorder instructions keep interval evaluation separate from expression parsing.
-fn compile(v: &Value, n: usize, code: &mut Vec<Op>) -> Result<usize> {
+fn compile(v: &Value, n: usize, code: &mut IndexSet<Op>) -> Result<usize> {
     let op = if let Some(row) = v.as_array() {
         let [op, x, y] = row.as_slice() else {
             return Err("expected a binary expression".into());
@@ -78,35 +81,54 @@ fn compile(v: &Value, n: usize, code: &mut Vec<Op>) -> Result<usize> {
     } else {
         Op::Constant(rational(v)?)
     };
-    code.push(op);
-    Ok(code.len() - 1)
+    Ok(code.insert_full(op).0)
 }
 
-fn enclose(code: &[Op], bounds: &[Interval]) -> Interval {
-    let mut values = Vec::<Interval>::with_capacity(code.len());
+// All values in a register have the same positive denominator on every
+// box. Factor those denominators out once, keeping the search integral.
+enum Step {
+    Variable(usize),
+    Constant(Int),
+    Product(usize, usize),
+    Sum {
+        a: usize,
+        b: usize,
+        left: Int,
+        right: Int,
+    },
+}
+fn scale(code: IndexSet<Op>) -> (Vec<Step>, Int) {
+    let mut denominators = Vec::<Int>::with_capacity(code.len());
+    let mut program = Vec::with_capacity(code.len());
     for op in code {
-        let r = match op {
-            Op::Constant(c) => (c.clone(), c.clone()),
-            Op::Variable(j) => bounds[*j].clone(),
-            Op::Apply(op, a, b) => {
-                let (x, y) = &values[*a];
-                let (u, v) = &values[*b];
-                match op {
-                    Binary::Add => (x + u, y + v),
-                    Binary::Sub => (x - v, y - u),
-                    Binary::Mul => {
-                        let p = [x * u, x * v, y * u, y * v];
-                        (
-                            p.iter().min().unwrap().clone(),
-                            p.into_iter().max().unwrap(),
-                        )
-                    }
-                }
+        let (step, d) = match op {
+            Op::Variable(j) => (Step::Variable(j), Int::one()),
+            Op::Constant(c) => {
+                let (n, d) = c.into_raw();
+                (Step::Constant(n), d)
+            }
+            Op::Apply(Binary::Mul, a, b) => {
+                (Step::Product(a, b), &denominators[a] * &denominators[b])
+            }
+            Op::Apply(kind, a, b) => {
+                let d = denominators[a].lcm(&denominators[b]);
+                let left = &d / &denominators[a];
+                let right = &d / &denominators[b];
+                (
+                    Step::Sum {
+                        a,
+                        b,
+                        left,
+                        right: if kind == Binary::Sub { -right } else { right },
+                    },
+                    d,
+                )
             }
         };
-        values.push(r);
+        program.push(step);
+        denominators.push(d);
     }
-    values.pop().unwrap()
+    (program, denominators.pop().unwrap())
 }
 
 fn guard(v: &Value, bounds: &[Nat]) -> Result<Interval> {
@@ -164,39 +186,39 @@ fn lower(v: &Value, bounds: &[Nat]) -> Result<Value> {
     Ok(json!(["-", ["*", f, f], ["*", ["*", t, t], rad[1]]]))
 }
 
-fn expand(n: usize, code: &[Op]) -> Polynomial {
-    let mut stack: Vec<Polynomial> = vec![];
-    for op in code {
-        let p = match op {
-            Op::Constant(c) => BTreeMap::from([(vec![0; n], c.clone())]),
-            Op::Variable(j) => {
-                let mut e = vec![0; n];
-                e[*j] = 1;
-                BTreeMap::from([(e, Q::one())])
+fn expand(n: usize, code: &[Step]) -> Polynomial {
+    let mut terms = Vec::<Polynomial>::with_capacity(code.len());
+    for step in code {
+        let mut p = Polynomial::new();
+        match step {
+            Step::Constant(c) => {
+                p.insert(vec![0; n], c.clone());
             }
-            Op::Apply(op, _, _) => {
-                let b = stack.pop().unwrap();
-                let mut a = stack.pop().unwrap();
-                if *op == Binary::Mul {
-                    let mut out = Polynomial::new();
-                    for (u, i) in &a {
-                        for (v, j) in &b {
-                            let powers = u.iter().zip(v).map(|(x, y)| x + y).collect();
-                            *out.entry(powers).or_default() += i * j;
-                        }
+            Step::Variable(j) => {
+                let mut m = vec![0; n];
+                m[*j] = 1;
+                p.insert(m, Int::one());
+            }
+            Step::Product(a, b) => {
+                for (u, i) in &terms[*a] {
+                    for (v, j) in &terms[*b] {
+                        let powers = u.iter().zip(v).map(|(x, y)| x + y).collect();
+                        *p.entry(powers).or_default() += i * j;
                     }
-                    out
-                } else {
-                    for (v, j) in b {
-                        *a.entry(v).or_default() += if *op == Binary::Add { j } else { -j };
-                    }
-                    a
                 }
             }
-        };
-        stack.push(p);
+            Step::Sum { a, b, left, right } => {
+                for (index, factor) in [(*a, left), (*b, right)] {
+                    for (m, c) in &terms[index] {
+                        *p.entry(m.clone()).or_default() += c * factor;
+                    }
+                }
+            }
+        }
+        p.retain(|_, c| !c.is_zero());
+        terms.push(p);
     }
-    stack.pop().unwrap()
+    terms.pop().unwrap()
 }
 
 fn primitive(mut p: Terms) -> Terms {
@@ -217,19 +239,17 @@ fn primitive(mut p: Terms) -> Terms {
 impl PolynomialTest {
     pub fn new(bounds: &[Nat], expr: &Value) -> Result<Self> {
         let expression = lower(expr, bounds)?;
-        let mut code = Vec::new();
-        compile(&expression, bounds.len(), &mut code)?;
-        let poly = expand(bounds.len(), &code);
-        let d = poly.values().fold(Int::one(), |acc, q| acc.lcm(q.denom()));
-        let terms = primitive(
-            poly.into_iter()
-                .map(|(m, c)| (m, c.numer() * (&d / c.denom())))
-                .collect(),
-        );
+        let mut ops = IndexSet::new();
+        compile(&expression, bounds.len(), &mut ops)?;
+        let (code, denominator) = scale(ops);
+        let terms = primitive(expand(bounds.len(), &code).into_iter().collect());
+        let values = Vec::with_capacity(code.len());
         Ok(Self {
             expression,
             code,
+            denominator,
             terms,
+            values,
         })
     }
     pub fn expression(&self) -> &Value {
@@ -238,36 +258,72 @@ impl PolynomialTest {
     pub fn terms(&self) -> &Terms {
         &self.terms
     }
-    pub(crate) fn interval(&self, lo: &[Nat], cap: &[Nat]) -> Interval {
-        let bounds: Vec<_> = lo
-            .iter()
-            .zip(cap)
-            .map(|(x, c)| {
-                (
-                    Q::from_integer(x.clone().into()),
-                    Q::from_integer((x + c).into()),
-                )
-            })
-            .collect();
-        enclose(&self.code, &bounds)
+    pub(crate) fn interval(&mut self, lo: &[Nat], cap: &[Nat]) -> &(Int, Int) {
+        let values = &mut self.values;
+        values.clear();
+        for step in &self.code {
+            let range = match step {
+                Step::Constant(c) => (c.clone(), c.clone()),
+                Step::Variable(j) => (Int::from(lo[*j].clone()), Int::from(&lo[*j] + &cap[*j])),
+                Step::Product(a, b) => {
+                    let (x, y) = &values[*a];
+                    let (u, v) = &values[*b];
+                    let products = [x * u, x * v, y * u, y * v];
+                    (
+                        products.iter().min().unwrap().clone(),
+                        products.into_iter().max().unwrap(),
+                    )
+                }
+                Step::Sum { a, b, left, right } => {
+                    let (x, y) = &values[*a];
+                    let (u, v) = &values[*b];
+                    let (u, v) = if right.is_negative() { (v, u) } else { (u, v) };
+                    (x * left + u * right, y * left + v * right)
+                }
+            };
+            values.push(range);
+        }
+        values.last().unwrap()
+    }
+    // Only a requested trace needs rational endpoints.
+    pub(crate) fn endpoints(&self) -> Interval {
+        let (x, y) = self.values.last().unwrap();
+        let q = |z: &Int| Q::new(z.clone(), self.denominator.clone());
+        (q(x), q(y))
     }
 }
 
 /// Substitute x_j = h + u_j. When fixed, the remaining u_j is zero.
 pub(crate) fn translate(poly: &Terms, j: usize, h: &Nat, fixed: bool) -> Terms {
-    if h.is_zero() && !fixed {
-        return poly.clone();
+    if h.is_zero() {
+        if !fixed {
+            return poly.clone();
+        }
+        return primitive(poly.iter().filter(|(m, _)| m[j] == 0).cloned().collect());
     }
-    let mut out = BTreeMap::<Vec<usize>, Int>::new();
+    let h = Int::from(h.clone());
+    let mut out = Polynomial::new();
     for (m, c) in poly {
         let degree = m[j];
-        let mut choose = Int::one();
-        for i in 0..=if fixed { 0 } else { degree } {
+        if degree == 0 {
+            *out.entry(m.clone()).or_default() += c;
+            continue;
+        }
+        if fixed {
+            let mut k = m.clone();
+            k[j] = 0;
+            *out.entry(k).or_default() += c * h.pow(degree as u32);
+            continue;
+        }
+        // Consecutive binomial coefficients share all previous powers.
+        let mut weight = c.clone();
+        for i in (0..=degree).rev() {
             let mut k = m.clone();
             k[j] = i;
-            let power = Int::from(h.pow((degree - i) as u32));
-            *out.entry(k).or_default() += c * &choose * power;
-            choose = choose * (degree - i) / (i + 1);
+            *out.entry(k).or_default() += &weight;
+            if i > 0 {
+                weight = weight * &h * i / (degree - i + 1);
+            }
         }
     }
     primitive(out.into_iter().collect())

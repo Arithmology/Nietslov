@@ -151,21 +151,106 @@ pub fn supports(
     if rows.iter().any(|r| r.len() != n) {
         return Err("inconsistent row widths".into());
     }
-    let mut cols = vec![Vec::new(); n];
+    // Factor the row/column incidence graph before branching. An isolated
+    // column is a free bit. An isolated row can only attain the sum zero.
+    let mut adjacent = vec![vec![]; n];
+    let mut active = vec![vec![]; rows.len()];
     for (i, row) in rows.iter().enumerate() {
+        if lower[i] > upper[i] {
+            return Ok(vec![]);
+        }
         for (j, w) in row.iter().enumerate() {
             if !w.is_zero() {
-                cols[j].push((i, w));
+                adjacent[j].push(i);
+                active[i].push(j);
             }
         }
+        if active[i].is_empty() && !lower[i].is_zero() {
+            return Ok(vec![]);
+        }
     }
+    let mut seen = vec![false; n];
+    let mut factors = Vec::new();
+    let mut cols = vec![vec![]; n];
+    for start in 0..n {
+        if seen[start] {
+            continue;
+        }
+        seen[start] = true;
+        let mut variables = vec![start];
+        let mut constraints = Vec::new();
+        let mut cursor = 0;
+        while cursor < variables.len() {
+            let j = variables[cursor];
+            cursor += 1;
+            for &i in &adjacent[j] {
+                if active[i].is_empty() {
+                    continue;
+                }
+                let local = constraints.len();
+                constraints.push(i);
+                for k in active[i].drain(..) {
+                    cols[k].push((local, &rows[i][k]));
+                    if !seen[k] {
+                        seen[k] = true;
+                        variables.push(k);
+                    }
+                }
+            }
+        }
+        let solutions = if constraints.is_empty() {
+            vec![vec![], vec![start]]
+        } else {
+            component(
+                rows,
+                &constraints,
+                &cols,
+                Branch {
+                    rest: variables,
+                    need: constraints.iter().map(|&i| lower[i].clone()).collect(),
+                    room: constraints.iter().map(|&i| upper[i].clone()).collect(),
+                    chosen: vec![],
+                },
+            )
+        };
+        if solutions.is_empty() {
+            return Ok(vec![]);
+        }
+        factors.push(solutions);
+    }
+    // Materialize the product only after every component is feasible.
+    let mut results = vec![vec![]];
+    for choices in factors {
+        if results.len() == 1 && results[0].is_empty() {
+            results = choices;
+            continue;
+        }
+        let mut next = Vec::new();
+        for row in &results {
+            for part in &choices {
+                let mut merged = Vec::with_capacity(row.len() + part.len());
+                merged.extend_from_slice(row);
+                merged.extend_from_slice(part);
+                next.push(merged);
+            }
+        }
+        results = next;
+    }
+    for row in &mut results {
+        row.sort_unstable();
+    }
+    results.sort_unstable();
+    Ok(results)
+}
+
+fn component(
+    rows: &[Vec<Nat>],
+    constraints: &[usize],
+    cols: &[Vec<(usize, &Nat)>],
+    start: Branch,
+) -> Vec<Vec<usize>> {
     let mut results = vec![];
-    let mut stack = vec![Branch {
-        rest: (0..n).collect(),
-        need: lower.to_vec(),
-        room: upper.to_vec(),
-        chosen: vec![],
-    }];
+    let mut stack = vec![start];
     'next: while let Some(mut branch) = stack.pop() {
         branch
             .rest
@@ -183,8 +268,8 @@ pub fn supports(
             let mut count = 0;
             let mut first = None;
             for &j in &branch.rest {
-                if !rows[i][j].is_zero() {
-                    sum += &rows[i][j];
+                if !rows[constraints[i]][j].is_zero() {
+                    sum += &rows[constraints[i]][j];
                     count += 1;
                     first.get_or_insert(j);
                 }
@@ -198,7 +283,6 @@ pub fn supports(
             }
         }
         if branch.rest.is_empty() {
-            branch.chosen.sort_unstable();
             results.push(branch.chosen);
             continue;
         }
@@ -216,6 +300,5 @@ pub fn supports(
         branch.chosen.push(j);
         stack.push(branch);
     }
-    results.sort_unstable();
-    Ok(results)
+    results
 }

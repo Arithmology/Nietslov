@@ -25,11 +25,13 @@ impl Conflict {
 
 struct Laws {
     tables: Tables,
+    components: Vec<Vec<usize>>,
     last: HashMap<Key, usize>,
 }
 impl Laws {
     fn new(sites: usize, tables: Tables) -> Result<Self> {
         let mut last = HashMap::new();
+        let mut links = vec![Vec::<usize>::new(); tables.len()];
         for (i, t) in tables.iter().enumerate() {
             for row in t {
                 for k in row.keys() {
@@ -44,61 +46,124 @@ impl Laws {
                         }
                         _ => {}
                     }
-                    last.insert(k.clone(), i);
+                    if let Some(previous) = last.insert(k.clone(), i) {
+                        if previous != i {
+                            links[i].push(previous);
+                            links[previous].push(i);
+                        }
+                    }
                 }
             }
         }
-        Ok(Self { tables, last })
-    }
-    // A stack frame contains the prefix and the next alternative to test.
-    fn search(&self, known: Row, first: bool) -> Vec<Row> {
-        let mut stack = vec![(known, 0)];
-        let mut answers = Vec::new();
-        let mut distinct = HashSet::new();
-        while !stack.is_empty() {
-            let depth = stack.len() - 1;
-            if depth == self.tables.len() {
-                let (row, _) = stack.pop().unwrap();
-                if first {
-                    return vec![row];
-                }
-                let mut key: Vec<_> = row.clone().into_iter().collect();
-                key.sort_unstable_by(|a, b| a.0.cmp(&b.0));
-                if distinct.insert(key) {
-                    answers.push(row);
-                }
+        let mut components = Vec::new();
+        let mut seen = vec![false; tables.len()];
+        for i in 0..tables.len() {
+            if seen[i] {
                 continue;
             }
-            let table = &self.tables[depth];
-            let (prefix, cursor) = &mut stack[depth];
-            let Some(row) = table.get(*cursor) else {
-                stack.pop();
+            let mut group = vec![];
+            let mut todo = vec![i];
+            while let Some(j) = todo.pop() {
+                if !seen[j] {
+                    seen[j] = true;
+                    group.push(j);
+                    todo.extend(&links[j]);
+                }
+            }
+            group.sort_unstable();
+            components.push(group);
+        }
+        Ok(Self {
+            tables,
+            components,
+            last,
+        })
+    }
+
+    // One mutable binding prefix. Backtracking removes only keys introduced
+    // at this depth. A visitor can stop at the first successful completion.
+    fn walk(
+        &self,
+        order: &[usize],
+        known: &mut Row,
+        first: bool,
+        mut visit: impl FnMut(&Row, &[usize]),
+    ) -> bool {
+        let mut cursor = vec![0; order.len()];
+        let mut lengths = vec![known.len(); order.len()];
+        let mut chosen = vec![0; order.len()];
+        let mut depth = 0;
+        loop {
+            if depth == order.len() {
+                visit(known, &chosen);
+                if first || depth == 0 {
+                    if depth > 0 {
+                        known.truncate(lengths[0]);
+                    }
+                    return true;
+                }
+                depth -= 1;
+                continue;
+            }
+            known.truncate(lengths[depth]);
+            let i = order[depth];
+            let table = &self.tables[i];
+            let Some(row) = table.get(cursor[depth]) else {
+                if depth == 0 {
+                    return false;
+                }
+                depth -= 1;
                 continue;
             };
-            *cursor += 1;
+            cursor[depth] += 1;
             if row
                 .iter()
-                .any(|(k, x)| prefix.get(k).is_some_and(|y| y != x))
+                .any(|(k, x)| known.get(k).is_some_and(|y| y != x))
             {
                 continue;
             }
-            // If no new binding can affect a later law, no other row could
-            // rescue a failed suffix. Only prune when seeking one witness.
+            chosen[depth] = cursor[depth] - 1;
+            // When the suffix cannot see any new key it cannot depend on
+            // this choice. Preserve the selected row for the witness.
             if first
                 && row
                     .keys()
-                    .all(|k| prefix.contains_key(k) || self.last[k] == depth)
+                    .all(|k| known.contains_key(k) || self.last[k] == i)
             {
-                *cursor = table.len();
+                cursor[depth] = table.len();
             }
-            let mut next = prefix.clone();
-            next.extend(row.clone());
-            stack.push((next, 0));
+            for (k, x) in row {
+                if !known.contains_key(k) {
+                    known.insert(k.clone(), x.clone());
+                }
+            }
+            depth += 1;
+            if depth < order.len() {
+                cursor[depth] = 0;
+                lengths[depth] = known.len();
+            }
         }
-        answers
     }
-    fn complete(&self, known: Row) -> Option<Row> {
-        self.search(known, true).pop()
+
+    fn complete(&self, mut known: Row) -> Option<Row> {
+        if self.tables.is_empty() {
+            return Some(known);
+        }
+        let mut selected = vec![0; self.tables.len()];
+        for group in &self.components {
+            if !self.walk(group, &mut known, true, |_, choices| {
+                for (&i, &row) in group.iter().zip(choices) {
+                    selected[i] = row;
+                }
+            }) {
+                return None;
+            }
+        }
+        // Reconstruct in input order even if the components interleave.
+        for (table, i) in self.tables.iter().zip(selected) {
+            known.extend(table[i].clone());
+        }
+        Some(known)
     }
     fn conflict(&self, values: &[Rational]) -> Option<Conflict> {
         let mut core: Row = values
@@ -128,7 +193,22 @@ impl Laws {
 }
 
 pub fn join(sites: usize, tables: Tables) -> Result<Vec<Row>> {
-    Ok(Laws::new(sites, tables)?.search(Row::new(), false))
+    let order: Vec<_> = (0..tables.len()).collect();
+    let laws = Laws::new(sites, tables)?;
+    // An impossible component rules out the entire Cartesian product.
+    if laws.components.len() > 1 && laws.complete(Row::new()).is_none() {
+        return Ok(vec![]);
+    }
+    let mut distinct = HashSet::new();
+    let mut answers = vec![];
+    laws.walk(&order, &mut Row::new(), false, |row, _| {
+        let mut key: Vec<_> = row.clone().into_iter().collect();
+        key.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+        if distinct.insert(key) {
+            answers.push(row.clone());
+        }
+    });
+    Ok(answers)
 }
 
 pub struct Decoder {
