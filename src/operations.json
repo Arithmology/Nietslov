@@ -95,6 +95,18 @@
     "returns": "The smallest machine preserving all future comparison vectors, the start for each seed and half-open intervals by state. Null upper endpoint means unbounded. The first seed is the default machine start. Exhaustion returns finished=false and machine=null.",
     "example": {"operation":"affine","seeds":[0],"updates":[[3,0],[3,1]],"below":[1,64]}
   },
+  "interactions": {
+    "required": ["trials"], "optional": [],
+    "usage": "Give repeatable trials from reset as {word,reading}. The word contains opaque nonnegative attempt IDs. Optional permission is an explicit boolean for the final attempt only. Add requested trials to the record and call again.",
+    "returns": "need_attempt if no token is observed. ask gives a missing word and whether permission evidence is needed. hypothesis gives a smallest machine fitting the record, actions grouped by effect, permissions (null if unknown), access histories, distinguishing suffixes and a shortest unobserved challenge. Unseen behavior remains hypothetical.",
+    "example": {"operation":"interactions","trials":[{"word":[],"reading":1},{"word":[7],"reading":0},{"word":[7,7],"reading":1}]}
+  },
+  "induce": {
+    "required": ["readings"], "optional": ["queries","budget","model"],
+    "usage": "Supply one nonempty sequence of exact reading labels. Infer a state per reading and an interaction per gap. Each state has one reading and each observed state-action pair one successor. Query [states,actions,address] with zero-based addresses. Budget counts stored state positions and new counting nodes (default 262144). Pass model alone with readings to check a proposed pair of label sequences.",
+    "returns": "Each row of forks lists positions with the same reading and different next readings. counts covers all compatible assignments up to renaming. frontier gives one model per minimal size pair. models answers queries, null outside the space. Exhaustion returns finished=false and only the two exact extremes (one if they coincide). Checking returns valid with observed [state,action,successor] rules or a pair of conflicting positions. Unobserved transitions remain open.",
+    "example": {"operation":"induce","readings":["A","B","A","C"],"queries":[[3,2,0],[4,1,0]]}
+  },
   "exclusion": {
     "required": ["seeds","updates"], "optional": ["target","budget","proof"],
     "usage": "Give rational seeds and actions [a,b] for x -> a*x+b. Any finite word is allowed. Omit target to discover excluded residue classes, or give one exact target. Budget counts attempted residue states or distinct backward points (default 4096). Supply a completed result as proof instead of a budget to verify it.",

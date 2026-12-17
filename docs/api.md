@@ -46,6 +46,8 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 | `cycles` | `successor`, one destination per state | Each recurrent cycle of the finite function once. |
 | `affine` | `seeds`, `updates`, `below`, optional `budget` | Minimal machine, start indices and reachable intervals for integer arithmetic. |
 | `exclusion` | `seeds`, `updates`, optional `target`, `budget` or `proof` | Discover excluded residue classes or check a specific target under rational affine actions. |
+| `interactions` | `trials` | Ask for a missing observation or infer a predictive machine and action effects from repeatable trials. |
+| `induce` | `readings`, optional `queries`, `budget` or `model` | Infer state and action assignments together or check an explanation against the record. |
 | `history` | `machine` with `start`, `next` and `out`, optional `words` | Actions that can be kept as a set, behavior classes, witnesses and replayable records. |
 | `distinguish` | `left`, `right`, each with `start`, transition rows `next` and state labels `out` | A shortest sequence of input indices separating the machines. An empty sequence separates their initial states. Equivalent machines give `null`. |
 | `normalize` | `bounds`, `expr` | Lowered expression and primitive polynomial as exponent and coefficient pairs. |
@@ -134,6 +136,99 @@ Rust callers prepare `exclusion::System::new(&seeds, &updates)` once
 and reuse `discover(&target, budget)` and `verify(&target, &proof)`.
 `Ok(None)` means unknown. Python exposes `nietslov.exclusion` with the
 CLI argument names. See [the experiment](../experiments/README.md#when-can-an-event-be-excluded-forever).
+
+## Inferring states and interactions
+
+```sh
+nietslov induce '{"readings":["A","B","A","C"],"queries":[[3,2,1]]}'
+```
+
+Supply one nonempty sequence of reading labels. Only equality and order
+matter. The engine infers a state for each position and an action for
+each gap. A state emits one reading. The same state and action always
+give the same next state. No action names, state count, arithmetic or
+candidate machines are required.
+
+Here `forks` is `[[0,2]]`. The two departures from A lead to different
+readings. They must differ in state, action or both. Each row of `forks`
+keeps the first departure to each distinct successor reading for one
+repeated reading.
+
+- `counts` lists each feasible pair of state and action counts and how
+  many assignments realize it. Assignments related by renaming count
+  once. The example has eight assignments across five size pairs.
+- `frontier` gives one assignment per size pair where reducing one
+  count requires increasing the other. Here three states need two
+  actions. With four states, one action suffices. No pair is preferred.
+- `models` answers each query `[states, actions, address]`. Addresses
+  start at zero within a size pair. An unavailable address gives `null`.
+  Counts and addresses are arbitrary-precision integers.
+
+Pass a returned assignment as `model` with the original readings to check
+it without searching. For example, the following attempt to merge both
+departures fails at positions 0 and 2.
+
+```sh
+nietslov induce '{"readings":["A","B","A","C"],"model":{"states":[0,1,0,2],"actions":[0,0,0]}}'
+```
+
+A successful check returns the observed `[state, action, successor]`
+rules. Unobserved transitions stay open. The count excludes unused
+names and makes no assumptions about extending a model beyond the record.
+Different assignments can fit every observation. Counts carry no
+probability interpretation.
+
+The search can grow exponentially. The default `budget` of 262,144
+charges one unit per stored state position and new action-count node.
+If the search cannot finish, `finished=false` returns the forks and
+`extremes` only. These minimize states first and actions first respectively,
+breaking ties by the other count. A single model suffices when they
+coincide. Set `budget` to zero to compute just these results.
+
+Rust callers use `induction::Space::discover(&readings, budget)`,
+`counts()`, `frontier()` and `model(states, actions, &address)`.
+`Ok(None)` means the index did not fit. The functions `induction::forks`,
+`induction::extremes` and `Model::check` work independently of the index.
+Python exposes `nietslov.induce` with the CLI argument names.
+See [the controls](../experiments/README.md#which-states-and-interactions-do-the-readings-require).
+
+## Learning from repeatable trials
+
+```sh
+nietslov interactions '{"trials":[{"word":[],"reading":1},{"word":[7],"reading":0},{"word":[7,7],"reading":1}]}'
+```
+
+Use this when observations include identifiable attempts from a common
+reset. Give the sequence of opaque nonnegative attempt IDs as `word` and
+the final reading as `reading`. The engine derives the vocabulary from
+those words. In the example it finds a two-state toggle. The trial with
+one attempt gives a zero reading. Its permission is still unknown.
+
+An optional boolean `permission` records reliable evidence that the final
+attempt was allowed or denied. Omit it on reset. A denial is an observed
+outcome of an attempt. Never infer denial from a missing response.
+If any explicit permission is supplied, required transitions also need
+this evidence. Conflicting readings or permission reports for the same
+word violate the deterministic reset assumption.
+
+- `need_attempt` means there is no recorded token to investigate.
+- `ask` gives a `word` to try from reset. The boolean `permission` here
+  indicates whether to **measure** permission. Add the trial to the
+  accumulated set and call again.
+- `hypothesis` gives a smallest predictive `machine` consistent with the
+  trials. Column j corresponds to the raw IDs in `actions[j]`.
+  `permissions[state][j]` is the recorded permission for its representative
+  trial, or null without a signal. Keep this table alongside the machine
+  if permission matters. The machine alone predicts readings.
+
+The raw `histories` reach the inferred states. The `suffixes` are common
+continuations whose recorded responses distinguish the states. A
+`challenge` is a shortest unobserved word using the known tokens.
+It can expose a false merge. Agreement on a finite record cannot rule
+out additional states, unknown tokens or future distinctions.
+
+Rust exposes `interactions::discover(&trials)` and Python exposes
+`nietslov.interactions(trials)`. See [the controls](../experiments/README.md#which-interactions-have-the-same-effect).
 
 ## Learning from histories
 

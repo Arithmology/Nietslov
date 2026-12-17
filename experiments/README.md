@@ -317,3 +317,80 @@ each reachable residue is itself reachable as an integer.
 The excluded remainders include 64. Adding a reset to two invalidates
 the old proof. The new system must admit the route 0 → 2 → 7 → 21 → 64,
 and none of its discovered exclusions may rule that route out.
+
+## Which states and interactions do the readings require?
+
+Run `nietslov run induction`. The [engine](../src/induction.rs) receives
+one ordered record. A representation assigns state labels to positions
+and action labels to gaps. Equal states must emit equal readings. Equal
+source states with equal actions must give equal successors. Conversely,
+if both conditions hold, the assignments define a partial deterministic
+machine that replays the record. This characterizes the entire space on
+observed occurrences. It cannot settle which untried actions are possible.
+
+For each state assignment up to renaming, group the steps by source and
+destination. An action can be reused on the same edge, borrowed from a
+different source or introduced for the first time. If k names have been
+used, u at this source and v on this edge, those choices have multiplicities
+v, k − u and 1. The engine stores these counts and shares the computation
+across assignments with the same edge boundaries. It can recover an
+individual explanation by following one path through the counts.
+
+Two extremes also follow directly. With one state per reading, the
+largest number of different successors of a reading is the minimum
+action count. With just one action, the first repeated state forces the
+remaining suffix to agree with an earlier occurrence. The longest such
+suffix, including overlaps, gives the earliest possible repeat. Both
+constructions run in linear expected time.
+
+The [experiment](induction.rs) checks every reading pattern through
+length six up to relabelling. An independent control tries every pair
+of partitions, rejects violations and compares the surviving set to
+every address. It also checks both extremes. There are 278 patterns
+and 93,887 compatible assignments across them.
+
+For `A B A C A D`, the existing `Sweep` receives all 6,070 deterministic
+assignments of six positions and five gaps before seeing the readings.
+It filters them using unequal readings and counts the remaining size
+pairs. The new engine starts with only the record. Timing excludes
+construction of the supplied table and requires identical counts.
+The minimal pairs of state and action counts are (4,3), (5,2) and (6,1).
+
+For 41 distinct readings every partition of the 40 gaps works. The
+experiment checks the total against the Bell triangle and reads the
+last address in each size pair. Finally, a proposed model that merges
+both departures from A in `A B A C` must fail verification.
+
+## Which interactions have the same effect?
+
+Run `nietslov run interactions`. The [control](interactions.rs) computes
+x → (ax + u) mod m from zero, reporting only whether x is zero. It tries
+(a,m) = (1,2), (2,3), (3,4) and (5,3). The [learner](../src/interactions.rs)
+starts with the word [0,1,2,3] and its binary outcome. It sees neither
+the formula nor a state bound. The control answers the learner's requests
+and shortest unobserved challenges until all words through length three
+have been tested. There are 86 trials in each case, including the initial
+four-token word.
+
+A state is identified provisionally by its responses to common test
+suffixes. If replay disagrees with a trial, the engine replaces successive
+prefixes with their candidate state representatives. The first changed
+response reveals a suffix that distinguishes two histories previously
+merged. The resulting access histories and suffixes witness a lower
+bound on predictive states. The fitted machine realizes the bound.
+Tokens can share a column when every state gives the same successor
+and permission signal. A difference in either has a distinguishing
+context in the recorded trials.
+
+The four systems give 2, 3, 4 and 3 predictive states and equally many
+action classes. The two modulo-three systems are indistinguishable.
+The control expands learned columns to the original tokens and checks
+the product of the learned and generating machines for any separating
+word. This all-length comparison uses access to the generator only in
+the experiment. It also checks all 4,096 words of length six. The second
+and third systems return true 1,366 and 1,024 times, with 580 in common.
+
+Timings compare predictive class recovery from the full supplied machine
+using `History` with the final fit from the 86 trials. They exclude data
+collection. The modelled tasks use different inputs. In particular,
+learning includes replay and finding separating experiments.
