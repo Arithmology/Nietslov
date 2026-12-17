@@ -210,3 +210,48 @@ individual actions redundant. In one installed release run, classifying
 all four actions on the 256 machines took a median 3.31 ms with shared
 classes and 30.65 ms with separate comparisons across seven warm samples.
 The measurement excludes construction of the control machines and I/O.
+
+## When does unbounded arithmetic have a finite description?
+
+Run `nietslov run arithmetic`. Given integer updates x → ax + b and
+observations x < t, the [engine](../src/affine.rs) works backwards. For
+a positive a and t > b, the observation after that update is equivalent
+to x < ⌈(t − b)/a⌉. Otherwise the observation is constant. Every new
+boundary is at most its parent, so only finitely many can arise on the
+nonnegative integers.
+
+Once no new boundaries appear, each update sends an entire interval to
+a single interval. Each boundary comes from a test after some finite word.
+Consequently any two intervals can be distinguished, and keeping only
+the reachable intervals gives the smallest machine for these observations.
+
+The [experiment](affine.rs) independently runs a register that stores
+every value below 64 and one state for all larger values. The chosen
+updates keep that last region intact or reset to a digit. Machine
+comparison checks all continuations from each seed and finds a separating
+word for every pair of discovered states.
+
+| Update with digit b | Seeds | Tests x below | Reachable register states | Discovered states |
+| --- | --- | --- | ---: | ---: |
+| b | 0 | 1, 64 | 2 | 2 |
+| x + b | 0 | 1, 64 | 65 | 65 |
+| 2x + b | 0 | 1, 64 | 65 | 8 |
+| 3x + b | 0 | 1, 64 | 17 | 6 |
+| 3x + b | 0 | 1 | 17 | 2 |
+| 3x + b | 0 | 1, 32, 64 | 17 | 9 |
+| 3x + b | 0, 2 | 1, 64 | 29 | 9 |
+| 3x + b with b in {0, 1, 2} | 0 | 1, 64 | 65 | 9 |
+
+Digits are binary except in the final row. For tripling from zero the
+first 1 takes the machine out of zero. After three more digits it lies
+between 27 and 40. The next digit takes it to at least 81. These six
+states preserve every future test. They lose the exact integer and its
+history. Passing this six-state machine to `history` shows that neither
+digit can be reduced to presence alone.
+
+In an installed release run, building the tripling machine took 2.20 µs
+at 64 and 3.26 µs at 4,096. Running `History` on a prebuilt register took
+10.66 µs and 222.71 µs respectively. Medians use seven warmed samples.
+The forward path also classifies actions. Both methods agree on class
+counts and future outputs. Counting shows that compression can disappear.
+The number of boundaries can grow linearly with the largest threshold.

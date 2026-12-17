@@ -577,6 +577,31 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
         )?),
         "cycles" => cycles(&args["successor"])?,
         "reachable" => reachable(args)?,
+        "affine" => {
+            let updates = list(&args["updates"], |pair| {
+                let [a, b] = array(pair)? else {
+                    return Err("expected an [a,b] update".into());
+                };
+                Ok((natural(a)?, natural(b)?))
+            })?;
+            let result = crate::affine::discover(
+                &naturals(&args["seeds"])?,
+                &updates,
+                &naturals(&args["below"])?,
+                optional(args, "budget", size)?.unwrap_or(65536),
+            )?;
+            match result {
+                Some(model) => {
+                    let intervals: Vec<_> = model
+                        .intervals
+                        .iter()
+                        .map(|(l, r)| json!([number(l), r.as_ref().map(number)]))
+                        .collect();
+                    json!({"finished":true,"machine":model.machine,"starts":model.starts,"intervals":intervals})
+                }
+                None => json!({"finished":false,"machine":null}),
+            }
+        }
         "history" => {
             let machine = parse::<finite::Machine<V>>(&args["machine"])?;
             let history = crate::history::History::new(&machine)?;
