@@ -23,19 +23,59 @@ reconstructs one site from the ports in order. Pass the model to another
 application to continue learning or reconstruct a new reading. For a live
 stream, `Decoder(sites)` exposes `observe(values)` and `read(live)`.
 
+## One engine for every experiment
+
+Each experiment supplies its observations, rules, controls and independent
+checks. The reusable mathematics lives in `nietslov`. No engine operation
+takes a study name or looks up an answer in the research archive.
+[The migration record](experiments/parity.md) gives the comparison for each
+of the 17 original experiments and the procedure for repeating it.
+
+For example, find the integer pairs in a box with `y >= 2*x`, then read
+one by its address. No list of solutions is required.
+
+```python
+from nietslov import access, index
+
+graph = index([3, 5], ["-", "x1", ["*", 2, "x0"]])["graph"]
+assert graph["count"] == 12
+point = access(graph, address=7)
+assert access(graph, point=point) == 7
+assert access(graph, point=[3, 0]) is None
+```
+
+A new experiment asks when a linear representation can identify every
+impossible observation. In each of the 256 functions on four sites, a lit
+site requires its successor to be lit. Train only on the four smallest
+closed readings obtained by following each site forward. Then test every
+binary reading against the original implication rule.
+
+| Method | Systems classified exactly | Impossible readings admitted |
+| --- | ---: | ---: |
+| Linear reconstruction alone | 24 / 256 | 1,288 |
+| Same training plus the implication tables | 256 / 256 | 0 |
+
+Run `nietslov run implications`. The [experiment](experiments/implications.py)
+also compares the complete set of admissible readings with the join of the
+tables and with an independently addressed polynomial relation. The laws
+are supplied. The agreement does not establish that the linear observations
+alone reveal those laws.
+
 ## Reproduce the research
 
 ```sh
 nietslov list
 nietslov run observations
 nietslov run joints
+nietslov run implications
 nietslov decode '[[2,1,0],[0,1,1]]' --live '[3,5]'
 ```
 
 The wheel includes the study inputs, code and reference evidence. Use
 `nietslov run NAME` for any name in the list. Add `--output DIR` to save
-the results in a new directory. Each archived study runs its regeneration
-steps in a temporary copy and checks the results against the recorded evidence.
+the results in a new directory. Each archived study starts from its
+inputs in a fresh directory. It must regenerate every expected output.
+Reference evidence stays separate for verification.
 
 For the 15 earlier studies, install `python -m pip install '.[research]'`
 with Python 3.13 and a C++ compiler. The extra pins Milfoil, SciPy and Z3.
@@ -59,6 +99,40 @@ with a nonzero status. Use strings for exact fractions such as `"1/3"`.
 
 ```sh
 echo '{"operation":"decode","model":{"ports":[0],"weights":[["1"],["1/2"]]},"live":[3]}' | nietslov agent
+```
+
+For the operations below, call `nietslov.NAME(**arguments)` in Python,
+`nietslov NAME 'JSON_OBJECT'` in the CLI, or add `"operation":"NAME"` to
+the same JSON object for `nietslov agent`. Use `-` for a JSON object on
+stdin. Each command's `--help` shows its Python signature. Use integer
+indices starting at zero. Exact rational outputs become strings in JSON.
+
+| Operation | Arguments | Result |
+| --- | --- | --- |
+| `factor` | `rows`, optional `queries`, `modulus` | Independent row indices, reconstruction weights and coordinates for each query. A query outside the span gives `null`. Supply a prime modulus for integer rows over a finite field. |
+| `nullspace` | `rows` | Pivot and free columns, with one rational solution to the homogeneous system per free column. |
+| `binary_span` | `rows` of nonnegative integers | Echelon basis over GF(2), keyed by leading bit. Each integer encodes one row. |
+| `join` | `sites`, `tables` as for `decode` | All distinct compatible assignments including hidden variables. |
+| `supports` | `rows`, `lower`, optional `upper` | All sets of selected columns whose row sums meet the inclusive bounds. Nonnegative integers only. Omitting `upper` asks for equality. |
+| `reachable` | adjacency lists `graph`, `starts`, optional `allowed` | Reachable states and corresponding minimum edge distances within the allowed states. |
+| `cycles` | `successor`, one destination per state | Each recurrent cycle of the finite function once. |
+| `distinguish` | `left`, `right`, each with `start`, transition rows `next` and state labels `out` | A shortest sequence of input indices separating the machines. An empty sequence separates their initial states. Equivalent machines give `null`. |
+| `normalize` | `bounds`, `expr` | Lowered expression and primitive polynomial as exponent and coefficient pairs. |
+| `index` | `bounds`, `expr`, optional `order`, `budget`, `trace` | A counted decision graph for `expr >= 0`, statistics and optional interval trace. Budget exhaustion returns a null graph with `finished=false`. |
+| `access` | `graph` and either `point` or `address` | Address of a member, `null` for a nonmember, or the point at a valid address. |
+
+Bounds are inclusive integer maxima from zero. Build expressions from
+rational constants, names `x0`, `x1`, … and binary arrays such as
+`["+", "x0", 1]` with `+`, `-` or `*`. A positive constant divided by a
+square root minus a positive threshold can be lowered when the radicand
+is provably positive. An explicit order lists every coordinate bit once
+as `[coordinate, power_of_two]`. The budget stops new expansions once
+that many states have finished. In-flight states can finish as recursion
+returns. Enumeration and graph construction can require exponential space.
+
+```sh
+nietslov factor '{"rows":[[1,2],[3,6]],"queries":[[0,1]]}'
+echo '{"operation":"index","bounds":[3,5],"expr":["-","x1",["*",2,"x0"]]}' | nietslov agent
 ```
 
 ## Can successive readings replace richer arithmetic?

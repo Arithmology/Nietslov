@@ -6,7 +6,10 @@ from pathlib import Path
 def detached():
     # New interpreter has only arithmetic and the live edge lists.
     here=Path(__file__).parent
-    core=(here/'number.py').read_text()+'\n'+(here/'codec.py').read_text().replace('from number import Field,prime','')
+    # Isolate the installed package and the arithmetic from all experiment files.
+    import nietslov,shutil
+    core="import sys; sys.path.insert(0,'.')\n"
+    core+=(here/'number.py').read_text()+'\n'+(here/'codec.py').read_text().replace('from number import Field,prime','')
     R=random.Random(38491)
     G=get('networks.json')
     graph=next(g['edges']for g in G if g['id']==954)
@@ -15,7 +18,9 @@ def detached():
         graph=flip(graph,R.choice(list(combinations(range(6),2))))
         events.extend([graph]*R.randrange(1,6))
     with tempfile.TemporaryDirectory()as work:
-        # A separate process receives one adjacency list at a time.
+        # Give the isolated process only the engine and one edge list at a time.
+        shutil.copytree(Path(nietslov.__file__).parent,Path(work)/'nietslov',
+                        ignore=shutil.ignore_patterns('__pycache__'))
         with subprocess.Popen([sys.executable,'-I','-S','-c',core],cwd=work,env={},text=True,
                               stdin=subprocess.PIPE,stdout=subprocess.PIPE)as child:
             F=Field()

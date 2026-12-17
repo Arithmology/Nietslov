@@ -2,15 +2,10 @@
 from lib import *
 from itertools import product,combinations
 def bit(i):return 1<<i
+from nietslov import binary_span
+
 def dim(rows):
-    pivot={}
-    for v in rows:
-        while v:
-            k=v.bit_length()
-            if k not in pivot:
-                pivot[k]=v;break
-            v^=pivot[k]
-    return len(pivot)
+    return len(binary_span(rows))
 def coordinates(radius):
     # Rows zero and one are free. Only coordinates used inside the cone matter.
     m=2*radius+3
@@ -29,13 +24,10 @@ def ring(r):
 def rows(F,pts):
     return [F[p] for p in pts]
 def image(forms):
-    basis={}
-    for j in range(max(forms).bit_length()):
-        v=sum(((q>>j)&1)<<i for i,q in enumerate(forms))
-        while v:
-            k=v.bit_length()
-            if k not in basis:basis[k]=v;break
-            v^=basis[k]
+    basis=binary_span(
+        sum(((q>>j)&1)<<i for i,q in enumerate(forms))
+        for j in range(max(forms).bit_length())
+    )
     ans={0}
     for v in basis.values():ans.update([p^v for p in ans])
     assert len(ans)==1<<dim(forms)

@@ -4,6 +4,7 @@ from lib import get,save,base
 from itertools import product, permutations, combinations
 import math,collections,subprocess,tempfile
 import sympy as sp
+from nietslov import nullspace
 
 def expand(H):return H+[p[::-1]for p in H]
 def canonical(H):
@@ -32,7 +33,7 @@ def normalize(h,g):
     return [int(a-min(h)) for a in h],list(map(int,g))
 def inspect(H):
     C=expand(H);n=max(max(p)for p in C)+1
-    N=equations(C).nullspace()
+    N=list(map(sp.Matrix,nullspace(equations(C).tolist())['basis']))
     assert len({tuple(v[i]for v in N)for i in range(n)})==n
     h=g=None
     if len(N)==2:

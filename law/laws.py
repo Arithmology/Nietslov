@@ -2,17 +2,14 @@
 from lib import *
 from itertools import combinations as choose, permutations,product
 from collections import Counter
+from nietslov import supports,binary_span
 def triangles(n):
     k={6:4,7:7}[n];V=range(n)
     triples=list(choose(V,3))
-    def search(remaining,used,ans):
-        if len(ans)==k:
-            yield tuple(ans);return
-        for i,t in enumerate(remaining):
-            links=set(choose(t,2))
-            if links&used:continue
-            yield from search(remaining[i+1:],used|links,ans+[t])
-    return list(search(triples,set(),[]))
+    # Select k triples with at most one incidence per edge.
+    edges=[[int(x in t and y in t) for t in triples] for x,y in choose(V,2)]
+    sets=supports([[1]*len(triples),*edges],[k]+[0]*len(edges),[k]+[1]*len(edges))
+    return [tuple(triples[i] for i in chosen) for chosen in sets]
 
 def routes(n,arcs):
     # A passive signal advances through its current vertex on any outgoing
@@ -47,6 +44,7 @@ def parity(n,system):
     # Test every binary marking. Retain the ones having even parity on
     # every circuit. Independently search all ways to use three as addresses.
     tests=[t for t in product((0,1),repeat=n) if all(sum(t[x]for x in line)%2==0 for line in system)]
+    assert len(tests)==1<<(n-len(binary_span(sum(1<<j for j in t) for t in system)))
     coords=[]
     for basis in choose(tests,3):
         h=[4*a+2*b+c for a,b,c in zip(*basis)]

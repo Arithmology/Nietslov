@@ -1,13 +1,48 @@
 """Human and JSON interfaces to the public API."""
 
 import argparse
+from inspect import signature
 import json
 import sys
 
-from . import decode
+from . import (
+    access,
+    binary_span,
+    cycles,
+    decode,
+    distinguish,
+    factor,
+    index,
+    join,
+    normalize,
+    nullspace,
+    reachable,
+    supports,
+)
 from .research import list_experiments, run_experiment
 
-_OPERATIONS = {"list": list_experiments, "run": run_experiment, "decode": decode}
+_SOLVERS = {
+    f.__name__: f
+    for f in (
+        factor,
+        binary_span,
+        supports,
+        reachable,
+        cycles,
+        distinguish,
+        normalize,
+        nullspace,
+        index,
+        join,
+        access,
+    )
+}
+_OPERATIONS = {
+    "list": list_experiments,
+    "run": run_experiment,
+    "decode": decode,
+    **_SOLVERS,
+}
 
 
 def main(argv=None):
@@ -27,8 +62,18 @@ def main(argv=None):
     learn.add_argument(
         "--model", help="JSON with ports and weights from an earlier run"
     )
-    learn.add_argument("--relations", help="JSON array of tables of allowed assignments")
+    learn.add_argument(
+        "--relations", help="JSON array of tables of allowed assignments"
+    )
     learn.add_argument("--live", help="JSON array of new values in port order")
+    for name, function in _SOLVERS.items():
+        cmd = commands.add_parser(
+            name,
+            help=function.__doc__.splitlines()[0],
+            description=f"{name}{signature(function)}\n\n{function.__doc__}",
+            formatter_class=argparse.RawDescriptionHelpFormatter,
+        )
+        cmd.add_argument("inputs", help="JSON object of arguments, or - for stdin")
     commands.add_parser(
         "agent",
         help="read one JSON request from stdin and write one JSON response",
@@ -46,11 +91,26 @@ def main(argv=None):
             for key in ("observations", "live", "model", "relations"):
                 if args[key] is not None:
                     args[key] = json.loads(args[key], parse_float=str)
+        elif args["operation"] in _SOLVERS:
+            raw = args.pop("inputs")
+            inputs = json.loads(
+                sys.stdin.read() if raw == "-" else raw, parse_float=str
+            )
+            if not isinstance(inputs, dict) or "operation" in inputs:
+                raise ValueError("expected a JSON object of solver arguments")
+            args.update(inputs)
         operation = args.pop("operation", None)
         if operation not in _OPERATIONS:
-            raise ValueError("expected operation list, run or decode")
+            raise ValueError("expected an operation from " + ", ".join(_OPERATIONS))
         result = _OPERATIONS[operation](**args)
-    except (ValueError, TypeError, ArithmeticError, OSError, RuntimeError) as exc:
+    except (
+        LookupError,
+        ValueError,
+        TypeError,
+        ArithmeticError,
+        OSError,
+        RuntimeError,
+    ) as exc:
         if agent:
             print(json.dumps({"ok": False, "error": str(exc)}))
         else:
@@ -59,6 +119,8 @@ def main(argv=None):
 
     if agent:
         print(json.dumps({"ok": True, "result": result}, default=str))
+    elif operation in _SOLVERS:
+        print(json.dumps(result, default=str))
     elif operation == "list":
         for item in result:
             requirements = ", ".join(item["requires"]) or "base"

@@ -3,6 +3,7 @@ Only the initial state, number of externally accessible modes, a degree bound of
 and an exact response interface are supplied. No equations or graph are read here."""
 from lib import *
 import sympy as sp
+from nietslov import factor
 
 def numbers(a):
     return [str(x) for x in a]
@@ -40,11 +41,12 @@ def polynomial(values,r):
     return sp.Matrix.hstack(*parts)
 
 def realize(B,tag,receipts):
-    """The solver must supply the actual rows which will replace erased ports."""
+    """Certify the learned replacement with independently solved rows."""
     n,r=B.shape
-    if r==0:return [],sp.zeros(n,0)
-    if n==r:return list(range(n)),sp.eye(n)
-    ports=list(B.T.rref()[1])
+    model=factor(B.tolist())
+    ports=model['ports']
+    decoder=sp.Matrix(n,r,lambda i,j:model['weights'][int(i)][int(j)])
+    if not r or n==r:return ports,decoder
     variables={'live':'int'}
     asm=[cmp({'live':1},'>='),cmp({'live':1},'<=',1)]
     for i in range(n):
@@ -64,8 +66,8 @@ def realize(B,tag,receipts):
         if i in ports:P[i,ports.index(i)]=1
         else:
             for t in range(r):P[i,t]=sp.Rational(sol[f'w{i}_{t}'])
-    assert P*B[ports,:]==B
-    return ports,P
+    assert P==decoder and P*B[ports,:]==B
+    return ports,decoder
 
 def learn(probe,modes,start,tag,receipts):
     n=len(start)

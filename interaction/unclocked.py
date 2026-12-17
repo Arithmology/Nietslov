@@ -4,12 +4,11 @@ from collections import Counter
 from lib import get,save,claim,cmp,check
 def graph(F):
     return [(F[y][x]*len(F)+y,x*len(F)+F[x][y])for x in range(len(F))for y in range(len(F))]
+from nietslov import reachable
+
 def reach(g,h):
-    s={h}
-    while True:
-        t=s.union(*(g[i]for i in s))
-        if t==s:return s
-        s=t
+    return set(reachable(g,[h])['states'])
+
 def strong(g):
     if len(reach(g,0))!=len(g):return False
     r=[set()for i in g]

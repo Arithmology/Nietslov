@@ -1,6 +1,6 @@
 """Finite research probe. The evaluator alone sees the world."""
 import itertools, json, random
-from collections import deque
+from nietslov import distinguish as separate
 from pathlib import Path
 base=Path(__file__).parent
 def save(f,data): (base/f).write_text(json.dumps(data,separators=(',',':'))+'\n')
@@ -11,17 +11,8 @@ def read(machine,w,start=None):
     return state
 
 def distinguish(a,b):
-    # External teacher. A complete product traversal. Returns only an input or None.
-    frontier=deque([(a['start'],b['start'],'')])
-    seen=set()
-    while frontier:
-        i,j,s=frontier.popleft()
-        if (i,j) in seen:continue
-        seen.add((i,j))
-        if a['out'][i]!=b['out'][j]:return s
-        for letter in (0,1):
-            frontier.append((a['next'][i][letter],b['next'][j][letter],s+str(letter)))
-    return None
+    word=separate(a,b)
+    return None if word is None else ''.join(map(str,word))
 
 class Fail(Exception):pass
 def run(world,program,retain=False):

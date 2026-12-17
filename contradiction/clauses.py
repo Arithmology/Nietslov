@@ -2,6 +2,7 @@
 from families import *
 from lib import get,save
 from itertools import chain
+from nietslov import factor,supports
 
 def subsets(names):
     for k in range(len(names)+1):
@@ -9,11 +10,15 @@ def subsets(names):
 def minimal(items):
     return [s for s in sorted(set(items),key=lambda q:(len(q),q)) if not any(set(x)<set(s)for x in items)]
 def models(names,clauses):
-    return [s for s in subsets(names)if all(set(s)&set(c)for c in clauses)]
+    if not clauses:return list(subsets(names))
+    keys=list(names)
+    rows=[[int(k in c) for k in keys] for c in clauses]
+    hits=supports(rows,[1]*len(rows),list(map(sum,rows)))
+    return sorted((''.join(keys[i] for i in t) for t in hits),key=lambda s:(len(s),s))
+def project(M,good):
+    return factor(M[good,:].tolist(),queries=M.tolist())
 def spans(M,good):
-    zero=M[good,:].nullspace()
-    if not zero:return list(range(M.rows))
-    return [i for i,z in enumerate((M*Matrix.hstack(*zero)).tolist())if not any(z)]
+    return [i for i,weights in enumerate(project(M,good)['queries']) if weights is not None]
 def requirements(model,good):
     H=base_matrix(model)
     extra=model['extra']
@@ -25,17 +30,14 @@ def requirements(model,good):
         pending=[t for t in bad if not any(set(k)<=set(allowed)for k in by_case[t])]
         if not pending:continue
         M=space(model,set(extra)-set(allowed))
-        live=spans(M,good)
-        if not set(pending)&set(live):continue
-        piv=list(M[good,:].T.rref()[1])
-        ids=[good[i]for i in piv]
-        U=M[ids,:]
-        cols=list(U.rref()[1])
-        inv=U[:,cols].inv()
-        for t in sorted(set(pending)&set(live)):
+        model_fit=project(M,good)
+        ids=[good[i] for i in model_fit['ports']]
+        for t in pending:
+            weights=model_fit['queries'][t]
+            if weights is None:continue
             w=zeros(1,H.rows)
             w[0,t]=1
-            for i,v in zip(ids,M[t,cols]*inv):w[0,i]=-v
+            for i,v in zip(ids,weights):w[0,i]=-v
             assert (w*M).is_zero_matrix
             assert all(not (w*matrix(extra[k]['columns'])).is_zero_matrix for k in allowed)
             by_case[t][allowed]=primitive(w)

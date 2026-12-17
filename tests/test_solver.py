@@ -1,0 +1,194 @@
+import json
+from contextlib import redirect_stdout
+from fractions import Fraction
+from io import StringIO
+from itertools import product
+from random import Random
+from unittest import TestCase
+from unittest.mock import patch
+
+import nietslov as ns
+from nietslov.cli import main
+
+
+class ExactTests(TestCase):
+    def test_batch_and_stream_choose_same_sites(self):
+        # The second port arrives before the first in the stream.
+        rows = [[0, 3], [2, 0], [1, 2]]
+        result = ns.factor(rows, queries=[[7, 5]])
+        self.assertEqual(result["ports"], [0, 1])
+        self.assertEqual(result["queries"], [[Fraction(5, 3), Fraction(7, 2)]])
+        model = ns.decode(list(zip(*rows)))
+        self.assertEqual(model["ports"], (1, 0))
+        self.assertEqual(tuple(result["weights"][2][::-1]), model["weights"][2])
+
+    def test_a_failed_query_stays_outside_after_later_pivots(self):
+        self.assertEqual(ns.factor([[0, 1]], queries=[[1, 1]])["queries"], [None])
+        self.assertEqual(ns.factor([], queries=[[0], [1]])["queries"], [[], None])
+        self.assertEqual(ns.factor([[], []])["weights"], [[], []])
+        with self.assertRaises(ValueError):
+            ns.factor([[0], [0, 1]])
+
+    def test_exact_coordinate_reconstruction(self):
+        rng = Random(378)
+        for modulus in [None, 2, 7, 101]:
+            for _ in range(25):
+                rows = [[rng.randrange(-5, 6) for _ in range(4)] for _ in range(6)]
+                fit = ns.factor(rows, modulus=modulus)
+                for row, weights in zip(rows, fit["weights"]):
+                    for j, expected in enumerate(row):
+                        value = sum(
+                            c * rows[i][j] for i, c in zip(fit["ports"], weights)
+                        )
+                        difference = value - expected
+                        self.assertEqual(
+                            difference % modulus if modulus else difference, 0
+                        )
+        with self.assertRaises(ValueError):
+            ns.factor([[2]], modulus=4)
+
+    def test_linear_laws_and_bit_vectors(self):
+        result = ns.nullspace([[1, 2, 3], [2, 4, 6]])
+        self.assertEqual(result["basis"], [[-2, 1, 0], [-3, 0, 1]])
+        for rows in product(range(8), repeat=3):
+            values = {0}
+            for row in rows:
+                values |= {v ^ row for v in values}
+            self.assertEqual(1 << len(ns.binary_span(rows)), len(values))
+        with self.assertRaises(ValueError):
+            ns.binary_span([-1])
+
+
+class FiniteTests(TestCase):
+    def test_all_completions_include_irrelevant_choices(self):
+        a, b = [{0: 2}, {0: 3}, {0: 3}], [{"h": 0}, {"h": 1}]
+        self.assertEqual(len(ns.join(1, [a, b])), 4)
+        self.assertEqual(ns.join(1, [a, [{0: 0}]]), [])
+        self.assertEqual(ns.join(1, []), [{}])
+        self.assertEqual(ns.join(1, [[]]), [])
+
+    def test_binary_bounds_against_exhaustive_search(self):
+        rng = Random(519)
+        for _ in range(60):
+            rows = [[rng.randrange(4) for _ in range(6)] for _ in range(3)]
+            bounds = [sorted([rng.randrange(10), rng.randrange(10)]) for row in rows]
+            expected = []
+            for subset in product(range(2), repeat=6):
+                support = [j for j, bit in enumerate(subset) if bit]
+                if all(
+                    lo <= sum(r[j] for j in support) <= hi
+                    for r, (lo, hi) in zip(rows, bounds)
+                ):
+                    expected.append(support)
+            self.assertEqual(ns.supports(rows, *zip(*bounds)), sorted(expected))
+        self.assertEqual(ns.supports([[1, 0]], [1]), [[0], [0, 1]])
+
+    def test_paths_constraints_and_separating_words(self):
+        graph = [[1, 2], [3], [0], [3]]
+        self.assertEqual(ns.reachable(graph, [0], allowed=[0, 2])["states"], [0, 2])
+        self.assertEqual(ns.reachable(graph, [0])["distances"], [0, 1, 1, 2])
+        self.assertEqual(ns.cycles([1, 2, 1, 3]), [[1, 2], [3]])
+        machine = dict(start=0, next=[[1, 0], [1, 2], [2, 2]], out=[0, 0, 1])
+        self.assertIsNone(ns.distinguish(machine, machine))
+        self.assertEqual(ns.distinguish(machine, dict(machine, out=[0, 0, 0])), [0, 1])
+        self.assertEqual(ns.distinguish(machine, dict(machine, start=2)), [])
+
+
+class IndexTests(TestCase):
+    def test_all_addresses_under_scrambled_bit_orders(self):
+        rng = Random(601)
+        for _ in range(50):
+            a, b = rng.randrange(9), rng.randrange(9)
+            x = ["-", "x0", ["*", 2, "x1"]]
+            threshold = rng.randrange(24)
+            order = [
+                (i, 1 << j) for i, m in enumerate([a, b]) for j in range(m.bit_length())
+            ]
+            rng.shuffle(order)
+            graph = ns.index([a, b], ["-", threshold, ["*", x, x]], order=order)[
+                "graph"
+            ]
+            ranks = []
+            for p, q in product(range(a + 1), range(b + 1)):
+                rank = ns.access(graph, point=[p, q])
+                self.assertEqual(rank is not None, (p - 2 * q) ** 2 <= threshold)
+                if rank is not None:
+                    self.assertEqual(ns.access(graph, address=rank), [p, q])
+                    ranks.append(rank)
+            self.assertEqual(sorted(ranks), list(range(graph["count"])))
+
+    def test_exhaustion_and_guards(self):
+        limited = ns.index([7], "x0", budget=0)
+        self.assertIsNone(limited["graph"])
+        self.assertFalse(limited["stats"]["finished"])
+        with self.assertRaises(ValueError):
+            ns.index([2], "x0", order=[[0, 1]])
+        with self.assertRaises(ValueError):
+            ns.index([5], ["-", ["/", 1, ["sqrt", "x0"]], 2])
+        with self.assertRaises(ValueError):
+            ns.access(ns.index([0], -1)["graph"], address=0)
+
+
+class InterfaceTests(TestCase):
+    def test_engine_operations_match_both_interfaces(self):
+        machine = dict(start=0, next=[[0]], out=[0])
+        params = dict(bounds=[3], expr=["-", "x0", 1])
+        inputs = dict(
+            factor=dict(rows=[[2], [1]]),
+            nullspace=dict(rows=[[1, 2]]),
+            binary_span=dict(rows=[2, 3]),
+            reachable=dict(graph=[[0]], starts=[0]),
+            cycles=dict(successor=[1, 0]),
+            join=dict(sites=1, tables=[[{"0": "1/2"}]]),
+            supports=dict(rows=[[1, 1]], lower=[1]),
+            distinguish=dict(left=machine, right=machine),
+            normalize=params,
+            index=dict(**params, trace=True),
+            access=dict(graph=ns.index(**params)["graph"], address=1),
+        )
+        self.assertEqual(
+            set(inputs), set(ns.__all__) - {"Decoder", "Conflict", "decode"}
+        )
+        for name, kwargs in inputs.items():
+            expected = json.loads(json.dumps(getattr(ns, name)(**kwargs), default=str))
+            with self.subTest(operation=name):
+                output = StringIO()
+                with redirect_stdout(output):
+                    self.assertEqual(main([name, json.dumps(kwargs)]), 0)
+                self.assertEqual(json.loads(output.getvalue()), expected)
+                request = json.dumps(dict(operation=name, **kwargs))
+                response = StringIO()
+                with patch("sys.stdin", StringIO(request)), redirect_stdout(response):
+                    self.assertEqual(main(["agent"]), 0)
+                self.assertEqual(
+                    json.loads(response.getvalue()), dict(ok=True, result=expected)
+                )
+
+
+class ReproductionTests(TestCase):
+    def test_reference_output_cannot_fill_in_for_a_missing_computation(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from nietslov import research
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            study = root / "probe"
+            study.mkdir()
+            (study / "input.json").write_text("[1,2]")
+            (study / "answer.json").write_text("3")
+            (study / "replay.json").write_text("{}")
+            (study / "measure.py").write_text(
+                "from pathlib import Path\n"
+                "assert Path('input.json').is_file()\n"
+                "assert not Path('answer.json').exists()\n"
+                "Path('replay.json').write_text('{}')\n"
+            )
+            with (
+                patch.object(research, "_ROOT", root),
+                patch.object(research, "find_spec", return_value=True),
+                patch.dict(research.STEPS, probe="measure"),
+                patch.dict(research.INPUTS, probe="input.json"),
+                self.assertRaisesRegex(RuntimeError, "did not regenerate answer.json"),
+            ):
+                research.run_experiment("probe")

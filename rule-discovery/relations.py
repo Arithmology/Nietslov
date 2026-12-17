@@ -3,6 +3,7 @@ A candidate is an arbitrary function on the observed symbols and a nonempty
 choice of positions. Keep functions for which each rewritten fact is a fact.
 A column that names functions bijectively allows all of them to become new data.
 """
+from nietslov import join
 from kernel import load,save,run,itertools
 
 def input_facts(graph):
@@ -10,23 +11,19 @@ def input_facts(graph):
     return tuple(frozenset(enumerate(t)) for t in zip(*graph['next']))
 
 def maps_for(facts,mask,domain):
-    # Backtracking over every possible total map. Reject a partial map only when
-    # every name in the edited part of a row is bound and the row violates inclusion.
-    by_last=[[] for i in domain]
+    # Each fact permits the images of its edited symbols that are facts too.
+    tables=[[{x:y} for y in domain] for x in domain]
     for rel in facts:
         for row in sorted(rel):
-            needed=[item for item,edit in zip(row,mask) if edit]
-            by_last[max(needed)].append((rel,row))
-    def visit(h):
-        if len(h)==len(domain):
-            yield h
-            return
-        for y in domain:
-            g=h+(y,)
-            if all(tuple(g[x] if edit else x for x,edit in zip(row,mask)) in rel
-                   for rel,row in by_last[len(h)]):
-                yield from visit(g)
-    return list(visit(()))
+            table=[]
+            for image in sorted(rel):
+                assignments={}
+                if all((assignments.setdefault(x,y) if edit else x)==y
+                       for x,y,edit in zip(row,image,mask)):
+                    table.append(assignments)
+            tables.append(table)
+    tables.sort(key=lambda t:max(t[0],default=-1))
+    return sorted(tuple(int(row[i]) for i in domain) for row in join(len(domain),tables))
 
 def lift(facts,domain):
     # No special treatment of the first column, last column, or any particular symbol.

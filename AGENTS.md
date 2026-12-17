@@ -16,6 +16,18 @@ with a reproducible experiment in the same pull request.**
 - Keep reusable behavior in the package. Keep the question, setup, controls
   and evidence in the experiment.
 
+## One engine
+
+- Every experiment must use the public engine for the computation it studies.
+  Move reusable solving logic into the package. Keep independent calculations
+  as explicit controls. They must never supply a missing result.
+- Before replacing a computation, run the old and proposed implementations on
+  the same inputs and compare their evidence side by side. Record failures,
+  counterexamples, inconclusive outcomes and any differences. Switch only after
+  accounting for them. Remove the superseded path.
+- Never dispatch on a study name in the solver, hard-code a result or use
+  recorded evidence as a substitute for running the computation.
+
 ## Experiments
 
 - Every experiment must be fully reproducible through the installed

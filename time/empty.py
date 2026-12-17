@@ -9,18 +9,10 @@ def geometry():
     f=arms(4)+arms(6)+[(2*x+u,2*y+v)for x,y in arms(2) for u,v in arms(2) if x*u+y*v==0]
     return p,h,f
 
-def span(V):
-    basis={}
-    for v in V:
-        while v:
-            k=v.bit_length()-1
-            if k not in basis:basis[k]=v;break
-            v^=basis[k]
-    return basis
 def checks(history,n):
     # All parity equations on an affine set of exterior assignments.
     first=history[0]
-    basis=span(v^first for v in history)
+    basis=binary_span(v^first for v in history)
     orth={0}
     for i in range(n):
         if i in basis:continue

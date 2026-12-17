@@ -7,7 +7,7 @@ from pathlib import Path
 from collections import Counter
 import sympy as s
 from milfoil.agent import run
-from discover import lower,polynomial,primitive,save
+from discover import normalize,save
 
 path=Path(__file__).parent
 out=path/'projection'
@@ -16,7 +16,7 @@ def var_eq(row,op='==',rhs=0):
     return {'coefficients':{f'd{i}':int(q) for i,q in enumerate(row) if q},'op':op,'rhs':int(rhs)}
 def solve(instance,tag):
     B=instance['bounds']; n=len(B); x=s.symbols('x:'+str(n))
-    p=primitive(polynomial(lower(instance['expr'],B),n))
+    p=normalize(**instance)['terms']
     f=s.Poly.from_dict(dict(p),x).as_expr()
     cols=[s.Poly(f.diff(y),*x).as_dict() for y in x]
     rows=sorted({tuple(int(c.get(m,0)) for c in cols) for m in set().union(*cols)})

@@ -1,6 +1,7 @@
 """Find collective identities from the dynamics. No pair of nodes needs to be nominated."""
 from lib import *
 import sympy as sp
+from nietslov import factor,nullspace
 
 def lattice(A):
     # Minimal linear subspace containing uniform states and closed under x*(Ax).
@@ -9,7 +10,9 @@ def lattice(A):
     while True:
         new=[x.multiply_elementwise(A*y)+y.multiply_elementwise(A*x)
              for x,y in itertools.combinations_with_replacement(cols,2)]
-        extended=sp.Matrix.hstack(*cols,*new).columnspace()
+        candidates=cols+new
+        ports=factor([list(x) for x in candidates])['ports']
+        extended=[candidates[i] for i in ports]
         if len(extended)==len(cols):break
         cols=extended
     return sp.Matrix.hstack(*cols)
@@ -40,7 +43,7 @@ def main():
         names={k:'real' for k in terms}
         names.update({f'd{i}':'real' for i in range(6)})
         cond=[cmp({**{k:-int(v[i]) for k,v in terms.items() if v[i]},f'd{i}':1},'==') for i in range(6)]
-        null=B.T.nullspace()
+        null=list(map(sp.Matrix,nullspace(B.T.tolist())['basis']))
         for i,c in enumerate(null):
             assert all((c.T*v)[0]==0 for v in terms.values())
             spec=dict(variables=names,assumptions=cond,target=cmp({f'd{j}':str(x) for j,x in enumerate(c) if x},'=='))

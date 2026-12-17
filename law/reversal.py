@@ -10,13 +10,11 @@ def cycles(T):
                 assert (a==x)!=(b==y)
                 successor[x,y]=(a,b)
     assert len(successor)==24
-    seen=set()
-    for p in successor:
-        if p in seen:continue
-        row=[]
-        while p not in seen:
-            row.append(p);seen.add(p);p=successor[p]
-        assert p==row[0] and len(row)==6
+    from nietslov import cycles as recurrent
+    result=recurrent(successor)
+    assert sum(map(len,result))==len(successor)
+    for row in result:
+        assert len(row)==6
         yield row
 def cases(row):
     for i,cycle in enumerate(cycles(row['table'])):

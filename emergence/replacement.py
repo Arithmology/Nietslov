@@ -2,6 +2,7 @@
 The measurements of its isolated response come afterwards."""
 from lib import *
 import numpy as np
+from nietslov import cycles,reachable
 from itertools import product
 V=range(4)
 # Local state z exposes z//2. Column z gives the new state at the next visit.
@@ -16,9 +17,9 @@ def path(m,x):
         x=m[x]
     return seen if x==seen[-1] else None
 def end(m):
-    paths=[path(m,x) for x in V]
-    if all(paths) and len({t[-1] for t in paths})==1:
-        return paths[0][-1]
+    recurrent=cycles(m)
+    if len(recurrent)==1 and len(recurrent[0])==1:
+        return recurrent[0][0]
 def response(rule):
     a,b=map(end,rule)
     if a is None or b is None:return '-'
@@ -49,13 +50,7 @@ def graph(rule):
 def cycle(rule):
     e=graph(rule)
     # Collect closed components and a trajectory when only one site can move.
-    def reach(x):
-        S={x}
-        while True:
-            new=S|{z for i in S for z in e[i]}
-            if new==S:return S
-            S=new
-    closure=[reach(x) for x in range(64)]
+    closure=[set(reachable(e,[x])['states']) for x in range(len(e))]
     cores=sorted({tuple(sorted(s)) for s in closure if all(closure[x]==s for x in s)})
     assert len(cores)==1
     core=cores[0]

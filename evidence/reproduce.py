@@ -7,14 +7,19 @@ from collections import Counter
 from pathlib import Path
 
 
-def sweep(source):
+from nietslov import access, index
+
+
+def sweep(source, reference):
     receipt = source.with_suffix(".receipt.json")
-    expected = json.loads(receipt.read_text())["result"]
+    expected = json.loads((reference / receipt).read_text())["result"]
     profile = subprocess.check_output(["milfoil", "profile", source])
     profile_path = source.with_suffix(".profile.json")
     if source.name == "sweep.yaml":
         profile_path = source.parent / "profile.json"
-    assert json.loads(profile) == json.loads(profile_path.read_text()), source
+    assert json.loads(profile) == json.loads((reference / profile_path).read_text()), (
+        source
+    )
     profile_path.write_bytes(profile)
     raw = subprocess.check_output(["milfoil", "run", source])
     actual = json.loads(raw)["result"]
@@ -29,11 +34,12 @@ def sweep(source):
     assert json.loads(replay) == json.loads(raw), source
 
 
-def plans():
+def plans(reference):
     statuses = Counter()
-    for target in sorted(Path(".").rglob("*.result.json")):
+    for example in sorted(reference.rglob("*.result.json")):
+        target = example.relative_to(reference)
         source = target.with_suffix("").with_suffix(".json")
-        expected = json.loads(target.read_text())
+        expected = json.loads(example.read_text())
         raw = subprocess.check_output(["milfoil", "agent"], input=source.read_bytes())
         actual = json.loads(raw)
         assert actual["ok"] and actual == expected, source
@@ -69,13 +75,25 @@ def clipped(limit, low, high):
             yield (i, j) if sign == 1 else (j, i)
 
 
+def addresses_in(limit, low, high):
+    # An integer is in [low, high] iff the product of its distances
+    # from the two boundaries, measured towards the interior, is nonnegative.
+    d = ["-", "x1", "x0"]
+    expr = ["*", ["-", d, low], ["-", high, d]]
+    graph = index([limit, limit], expr)["graph"]
+    return sorted(tuple(access(graph, address=i)) for i in range(graph["count"]))
+
+
 def audit():
     grids = cases = addresses = clipped_addresses = 0
     for limit in range(41):
         pairs = [(i, j) for i in range(limit + 1) for j in range(limit + 1)]
         for center in range(limit + 1):
             for width in range(min(center, limit - center) + 1):
-                expected = [(i, j) for i, j in pairs if abs(j - i - center) <= width]
+                expected = addresses_in(limit, center - width, center + width)
+                assert expected == [
+                    (i, j) for i, j in pairs if abs(j - i - center) <= width
+                ]
                 for reflect in (False, True):
                     assert sorted(band(limit, center, width, reflect)) == expected
                 grids += 1
@@ -83,7 +101,10 @@ def audit():
         if limit <= 20:
             for low in range(-limit - 2, limit + 3):
                 for high in range(low, limit + 3):
-                    expected = [(i, j) for i, j in pairs if low <= j - i <= high]
+                    expected = addresses_in(limit, low, high)
+                    assert expected == [
+                        (i, j) for i, j in pairs if low <= j - i <= high
+                    ]
                     assert sorted(clipped(limit, low, high)) == expected
                     cases += 1
                     clipped_addresses += len(expected)
@@ -98,13 +119,14 @@ def audit():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 2:
-        sweep(Path(sys.argv[1]))
+    reference = Path(sys.argv[1])
+    if len(sys.argv) == 3:
+        sweep(Path(sys.argv[2]), reference)
         sys.exit(0)
     sources = sorted(Path(".").glob("*.yaml")) + [
         Path(f"{name}.json") for name in ("flips", "certainty", "diamond")
     ]
     for source in sources:
-        sweep(source)
-    result = dict(sweeps=len(sources), claims=plans(), **audit())
+        sweep(source, reference)
+    result = dict(sweeps=len(sources), claims=plans(reference), **audit())
     Path("replay.json").write_text(json.dumps(result, indent=2))
