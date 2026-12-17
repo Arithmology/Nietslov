@@ -17,6 +17,7 @@ pub type Result<T> = std::result::Result<T, String>;
 pub mod api;
 #[path = "../experiments/native.rs"]
 pub mod experiments;
+pub mod lean;
 pub mod polynomial;
 pub mod research;
 pub mod wire;

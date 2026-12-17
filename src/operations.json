@@ -8,7 +8,7 @@
   "list": {
     "required": [], "optional": [],
     "usage": "List all experiments, including those requiring the optional research environment.",
-    "returns": "Array of {name, title, requires}. Empty requires means native.",
+    "returns": "Array of {name, title, requires}. Empty requires means no external dependencies.",
     "example": {"operation":"list"}
   },
   "run": {
@@ -16,6 +16,24 @@
     "usage": "Choose a name from list. An optional output path must be a new directory.",
     "returns": "Recomputed experiment report. With output, also writes result.json and the evidence.",
     "example": {"operation":"run","name":"observations"}
+  },
+  "certify": {
+    "required": ["seeds","updates","target"], "optional": ["budget"],
+    "usage": "Search as in exclusion for a cyclic limit under strictly increasing affine updates on a bounded invariant interval. Budget defaults to 4096.",
+    "returns": "Portable nietslov/affine-limit/v1 certificate with the exact problem and witness. Inconclusive or unsupported searches return an error.",
+    "example": {"operation":"certify","seeds":[0],"updates":[["1/3",0],["1/3","2/3"]],"target":"1/4"}
+  },
+  "verify": {
+    "required": ["certificate"], "optional": ["verifier"],
+    "usage": "Replay a certify result without search. Choose native (default) or lean (requires Lean 4.37.1 on PATH).",
+    "returns": "The checked problem, verifier and valid flag. False rejects the witness. A missing or inconclusive verifier is an error.",
+    "example": {"operation":"verify","certificate":{"schema":"nietslov/affine-limit/v1","problem":{"seeds":["1"],"updates":[["1/2","0"]],"target":"0"},"witness":{"interval":["0","1"],"points":["0"],"cycle":[0],"suffix":[]}}}
+  },
+  "lean_source": {
+    "required": ["certificate"], "optional": [],
+    "usage": "Translate a certify result to a self-contained Lean 4.37.1 file without running Lean.",
+    "returns": "Lean source proving the limit claim if the witness is accepted.",
+    "example": {"operation":"lean_source","certificate":{"schema":"nietslov/affine-limit/v1","problem":{"seeds":["1"],"updates":[["1/2","0"]],"target":"0"},"witness":{"interval":["0","1"],"points":["0"],"cycle":[0],"suffix":[]}}}
   },
   "decode": {
     "required": [], "optional": ["observations","sites","model","live","relations"],

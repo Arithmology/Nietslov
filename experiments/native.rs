@@ -176,6 +176,8 @@ mod interactions;
 mod joints;
 #[path = "observations.rs"]
 mod observations;
+#[path = "quarter.rs"]
+mod quarter;
 pub use absence::absence;
 pub use arithmetic::arithmetic;
 pub use exploration::exploration;
@@ -185,6 +187,7 @@ pub use induction::induction;
 pub use interactions::interactions;
 pub use joints::joints;
 pub use observations::observations;
+pub use quarter::quarter;
 
 fn q(i: i32) -> Rational {
     Rational::from_integer(i.into())

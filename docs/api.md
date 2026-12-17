@@ -32,6 +32,9 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 | `describe` | Optional `name` | Complete operation catalog or one specification. |
 | `list` | None | Experiment names, questions and requirements. |
 | `run` | `name`, optional `output` | Recomputed report and optional evidence in a new directory. |
+| `certify` | `seeds`, `updates`, `target`, optional `budget` | A [portable limit certificate](#portable-certificates). |
+| `verify` | `certificate`, optional `verifier` | Checked problem, verifier (`native` by default or `lean`) and `valid`. |
+| `lean_source` | `certificate` | Self-contained Lean source string. |
 | `decode` | `observations`, `sites` or `model`, optional `relations`, `live` | Model, optional live reconstruction, rejected readings and explanations. |
 | `sweep` | `factors` or `model="current"`, optional `observations`, `objective`, `column` | Count compatible hypotheses, choose a probe and recover the predictions. |
 | `successor_sweep` | `sites`, optional `observations`, `objective`, `probes` | Count distinct reachability behaviors and choose a seed. |
@@ -77,6 +80,56 @@ dropped. The default is 65,536. On exhaustion the engine returns
 `finished=false` and a null machine. In Rust, `affine::discover` returns
 `Ok(None)` in this case. Python exposes `nietslov.affine` with the CLI
 argument names. See [the derivation and controls](../experiments/README.md#when-does-unbounded-arithmetic-have-a-finite-description).
+
+## Portable certificates
+
+```sh
+nietslov certify '{"seeds":[0],"updates":[["1/3",0],["1/3","2/3"]],"target":"1/4"}' > certificate.json
+nietslov verify --verifier native - < certificate.json
+nietslov verify --verifier lean - < certificate.json
+nietslov lean_source --raw - < certificate.json > Proof.lean
+```
+
+The last three commands take a bare certificate on stdin. In the JSON API
+pass the same object as `certificate`. For example, an agent can send
+`{"operation":"verify","verifier":"lean","certificate":...}` using the
+result of `certify`. The response identifies the exact `problem` checked.
+Compare it with the intended inputs when receiving evidence from others.
+
+The schema `nietslov/affine-limit/v1` asserts that no finite word reaches
+the target and every positive rational tolerance admits a finite word
+strictly within that distance. It has two data fields alongside `schema`.
+
+- `problem` contains nonempty `seeds`, ordered `updates` of the form
+  `[a,b]` for x ↦ ax + b, and `target`. All rationals are reduced strings
+  with positive denominators. Write integers as `"0"` or `"-1"`.
+- `witness` contains a closed `interval`, distinct excluded `points` with
+  the target first, and two words, `cycle` and `suffix`. Words list
+  zero-based update indices in execution order.
+
+An independent checker can validate the following conditions.
+
+1. All seeds and points lie inside the interval. No seed is an excluded
+   point. Every update has positive slope and maps the interval into itself.
+2. Every preimage of an excluded point under every update lies outside
+   the interval or is itself listed. This rules out a first visit.
+3. The cycle composes to x ↦ ax + b with 0 < a < 1. Its fixed point
+   b/(1−a) maps to the target under the suffix. Repeating the cycle
+   before applying the suffix multiplies the error by a each time.
+
+`certify` errors on an inconclusive search, hit, positive gap, arithmetic
+limit or unsupported update system. The existing `exclusion` operation
+retains those cases. A malformed certificate is an error. A rejected
+witness returns `valid:false` and leaves the mathematical claim open.
+
+Rust callers use `exclusion::System::certify`, `Certificate::verify`,
+`wire::{certificate, parse_certificate}` and `lean::{source, verify}`.
+Only external verification requires Lean 4.37.1. The [Lean proof](../lean/Limit.lean)
+defines reachability and proves that every accepted witness implies both
+claims. The adapter supplies the exact numbers. The kernel checks the
+instance with `decide +kernel`. A rejection requires a proof that the
+witness fails the check. Toolchain errors and resource limits return
+errors. There is no fallback to another verifier.
 
 ## Proving exclusion
 
@@ -416,7 +469,7 @@ echo '{"operation":"list"}' | nietslov agent
 echo '{"operation":"run","name":"observations","output":"readings"}' | nietslov agent
 ```
 
-Native studies run in-process. For the archived research, install the
+Native studies run in-process. The `quarter` study also invokes Lean 4.37.1. For the archived research, install the
 [research package](../README.md#reproduce-an-experiment). The native CLI
 looks for the Python interpreter next to it, then `python3` on PATH.
 Set `NIETSLOV_PYTHON` to the research environment's interpreter to select

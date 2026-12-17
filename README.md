@@ -37,6 +37,26 @@ The first two sites are independent. The third is the second minus half the
 first, so the new reading reconstructs as `[3, 5, 7/2]`. The returned
 `ports` and `weights` let any caller resume without the original readings.
 
+## Can a finite sequence reach 1/4?
+
+Start at zero. At each step choose x/3 or (x+2)/3. Nietslov discovers
+that no finite sequence reaches 1/4, yet some finite sequence gets within
+any positive rational tolerance. [The experiment](experiments/quarter.rs)
+asks Lean to prove both statements from the certificate.
+
+With [Elan](https://lean-lang.org/install/) on PATH, install the pinned
+toolchain once and reproduce the result from any directory.
+
+```sh
+elan toolchain install leanprover/lean4:v4.37.1
+nietslov run quarter --output quarter
+(cd quarter && lean Proof.lean)
+```
+
+The second command discovers the witness and runs both checkers. The last
+rechecks the proof with Lean alone. The [JSON certificate](docs/api.md#portable-certificates)
+can be issued and checked natively without Lean.
+
 ## Use the engine in an application
 
 The library and binary run without Python, a service or a research checkout.
@@ -103,7 +123,7 @@ nietslov run depth
 nietslov run reuse
 ```
 
-The sixteen native experiments include [nine studies of observations](experiments/README.md),
+The sixteen experiments without external dependencies include [nine studies of observations](experiments/README.md),
 [five comparisons of probe selection](experiments/sweeps.md),
 a test of decision graphs up to 4,096 bits, and a measurement of repeated
 queries and factorization. Use `--output DIR` to keep the result and evidence
@@ -132,6 +152,7 @@ or model calls.
 
 ## Development
 
-Run `cargo test --locked --release` for the library and CLI. After installing
-the research package, run `python -m unittest discover -s tests` for the
+Run `cargo test --locked --release` for the library and CLI. Add `-- --include-ignored`
+to run the external proof checks with Lean 4.37.1. After installing the
+research package, run `python -m unittest discover -s tests` for the
 installed interfaces. Follow [AGENTS.md](AGENTS.md) when changing the engine.

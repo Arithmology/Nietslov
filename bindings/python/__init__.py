@@ -9,6 +9,9 @@ from . import _native
 __all__ = [
     "Conflict",
     "Decoder",
+    "certify",
+    "verify",
+    "lean_source",
     "decode",
     "closure",
     "sweep",
@@ -101,6 +104,23 @@ def closure(sites, observations=(), *, queries=(), budget=None):
         queries=list(queries),
         budget=budget,
     )
+
+
+def certify(seeds, updates, target, *, budget=None):
+    """Export a portable cyclic limit certificate."""
+    return _call(
+        "certify", seeds=list(seeds), updates=list(updates), target=target, budget=budget
+    )
+
+
+def verify(certificate, *, verifier="native"):
+    """Check a certificate with the native or Lean verifier."""
+    return _call("verify", certificate=certificate, verifier=verifier)
+
+
+def lean_source(certificate):
+    """Return a self-contained Lean proof file."""
+    return _call("lean_source", certificate=certificate)
 
 
 def factor(rows, *, queries=(), modulus=None):

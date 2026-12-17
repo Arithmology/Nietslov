@@ -426,6 +426,46 @@ fn exclusion(args: &V) -> Result<V> {
     })
 }
 
+/// Versioned, exact and independent of the checker used for replay.
+pub fn certificate(c: &crate::exclusion::Certificate) -> V {
+    let actions: Vec<_> = c
+        .updates
+        .iter()
+        .map(|(a, b)| [a.to_string(), b.to_string()])
+        .collect();
+    json!({"schema":"nietslov/affine-limit/v1",
+        "problem":{"seeds":strings(&c.seeds),"updates":actions,"target":c.target.to_string()},
+        "witness":{"interval":strings(&c.interval),"points":strings(&c.points),
+                   "cycle":c.cycle,"suffix":c.suffix}})
+}
+
+pub fn parse_certificate(v: &V) -> Result<crate::exclusion::Certificate> {
+    fn exact(v: &V) -> Result<Q> {
+        v.as_str()
+            .and_then(|s| s.parse().ok())
+            .ok_or_else(|| "expected a rational string".into())
+    }
+    let p = &v["problem"];
+    let w = &v["witness"];
+    let [lo, hi] = array(&w["interval"])? else {
+        return Err("expected two interval endpoints".into());
+    };
+    let c = crate::exclusion::Certificate {
+        seeds: list(&p["seeds"], exact)?,
+        updates: updates(&p["updates"], exact)?,
+        target: exact(&p["target"])?,
+        interval: [exact(lo)?, exact(hi)?],
+        points: list(&w["points"], exact)?,
+        cycle: list(&w["cycle"], size)?,
+        suffix: list(&w["suffix"], size)?,
+    };
+    // Reject unsupported versions, extra fields and noncanonical rationals.
+    if &certificate(&c) != v {
+        return Err("expected a canonical nietslov/affine-limit/v1 certificate".into());
+    }
+    Ok(c)
+}
+
 // A JSON object labels the states. Assign dense indices once, in input order.
 struct Labels<'a> {
     ids: indexmap::IndexSet<&'a str>,
@@ -666,6 +706,26 @@ fn closure(session: &mut Session, args: &V) -> Result<V> {
 pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
     let rows = &args["rows"];
     Ok(match op {
+        "certify" => {
+            let seeds = rationals(&args["seeds"])?;
+            let actions = updates(&args["updates"], rational)?;
+            let sys = crate::exclusion::System::new(&seeds, &actions)?;
+            let budget = optional(args, "budget", size)?.unwrap_or(4096);
+            certificate(&sys.certify(&rational(&args["target"])?, budget)?)
+        }
+        "verify" => {
+            let c = parse_certificate(&args["certificate"])?;
+            let (verifier, valid) = match args.get("verifier") {
+                None => ("native", c.verify()),
+                Some(v) if v == "native" => ("native", c.verify()),
+                Some(v) if v == "lean" => ("lean", crate::lean::verify(&c)?),
+                _ => return Err("expected verifier native or lean".into()),
+            };
+            json!({"problem":args["certificate"]["problem"],"verifier":verifier,"valid":valid})
+        }
+        "lean_source" => V::String(crate::lean::source(&parse_certificate(
+            &args["certificate"],
+        )?)),
         "factor" => {
             if let Some(modulus) = optional(args, "modulus", integer)? {
                 let ints = |row: &V| list(row, integer);

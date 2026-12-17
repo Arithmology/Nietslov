@@ -256,6 +256,33 @@ The forward path also classifies actions. Both methods agree on class
 counts and future outputs. Counting shows that compression can disappear.
 The number of boundaries can grow linearly with the largest threshold.
 
+## Can Lean independently prove the result for 1/4?
+
+Run `nietslov run quarter --output quarter` with Lean 4.37.1 on PATH.
+The [experiment](quarter.rs) compares the original exclusion proof with a
+fresh [portable certificate](../docs/api.md#portable-certificates) after a
+JSON round trip. Both start at zero and allow x → x/3 or x → (x+2)/3.
+
+The reachable values stay in [0, 1]. Within this interval the only
+predecessor of 1/4 is 3/4 and the only predecessor of 3/4 is 1/4.
+Neither is the seed. A first visit to either would require an earlier
+visit to the other. Yet the second action followed by the first gives
+(x+2)/9. Each repetition divides the distance to 1/4 by nine.
+
+The [Lean theorem](../lean/Limit.lean) proves both conclusions for any
+accepted witness. Lean and the native checker accepted the discovered
+certificate. Both rejected it after removing 3/4 and, separately, after
+reversing the cycle. The first change breaks exclusion, the second
+breaks convergence to the stated target.
+
+The output includes `certificate.json`, `Proof.lean`, `lean-toolchain` and
+`result.json`. Run `(cd quarter && lean Proof.lean)` to check the theorem
+without Nietslov. The report times discovery and certification on a
+prepared system over seven batches of 100 searches each. On one arm64
+release run, median times were 6.11 µs and 6.18 µs per search. A separate
+Lean check took 1.46 s including process startup. Timing does not affect
+the verdict.
+
 ## When can an event be excluded forever?
 
 Run `nietslov run absence`. Start at zero and allow x → x/3 or
