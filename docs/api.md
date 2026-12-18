@@ -339,6 +339,24 @@ base does not determine a percentage. A named solve requires the
 requested variable to be the only variable. Unsupported methods, units
 and unresolved references can give `unknown`.
 
+### Admissible examples
+
+```sh
+nietslov construct '{"problem":"Model real x,y,z; x+y=5; y+z=8; x>2; z<6; find z-x"}'
+```
+
+The answer is 3 for every solution. The example in the certificate
+must also respect both strict inequalities. When the initial solution
+violates a constraint, `goal::discover` can reuse the free parameters of
+an affine system to find another solution. It eliminates one parameter
+at a time by comparing its lower bounds with its upper bounds. It then
+reconstructs a point and checks all the original equations and guards.
+
+The search is bounded by the request budget and a limit of 256 bound
+pairs per step. Integer and disequality constraints are checked on the
+reconstructed point. Finding a rational point need not settle either.
+An unsuccessful search gives no proof of infeasibility.
+
 ### Implicit quantities
 
 ```sh

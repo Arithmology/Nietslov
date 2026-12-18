@@ -213,6 +213,18 @@ also asks for a finite set of values over infinitely many pairs. The
 [certificate](docs/api.md#possible-values) can be checked without repeating
 the elimination search.
 
+## Does a solution satisfy every condition?
+
+```sh
+nietslov construct '{"problem":"Model real x,y,z; x+y=5; y+z=8; x>2; z<6; find z-x"}'
+nietslov run affine-witnesses --output witnesses
+```
+
+The equations force **z − x = 3**. Setting z to zero or one violates
+the conditions. Nietslov derives the open interval 5 < z < 6, chooses
+11/2 and verifies the full assignment. The [experiment](experiments/README.md#can-a-forced-observation-be-attained-inside-the-allowed-region)
+also tests when the only possible point lies on an excluded boundary.
+
 ## Which quantities does the question leave implicit?
 
 ```sh
