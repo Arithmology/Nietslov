@@ -1274,3 +1274,29 @@ the alternate representation or expected answer. Seven samples of five
 passes measure discovery alone. This study measures the defined
 mathematical input language. Generalization to external questions
 requires separate evidence.
+
+## Which assignments have identical continuations?
+
+Run `nietslov run conditioned-spaces --output spaces` with Lean 4.37.1
+on PATH. [This experiment](conditioned_spaces.rs) varies the domain,
+sampling order, multiplicities, conditions and requested observation.
+It also conditions on the domain of a mathematical object.
+
+All 40 statements were unsupported in the preceding release. The
+new solver gives 32 exact answers verified natively and by Lean. The
+other eight controls require abstention. Another 216 generated comparisons
+independently enumerate positions, including repeated values. The solver
+receives only the mathematical request.
+
+For a separate stress test, the solver finds the probability that eight
+independent six-sided dice sum to 28. Each step retains the coefficients
+of the remaining expressions and the available positions. Partial
+assignments with the same state share the rest of the computation.
+The experiment compares the result from 189 states and 888 attempted
+transitions against visiting all 1,679,616 tuples. The independent count
+is 135,954, giving 7553/93312. This larger check uses native replay and
+explicit enumeration. It exceeds the Lean export limit.
+
+Seven timed samples of each method measure the median per question.
+The solver timing includes parsing and preparation. The direct loop
+is specific to the control. Neither timing includes certificate replay.

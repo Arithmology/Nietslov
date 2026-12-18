@@ -181,7 +181,10 @@ pub(in crate::goal) struct Guard {
 }
 
 impl Guard {
-    fn holds(&self, q: &Q) -> bool {
+    pub(super) fn finite(&self) -> (&Terms, &Int) {
+        (&self.terms, &self.den)
+    }
+    pub(super) fn holds(&self, q: &Q) -> bool {
         match self.test {
             Test::Positive => q > &Q::zero(),
             Test::Nonnegative => q >= &Q::zero(),
@@ -189,7 +192,7 @@ impl Guard {
             Test::Integer => q.is_integer(),
         }
     }
-    fn claim(&self) -> String {
+    pub(super) fn claim(&self) -> String {
         let e = self.expr.lean_over("Rat");
         match self.test {
             Test::Positive => format!("0 < {e}"),
@@ -650,6 +653,7 @@ impl<'a> Model<'a> {
             guards: self.guards,
             interpretation: None,
             clauses: vec![],
+            space: None,
             finite: None,
             sum: None,
             matrix: None,

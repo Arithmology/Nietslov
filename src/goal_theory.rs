@@ -164,7 +164,7 @@ impl<'a> Theory<'a> {
         Ok(())
     }
 
-    fn compile(&self, query: &str) -> Result<String> {
+    fn compile(&self, query: &str, axes: &[&str]) -> Result<String> {
         if self.fields.is_empty() || self.kinds.values().any(|k| k.required) {
             return Err(INVALID.into());
         }
@@ -181,10 +181,12 @@ impl<'a> Theory<'a> {
                     continue;
                 };
                 for (id, rhs) in [(a.trim(), b.trim()), (b.trim(), a.trim())] {
-                    if !matches!(
-                        self.fields.get(id),
-                        Some(&("real" | "positive" | "nonnegative"))
-                    ) {
+                    if axes.contains(&id)
+                        || !matches!(
+                            self.fields.get(id),
+                            Some(&("real" | "positive" | "nonnegative"))
+                        )
+                    {
                         continue;
                     }
                     if symbolic != rhs.bytes().any(|x| x.is_ascii_alphabetic()) {
@@ -196,6 +198,9 @@ impl<'a> Theory<'a> {
                             .split(|x: char| !x.is_ascii_alphanumeric() && x != '_')
                             .filter(|v| self.fields.contains_key(*v))
                             .collect::<BTreeSet<_>>();
+                        if deps.contains(id) && !axes.is_empty() {
+                            continue;
+                        }
                         slot.insert((i, rhs, deps));
                         break;
                     }
@@ -224,7 +229,7 @@ impl<'a> Theory<'a> {
             let closed = deps.iter().all(|d| known.contains(d));
             // A guard on a free observation can refute a projected root.
             // Keep that coordinate until the possible values are known.
-            if ready.is_none() || (!closed && id == query && kind != "real") {
+            if ready.is_none() || (axes.is_empty() && !closed && id == query && kind != "real") {
                 rows.push(format!("{kind} {id}"));
                 continue;
             }
@@ -253,7 +258,7 @@ impl<'a> Theory<'a> {
     }
 }
 
-pub(super) fn read(body: &str) -> Result<Problem> {
+pub(super) fn expand(body: &str, axes: &[&str]) -> Result<String> {
     let (facts, goal) = body.rsplit_once(';').ok_or(INVALID)?;
     let query = goal.trim().strip_prefix("find ").ok_or(INVALID)?;
     static PRELUDE: std::sync::LazyLock<Theory<'static>> = std::sync::LazyLock::new(|| {
@@ -269,7 +274,16 @@ pub(super) fn read(body: &str) -> Result<Problem> {
     };
     let mut keys = BTreeSet::new();
     for fact in facts.split(';').map(str::trim) {
-        if let Some(def) = fact.strip_prefix("type ") {
+        if let Some(rest) = fact.strip_prefix("let ").filter(|_| !axes.is_empty()) {
+            let (id, expr) = rest.split_once('=').ok_or(INVALID)?;
+            let id = ident(id)?;
+            if !keys.insert(id) {
+                return Err(INVALID.into());
+            }
+            let expr = t.resolve(expr, "")?;
+            t.instantiate(id.into(), "real", 0)?;
+            t.facts.push(format!("{id}={expr}"));
+        } else if let Some(def) = fact.strip_prefix("type ") {
             t.define(def, true)?;
         } else if let Some((ids, kind)) = fact.split_once(':') {
             for id in ids.split(',') {
@@ -283,7 +297,11 @@ pub(super) fn read(body: &str) -> Result<Problem> {
             t.fact(fact, "")?;
         }
     }
-    let body = t.compile(query)?;
+    t.compile(query, axes)
+}
+
+pub(super) fn read(body: &str) -> Result<Problem> {
+    let body = expand(body, &[])?;
     let mut p = model::read(&body)?;
     p.interpretation = Some(format!("Model {body}"));
     Ok(p)

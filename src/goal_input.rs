@@ -21,7 +21,10 @@ mod reading;
 mod request;
 #[path = "goal_scalar.rs"]
 mod scalar;
+#[path = "goal_space.rs"]
+mod space;
 pub(super) use scalar::Check;
+pub(super) use space::Space;
 
 #[derive(Clone, Debug)]
 pub(super) enum Expr {
@@ -460,6 +463,9 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
     if let Some(body) = text.trim().strip_prefix("Model ") {
         return model::read(body);
     }
+    if let Some(body) = text.trim().strip_prefix("Space ") {
+        return space::read(body);
+    }
     if let Some(body) = text.trim().strip_prefix("Theory ") {
         return theory::read(body);
     }
@@ -689,6 +695,7 @@ fn direct(text: &str) -> Result<Problem> {
         guards: vec![],
         interpretation: None,
         clauses: vec![],
+        space: None,
         checks,
         task,
         sum,

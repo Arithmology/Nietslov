@@ -379,6 +379,63 @@ grammar can still miss a meaning in ordinary language. Native verification
 reconstructs the request. Lean checks the mathematical claim. Neither
 establishes that the translation captures the author's intent.
 
+### Finite spaces
+
+```sh
+nietslov construct '{"problem":"Space x,y in 1..6; where x+y>=6; probability x=y"}'
+echo '{"operation":"construct","problem":"Space k in 0..3; R:Rectangle; R.width=k; R.height=k+1; expectation R.area"}' | nietslov agent
+```
+
+Conditioning on a sum of at least six leaves 26 ordered pairs, four with
+equal values. The first request returns **2/13**. In the second, the
+positive side lengths required by Rectangle leave three admissible
+positions. The mean area is **20/3**.
+
+Use `goal::discover` or `construct`. A `Space` consists of semicolon-separated
+declarations, optional conditions and one final question. Each assignment
+of **positions** carries equal initial weight. A list can repeat a value.
+Each new declaration starts an independent group.
+
+| Declaration | Meaning |
+|---|---|
+| `x,y in -3..7` | Independent choices from an inclusive integer range |
+| `draw x,y from [2,3,3,7]` | Different positions, ordered draws without replacement |
+| `pick x,y from [2,3,3,7]` | Two-element subset, bound in increasing position order |
+| `let t=x+y` | A scalar expression in names already in scope |
+| `where x>0 & (x=y \| t<4)` | Restrict the space before measuring |
+
+Both ranges and lists work with all three binding forms. Use comparisons
+`=`, `!=`, `<`, `<=`, `>`, `>=`. Conjunction `&` binds tighter than
+disjunction `|`. Retain [object declarations](#mathematical-objects)
+and their constraints if needed. Every unbound field must reduce to a
+function of the positions. Unknown continuous choices have no implied
+distribution.
+
+End with `count`, `sum EXPR`, `minimum EXPR`, `maximum EXPR`,
+`expectation EXPR`, `probability CONDITION` or `find EXPR`. The latter
+succeeds only for a constant observation on a nonempty space. Empty
+spaces have count and sum zero. Their other observations are undefined.
+The goal is `measure`. Answers have kind `count` or `value`, in exact
+decimal integer or rational notation. The trial index reports inclusive
+upper position indices, the number of states including the initial
+state and the total feasible multiplicity. Work counts attempted
+position transitions, including excluded positions.
+
+Use at most eight bound positions and 64 entries per range or list
+with signed 32-bit integer values. Use polynomial expressions with
+explicit multiplication, integer powers and constant divisors. The
+[model limits](#relational-models) apply after expansion. Each atomic
+condition uses one equation slot. The compiled observation and its
+constraints share a cap of 128 coefficients and output slots. Axis
+exponents are limited to 64. Exhaustion gives `unknown`.
+
+Native verification repeats the finite fold. Lean evaluates the
+original expressions independently over positions, checking replacement
+and order by their indices. The Lean exporter rejects requests exceeding
+16,384 cumulative Cartesian prefixes before filtering, including all
+raw prefixes of a draw. This is separate from the solver budget.
+A native result can exceed this verification limit.
+
 ### Mathematical objects
 
 ```sh
