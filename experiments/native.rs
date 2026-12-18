@@ -212,6 +212,8 @@ mod question_roles;
 mod questions;
 #[path = "reductions.rs"]
 mod reductions;
+#[path = "relational_models.rs"]
+mod relational_models;
 #[path = "renewal.rs"]
 mod renewal;
 #[path = "spectrum.rs"]
@@ -245,6 +247,7 @@ pub use quarter::quarter;
 pub use question_roles::study as question_roles;
 pub use questions::study as questions;
 pub use reductions::study as reductions;
+pub use relational_models::study as relational_models;
 pub use renewal::renewal;
 pub use spectrum::study as spectrum;
 pub use transfer::transfer;

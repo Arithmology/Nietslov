@@ -166,6 +166,7 @@ pub struct Discovery {
 
 struct Problem {
     interpretation: Option<String>,
+    guards: Vec<input::Guard>,
     checks: Vec<input::Check>,
     task: Goal,
     sum: Option<sum::Range>,
@@ -340,7 +341,7 @@ impl Problem {
         };
         // A requested quantity can be forced even when every input varies.
         if let Some((expr, target, den)) = &self.target {
-            if !self.satisfies(&origin[..n]) {
+            if !self.satisfies(&origin[..n]) || !self.admissible(&origin[..n], remaining)? {
                 return Ok(None);
             }
             let value = if parametric {
@@ -456,8 +457,10 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
     // A nonlinear observation may have a finite image even when no
     // hidden coordinate is fixed. Keep the unlifted fast path, then
     // eliminate for the observation before any dense expansion.
-    let project =
-        p.task == Goal::Image || (p.task == Goal::Determine && p.finite.is_none() && !p.affine());
+    let project = p.task == Goal::Image
+        || (p.task == Goal::Determine
+            && p.finite.is_none()
+            && (!p.guards.is_empty() || !p.affine()));
     let rounds = if p.task == Goal::Image {
         0
     } else if project {
@@ -701,7 +704,7 @@ impl Certificate {
         };
         let binders =
             format!(" {{K : Type}} [Lean.Grind.Field K] [Lean.Grind.IsCharP K 0] {params}");
-        let theorem = p.theorem(&binders, &claim, &format!("by {proof}"));
+        let theorem = p.guarded_theorem(&self.answer, &binders, &claim, &format!("by {proof}"))?;
         Ok(format!(
             "import Std\nset_option maxHeartbeats 2000000\n{theorem}\n#print axioms certified\n"
         ))

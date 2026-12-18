@@ -1208,3 +1208,23 @@ Local release medians over seven samples were 249 µs for `necessity` and
 112 µs for `spectrum` on that smaller table. On 2,401 states discovery took
 302 ms. Applying the result to all four partial rows took 0.26 µs.
 Timings exclude table generation, serialization and the separate sweep.
+
+## Which relationships determine an observation?
+
+Run `nietslov run relational-models --output models` with Lean 4.37.1
+on PATH. [The study](relational_models.rs) sends 40 formal statements
+through the public solver. It compares each result with an independent
+expectation and checks every certificate natively and with Lean. The
+questions cover scalar domains, unknown polynomials, bounded recurrences,
+plane geometry and locally defined relations. Each group includes six
+positive controls and two expected abstentions.
+
+The previous release accepts none of the new statements. The new one
+proves 30 values. Ten receive no answer. Among these are inconsistent
+givens, ambiguous observations, an impossible sequence reference and a
+distance without a rational witness. An abstention does not establish
+nonexistence. A separate set of 216 native checks varies the unknown,
+names and order of premises and compares against direct scalar equations.
+The timing sample measures discovery alone. The result measures
+formal statement handling. No prose interpretation is supplied by the
+experiment.

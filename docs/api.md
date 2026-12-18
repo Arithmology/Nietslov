@@ -335,6 +335,65 @@ base does not determine a percentage. A named solve requires the
 requested variable to be the only variable. Unsupported methods, units
 and unresolved references can give `unknown`.
 
+### Relational models
+
+Use `goal::discover` or the text `construct` operation. The same text
+works through the agent transport.
+
+```sh
+echo '{"operation":"construct","problem":"Model poly u 2; u[1]=3; u(0)=7; find u(4)-u(-4)"}' | nietslov agent
+nietslov construct '{"problem":"Model seq natural s 6=5|s(i-1)+2; positive x; rate(total(s),x,3); find x"}'
+nietslov construct '{"problem":"Model rel shear(A,k,B)=B.x=A.x+k*A.y&B.y=A.y; point U=3,7; point V=17,7; real k; shear(U,k,V); find k"}'
+```
+
+Start with `Model`, separate declarations and facts with semicolons and
+end with `find EXPR`. Use the original measurement units consistently.
+A model is a formal statement. The caller is responsible for matching it
+to the original wording, including units, object identity and domain.
+
+| Input | Meaning |
+|---|---|
+| `real x,y`, `positive p`, `nonnegative u`, `integer k`, `natural n` | Unknown scalars. Naturals include zero. |
+| `let a=EXPR` | A scoped name for a previously expressible quantity. |
+| `poly f 2`, `poly g <=3` | Unspecified polynomials of exact or bounded degree. `f(7)` evaluates and `f[2]` refers to the quadratic coefficient. |
+| `point A`, `point B=u,v` | Unknown or given point with coordinates `A.x`, `A.y`. |
+| `seq integer a 4=4,3,7,9` | Four entries in order. `a(1)` is first. `total(a)` and `avg(a)` require a complete sequence. |
+| `seq real b 6=1\|b(i-1)/2` | Initial terms before the bar, then the update for each remaining one-based index `i`. Each term is closed and may depend on earlier terms. |
+| `rate(a,t,r)`, `ratio(a,b,c,d)` | Uniform amount over positive duration, or equal ratios with both divisors nonzero. |
+| `distance(A,B,d)`, `midpoint(A,B,M)`, `collinear(A,B,C)` | Nonnegative Euclidean distance, midpoint or collinearity. |
+| `parallel(A,B,C,D)`, `perpendicular(A,B,C,D)` | Directions of AB and CD, each with distinct endpoints. Parallel includes coincident lines. |
+| `turn(A,C,B)`, `translate(A,u,v,B)`, `reflectX(A,k,B)`, `reflectY(A,k,B)` | B is A after a counterclockwise quarter turn around C, a translation, a reflection across x = k or one across y = k. |
+| `rel link(a,b,t)=a+2*b=t&a>0` | Local relation defined by simultaneous comparisons separated by `&`. Uppercase initial parameters are points, lowercase are scalars. Only formal parameters are in scope. Each definition must be used. |
+
+Use `=`, `!=`, `<`, `<=`, `>` or `>=` for one comparison. Write
+multiplication explicitly. Division requires a nonzero constant divisor.
+Use powers from 1 to 32, sum, product, mean, sumsq and closed abs and
+sqrt. Names start with an ASCII letter followed by ASCII letters, digits
+or underscores, up to 24 characters. Keywords, built-ins and i are reserved.
+Each request has at most 1024 bytes, eight unknown scalar coordinates
+including coefficients, eight equality rows, 64 terms per sequence and
+256 closed checks. Expansion limits also apply.
+
+**Proof boundary.** Scalar and point bindings expand structurally.
+A polynomial of exact degree requires a nonzero leading coefficient.
+Sequence terms are evaluated once, with separate closed checks on steps
+and indexed lookups. A closed model returns a value. With unknowns,
+a determined answer includes an admissible assignment. The equality
+proof can cover a larger domain. One rational witness must satisfy
+every original comparison and integrality requirement. The existence
+check prevents contradictory data from implying an answer.
+
+For a requested variable, an affine comparison in that variable can
+exclude a candidate. The optional `projection.excluded` array holds
+root and power pairs. Both retained and excluded factors participate
+in the checked identity. Lean checks the expanded equations, rational
+witness and any necessary restriction on the requested root in an ordered
+field. It trusts the translation from declarations to that statement.
+Unresolved cases include irrational witnesses and restrictions requiring
+reasoning across several unknowns. A search limit gives `unknown`.
+A local relation introduces hypotheses. Supplying an inferred theorem or
+a reduction as a hypothesis changes the question.
+
 ### Possible values
 
 ```sh

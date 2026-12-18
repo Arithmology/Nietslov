@@ -172,6 +172,7 @@ pub(super) fn read(
         names: &mut names,
         definitions: defs,
         checks,
+        symbols: None,
         left: 48,
     };
     let entries = p.matrix()?;
@@ -197,6 +198,7 @@ fn strings(a: &[Vec<Q>]) -> Vec<Vec<String>> {
 impl Matrix {
     pub(super) fn problem(self, checks: Vec<Check>) -> Result<Problem> {
         let mut p = Problem {
+            guards: vec![],
             interpretation: None,
             task: Goal::Matrix,
             checks,
