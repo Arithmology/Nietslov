@@ -7,6 +7,9 @@ use std::collections::HashMap;
 #[path = "family.rs"]
 mod family;
 pub use family::{Certificate, Form};
+#[path = "auxiliary.rs"]
+mod auxiliary;
+pub use auxiliary::{Attempt, Auxiliary, Outcome, Strategy};
 
 pub const DEFAULT_BUDGET: usize = 8_000_000;
 
@@ -103,6 +106,31 @@ pub struct Discovery {
     pub rounds: Vec<Round>,
     pub work: usize,
     pub certificate: Option<Certificate>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub auxiliary: Option<Auxiliary>,
+}
+
+// Both direct fits and lifted families must fill the same unit paths.
+fn run_rows<'a>(
+    counts: &[usize],
+    power: u32,
+    plan: &[(usize, usize)],
+    bases: impl Fn(usize, usize) -> &'a [Form],
+) -> Vec<Vec<Form>> {
+    counts
+        .iter()
+        .enumerate()
+        .map(|(i, &n)| {
+            let (j, &(k, m)) = plan
+                .iter()
+                .enumerate()
+                .find(|&(_, &(k, m))| (i >= k || power % 2 == 1) && m + k.abs_diff(i) == n)
+                .expect("unit paths compose");
+            let mut row = bases(j, m).to_vec();
+            row.resize(n, [if k > i { -1 } else { 1 }, 0, 0, 0, 0, 0]);
+            row
+        })
+        .collect()
 }
 
 // Samples retain only independent bases. A fixed array avoids allocating inside
@@ -214,23 +242,9 @@ impl Search<'_> {
     fn rows(&self, forms: [Form; WIDTH]) -> Vec<Vec<Form>> {
         match self.problem {
             Problem::Sum { terms, .. } => vec![forms[..*terms].to_vec()],
-            Problem::Run { counts, .. } => counts
-                .iter()
-                .enumerate()
-                .map(|(i, &n)| {
-                    let (j, &(k, m)) = self
-                        .plan
-                        .iter()
-                        .enumerate()
-                        .find(|&(_, &(k, m))| {
-                            (i >= k || self.problem.power() % 2 == 1) && m + k.abs_diff(i) == n
-                        })
-                        .expect("unit paths compose");
-                    let mut row = forms[j * 2..j * 2 + m].to_vec();
-                    row.resize(n, [if k > i { -1 } else { 1 }, 0, 0, 0, 0, 0]);
-                    row
-                })
-                .collect(),
+            Problem::Run { counts, power } => {
+                run_rows(counts, *power, &self.plan, |j, m| &forms[j * 2..j * 2 + m])
+            }
         }
     }
 
@@ -457,6 +471,11 @@ impl Search<'_> {
 /// No template, sample, modulus, initial condition or recurrence is an input.
 /// A missing certificate is inconclusive, including when a plan is unsupported.
 pub fn discover(problem: &Problem, budget: usize) -> Result<Discovery> {
+    discover_with(problem, budget, Strategy::Auto)
+}
+
+/// Restrict the search for reproducible comparisons. No strategy accepts a hint.
+pub fn discover_with(problem: &Problem, budget: usize, strategy: Strategy) -> Result<Discovery> {
     problem.validate()?;
     let plan = problem.plan();
     let mut result = Discovery {
@@ -464,10 +483,17 @@ pub fn discover(problem: &Problem, budget: usize) -> Result<Discovery> {
         rounds: vec![],
         work: 0,
         certificate: None,
+        auxiliary: None,
     };
     let mut residues = Vec::new();
     if let Problem::Run { power, counts } = problem {
-        if plan.len() > 2 || plan.iter().any(|&(_, n)| n > 2) {
+        if plan.len() > 2 {
+            return Ok(result);
+        }
+        if plan.iter().any(|&(_, n)| n > 2) {
+            if strategy != Strategy::Direct && budget > 0 {
+                auxiliary::search(*power, counts, budget, strategy, &mut result)?;
+            }
             return Ok(result);
         }
         // Compile all modular lower bounds once, outside the pair scan.

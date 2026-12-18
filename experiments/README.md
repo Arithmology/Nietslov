@@ -292,6 +292,57 @@ The search is bounded and leaves this question open.
 a portable certificate and a proof. Run `(cd families && lean Proof0.lean &&
 lean Proof1.lean)` to check the two quantified claims without Nietslov.
 
+## Which questions can the solver invent?
+
+Run `nietslov run auxiliary-questions --output evidence` with Lean 4.37.1
+on PATH. The [experiment](auxiliary_questions.rs) takes all 36 nonempty
+windows of 1, 2, 3, 4, 4, 3, 2, 1 and asks the 32 distinct cube questions
+independently. The default solver receives only the power, the requested
+counts and the standard 8,000,000 work allowance. It has no access to the
+surrounding sequence, other answers or control runs.
+
+For example, ask for 4, 4. Both positions exceed the two-term sampler.
+The solver finds a relation of the form a³ + b³ + 5 = c³ + d³. It moves
+b³ to the right as (−b)³, then adds three units on the left and subtracts
+one on the right. The results are consecutive and each has four terms.
+The certificate proves growth and rules out shorter sums for the new pair.
+
+| Search | Cubes / 32 | Squares / 340 | Fourth powers / 340 | Cube work | Cube median |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Direct, as in #21 | 13 | 17 | 7 | 14,017,528 | 116 ms |
+| First feasible extension | 25 | 26 | 10 | 42,139,314 | 330 ms |
+| Enumerate extra counts | 25 | 26 | 10 | 42,146,020 | 333 ms |
+| Unit extensions only | 25 | 26 | 10 | 42,144,790 | 351 ms |
+| Automatic, including signed moves | 29 | 26 | 10 | 14,241,124 | 115 ms |
+
+These are local release medians over seven batches of all 32 questions,
+excluding Lean and I/O. The time difference from direct search is small.
+Separate CLI runs over all 32 requests peaked at 29 MiB for the previous
+binary and 33 MiB for the new one. Each proposal, child search and
+projection shares the original allowance.
+
+Of the 16 additional claims, 12 use the same source question
+`[2,3,4,4,3,2]`. The other four use `[2,3]`, `[2,3,4]` twice and
+`[4,3,2]`. The first two of these shorter questions share the same
+polynomial bases 1 ± 3x. Counting source questions separately still
+overstates the number of independent constructions. The two length-seven
+windows and the full length-eight window return `unknown`.
+
+The even-power controls cover every list of one through four counts in
+1–4, including existing examples. The solver was fixed before that sweep.
+Unit extensions suffice for all 12 additional successes there. Total work
+grew from 9.32 to 9.49 million for squares and from 85.22 to 154.20 million
+for fourth powers. Stopping at the first feasible extension took 147.45
+million for fourth powers. These controls give no evidence that the extra
+trials improve coverage on even powers. The signed move has only been
+tested on the original cube questions.
+
+`result.json` records each strategy's [success, work] pair in `strategies`
+order, plus the default search's auxiliary questions and certificates.
+All successes are checked natively. Lean checks the 65 default successes
+against their original claims. Each has a numbered certificate and proof.
+Run `(cd evidence && lean Proof0.lean)` to check the first independently.
+
 ## Can Lean independently prove the result for 1/4?
 
 Run `nietslov run quarter --output quarter` with Lean 4.37.1 on PATH.

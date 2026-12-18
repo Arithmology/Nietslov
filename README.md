@@ -113,6 +113,19 @@ With Lean 4.37.1 installed, run `nietslov run constructions --output families`
 to repeat [both searches and a fixed-sum control](experiments/constructions.rs)
 and verify every discovered family independently.
 
+What if the only counts you give it are **4, 4**?
+
+```sh
+nietslov construct '{"problem":{"run":{"power":3,"counts":[4,4]}}}'
+nietslov run auxiliary-questions --output evidence
+```
+
+Neither position fits the direct search. Nietslov derives a question it
+can solve, moves a cube across the equality and proves the original
+two counts. The first pairs start at 4, 67 and 6862. Across 32 distinct
+[cube questions](experiments/README.md#which-questions-can-the-solver-invent),
+this search raises the number of families verified by Lean from 13 to 29.
+
 ## Can a finite sequence reach 1/4?
 
 Start at zero. At each step choose x/3 or (x+2)/3. Nietslov discovers

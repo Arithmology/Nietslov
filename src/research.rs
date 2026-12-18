@@ -31,6 +31,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::constructions),
     },
     Experiment {
+        name: "auxiliary-questions",
+        title: "Can a stronger question make a blocked construction possible?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::auxiliary_questions),
+    },
+    Experiment {
         name: "reductions",
         title: "Can meetings learned from small starts reduce larger Collatz orbits?",
         requires: &["Lean 4.37.1"],
@@ -315,7 +321,7 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
             fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
         fs::create_dir(dir).map_err(|e| e.to_string())?;
-        if name == "constructions" {
+        if matches!(name, "constructions" | "auxiliary-questions") {
             fs::write(dir.join("lean-toolchain"), crate::lean::TOOLCHAIN)
                 .map_err(|e| e.to_string())?;
             for (i, case) in result["cases"].as_array().unwrap().iter().enumerate() {
