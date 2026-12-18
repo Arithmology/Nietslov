@@ -11,6 +11,7 @@ __all__ = [
     "Decoder",
     "certify",
     "construct",
+    "reduce",
     "verify",
     "lean_source",
     "decode",
@@ -116,6 +117,12 @@ def certify(seeds, updates, target, *, budget=None):
     return _call(
         "certify", seeds=list(seeds), updates=list(updates), target=target, budget=budget
     )
+
+
+def reduce(branches=None, through=None, depth=None, *, extra=None, budget=None,
+           certificate=None, starts=None):
+    """Discover reductions, or apply a certificate to a list of starts."""
+    return _call("reduce", **{k: v for k, v in locals().items() if v is not None})
 
 
 def construct(problem, *, budget=None):

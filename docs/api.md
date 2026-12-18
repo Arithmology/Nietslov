@@ -32,6 +32,7 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 | `describe` | Optional `name` | Complete operation catalog or one specification. |
 | `list` | None | Experiment names, questions and requirements. |
 | `run` | `name`, optional `output` | Recomputed report and optional evidence in a new directory. |
+| `reduce` | `branches`, `through`, `depth`, optional `extra`, `budget`, or `certificate` and `starts` | [Discover or apply reductions](#reducing-whole-progressions) to smaller starts. |
 | `construct` | `problem`, optional `budget` | [Infinite family](#discovering-infinite-families) with a certificate, or `unknown`, plus search evidence. |
 | `certify` | `seeds`, `updates`, `target`, optional `budget` | A [portable limit certificate](#portable-certificates). |
 | `verify` | `certificate`, optional `verifier` | Checked problem, verifier (`native` by default or `lean`) and `valid`. |
@@ -85,6 +86,61 @@ dropped. The default is 65,536. On exhaustion the engine returns
 `finished=false` and a null machine. In Rust, `affine::discover` returns
 `Ok(None)` in this case. Python exposes `nietslov.affine` with the CLI
 argument names. See [the derivation and controls](../experiments/README.md#when-does-unbounded-arithmetic-have-a-finite-description).
+
+## Reducing whole progressions
+
+```sh
+nietslov reduce '{"branches":[[1,0],[3,2]],"through":100,"depth":24,"extra":24}'
+nietslov run reductions --output reductions
+nietslov verify --verifier native - < reductions/certificate.json
+nietslov verify --verifier lean - < reductions/certificate.json
+```
+
+A table of d branches defines one deterministic update on nonnegative
+integers. Entry r is a pair [p,q] sending d·k+r to p·k+q. The example
+halves even numbers and sends odd numbers to (3x+1)/2.
+
+Search positive starts in order from 1 to `through` inclusive (at least 2).
+The first is a reference. A `drop` means the path reaches a strictly
+smaller positive number within `depth` steps. Otherwise, try the earliest
+meeting of the current path at step a ≤ depth with a smaller start's
+path at step b ≤ a + extra. Both counts can be zero. Prefer the least b,
+then the least smaller start. The engine attempts to extend this meeting
+to a whole progression. It can miss alternatives if the extension fails.
+
+`extra` defaults to zero. The sum of both allowances cannot exceed 256.
+Branch entries, sampled states and starts must fit unsigned 64-bit integers.
+An overflowing sample is an error. The optional `budget` counts visited
+states (default 8,000,000). On exhaustion `finished=false` and `through`
+names the last fully processed start, or zero. `work` includes partial
+work. The completed starts after 1 divide into `drops`, `reduced` and
+the `unresolved` list. A `found` result includes a nonempty certificate.
+`unknown` means this search found no rules. Neither verdict settles the
+remaining starts.
+
+Each rule in `nietslov/reduction/v1` contains `steps` [a,b], `bases`
+[c,f] and `strides` [D,E]. For every integer t ≥ 0, the positive start
+Et+f is strictly smaller than Dt+c and their paths meet after b and a
+steps respectively. This transfers properties of their common future.
+A property of their earlier histories may differ.
+
+For example, one rule from starts through 100 pairs 256t+63 with
+192t+47. Apply just that rule to two new starts without searching again.
+
+```sh
+nietslov reduce '{"certificate":{"schema":"nietslov/reduction/v1","problem":{"branches":[[1,0],[3,2]]},"witness":{"rules":[{"steps":[8,6],"bases":[63,47],"strides":[256,192]}]}},"starts":[319,320]}'
+```
+
+This returns `[[0,239],null]`. The engine checks the certificate once,
+then returns the first matching rule index and smaller start, or null.
+Compare the certificate's branch table with the intended system.
+`verify` and `lean_source` also accept the same certificate. The native
+checker and Lean both propagate the two progressions exactly. Lean proves
+the property for every t. Invalid evidence cannot be exported as a proof.
+
+Rust callers use `reduction::discover`, `Certificate::{apply,verify,lean_source}`,
+`wire::{reduction_certificate,parse_reduction}` and `lean::verify_reduction`.
+The Python binding exposes `nietslov.reduce` with the same argument names.
 
 ## Discovering infinite families
 
@@ -757,7 +813,7 @@ echo '{"operation":"list"}' | nietslov agent
 echo '{"operation":"run","name":"observations","output":"readings"}' | nietslov agent
 ```
 
-Native studies run in-process. The `quarter` and `constructions` studies also invoke Lean 4.37.1. For the archived research, install the
+Native studies run in-process. The `quarter`, `constructions` and `reductions` studies also invoke Lean 4.37.1. For the archived research, install the
 [research package](../README.md#reproduce-an-experiment). The native CLI
 looks for the Python interpreter next to it, then `python3` on PATH.
 Set `NIETSLOV_PYTHON` to the research environment's interpreter to select

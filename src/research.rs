@@ -31,6 +31,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::constructions),
     },
     Experiment {
+        name: "reductions",
+        title: "Can meetings learned from small starts reduce larger Collatz orbits?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::reductions),
+    },
+    Experiment {
         name: "quarter",
         title: "Can Lean independently prove that 1/4 is approached but never reached?",
         requires: &["Lean 4.37.1"],
@@ -313,15 +319,18 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
                 }
             }
         }
-        if name == "quarter" {
+        if matches!(name, "quarter" | "reductions") {
             let certificate = &result["certificate"];
-            let c = crate::wire::parse_certificate(certificate)?;
+            let source = if name == "quarter" {
+                crate::lean::source(&crate::wire::parse_certificate(certificate)?)
+            } else {
+                crate::wire::parse_reduction(certificate)?.lean_source()?
+            };
             fs::write(dir.join("certificate.json"), format!("{certificate}\n"))
                 .map_err(|e| e.to_string())?;
             fs::write(dir.join("lean-toolchain"), crate::lean::TOOLCHAIN)
                 .map_err(|e| e.to_string())?;
-            fs::write(dir.join("Proof.lean"), crate::lean::source(&c))
-                .map_err(|e| e.to_string())?;
+            fs::write(dir.join("Proof.lean"), source).map_err(|e| e.to_string())?;
         }
         let text = serde_json::to_string_pretty(&result).map_err(|e| e.to_string())?;
         fs::write(dir.join("result.json"), text + "\n").map_err(|e| e.to_string())?;

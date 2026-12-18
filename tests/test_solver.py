@@ -195,6 +195,7 @@ class InterfaceTests(TestCase):
         certificate = ns.certify(**problem)
         inputs = dict(
             certify=problem,
+            reduce=dict(branches=[[1, 0], [3, 2]], through=100, depth=24, extra=24),
             construct=dict(problem={"run": {"power": 3, "counts": [1, 2, 3, 4]}}),
             verify=dict(certificate=certificate),
             lean_source=dict(certificate=certificate),

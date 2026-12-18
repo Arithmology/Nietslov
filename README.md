@@ -45,6 +45,23 @@ The first two sites are independent. The third is the second minus half the
 first, so the new reading reconstructs as `[3, 5, 7/2]`. The returned
 `ports` and `weights` let any caller resume without the original readings.
 
+## Can a small example settle a larger one?
+
+```sh
+nietslov reduce '{"branches":[[1,0],[3,2]],"through":100,"depth":24,"extra":24}'
+```
+
+The two branches halve even numbers and send odd numbers to (3x+1)/2.
+Nietslov finds four [reduction rules](docs/api.md#reducing-whole-progressions).
+For instance, 63 reaches 182 in eight steps and 47 reaches it in six.
+The same meeting holds for 256t+63 and 192t+47 at every nonnegative
+integer t. Their shared future lets us reduce a question about eventual
+convergence to a smaller start.
+
+With Lean 4.37.1 installed, `nietslov run reductions --output reductions`
+checks the rules and [measures coverage through one million](experiments/README.md#how-far-do-small-examples-generalize).
+The Collatz conjecture remains open.
+
 ## Can a question alone yield infinitely many solutions?
 
 Ask for infinitely many positive starts where six consecutive integers

@@ -1,4 +1,4 @@
 include Cargo.toml Cargo.lock rust-toolchain.toml
 include src/*.rs src/operations.json bindings/Cargo.toml bindings/build.rs bindings/src/*.rs
-include lean/Limit.lean lean/lean-toolchain
+include lean/*.lean lean/lean-toolchain
 include tests/*.rs
