@@ -51,6 +51,10 @@ with a reproducible experiment in the same pull request.**
   first. For every benchmark run assign a fresh isolated sub-agent and
   follow [the fixed protocol](benchmarks/TEMPLATE.md) verbatim. Report
   each group of 60 and separate autonomous answers from assisted controls.
+  Run the [single-request control](benchmarks/assisted/TEMPLATE.md) with
+  its own fresh evaluator using the original frozen files, never new
+  transcriptions. Check the external manifest against the copy here.
+  Keep the three scores separate and compare them on identical inputs.
 
 - Every experiment must be fully reproducible through the installed
   `nietslov` CLI. Bundle its inputs, declare its dependencies, document

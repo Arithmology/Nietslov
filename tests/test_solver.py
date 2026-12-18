@@ -216,6 +216,13 @@ class InterfaceTests(TestCase):
         self.assertEqual(ns.verify(result["certificate"])["problem"], question)
         self.assertEqual(ns.construct(question, budget=0)["status"], "unknown")
 
+    def test_integer_domain_is_preserved_in_text_goals(self):
+        question = "Determine r*s given r+s=1 over nonnegative integers"
+        result = ns.construct(question)
+        self.assertEqual(result["answer"]["value"], "0")
+        self.assertEqual(ns.verify(result["certificate"])["problem"], question)
+        self.assertEqual(ns.construct("Count r+s=1 over 0..5")["answer"]["count"], "2")
+
     def test_auxiliary_questions_replay_the_requested_claim(self):
         question = {"run": {"power": 3, "counts": [4, 4]}}
         self.assertEqual(ns.construct(question, strategy="direct")["status"], "unknown")

@@ -60,9 +60,11 @@ fn check(source: &str) -> Result<Output> {
 }
 
 fn proved(output: &Output, name: &str) -> bool {
+    let text = String::from_utf8_lossy(&output.stdout);
     output.status.success()
-        && String::from_utf8_lossy(&output.stdout).trim()
-            == format!("'{name}' depends on axioms: [propext, Classical.choice, Quot.sound]")
+        && (text.trim() == format!("'{name}' does not depend on any axioms")
+            || text.trim()
+                == format!("'{name}' depends on axioms: [propext, Classical.choice, Quot.sound]"))
 }
 
 fn require_toolchain() -> Result<()> {

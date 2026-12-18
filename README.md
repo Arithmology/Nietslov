@@ -50,6 +50,19 @@ Run `nietslov run goal-discovery --output goals` with Lean 4.37.1 to
 replay [the experiment](experiments/README.md#which-quantity-is-determined)
 and verify the original claims.
 
+The domain can change the answer. If r + s = 1, the product r·s can
+vary. For nonnegative integers, Nietslov derives a finite range for
+each variable and proves that every solution has product zero.
+
+```sh
+nietslov construct '{"problem":"Determine r*s given r+s=1 over nonnegative integers"}'
+nietslov run finite-goals --output integer-goals
+```
+
+The [experiment](experiments/README.md#when-does-the-domain-determine-the-answer)
+compares automatic bound discovery with the same search given explicit
+bounds and a hand-written test.
+
 ## Start with a reading
 
 From a checkout with [Rust](https://rustup.rs/) installed, run
