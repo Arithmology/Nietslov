@@ -305,6 +305,28 @@ local release medians include construction of the index and exclude Lean.
 
 The extra work pays for parsing and deriving the test and bounds.
 
+## Can a product determine a finite integer domain?
+
+Run `nietslov run product-bounds --output products` with Lean 4.37.1
+on PATH. Replay `nietslov verify --verifier lean - < products/certificate1.json`.
+The [study](product_bounds.rs) supplies only equations and the domain of
+nonnegative integers. The engine can bound both coordinates by forming
+a nonzero product of two shifted factors. It passes those bounds to the
+existing integer index. Lean checks the factorization, containment of
+all solutions and the count by independent enumeration.
+
+At f18a1b5 the engine answered two of 17 fixed requests. It now answers
+12, retaining both previous counts. The five abstentions cover zero
+products and terms outside the supported form. All 12 certificates pass
+native replay and Lean. The study also checks 150 generated cases against
+independent enumeration of signed divisors. Both signs matter because
+nonnegative coordinates can yield negative shifted factors.
+
+The release agent took 464 µs before and 2,272 µs after per 17 requests,
+including ten new index constructions. Six unchanged controls gave
+identical responses in 365 and 345 µs respectively. Medians use seven
+alternating samples of 100 batches after warmup and exclude Lean.
+
 ## How much of a periodic domain must be examined?
 
 Run `nietslov run periodic-observations --output periods` with Lean
