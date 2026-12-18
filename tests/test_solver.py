@@ -216,6 +216,13 @@ class InterfaceTests(TestCase):
         self.assertEqual(ns.verify(result["certificate"])["problem"], question)
         self.assertEqual(ns.construct(question, budget=0)["status"], "unknown")
 
+    def test_observable_projection(self):
+        question = "Image x+y given x^2+y^2=25; x*y=12"
+        result = ns.construct(question)
+        self.assertEqual(result["answer"]["values"], ["-7","7"])
+        self.assertTrue(ns.verify(result["certificate"])["valid"])
+        self.assertEqual(ns.construct("Determine x^4 given x^2=49")["answer"]["value"], "2401")
+
     def test_matrix_observation(self):
         question = "Find the nullspace of [[1,2,3],[0,1,1]]"
         result = ns.construct(question)

@@ -305,6 +305,43 @@ local release medians include construction of the index and exclude Lean.
 
 The extra work pays for parsing and deriving the test and bounds.
 
+## Can the possible answers be finite when the state is not?
+
+Run `nietslov run observable-images --output images` with Lean 4.37.1
+on PATH. [The study](observable_images.rs) supplies only requests. It
+asks for a single forced value in 16 nonlinear systems, then for every
+attainable value in 16 more. Eight further requests test ambiguity,
+inconsistency, unresolved factors, missing witnesses and undefined operations.
+
+For an observation q the engine appends t − q to the original residuals.
+It reduces leading terms in lexicographic order, eliminating the old
+coordinates first. When two leading monomials share a factor, it constructs
+multiples whose leading terms cancel. Every row tracks its representation
+in the input rows. A polynomial in t alone bounds the possible answers.
+The first such bound can be too wide. Discovery continues if a candidate
+root lacks a witness. Only a complete factorization and an original
+assignment per distinct root establish the exact image.
+
+At 10d9d819 none of the 40 requests returned a result. The first 16
+already used the published determination language. The next 16 introduce
+a new request. The updated engine answers all 32 with native and Lean
+checks. The eight controls return unknown. Check a single stored proof
+with `nietslov verify --verifier lean - < images/certificate16.json`.
+
+A separate population mixes the sum and product of two hidden numbers
+by an invertible linear change. The two possible orderings have the
+same fifth power sum but may have different signed differences. The
+engine recovered all 64 forced values and all 64 sets of differences.
+It also recovered 64 sets of products over infinite families and
+withheld 64 varying differences. These 256 controls use exact independent
+formulas and native certificate replay. They are separate from the 40
+requests and external measurements.
+
+Across seven alternating release samples of 100 batches with the installed
+agent, the median time per 40 requests rose from 2.67 to 17.33 ms. The
+40 preceding matrix requests had byte-identical responses with medians
+of 1.63 and 1.45 ms. These timings include startup and exclude Lean.
+
 ## Which matrix observations share a representation?
 
 Run `nietslov run matrix-observations --output matrices` with Lean

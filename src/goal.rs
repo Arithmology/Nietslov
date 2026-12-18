@@ -13,6 +13,9 @@ mod calculus;
 mod finite;
 #[path = "goal_input.rs"]
 mod input;
+#[path = "goal_projection.rs"]
+mod projection;
+pub use projection::Projection;
 #[path = "goal_roots.rs"]
 mod roots;
 #[path = "goal_sum.rs"]
@@ -31,6 +34,7 @@ pub enum Goal {
     Polynomial,
     Solutions,
     Determine,
+    Image,
     Count,
     Factor,
     Matrix,
@@ -56,6 +60,10 @@ pub enum Answer {
     Determined {
         value: String,
         example: BTreeMap<String, String>,
+    },
+    Image {
+        values: Vec<String>,
+        examples: Vec<BTreeMap<String, String>>,
     },
     Count {
         count: String,
@@ -127,6 +135,8 @@ pub struct Certificate {
     pub problem: String,
     pub depth: usize,
     pub answer: Answer,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub projection: Option<Projection>,
 }
 
 #[derive(Debug, Serialize)]
@@ -433,6 +443,7 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
             Ok(answer) => {
                 result.certificate = Some(Certificate {
                     schema: SCHEMA.into(),
+                    projection: None,
                     problem: problem.into(),
                     depth: 0,
                     answer,
@@ -442,19 +453,33 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
         }
         return result;
     }
-    for depth in 0..=DEPTH {
+    // A nonlinear observation may have a finite image even when no
+    // hidden coordinate is fixed. Keep the unlifted fast path, then
+    // eliminate for the observation before any dense expansion.
+    let project =
+        p.task == Goal::Image || (p.task == Goal::Determine && p.finite.is_none() && !p.affine());
+    let rounds = if p.task == Goal::Image {
+        0
+    } else if project {
+        1
+    } else {
+        DEPTH + 1
+    };
+    for depth in 0..rounds {
         let attempt = p.at(depth, &mut left, &mut result.trials);
         result.work = initial - left;
         match attempt {
             Ok(Some(answer)) => {
                 result.certificate = Some(Certificate {
                     schema: SCHEMA.to_string(),
+                    projection: None,
                     problem: problem.to_string(),
                     depth,
                     answer,
                 });
                 return result;
             }
+            Err(e) if project && e == "coordinate limit" => break,
             Err(e) => {
                 result.reason = Some(e);
                 return result;
@@ -469,7 +494,25 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
             break;
         }
     }
-    result.reason = Some("coordinates not determined".into());
+
+    if project {
+        let projected = projection::discover(&p, &mut left);
+        result.work = initial - left;
+        match projected {
+            Ok((answer, proof)) => {
+                result.certificate = Some(Certificate {
+                    schema: SCHEMA.into(),
+                    problem: problem.to_string(),
+                    depth: 0,
+                    answer,
+                    projection: Some(proof),
+                })
+            }
+            Err(e) => result.reason = Some(e),
+        }
+    } else {
+        result.reason = Some("coordinates not determined".into());
+    }
     result
 }
 
@@ -479,6 +522,17 @@ impl Certificate {
             return Err("invalid goal witness".into());
         }
         let p = input::parse(&self.problem)?;
+        if let Some(proof) = &self.projection {
+            if self.depth != 0 {
+                return Err("invalid projection depth".into());
+            }
+            let mut limit = DEFAULT_BUDGET;
+            proof.check(&p, &self.answer, &mut limit)?;
+            return Ok(p);
+        }
+        if p.task == Goal::Image {
+            return Err("missing image identity".into());
+        }
         if let Some(op) = &p.calculus {
             if self.depth != 0 || !op.verify(&p, &self.answer) {
                 return Err("invalid calculus identity".into());
@@ -514,6 +568,9 @@ impl Certificate {
     /// of both the discovered feature space and the native elimination.
     pub fn lean_source(&self) -> Result<String> {
         let p = self.checked()?;
+        if let Some(proof) = &self.projection {
+            return proof.lean(&p, &self.answer);
+        }
         if let Some(domain) = p.finite {
             return finite::proof(&p, domain, &self.answer);
         }
@@ -563,6 +620,7 @@ impl Certificate {
             | Answer::Nullspace { .. }
             | Answer::Inverse { .. }
             | Answer::Singular { .. } => return Err("missing matrix".into()),
+            Answer::Image { .. } => return Err("missing projection".into()),
             Answer::Count { .. } | Answer::Points { .. } => {
                 return Err("missing finite domain".into())
             }

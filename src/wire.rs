@@ -890,7 +890,42 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
             certificate(&sys.certify(&rational(&args["target"])?, budget)?)
         }
         "verify" | "lean_source" if args["certificate"]["schema"] == crate::goal::SCHEMA => {
-            let c: crate::goal::Certificate = parse(&args["certificate"])?;
+            let raw = &args["certificate"];
+            if raw.get("projection").is_some() {
+                // Bound the tree before allocating a typed copy. Even a
+                // maximal 9 x 512 multipliers with nine exponents per
+                // term fits in this envelope, including all witnesses.
+                fn admit(v: &V, left: &mut usize, depth: usize) -> Result<()> {
+                    if depth > 8 {
+                        return Err("projection depth limit".into());
+                    }
+                    *left = left.checked_sub(1).ok_or("projection size limit")?;
+                    match v {
+                        V::Object(map) => {
+                            for (k, val) in map {
+                                if k.len() > 64 {
+                                    return Err("projection key limit".into());
+                                }
+                                admit(val, left, depth + 1)?;
+                            }
+                        }
+                        V::Array(xs) => {
+                            for val in xs {
+                                admit(val, left, depth + 1)?;
+                            }
+                        }
+                        V::String(s) if s.len() > 1024 => {
+                            return Err("projection string limit".into())
+                        }
+                        _ => {}
+                    }
+                    Ok(())
+                }
+                let mut left = 65536;
+                admit(raw, &mut left, 0)?;
+            }
+            let c: crate::goal::Certificate = serde::Deserialize::deserialize(raw)
+                .map_err(|e: serde_json::Error| e.to_string())?;
             if op == "lean_source" {
                 return Ok(V::String(c.lean_source()?));
             }
