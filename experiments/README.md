@@ -730,3 +730,49 @@ took 10.0 µs, discovery of all 45 conditional records took 28.0 µs and
 independent checking took 10.6 µs. These local release figures are
 medians over seven runs of seven batches of 100 calls. The new search
 runs only when requested.
+
+## How far do small examples generalize?
+
+```sh
+nietslov run reductions --output reductions
+(cd reductions && lean Proof.lean)
+```
+
+[This study](reductions.rs) requires Lean 4.37.1. Use one shortcut step
+for an odd update and its forced halving. Among 999,999 starts from 2
+through 1,000,000, direct iteration leaves 17,083 that fail to fall
+below their start within 24 steps. Allow a smaller start up to 24 extra
+steps to meet the original path. Learn rules on each prefix separately,
+then apply them to all 17,083 cases.
+
+| Last training start | Rules | Later cases covered | All cases covered |
+|---:|---:|---:|---:|
+| 100 | 4 | 8,055 of 17,077 | 8,060 |
+| 1,000 | 9 | 8,426 of 17,063 | 8,441 |
+| 10,000 | 35 | 9,666 of 16,920 | 9,781 |
+| 100,000 | 182 | 9,628 of 15,402 | 10,789 |
+| 1,000,000 | 1,146 | No later cases | 12,003 |
+
+The engine records the earliest visit to each state by a smaller start.
+For a path of length a, adding a multiple of 2ᵃ to the start preserves
+each parity choice. Adding exactly 2ᵃ moves the endpoint by the product
+of the branch multipliers. Match the shifts on both paths using their
+greatest common divisor, then move back as far as strict ordering and
+positivity allow. The same derivation works with d branches and dᵃ.
+
+Every shorter run must reproduce a prefix of the full certificate.
+The study checks all 1,146 rules in Rust and Lean. Applying them to
+the direct control must leave precisely the same 5,080 starts as discovery.
+27 is the first such case. A missed reduction says nothing about eventual
+convergence. The result file includes those starts and timing samples.
+
+A negative control selects the first positive multiple of 3⁵ one less
+than a multiple of 2⁵. This gives 1,215. At depth five with five extra
+steps, a separate enumeration of every smaller start rules out any
+meeting in budget. Discovery must leave 1,215 unresolved. It falls below
+its start at step 13.
+
+Local medians over seven release runs were 4.3 ms for direct descent
+and 268 ms for discovery including native verification. Discovery pays
+for indexing earlier paths and deriving reusable rules. These timings
+exclude Lean, serialization and the separate coverage checks.

@@ -7,7 +7,7 @@ description = "Exact representations of observations and finite relations"
 repository = "https://github.com/mikkokotila/nietslov"
 include = [
     "src/*.rs", "src/operations.json", "/README.md", "/Cargo.lock", "tests/*.rs",
-    "lean/Limit.lean", "lean/lean-toolchain",
+    "lean/*.lean", "lean/lean-toolchain",
     "experiments/*.rs", "continuation/networks.json", "continuation/controls.json",
 ]
 

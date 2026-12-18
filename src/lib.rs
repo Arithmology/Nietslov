@@ -22,6 +22,7 @@ pub mod api;
 pub mod experiments;
 pub mod lean;
 pub mod polynomial;
+pub mod reduction;
 pub mod research;
 pub mod wire;
 pub use api::{execute, Session};

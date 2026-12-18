@@ -17,6 +17,12 @@
     "returns": "Recomputed experiment report. With output, also writes result.json and the evidence.",
     "example": {"operation":"run","name":"observations"}
   },
+  "reduce": {
+    "required": [], "optional": ["branches","through","depth","extra","budget","certificate","starts"],
+    "usage": "Branch r=[p,q] maps d*k+r to p*k+q, where d is the number of branches. Use nonnegative integers. Supply branches, through (inclusive upper start >=2) and depth. For starts without a direct drop within depth, seek meetings with smaller starts allowed additional steps (extra, default 0, depth+extra <=256). Budget counts visited states (default 8000000). To apply existing rules instead, supply only certificate and starts.",
+    "returns": "Status found with a certificate proving whole progressions meet smaller progressions, or unknown. Through is the last fully processed start. Includes finished, work, drops, reduced and unresolved starts. No claim of global convergence. Application returns [rule index, smaller start] or null for each input.",
+    "example": {"operation":"reduce","branches":[[1,0],[3,2]],"through":100,"depth":24,"extra":24}
+  },
   "construct": {
     "required": ["problem"], "optional": ["budget"],
     "usage": "Ask for infinitely many integer representations with sum {power,terms,value}, or infinitely many positive starts of consecutive runs with run {power,counts} giving the exact minimum numbers of powers of integers. Powers 2..4, sum terms 2..3, run length 1..16 and counts 1..4. Provide only the question. Optional budget counts observation probes, histories and step trials (default 8000000).",
@@ -31,13 +37,13 @@
   },
   "verify": {
     "required": ["certificate"], "optional": ["verifier"],
-    "usage": "Replay a certify result or a construct certificate without search. Choose native (default) or lean (requires Lean 4.37.1 on PATH).",
+    "usage": "Check a certificate from certify, construct or reduce without search. Choose native (default) or lean (requires Lean 4.37.1 on PATH).",
     "returns": "The checked problem, verifier and valid flag. False rejects the witness. A missing or inconclusive verifier is an error.",
     "example": {"operation":"verify","certificate":{"schema":"nietslov/affine-limit/v1","problem":{"seeds":["1"],"updates":[["1/2","0"]],"target":"0"},"witness":{"interval":["0","1"],"points":["0"],"cycle":[0],"suffix":[]}}}
   },
   "lean_source": {
     "required": ["certificate"], "optional": [],
-    "usage": "Translate a certify result or a construct certificate to a self-contained Lean 4.37.1 file without running Lean.",
+    "usage": "Export a certificate from certify, construct or reduce to a self-contained Lean 4.37.1 file without running Lean.",
     "returns": "Lean source proving the limit or infinite-family claim if the witness is accepted.",
     "example": {"operation":"lean_source","certificate":{"schema":"nietslov/affine-limit/v1","problem":{"seeds":["1"],"updates":[["1/2","0"]],"target":"0"},"witness":{"interval":["0","1"],"points":["0"],"cycle":[0],"suffix":[]}}}
   },

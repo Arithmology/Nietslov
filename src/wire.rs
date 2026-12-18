@@ -723,9 +723,79 @@ pub fn parse_family(v: &V) -> Result<crate::construction::Certificate> {
     Ok(c)
 }
 
+const REDUCTION: &str = "nietslov/reduction/v1";
+
+pub fn reduction_certificate(c: &crate::reduction::Certificate) -> V {
+    let rules: Vec<_> = c
+        .rules
+        .iter()
+        .map(|r| json!({"steps":r.steps,"bases":r.bases,"strides":numbers(&r.strides)}))
+        .collect();
+    json!({"schema":REDUCTION,"problem":{"branches":c.branches},"witness":{"rules":rules}})
+}
+
+pub fn parse_reduction(v: &V) -> Result<crate::reduction::Certificate> {
+    let branches = parse(&v["problem"]["branches"])?;
+    let rules = list(&v["witness"]["rules"], |row| {
+        let strides = naturals(&row["strides"])?
+            .try_into()
+            .map_err(|_| "expected two strides")?;
+        Ok(crate::reduction::Rule {
+            steps: parse(&row["steps"])?,
+            bases: parse(&row["bases"])?,
+            strides,
+        })
+    })?;
+    let c = crate::reduction::Certificate { branches, rules };
+    if &reduction_certificate(&c) != v {
+        return Err("invalid reduction certificate".into());
+    }
+    Ok(c)
+}
+
 pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
     let rows = &args["rows"];
     Ok(match op {
+        "reduce" if args.get("certificate").is_some() || args.get("starts").is_some() => {
+            if ["branches", "through", "depth", "extra", "budget"]
+                .iter()
+                .any(|key| args.get(key).is_some())
+            {
+                return Err(
+                    "supply certificate and starts separately from discovery inputs".into(),
+                );
+            }
+            let cert = parse_reduction(&args["certificate"])?;
+            json!(cert.apply(&parse::<Vec<u64>>(&args["starts"])?)?)
+        }
+        "reduce" => {
+            let branches: Vec<[u64; 2]> = parse(&args["branches"])?;
+            let through = parse(&args["through"])?;
+            let d = crate::reduction::discover(
+                &branches,
+                through,
+                size(&args["depth"])?,
+                optional(args, "extra", size)?.unwrap_or(0),
+                optional(args, "budget", size)?.unwrap_or(crate::reduction::DEFAULT_BUDGET),
+            )?;
+            let certificate = d.certificate.as_ref().map(reduction_certificate);
+            json!({"status":if certificate.is_some() {"found"}else{"unknown"},
+                "certificate":certificate, "finished":d.through==through, "through":d.through,
+                "work":d.work, "drops":d.drops, "reduced":d.reduced, "unresolved":d.unresolved})
+        }
+        "verify" | "lean_source" if args["certificate"]["schema"] == REDUCTION => {
+            let c = parse_reduction(&args["certificate"])?;
+            if op == "lean_source" {
+                return Ok(V::String(c.lean_source()?));
+            }
+            let verifier = args.get("verifier").map_or(Some("native"), V::as_str);
+            let valid = match verifier {
+                Some("native") => c.verify(),
+                Some("lean") => crate::lean::verify_reduction(&c)?,
+                _ => return Err("expected verifier native or lean".into()),
+            };
+            json!({"problem":args["certificate"]["problem"],"verifier":verifier,"valid":valid})
+        }
         "construct" => {
             let problem = parse(&args["problem"])?;
             let budget =
