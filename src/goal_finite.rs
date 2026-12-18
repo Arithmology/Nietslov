@@ -63,7 +63,7 @@ impl Domain {
 fn integer_expr(e: &Expr) -> Result<()> {
     match e {
         Expr::Number(q) if !q.is_integer() => Err("integer coefficients required".into()),
-        Expr::Apply('/', _, _) | Expr::Variance { .. } | Expr::Ordered { .. } => {
+        Expr::Apply('/', _, _) | Expr::Variance { .. } => {
             Err("integer products and sums required".into())
         }
         Expr::Apply(_, a, b) => {
@@ -203,7 +203,7 @@ fn lean(e: &Expr) -> String {
         Expr::Number(q) => format!("({q} : Int)"),
         Expr::Apply(op, a, b) => format!("({} {op} {})", lean(a), lean(b)),
         Expr::Power(a, n) => format!("({} ^ {n})", lean(a)),
-        Expr::Variance { .. } | Expr::Ordered { .. } => {
+        Expr::Variance { .. } => {
             unreachable!("integer_expr rejects noninteger reductions")
         }
     }
@@ -255,5 +255,6 @@ pub(super) fn proof(p: &Problem, domain: Domain, answer: &Answer) -> Result<Stri
     } else {
         (claim, "decide +kernel")
     };
-    Ok(format!("import Std\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 8192\ndef accepts ({params} : Nat) := decide ({pred})\ndef output := {list}\ntheorem certified : {statement} := by\n  {tactic}\n#print axioms certified\n"))
+    let theorem = p.theorem("", &statement, &format!("by\n  {tactic}"));
+    Ok(format!("import Std\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 8192\ndef accepts ({params} : Nat) := decide ({pred})\ndef output := {list}\n{theorem}\n#print axioms certified\n"))
 }

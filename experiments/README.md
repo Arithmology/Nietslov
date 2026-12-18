@@ -305,6 +305,27 @@ local release medians include construction of the index and exclude Lean.
 
 The extra work pays for parsing and deriving the test and bounds.
 
+## Can an exact value feed different representations?
+
+Run `nietslov run exact-scalars --output scalars` with Lean 4.37.1 on
+PATH. The [study](exact_scalars.rs) embeds closed operations in equations,
+observations, integer counts, polynomial identities and finite sums. Run
+`(cd scalars && lean Proof0.lean)` to check the binomial coefficient
+and the forced observation together.
+
+Independent controls count subsets by size for sets of 0 through 10
+elements, including one impossible size per set. They also construct
+121 squares of nonnegative rationals and 11 integers strictly between
+consecutive squares. All 209 controls agreed. No control values enter
+discovery.
+
+On 30 separate requests the previous version answered none. This
+version answered 22, all checked by Lean. The other eight include a
+zero modulus, unsupported roots, a double factorial and an additional
+rounding requirement. The local release median per batch through
+`agent --jsonl` rose from 352 to 962 µs over seven alternating samples
+of 100 batches, excluding Lean.
+
 ## Which statistics survive an unknown translation?
 
 Run `nietslov run finite-observations --output readings` with Lean

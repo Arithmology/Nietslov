@@ -110,6 +110,7 @@ pub struct Discovery {
 }
 
 struct Problem {
+    checks: Vec<input::Check>,
     task: Goal,
     sum: Option<sum::Range>,
     finite: Option<finite::Domain>,
@@ -440,11 +441,6 @@ impl Certificate {
         if let Some(domain) = p.finite {
             return finite::proof(&p, domain, &self.answer);
         }
-        if let Answer::Value { value } = &self.answer {
-            if let Some(proof) = input::ordered_proof(&p.original[0], value) {
-                return Ok(proof);
-            }
-        }
         let n = p.vars.len();
         let params = if n == 0 {
             String::new()
@@ -555,6 +551,11 @@ impl Certificate {
         } else {
             format!("{} = {rhs}", p.original[0].lean())
         };
-        Ok(format!("import Std\nset_option maxHeartbeats 2000000\ntheorem certified {{K : Type}} [Lean.Grind.Field K] [Lean.Grind.IsCharP K 0] {params} :\n  {claim} := by {proof}\n#print axioms certified\n"))
+        let binders =
+            format!(" {{K : Type}} [Lean.Grind.Field K] [Lean.Grind.IsCharP K 0] {params}");
+        let theorem = p.theorem(&binders, &claim, &format!("by {proof}"));
+        Ok(format!(
+            "import Std\nset_option maxHeartbeats 2000000\n{theorem}\n#print axioms certified\n"
+        ))
     }
 }

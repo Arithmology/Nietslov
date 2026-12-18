@@ -6,7 +6,9 @@ use serde_json::{json, Value};
 
 #[path = "goal_list.rs"]
 mod list;
-pub(super) use list::ordered_proof;
+#[path = "goal_scalar.rs"]
+mod scalar;
+pub(super) use scalar::Check;
 
 #[derive(Clone, Debug)]
 pub(super) enum Expr {
@@ -14,14 +16,7 @@ pub(super) enum Expr {
     Variable(usize),
     Apply(char, Box<Expr>, Box<Expr>),
     Power(Box<Expr>, usize),
-    Variance {
-        values: Vec<Expr>,
-        sample: bool,
-    },
-    Ordered {
-        operation: list::Order,
-        values: Vec<Expr>,
-    },
+    Variance { values: Vec<Expr>, sample: bool },
 }
 
 fn binary(op: char, a: Expr, b: Expr) -> Expr {
@@ -44,16 +39,6 @@ impl Expr {
                 None => return Err(SYNTAX.into()),
             },
             Self::Power(a, k) => Self::Power(Box::new(a.substitute(values, left)?), *k),
-            Self::Ordered {
-                operation,
-                values: xs,
-            } => Self::Ordered {
-                operation: *operation,
-                values: xs
-                    .iter()
-                    .map(|x| x.substitute(values, left))
-                    .collect::<Result<_>>()?,
-            },
             Self::Variance { values: xs, sample } => Self::Variance {
                 values: xs
                     .iter()
@@ -115,9 +100,6 @@ impl Expr {
         match self {
             Self::Number(q) => Ok((json!(q.to_string()), 1, 1)),
             Self::Variable(j) => Ok((json!(format!("x{j}")), 1, 1)),
-            Self::Ordered { operation, values } => {
-                Ok((json!(operation.evaluate(values)?.to_string()), 1, 1))
-            }
             Self::Variance { values, sample } => {
                 // Reuse the same input for the sum and the sum of squares.
                 // Centering every element separately would repeat the mean.
@@ -175,7 +157,6 @@ impl Expr {
                 format!("({} {op} {})", x.lean_over(field), y.lean_over(field))
             }
             Self::Power(x, n) => format!("({} ^ {n})", x.lean_over(field)),
-            Self::Ordered { operation, values } => operation.lean(values),
             Self::Variance { values, sample } => list::lean_variance(values, *sample, field),
         }
     }
@@ -185,7 +166,7 @@ struct Reader<'a> {
     text: &'a str,
     names: &'a mut Vec<String>,
     definitions: &'a [(char, Expr)],
-    closed: bool,
+    checks: &'a mut Vec<Check>,
     left: u32,
 }
 
@@ -275,6 +256,9 @@ impl Reader<'_> {
     fn signed(&mut self) -> Result<Expr> {
         let negative = self.eat('-');
         let mut v = self.atom()?;
+        if self.eat('!') {
+            v = self.scalar("factorial", vec![v])?;
+        }
         if self.eat('^') {
             let braces = self.eat('{');
             let inverse = self.eat('-');
@@ -345,7 +329,7 @@ fn formula(fragment: &str) -> Result<&str> {
 }
 
 fn notation(s: &str) -> Result<String> {
-    if s.contains('@') {
+    if s.contains('@') || s.contains("!=") {
         return Err(SYNTAX.into());
     }
     Ok(s.replace("\\times", "*")
@@ -354,6 +338,8 @@ fn notation(s: &str) -> Result<String> {
         .replace("\\cdot", "*")
         .replace("\\div", "/")
         .replace("\\frac", "@")
+        .replace("\\sqrt", "sqrt")
+        .replace("\\binom", "binom")
         .replace("\\left(", "(")
         .replace("\\right)", ")")
         .replace('−', "-")
@@ -361,7 +347,7 @@ fn notation(s: &str) -> Result<String> {
         .replace('÷', "/"))
 }
 
-fn definitions(header: &str) -> Result<Vec<(char, Expr)>> {
+fn definitions(header: &str, checks: &mut Vec<Check>) -> Result<Vec<(char, Expr)>> {
     let mut defs = Vec::new();
     let header = notation(header)?
         .replace(", and ", ";")
@@ -386,7 +372,7 @@ fn definitions(header: &str) -> Result<Vec<(char, Expr)>> {
             text: rhs,
             names: &mut names,
             definitions: &defs,
-            closed: false,
+            checks,
             left: 48,
         };
         let expr = parser.sum()?;
@@ -438,10 +424,11 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
     let s = text.trim();
     let mut s = s.strip_suffix(['.', '?']).unwrap_or(s);
     let mut defs = Vec::new();
+    let mut checks = Vec::new();
     if let Some((head, rest)) = s.split_once(char::is_whitespace) {
         if head.eq_ignore_ascii_case("let") || head.eq_ignore_ascii_case("define") {
             let (decl, request) = clause(rest)?;
-            defs = definitions(decl)?;
+            defs = definitions(decl, &mut checks)?;
             s = request;
         }
     }
@@ -562,7 +549,7 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
             text: formula(fragment)?,
             names: &mut vars,
             definitions: &defs,
-            closed: task == Goal::Value,
+            checks: &mut checks,
             left: 48,
         };
         let a = if grouped { p.product()? } else { p.sum()? };
@@ -614,6 +601,7 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
         None
     };
     Ok(Problem {
+        checks,
         task,
         sum,
         finite,

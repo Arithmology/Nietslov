@@ -170,6 +170,8 @@ mod blindspots;
 mod complete_roots;
 #[path = "constructions.rs"]
 mod constructions;
+#[path = "exact_scalars.rs"]
+mod exact_scalars;
 #[path = "exploration.rs"]
 mod exploration;
 #[path = "finite_goals.rs"]
@@ -214,6 +216,7 @@ pub use auxiliary_questions::study as auxiliary_questions;
 pub use blindspots::blindspots;
 pub use complete_roots::study as complete_roots;
 pub use constructions::study as constructions;
+pub use exact_scalars::study as exact_scalars;
 pub use exploration::exploration;
 pub use finite_goals::study as finite_goals;
 pub use finite_observations::study as finite_observations;
