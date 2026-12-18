@@ -150,6 +150,22 @@ lets you declare your own definitions and connect objects through shared
 observations. The [experiment](experiments/README.md#which-attributes-do-the-observations-determine)
 checks both directions against explicit simultaneous equations.
 
+## Which quantity did the question ask for?
+
+```sh
+nietslov construct '{"problem":"A square has an area of 900 cm². Find its side in m."}'
+nietslov construct '{"problem":"Measure A:Motion; A=3 km; A=20 min; find A in m/s"}'
+nietslov run measured-objects --output measurements
+```
+
+The square's side is **3/10 m**. The second question gives a distance
+and a duration. Their dimensions identify the fields and the requested
+unit identifies speed. Nietslov recovers **5/2 m/s** from the motion
+definition. The [measurement interface](docs/api.md#measured-objects)
+exposes the observations and the converted equations. The
+[experiment](experiments/README.md#which-measurements-determine-the-requested-quantity)
+includes ambiguous fields, incompatible units and inconsistent data.
+
 ## Can the spread be known when every entry is unknown?
 
 ```sh

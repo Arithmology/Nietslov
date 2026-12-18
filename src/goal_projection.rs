@@ -27,6 +27,10 @@ pub struct Projection {
     /// Additional factors impossible under a guard on the observation.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub excluded: Vec<(String, usize)>,
+    /// Optional monic cofactor, lowest degree first. Its constant term
+    /// is positive and all other coefficients are nonnegative.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub positive_factor: Vec<String>,
 }
 
 fn spend(left: &mut usize, amount: usize) -> Result<()> {
@@ -348,8 +352,21 @@ fn close(
             possible.push(x.clone())
         }
     }
+    let mut positive_factor = vec![];
     if residual.len() != 1 {
-        return Err("unresolved projection factor".into());
+        // A covering polynomial need not split into linear factors.
+        // On a nonnegative observation this residual has no zero.
+        let leading = residual.last().ok_or(UNKNOWN)?;
+        if !p.nonnegative_target()
+            || residual[0].is_zero()
+            || residual.iter().any(|x| *x < Int::zero())
+        {
+            return Err("unresolved projection factor".into());
+        }
+        positive_factor = residual
+            .iter()
+            .map(|x| Q::new(x.clone(), leading.clone()).to_string())
+            .collect();
     }
     let roots = possible;
     if p.task == super::Goal::Determine && roots.len() != 1 {
@@ -390,6 +407,7 @@ fn close(
         multipliers,
         powers,
         excluded,
+        positive_factor,
     };
     proof.check(p, &answer, left)?;
     Ok((answer, proof))
@@ -441,11 +459,13 @@ impl Projection {
         let sys = generators(p)?;
         if values.len() != examples.len()
             || values.len() != self.powers.len()
+            || self.positive_factor.len() > 13
             || values.len() + self.excluded.len() > 12
             || self.excluded.iter().any(|(_, k)| !(1..=12).contains(k))
             || self.powers.iter().any(|k| !(1..=12).contains(k))
             || self.powers.iter().sum::<usize>()
                 + self.excluded.iter().map(|(_, k)| *k).sum::<usize>()
+                + self.positive_factor.len().saturating_sub(1)
                 > 12
             || self.multipliers.len() != sys.len()
         {
@@ -473,7 +493,27 @@ impl Projection {
         }
         let one = vec![0; n + 1];
         let t = super::coordinate(n + 1, n);
-        let mut prod = Poly::from([(one.clone(), Q::one())]);
+        let mut prod = Poly::new();
+        if self.positive_factor.is_empty() {
+            prod.insert(one.clone(), Q::one());
+        } else {
+            if !p.nonnegative_target()
+                || self.positive_factor.len() < 2
+                || self.positive_factor.last().unwrap() != "1"
+            {
+                return Err("invalid positive factor".into());
+            }
+            spend(left, self.positive_factor.len())?;
+            for (i, c) in self.positive_factor.iter().enumerate() {
+                let q = number(c)?;
+                if q < Q::zero() || (i == 0 && q.is_zero()) {
+                    return Err("invalid positive coefficient".into());
+                }
+                let mut m = one.clone();
+                m[n] = i;
+                add(&mut prod, m, q)?;
+            }
+        }
         let mut last = None;
         for (value, x) in values.iter().zip(examples) {
             let root = number(value)?;
@@ -569,6 +609,23 @@ impl Projection {
         for (r, k) in self.factors(values) {
             product += &format!(" * (t - ({r} : K)) ^ {k}");
         }
+        let guarded = !self.excluded.is_empty() || !self.positive_factor.is_empty();
+        let mut positivity = String::new();
+        if !self.positive_factor.is_empty() {
+            positivity
+                .push_str("  have ht : 0 ≤ t := by grind\n  have pos0 : 0 ≤ (1 : K) := by grind\n");
+            let mut factor = "(1 : K)".to_string();
+            for (i, c) in self.positive_factor.iter().rev().skip(1).enumerate() {
+                factor = format!("(({c} : K) + t * {factor})");
+                let op = if i + 2 == self.positive_factor.len() {
+                    "<"
+                } else {
+                    "≤"
+                };
+                positivity+=&format!("  have mul{i} := Lean.Grind.OrderedRing.mul_nonneg ht pos{i}\n  have pos{} : 0 {op} {factor} := by grind\n", i+1);
+            }
+            product += &format!(" * {factor}");
+        }
         let mut possible = values
             .iter()
             .map(|r| format!("t = ({r} : K)"))
@@ -577,7 +634,7 @@ impl Projection {
         if possible.is_empty() {
             possible = "False".into();
         }
-        let guards = if self.excluded.is_empty() {
+        let guards = if !guarded {
             String::new()
         } else {
             format!("({}) → ", p.restrictions())
@@ -594,7 +651,7 @@ impl Projection {
             claim = format!("(∃ {vars} : K, {facts} ∧ {query} = ({r} : K)) ∧ ({claim})");
             proof = format!("  constructor\n  · refine ⟨{point}, ?_⟩\n    grind\n{proof}");
         }
-        let branch = if self.excluded.is_empty() {
+        let branch = if !guarded {
             String::new()
         } else {
             let cases = self
@@ -602,10 +659,14 @@ impl Projection {
                 .map(|(r, _)| format!("t = ({r} : K)"))
                 .collect::<Vec<_>>()
                 .join(" ∨ ");
-            format!("  have cases : {cases} := by grind\n  intro guard\n")
+            if positivity.is_empty() {
+                format!("  have cases : {cases} := by grind\n  intro guard\n")
+            } else {
+                format!("  intro guard\n{positivity}  have cases : {cases} := by grind\n")
+            }
         };
         let proof=format!("by\n{proof}  have ident : {product} = {sum} := by grind\n  rintro ⟨{names}⟩\n  simp only [*] at ident\n{branch}  grind");
-        let order = if self.excluded.is_empty() {
+        let order = if !guarded {
             ""
         } else {
             " [LE K] [LT K] [Std.LawfulOrderLT K] [Std.IsLinearOrder K] [Lean.Grind.OrderedRing K]"

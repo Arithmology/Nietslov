@@ -31,6 +31,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::constructions),
     },
     Experiment {
+        name: "measured-objects",
+        title: "Can the same constraints recover a requested quantity in a different unit?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::measured_objects),
+    },
+    Experiment {
         name: "expression-closure",
         title: "Can one expression retain its meaning across models, objects and finite spaces?",
         requires: &["Lean 4.37.1"],
@@ -437,6 +443,7 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
                 | "definition-closure"
                 | "conditioned-spaces"
                 | "expression-closure"
+                | "measured-objects"
         ) {
             fs::write(dir.join("lean-toolchain"), crate::lean::TOOLCHAIN)
                 .map_err(|e| e.to_string())?;

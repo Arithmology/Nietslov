@@ -21,7 +21,7 @@ mod roots;
 #[path = "goal_sum.rs"]
 mod sum;
 pub use finite::IndexTrial;
-pub use input::THEORY_TYPES;
+pub use input::{MEASURE_TYPES, MEASURE_UNITS, OBJECT_TYPES, THEORY_TYPES};
 pub use roots::{LinearFactor, RootSearch};
 
 pub const SCHEMA: &str = "nietslov/goal/v1";
@@ -169,6 +169,9 @@ pub struct Discovery {
     pub interpretation: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub clauses: Vec<Clause>,
+    /// Requested or inferred output unit for a physical measurement.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
     pub work: usize,
     pub trials: Vec<Trial>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -180,6 +183,7 @@ pub struct Discovery {
 struct Problem {
     space: Option<input::Space>,
     clauses: Vec<Clause>,
+    unit: Option<String>,
     interpretation: Option<String>,
     guards: Vec<input::Guard>,
     checks: Vec<input::Check>,
@@ -439,6 +443,7 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
         goal: None,
         interpretation: None,
         clauses: vec![],
+        unit: None,
         work: 0,
         trials: vec![],
         root_search: None,
@@ -454,6 +459,7 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
     };
     result.goal = Some(p.task);
     result.interpretation = p.interpretation.take();
+    result.unit = p.unit.take();
     result.clauses = std::mem::take(&mut p.clauses);
     let initial = budget.min(DEFAULT_BUDGET);
     let mut left = initial;

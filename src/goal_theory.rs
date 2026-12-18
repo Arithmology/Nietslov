@@ -24,6 +24,33 @@ pub const THEORY_TYPES: &[&str] = &[
     "Box(width:positive,height:positive,depth:positive,volume:positive,surface:positive)=volume=width*height*depth&surface=2*(width*height+width*depth+depth*height)",
 ];
 
+/// Automatically imported only when the name has no local declaration.
+/// Adding mathematical vocabulary must not invalidate earlier local types.
+pub const OBJECT_TYPES: &[&str] = &[
+    "Parallelogram(base:positive,height:positive,area:positive)=area=base*height",
+    "Trapezoid(base:positive,top:positive,height:positive,area:positive)=area=(base+top)*height/2",
+    "Rhombus(diagonal:positive,other:positive,side:positive,area:positive,perimeter:positive)=4*side^2=diagonal^2+other^2&area=diagonal*other/2&perimeter=4*side",
+    "Cube(side:positive,volume:positive,surface:positive)=volume=side^3&surface=6*side^2",
+    "Prism(baseArea:positive,height:positive,volume:positive)=volume=baseArea*height",
+    "Pyramid(baseArea:positive,height:positive,volume:positive)=volume=baseArea*height/3",
+    "Circle(radius:positive,diameter:positive,areaOverPi:positive,circumferenceOverPi:positive)=diameter=2*radius&areaOverPi=radius^2&circumferenceOverPi=diameter",
+    "Cylinder(radius:positive,height:positive,volumeOverPi:positive,surfaceOverPi:positive)=volumeOverPi=radius^2*height&surfaceOverPi=2*radius*(radius+height)",
+    "Sphere(radius:positive,diameter:positive,volumeOverPi:positive,surfaceOverPi:positive)=diameter=2*radius&volumeOverPi=4*radius^3/3&surfaceOverPi=4*radius^2",
+    "Cone(radius:positive,height:positive,volumeOverPi:positive)=volumeOverPi=radius^2*height/3",
+    "Density(mass:positive,volume:positive,density:positive)=mass=volume*density",
+    "Flow(volume:nonnegative,time:positive,rate:nonnegative)=volume=time*rate",
+    "UniformChange(initial:real,final:real,duration:positive,rate:real)=final=initial+duration*rate",
+    "WeightedMean(a:real,b:real,weightA:nonnegative,weightB:nonnegative,total:positive,mean:real)=total=weightA+weightB&total*mean=weightA*a+weightB*b",
+    "Gap(first:real,second:real,gap:nonnegative)=gap^2=(first-second)^2",
+    "Transfer(source:nonnegative,target:nonnegative,amount:nonnegative,remaining:nonnegative,result:nonnegative)=remaining=source-amount&result=target+amount",
+    "PartWhole(part:nonnegative,remainder:nonnegative,whole:positive,fraction:nonnegative)=whole=part+remainder&part=whole*fraction",
+    "Division(dividend:natural,divisor:natural,quotient:natural,remainder:natural)=divisor>remainder&dividend=divisor*quotient+remainder",
+    "ArithmeticProgression(first:real,last:real,step:real,count:natural,total:real)=count>0&last=first+(count-1)*step&total=count*(first+last)/2",
+    "Proportion(a:real,b:real,c:real,d:real)=b!=0&d!=0&a*d=b*c",
+    "InverseVariation(x:positive,y:positive,constant:positive)=constant=x*y",
+    "Affine(input:real,output:real,slope:real,intercept:real)=output=slope*input+intercept",
+];
+
 fn scalar(kind: &str) -> bool {
     matches!(
         kind,
@@ -93,7 +120,18 @@ impl<'a> Theory<'a> {
             self.fields.insert(path, kind);
             return Ok(());
         }
-        let record = self.kinds.get_mut(kind).ok_or("unknown type")?;
+        if !self.kinds.contains_key(kind) {
+            static EXTRA: std::sync::LazyLock<Theory<'static>> = std::sync::LazyLock::new(|| {
+                let mut t = Theory::default();
+                for def in OBJECT_TYPES {
+                    t.define(def, false).expect("invalid object type");
+                }
+                t
+            });
+            let (&key, definition) = EXTRA.kinds.get_key_value(kind).ok_or("unknown type")?;
+            self.kinds.insert(key, definition.clone());
+        }
+        let record = self.kinds.get_mut(kind).unwrap();
         record.required = false;
         let (fields, laws) = (record.fields, record.laws);
         let mut keys = BTreeSet::new();

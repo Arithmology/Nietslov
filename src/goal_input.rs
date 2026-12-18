@@ -6,12 +6,15 @@ use serde_json::{json, Value};
 
 #[path = "goal_list.rs"]
 mod list;
+#[path = "goal_measure.rs"]
+mod measure;
 #[path = "goal_model.rs"]
 mod model;
 #[path = "goal_theory.rs"]
 mod theory;
+pub use measure::{MEASURE_TYPES, MEASURE_UNITS};
 pub(super) use model::Guard;
-pub use theory::THEORY_TYPES;
+pub use theory::{OBJECT_TYPES, THEORY_TYPES};
 #[path = "goal_matrix.rs"]
 mod matrix;
 pub(super) use matrix::Matrix;
@@ -470,6 +473,9 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
     if text.len() > 1024 {
         return Err(LIMIT.into());
     }
+    if let Some(body) = text.trim().strip_prefix("Measure ") {
+        return measure::read(text, body);
+    }
     if let Some(body) = text.trim().strip_prefix("Model ") {
         return model::read(body);
     }
@@ -482,6 +488,7 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
     direct(text).or_else(|reason| {
         request::read(text)
             .or_else(|| reading::read(text))
+            .or_else(|| measure::english(text))
             .ok_or(reason)
     })
 }
@@ -705,6 +712,7 @@ fn direct(text: &str) -> Result<Problem> {
         guards: vec![],
         interpretation: None,
         clauses: vec![],
+        unit: None,
         space: None,
         checks,
         task,

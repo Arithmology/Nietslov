@@ -198,6 +198,8 @@ mod interactions;
 mod joints;
 #[path = "matrix_observations.rs"]
 mod matrix_observations;
+#[path = "measured_objects.rs"]
+mod measured_objects;
 #[path = "necessity.rs"]
 mod necessity;
 #[path = "observable_images.rs"]
@@ -248,6 +250,7 @@ pub use induction::induction;
 pub use interactions::interactions;
 pub use joints::joints;
 pub use matrix_observations::study as matrix_observations;
+pub use measured_objects::study as measured_objects;
 pub use necessity::study as necessity;
 pub use observable_images::study as observable_images;
 pub use observables::study as observables;
