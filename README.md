@@ -45,6 +45,22 @@ The first two sites are independent. The third is the second minus half the
 first, so the new reading reconstructs as `[3, 5, 7/2]`. The returned
 `ports` and `weights` let any caller resume without the original readings.
 
+## Which questions answer other questions?
+
+```sh
+nietslov questions '{"polynomials":[[-6,-1,1],[-2,1,1],[6,-5,-2,1]]}'
+```
+
+Each list gives a polynomial, constant term first. All three ask whether
+their value is zero at the same unknown x. Nietslov finds that the third
+answer is yes exactly when either of the first two is yes. It chooses the
+[questions to keep and the rule](docs/api.md#discovering-relations-between-questions)
+from the coefficients alone.
+
+With Lean 4.37.1 installed, run `nietslov run questions --output questions`
+to [recover 14 answers from eight](experiments/README.md#which-questions-can-we-skip)
+and check the rules in Lean.
+
 ## Can a small example settle a larger one?
 
 ```sh

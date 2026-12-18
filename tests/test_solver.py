@@ -58,6 +58,19 @@ class ExactTests(TestCase):
 
 
 class FiniteTests(TestCase):
+    def test_question_reductions(self):
+        rows = [[-6, -1, 1], [-2, 1, 1], [6, -5, -2, 1]]
+        proof = ns.questions(iter(rows))["certificate"]
+        self.assertTrue(ns.verify(proof)["valid"])
+        answers = [[None, True, None], [False, False, True]]
+        self.assertEqual(
+            ns.questions(certificate=proof, answers=iter(answers)),
+            [[None, True, True], None],
+        )
+        self.assertFalse(ns.questions(rows, budget=0)["finished"])
+        proof["witness"]["decoders"].clear()
+        self.assertFalse(ns.verify(proof)["valid"])
+
     def test_necessity(self):
         system = [[0], [0]]
         proof = ns.necessity(iter(system))["proof"]
@@ -195,6 +208,7 @@ class InterfaceTests(TestCase):
         certificate = ns.certify(**problem)
         inputs = dict(
             certify=problem,
+            questions=dict(polynomials=[[-6, -1, 1], [-2, 1, 1], [6, -5, -2, 1]]),
             reduce=dict(branches=[[1, 0], [3, 2]], through=100, depth=24, extra=24),
             construct=dict(problem={"run": {"power": 3, "counts": [1, 2, 3, 4]}}),
             verify=dict(certificate=certificate),

@@ -723,6 +723,49 @@ pub fn parse_family(v: &V) -> Result<crate::construction::Certificate> {
     Ok(c)
 }
 
+const QUESTIONS: &str = "nietslov/questions/v1";
+
+pub fn question_certificate(c: &crate::questions::Certificate) -> V {
+    json!({"schema":QUESTIONS,"problem":{"polynomials":matrix(&c.polynomials,numbers)},
+           "witness":{"factors":matrix(&c.factors,numbers),"rules":c.rules,"basis":c.basis,"decoders":c.decoders}})
+}
+
+fn polynomials(x: &V) -> Result<Vec<crate::questions::Poly>> {
+    list(x, |p| list(p, integer))
+}
+
+pub fn parse_questions(v: &V) -> Result<crate::questions::Certificate> {
+    let c = crate::questions::Certificate {
+        polynomials: polynomials(&v["problem"]["polynomials"])?,
+        factors: polynomials(&v["witness"]["factors"])?,
+        rules: parse(&v["witness"]["rules"])?,
+        basis: parse(&v["witness"]["basis"])?,
+        decoders: parse(&v["witness"]["decoders"])?,
+    };
+    if &question_certificate(&c) != v {
+        return Err("invalid question certificate".into());
+    }
+    Ok(c)
+}
+
+fn questions(args: &V) -> Result<V> {
+    if args.get("certificate").is_some() || args.get("answers").is_some() {
+        if args.get("polynomials").is_some() || args.get("budget").is_some() {
+            return Err("supply certificate and answers separately from discovery inputs".into());
+        }
+        let c = parse_questions(&args["certificate"])?;
+        let answers = parse::<Vec<_>>(&args["answers"])?;
+        return Ok(json!(c.apply(&answers)?));
+    }
+    let input = polynomials(&args["polynomials"])?;
+    let budget = optional(args, "budget", size)?.unwrap_or(crate::questions::DEFAULT_BUDGET);
+    Ok(match crate::questions::discover(&input, budget)? {
+        Some(d) => json!({"finished":true,"certificate":question_certificate(&d.certificate),
+                        "profiles":d.profiles,"parts":d.parts}),
+        None => json!({"finished":false,"certificate":null}),
+    })
+}
+
 const REDUCTION: &str = "nietslov/reduction/v1";
 
 pub fn reduction_certificate(c: &crate::reduction::Certificate) -> V {
@@ -756,6 +799,20 @@ pub fn parse_reduction(v: &V) -> Result<crate::reduction::Certificate> {
 pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
     let rows = &args["rows"];
     Ok(match op {
+        "questions" => questions(args)?,
+        "verify" | "lean_source" if args["certificate"]["schema"] == QUESTIONS => {
+            let c = parse_questions(&args["certificate"])?;
+            if op == "lean_source" {
+                return Ok(V::String(c.lean_source()?));
+            }
+            let verifier = args.get("verifier").map_or(Some("native"), V::as_str);
+            let valid = match verifier {
+                Some("native") => c.verify(),
+                Some("lean") => crate::lean::verify_questions(&c)?,
+                _ => return Err("expected verifier native or lean".into()),
+            };
+            json!({"problem":args["certificate"]["problem"],"verifier":verifier,"valid":valid})
+        }
         "reduce" if args.get("certificate").is_some() || args.get("starts").is_some() => {
             if ["branches", "through", "depth", "extra", "budget"]
                 .iter()

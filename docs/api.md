@@ -32,6 +32,7 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 | `describe` | Optional `name` | Complete operation catalog or one specification. |
 | `list` | None | Experiment names, questions and requirements. |
 | `run` | `name`, optional `output` | Recomputed report and optional evidence in a new directory. |
+| `questions` | `polynomials`, optional `budget`, or `certificate` and `answers` | [Discover which zero tests suffice](#discovering-relations-between-questions) or complete partial answers. |
 | `reduce` | `branches`, `through`, `depth`, optional `extra`, `budget`, or `certificate` and `starts` | [Discover or apply reductions](#reducing-whole-progressions) to smaller starts. |
 | `construct` | `problem`, optional `budget` | [Infinite family](#discovering-infinite-families) with a certificate, or `unknown`, plus search evidence. |
 | `certify` | `seeds`, `updates`, `target`, optional `budget` | A [portable limit certificate](#portable-certificates). |
@@ -86,6 +87,52 @@ dropped. The default is 65,536. On exhaustion the engine returns
 `finished=false` and a null machine. In Rust, `affine::discover` returns
 `Ok(None)` in this case. Python exposes `nietslov.affine` with the CLI
 argument names. See [the derivation and controls](../experiments/README.md#when-does-unbounded-arithmetic-have-a-finite-description).
+
+## Discovering relations between questions
+
+```sh
+nietslov questions '{"polynomials":[[-6,-1,1],[-2,1,1],[6,-5,-2,1]]}'
+nietslov run questions --output questions
+nietslov verify --verifier lean - < questions/certificate.json
+```
+
+Supply 1 to 64 integer polynomials in one variable, constant term first.
+Use `[0]` for zero and omit trailing zeros. Each column asks whether its
+polynomial vanishes at the same unknown complex number. Indices start at
+zero. Discovery takes no sample points, proposed pairings or target column.
+The default work budget is 4,194,304. Search can be exponential. Exhaustion
+returns `finished: false` and a null certificate, leaving the question open.
+
+On success the `nietslov/questions/v1` certificate contains the input and
+a witness. Its `factors` are pairwise coprime and need not be irreducible.
+The result lists their indices with multiplicity in `parts`. Each
+`profiles` row gives all answers together, first away from every root,
+then at a root of each factor in order. Rows can repeat.
+
+- `rules` lists every smallest set of other columns determining each
+  target. A target with no such set has no entry. The target is true
+  exactly for the patterns in `positive`, in `sources` order, on realizable
+  inputs. In the example, columns 0 and 1 determine column 2 by inclusive OR.
+- `basis` is one smallest subset determining all columns together. Its
+  `decoders` recover each omitted column directly. Individually shortest
+  rules can be circular, so these decoders may use more sources.
+
+Call `questions` again with `certificate` and `answers`, one row per query.
+Use true, false or null for each column. Replay fills every forced cell.
+A null cell remains ambiguous. A null row means no input fits. For the
+three polynomials above, `[null,true,null]` yields `[null,true,true]`,
+while `[false,false,true]` yields a null row.
+
+Native verification checks exact division, coprimality, the rules on all
+profiles and recovery from the basis. Lean 4.37.1 proves the polynomial
+identities and each stated equivalence for every input in a field of
+characteristic zero. Neither verifier repeats the minimization or checks
+that all shortest rules were listed. A smaller domain can admit more rules.
+Compare the certificate's `problem` with the intended input.
+
+Rust exposes `questions::discover`, `Certificate::{apply,verify,lean_source}`,
+`wire::{question_certificate,parse_questions}` and `lean::verify_questions`.
+Python exposes `nietslov.questions` with the same argument names as the CLI.
 
 ## Reducing whole progressions
 
@@ -813,7 +860,7 @@ echo '{"operation":"list"}' | nietslov agent
 echo '{"operation":"run","name":"observations","output":"readings"}' | nietslov agent
 ```
 
-Native studies run in-process. The `quarter`, `constructions` and `reductions` studies also invoke Lean 4.37.1. For the archived research, install the
+Native studies run in-process. The `quarter`, `constructions`, `reductions` and `questions` studies also invoke Lean 4.37.1. For the archived research, install the
 [research package](../README.md#reproduce-an-experiment). The native CLI
 looks for the Python interpreter next to it, then `python3` on PATH.
 Set `NIETSLOV_PYTHON` to the research environment's interpreter to select

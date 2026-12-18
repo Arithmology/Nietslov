@@ -12,6 +12,7 @@ __all__ = [
     "certify",
     "construct",
     "reduce",
+    "questions",
     "verify",
     "lean_source",
     "decode",
@@ -117,6 +118,15 @@ def certify(seeds, updates, target, *, budget=None):
     return _call(
         "certify", seeds=list(seeds), updates=list(updates), target=target, budget=budget
     )
+
+
+def questions(polynomials=None, *, budget=None, certificate=None, answers=None):
+    """Discover reductions among zero tests or complete partial answers."""
+    if polynomials is not None:
+        polynomials = [_row(p) for p in polynomials]
+    if answers is not None:
+        answers = [_row(a) for a in answers]
+    return _call("questions", **{k: v for k, v in locals().items() if v is not None})
 
 
 def reduce(branches=None, through=None, depth=None, *, extra=None, budget=None,

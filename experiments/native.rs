@@ -184,6 +184,8 @@ mod necessity;
 mod observations;
 #[path = "quarter.rs"]
 mod quarter;
+#[path = "questions.rs"]
+mod questions;
 #[path = "reductions.rs"]
 mod reductions;
 #[path = "renewal.rs"]
@@ -203,6 +205,7 @@ pub use joints::joints;
 pub use necessity::study as necessity;
 pub use observations::observations;
 pub use quarter::quarter;
+pub use questions::study as questions;
 pub use reductions::study as reductions;
 pub use renewal::renewal;
 pub use transfer::transfer;
