@@ -95,6 +95,20 @@ The [experiment](experiments/README.md#when-is-a-list-of-roots-complete)
 also includes a case where one root is found and the solver withholds
 the answer because a quadratic remains.
 
+## What did the solver understand?
+
+```sh
+nietslov construct '{"problem":"If the sum of m and n is 18, what is twice the sum of m and n?"}'
+nietslov run question-roles --output roles
+nietslov verify --verifier lean - < roles/certificate2.json
+```
+
+Nietslov reads the given sum as an equation and the requested quantity
+as twice that sum. It returns 36 for every possible pair. The
+`interpretation` field shows the mathematical request for inspection
+and replay. The certificate retains the original wording. Lean checks
+the mathematical statement. The reader can check the translation.
+
 ## What if the given quantity is itself a calculation?
 
 ```sh

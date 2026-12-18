@@ -6,6 +6,8 @@ use serde_json::{json, Value};
 
 #[path = "goal_list.rs"]
 mod list;
+#[path = "goal_request.rs"]
+mod request;
 #[path = "goal_scalar.rs"]
 mod scalar;
 pub(super) use scalar::Check;
@@ -421,6 +423,10 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
     if text.len() > 1024 {
         return Err(LIMIT.into());
     }
+    direct(text).or_else(|reason| request::read(text).ok_or(reason))
+}
+
+fn direct(text: &str) -> Result<Problem> {
     let s = text.trim();
     let mut s = s.strip_suffix(['.', '?']).unwrap_or(s);
     let mut defs = Vec::new();
@@ -601,6 +607,7 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
         None
     };
     Ok(Problem {
+        interpretation: None,
         checks,
         task,
         sum,

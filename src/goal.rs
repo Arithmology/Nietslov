@@ -101,6 +101,9 @@ pub struct Trial {
 #[derive(Debug, Serialize)]
 pub struct Discovery {
     pub goal: Option<Goal>,
+    /// Equivalent request when the reader identified roles in prose.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub interpretation: Option<String>,
     pub work: usize,
     pub trials: Vec<Trial>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -110,6 +113,7 @@ pub struct Discovery {
 }
 
 struct Problem {
+    interpretation: Option<String>,
     checks: Vec<input::Check>,
     task: Goal,
     sum: Option<sum::Range>,
@@ -340,13 +344,14 @@ impl Problem {
 pub fn discover(problem: &str, budget: usize) -> Discovery {
     let mut result = Discovery {
         goal: None,
+        interpretation: None,
         work: 0,
         trials: vec![],
         root_search: None,
         reason: None,
         certificate: None,
     };
-    let p = match input::parse(problem) {
+    let mut p = match input::parse(problem) {
         Ok(p) => p,
         Err(e) => {
             result.reason = Some(e);
@@ -354,6 +359,7 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
         }
     };
     result.goal = Some(p.task);
+    result.interpretation = p.interpretation.take();
     let initial = budget.min(DEFAULT_BUDGET);
     let mut left = initial;
     if roots::applies(&p) {

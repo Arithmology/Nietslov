@@ -216,6 +216,13 @@ class InterfaceTests(TestCase):
         self.assertEqual(ns.verify(result["certificate"])["problem"], question)
         self.assertEqual(ns.construct(question, budget=0)["status"], "unknown")
 
+    def test_reading_a_question_preserves_the_original(self):
+        question = "What percent of 45 is 12?"
+        result = ns.construct(question)
+        self.assertEqual(result["answer"]["value"], "80/3")
+        self.assertEqual(ns.construct(result["interpretation"])["answer"], result["answer"])
+        self.assertEqual(ns.verify(result["certificate"])["problem"], question)
+
     def test_exact_scalars_in_constraints(self):
         question = "Determine (x+y)^2 given x+y=choose(8,3)"
         result = ns.construct(question)
