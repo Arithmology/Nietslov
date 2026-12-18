@@ -95,6 +95,20 @@ The [experiment](experiments/README.md#when-is-a-list-of-roots-complete)
 also includes a case where one root is found and the solver withholds
 the answer because a quadratic remains.
 
+## What survives a shift of every reading?
+
+```sh
+nietslov construct '{"problem":"Determine pvar(r,s,t) given r-s=2; s-t=2"}'
+nietslov construct '{"problem":"Determine mean(r,s,t) given r-s=2; s-t=2"}'
+nietslov run finite-observations --output readings
+nietslov verify --verifier lean - < readings/certificate3.json
+```
+
+Changing the three readings by the same amount preserves both
+differences. Nietslov discovers that the population variance must
+be 8/3. It leaves the mean open. The [experiment](experiments/README.md#which-statistics-survive-an-unknown-translation)
+checks this distinction on 81 independently generated sets of differences.
+
 ## Can one formula answer every endpoint?
 
 ```sh

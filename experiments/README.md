@@ -305,6 +305,29 @@ local release medians include construction of the index and exclude Lean.
 
 The extra work pays for parsing and deriving the test and bounds.
 
+## Which statistics survive an unknown translation?
+
+Run `nietslov run finite-observations --output readings` with Lean
+4.37.1 on PATH. The [study](finite_observations.rs) supplies lists and
+constraints through the same public request as any polynomial.
+The solver represents variance using the sum and sum of squares. Lean
+instead uses deviations from the mean. Run
+`(cd readings && lean Proof3.lean)` to check the free-translation case.
+
+For each of 81 pairs of differences a and b, the study asks for three
+observations of r, s and t subject to r − s = a and s − t = b.
+An independent control uses the sum of squared pairwise differences
+a² + b² + (a+b)². Dividing by 9 gives population variance and by 6
+gives sample variance. The engine found both values in every case and
+declined all 81 means. These controls supply no input to discovery.
+
+On 30 separate requests the previous version returned no answers.
+The new version answered 22, all checked by Lean. The eight abstentions
+include ambiguous or missing conventions, inconsistent dimensions,
+unsupported domains and insufficient constraints. The median time per
+batch through the installed `agent --jsonl` interface rose from 344 to
+1,141 µs across seven samples of 100 batches, excluding Lean.
+
 ## Which sums have a uniform formula?
 
 Run `nietslov run polynomial-sums --output sums` with Lean 4.37.1 on PATH.

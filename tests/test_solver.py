@@ -216,6 +216,14 @@ class InterfaceTests(TestCase):
         self.assertEqual(ns.verify(result["certificate"])["problem"], question)
         self.assertEqual(ns.construct(question, budget=0)["status"], "unknown")
 
+    def test_list_observations_retain_convention_and_multiplicity(self):
+        question = "Determine pvar(r,s,t) given r-s=2; s-t=2"
+        result = ns.construct(question)
+        self.assertEqual(result["answer"]["value"], "8/3")
+        self.assertEqual(ns.verify(result["certificate"])["problem"], question)
+        self.assertEqual(ns.construct("Find the median of 2, 2, 9")["answer"]["value"], "2")
+        self.assertEqual(ns.construct("Find the variance of 1, 2")["status"], "unknown")
+
     def test_polynomial_sum_and_empty_range(self):
         question = "Sum 3j^2-5j+7 for j=4..n"
         result = ns.construct(question)

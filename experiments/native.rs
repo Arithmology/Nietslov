@@ -174,6 +174,8 @@ mod constructions;
 mod exploration;
 #[path = "finite_goals.rs"]
 mod finite_goals;
+#[path = "finite_observations.rs"]
+mod finite_observations;
 #[path = "goal_discovery.rs"]
 mod goal_discovery;
 #[path = "histories.rs"]
@@ -214,6 +216,7 @@ pub use complete_roots::study as complete_roots;
 pub use constructions::study as constructions;
 pub use exploration::exploration;
 pub use finite_goals::study as finite_goals;
+pub use finite_observations::study as finite_observations;
 pub use goal_discovery::study as goal_discovery;
 pub use histories::histories;
 pub use implications::implications;

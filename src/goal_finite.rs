@@ -63,7 +63,9 @@ impl Domain {
 fn integer_expr(e: &Expr) -> Result<()> {
     match e {
         Expr::Number(q) if !q.is_integer() => Err("integer coefficients required".into()),
-        Expr::Apply('/', _, _) => Err("integer products and sums required".into()),
+        Expr::Apply('/', _, _) | Expr::Variance { .. } | Expr::Ordered { .. } => {
+            Err("integer products and sums required".into())
+        }
         Expr::Apply(_, a, b) => {
             integer_expr(a)?;
             integer_expr(b)
@@ -201,6 +203,9 @@ fn lean(e: &Expr) -> String {
         Expr::Number(q) => format!("({q} : Int)"),
         Expr::Apply(op, a, b) => format!("({} {op} {})", lean(a), lean(b)),
         Expr::Power(a, n) => format!("({} ^ {n})", lean(a)),
+        Expr::Variance { .. } | Expr::Ordered { .. } => {
+            unreachable!("integer_expr rejects noninteger reductions")
+        }
     }
 }
 
