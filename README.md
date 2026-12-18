@@ -242,6 +242,21 @@ the conditions. Nietslov derives the open interval 5 < z < 6, chooses
 11/2 and verifies the full assignment. The [experiment](experiments/README.md#can-a-forced-observation-be-attained-inside-the-allowed-region)
 also tests when the only possible point lies on an excluded boundary.
 
+## Can an exact integer answer require irrational inputs?
+
+```sh
+nietslov construct '{"problem":"Model real a,b; a+b=7; a*b=11; find a^4+b^4"}'
+nietslov run quadratic-witnesses --output witnesses-real
+nietslov verify --verifier lean - < witnesses-real/certificate1.json
+```
+
+The answer is **487**. No rational pair meets both conditions.
+Nietslov finds (7 − √5)/2 and (7 + √5)/2 as a witness, then proves
+that every admissible pair gives the same fourth-power sum. The
+[experiment](experiments/README.md#can-irrational-inputs-attain-a-rational-observation)
+checks what changes when the domain is restricted to integers or
+left unspecified.
+
 ## Can the equation itself limit the search?
 
 ```sh

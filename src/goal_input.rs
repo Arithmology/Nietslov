@@ -95,6 +95,19 @@ impl Expr {
     // Evaluate the observation on the entire affine solution space. No
     // sampling or choice of a particular value for a free parameter.
     pub(super) fn on_space(&self, origin: &[Q], directions: &[Vec<Q>]) -> Result<Option<Q>> {
+        let (terms, den) = self.restrict(origin, directions)?;
+        Ok(match terms.as_slice() {
+            [] => Some(Q::zero()),
+            [(m, c)] if m.iter().all(|&e| e == 0) => Some(Q::new(c.clone(), den)),
+            _ => None,
+        })
+    }
+
+    pub(super) fn restrict(
+        &self,
+        origin: &[Q],
+        directions: &[Vec<Q>],
+    ) -> Result<(polynomial::Terms, crate::Int)> {
         let variables: Vec<_> = origin
             .iter()
             .enumerate()
@@ -114,14 +127,8 @@ impl Expr {
                 x
             })
             .collect();
-        let (terms, den) = self
-            .substitute(&variables, &mut 512)?
-            .compile(directions.len())?;
-        Ok(match terms.as_slice() {
-            [] => Some(Q::zero()),
-            [(m, c)] if m.iter().all(|&e| e == 0) => Some(Q::new(c.clone(), den)),
-            _ => None,
-        })
+        self.substitute(&variables, &mut 512)?
+            .compile(directions.len())
     }
 
     // Limit both the materialized tree and the number of uncollected
@@ -543,7 +550,7 @@ fn standard(text: &str, deferred: &mut Option<String>) -> Result<Problem> {
         return measure::read(text, body);
     }
     if let Some(body) = text.trim().strip_prefix("Model ") {
-        return model::read(body);
+        return model::declared(body);
     }
     if let Some(body) = text.trim().strip_prefix("Space ") {
         return space::read(body);
@@ -789,6 +796,7 @@ fn direct(text: &str) -> Result<Problem> {
         clauses: vec![],
         unit: None,
         space: None,
+        real_coordinates: false,
         periodic: None,
         checks,
         task,

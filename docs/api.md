@@ -861,6 +861,34 @@ rational witnesses and exhausted resources can all give `unknown`.
 For example, the image of x² given x² = 2 depends on the field. The
 solver cannot give one set with rational witnesses for every field.
 
+### Real quadratic witnesses
+
+```sh
+nietslov construct '{"problem":"Model real a,b; a+b=7; a*b=11; find a^4+b^4"}'
+```
+
+An explicit `Model real` declaration allows irrational coordinates.
+If a projection fixes a rational value but rational witness search
+fails, Nietslov can restrict the equations to an affine line. A quadratic
+on that line may supply a common square root. In this example the
+coordinates are 7/2 − √5/2 and 7/2 + √5/2 and their fourth powers sum
+to 487. A polynomial identity separately proves uniqueness of the value.
+
+An optional `projection.quadratic` contains a positive integer `square`
+as a string and one pair of rational strings per coordinate in variable
+order. A pair [a, b] represents a + b z with z² = square. All coordinates
+share z. The readable `answer.example` must match those pairs. Native
+verification substitutes into the original equations and the requested
+expression and checks the constant and linear coefficients modulo
+z² − square. It rejects a mismatch even when the displayed value is right.
+
+Lean proves the theorem over an ordered field with square roots of all
+nonnegative elements, a property of the reals. The theorem explicitly
+quantifies this property and checks nonnegativity before using it.
+The extension currently requires a `find` request, real scalar variables
+and polynomial equality constraints without additional guards. Unrestricted
+`Determine` and `Image` retain the field-independent guarantee above.
+
 ### Composed observations
 
 ```sh

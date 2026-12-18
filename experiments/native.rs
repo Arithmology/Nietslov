@@ -228,6 +228,8 @@ mod polynomial_operators;
 mod polynomial_sums;
 #[path = "product_bounds.rs"]
 mod product_bounds;
+#[path = "quadratic_witnesses.rs"]
+mod quadratic_witnesses;
 #[path = "quarter.rs"]
 mod quarter;
 #[path = "question_roles.rs"]
@@ -281,6 +283,7 @@ pub use polynomial_calculus::study as polynomial_calculus;
 pub use polynomial_operators::study as polynomial_operators;
 pub use polynomial_sums::study as polynomial_sums;
 pub use product_bounds::study as product_bounds;
+pub use quadratic_witnesses::study as quadratic_witnesses;
 pub use quarter::quarter;
 pub use question_roles::study as question_roles;
 pub use questions::study as questions;

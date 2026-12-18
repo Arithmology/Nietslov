@@ -391,6 +391,7 @@ fn call(s: &str) -> Result<(&str, &str)> {
 
 #[derive(Default)]
 struct Model<'a> {
+    reals: usize,
     names: Vec<String>,
     symbols: Symbols,
     definitions: BTreeMap<&'a str, (&'a str, &'a str, bool)>,
@@ -622,6 +623,7 @@ impl<'a> Model<'a> {
                     let k = name(key)?;
                     let x = self.variable(k.to_owned())?;
                     self.domain(head, &x)?;
+                    self.reals += usize::from(head == "real");
                     self.register(k, Object::Scalar(x))?;
                 }
                 Ok(())
@@ -677,6 +679,7 @@ impl<'a> Model<'a> {
         }
         Ok(Problem {
             task,
+            real_coordinates: n != 0 && self.reals == n,
             vars: self.names,
             original: self.constraints,
             rows,
@@ -696,7 +699,15 @@ impl<'a> Model<'a> {
     }
 }
 
+// A synthesized model may use real variables as placeholders. Only an
+// explicit declaration by the caller licenses a real extension.
 pub(super) fn read(body: &str) -> Result<Problem> {
+    let mut p = declared(body)?;
+    p.real_coordinates = false;
+    Ok(p)
+}
+
+pub(super) fn declared(body: &str) -> Result<Problem> {
     if body.contains('@') {
         return Err(SYNTAX.into());
     }

@@ -75,6 +75,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::relational_models),
     },
     Experiment {
+        name: "quadratic-witnesses",
+        title: "Can irrational inputs attain a rational observation?",
+        requires: LEAN,
+        native: Some(experiments::quadratic_witnesses),
+    },
+    Experiment {
         name: "product-bounds",
         title: "Can a product determine a finite integer domain?",
         requires: LEAN,

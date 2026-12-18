@@ -305,6 +305,30 @@ local release medians include construction of the index and exclude Lean.
 
 The extra work pays for parsing and deriving the test and bounds.
 
+## Can irrational inputs attain a rational observation?
+
+Run `nietslov run quadratic-witnesses --output witnesses-real` with
+Lean 4.37.1 on PATH. Replay an answer using
+`nietslov verify --verifier lean - < witnesses-real/certificate1.json`.
+
+The [study](quadratic_witnesses.rs) asks whether an observation forced by
+the equations is actually attained. Given a + b = 7 and ab = 11, the
+only possible fourth-power sum is 487. The engine intersects the line
+with the product constraint and constructs an exact pair using √5.
+Lean checks existence in an ordered field with square roots of
+nonnegative elements and checks that every feasible pair yields 487.
+Changing the domain can invalidate existence. The study also checks
+90 generated conjugate pairs against direct even-power identities.
+
+The installed release answered ten of 16 controls, up from two on
+09163b2. The two existing answers were unchanged. All ten passed
+native and Lean verification. Six remain unanswered, including missing
+real solutions, inconsistent constraints, an integer restriction, an
+unrestricted field and a varying observation. The batch increased from
+1,645 to 2,354 µs including eight new answers. Six unchanged controls
+gave identical responses in 454 and 368 µs. Local medians use seven
+alternating samples of 100 batches after warmup and exclude Lean.
+
 ## Can a product determine a finite integer domain?
 
 Run `nietslov run product-bounds --output products` with Lean 4.37.1
