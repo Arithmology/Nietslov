@@ -870,6 +870,35 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
             answer["answer"] = answer["certificate"]["answer"].clone();
             answer
         }
+        "construct" if args["problem"].get("operator").is_some() => {
+            if args.get("strategy").is_some() {
+                return Err("operator problems do not take a strategy".into());
+            }
+            let problem = parse(&args["problem"])?;
+            let budget = optional(args, "budget", size)?.unwrap_or(crate::goal::DEFAULT_BUDGET);
+            let d = crate::operator::discover(&problem, budget)?;
+            let mut answer = json!(d);
+            answer["status"] = json!(if d.certificate.is_some() {
+                "found"
+            } else {
+                "unknown"
+            });
+            answer["answer"] = answer["certificate"]["answer"].clone();
+            answer
+        }
+        "verify" | "lean_source" if args["certificate"]["schema"] == crate::operator::SCHEMA => {
+            let c: crate::operator::Certificate = parse(&args["certificate"])?;
+            if op == "lean_source" {
+                return Ok(V::String(c.lean_source()?));
+            }
+            let verifier = args.get("verifier").map_or(Some("native"), V::as_str);
+            let valid = match verifier {
+                Some("native") => c.verify(),
+                Some("lean") => crate::lean::verify_operator(&c)?,
+                _ => return Err("expected verifier native or lean".into()),
+            };
+            json!({"problem":c.problem,"answer":c.answer,"verifier":verifier,"valid":valid})
+        }
         "construct" => {
             let problem = parse(&args["problem"])?;
             let budget =

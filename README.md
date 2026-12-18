@@ -78,6 +78,23 @@ The [experiment](experiments/README.md#when-does-the-domain-determine-the-answer
 compares automatic bound discovery with the same search given explicit
 bounds and a hand-written test.
 
+## What if even the degree is unknown?
+
+Suppose f is a polynomial, f(0) = 1 and
+f(x + 2) − f(x) + f′(x) = 9x² + 2. What is f(4)?
+
+```sh
+nietslov construct '{"problem":{"operator":[{"weight":"1","shift":"2"},{"weight":"-1"},{"weight":"1","derivative":1}],"rhs":["2","0","9"],"given":[{"terms":[{"weight":"1"}],"value":"1"}],"find":[{"shift":"4","weight":"1"}]}}'
+nietslov run polynomial-operators --output operators
+nietslov verify --verifier lean - < operators/certificate0.json
+```
+
+Nietslov infers that f has degree three and finds **107/3**. The
+[certificate](docs/api.md#unknown-polynomial-functions) gives one solution
+and proves that every solution gives the same answer. The
+[experiment](experiments/README.md#can-an-identity-reveal-the-solution-space)
+also covers equations with infinitely many solutions.
+
 ## How can a finite search find every solution?
 
 ```sh
