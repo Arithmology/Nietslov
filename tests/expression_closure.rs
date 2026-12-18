@@ -28,6 +28,7 @@ fn same_operations_inside_a_request() {
             "Model real x; dot([2,4],[x,1])=10; find trace([[x,2],[5,7]])",
             "10",
         ),
+        ("Space x in 0..3; sum mod(x,2)", "2"),
         ("Space a in 0..2; where a<floor(5/2); sum a*50%", "1/2"),
         ("Model poly max 1; max(0)=3; max(2)=5; find max(3)", "6"),
     ] {
@@ -80,7 +81,7 @@ fn no_symbolic_rounding_or_partial_data() {
         "Model real x; find invented(1,2)",
         "Theory a:real; a=4; find a.foo(2)",
         "Theory a:real; a=3; find dot([a],[2,5])",
-        "Space x in 0..3; sum mod(x,2)",
+        "Space x in 0..3; sum mod(x,0)",
         "Space x in 1..3; probability x<mod(4,0)",
     ] {
         assert!(discover(q, DEFAULT_BUDGET).certificate.is_none(), "{q}")
@@ -100,6 +101,7 @@ fn lean_checks_expanded_recursions_and_inner_operations() {
             "Theory R:Rectangle; R.height=3; R.width=median(6,4,8); find R.area",
             "18",
         ),
+        ("Space x in 0..3; sum mod(x,2)", "2"),
         ("Space k in 1..3; expectation choose(4,2)*k", "12"),
     ] {
         assert!(lean::verify_goal(&solved(q, v)).unwrap());

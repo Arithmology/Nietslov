@@ -242,6 +242,20 @@ the conditions. Nietslov derives the open interval 5 < z < 6, chooses
 11/2 and verifies the full assignment. The [experiment](experiments/README.md#can-a-forced-observation-be-attained-inside-the-allowed-region)
 also tests when the only possible point lies on an excluded boundary.
 
+## What survives when outcomes are grouped?
+
+```sh
+nietslov construct '{"problem":"Space draw a,b from [1,1,3,7]; expectation abs(a-b)"}'
+nietslov run finite-expressions --output expressions
+nietslov verify --verifier lean - < expressions/certificate0.json
+```
+
+Draw two different positions in order. The expected distance between
+their values is **10/3**. The two ones occupy distinct positions.
+Nietslov groups outcomes that yield the same difference and keeps the
+weight of each group. The [experiment](experiments/README.md#can-a-finite-distribution-retain-the-operands-of-an-exact-expression)
+also combines remainder tests with order statistics.
+
 ## Can an exact integer answer require irrational inputs?
 
 ```sh

@@ -3,6 +3,7 @@
 //! the original links, and constructs witnesses for all reported values.
 use super::*;
 use input::Order;
+pub(in crate::goal) const NATURAL_DEFS:&str="def fac (n : Nat) := (List.range' 1 n).prod\ndef choose (n k : Nat) := if k ≤ n then fac n / (fac k * fac (n-k)) else 0\n";
 const FIELD: &str = " {K : Type} [Lean.Grind.Field K] [Lean.Grind.IsCharP K 0]";
 const FOOTER: &str = "\n#print axioms certified\n";
 
@@ -32,7 +33,7 @@ pub(in crate::goal) fn scalar_term(name: &str, xs: &[Expr]) -> String {
     }
 }
 
-fn guards(e: &Expr, out: &mut Vec<String>) {
+pub(in crate::goal) fn guards(e: &Expr, out: &mut Vec<String>) {
     e.children(|x| guards(x, out));
     // Lean totalizes division. Require definedness for every feasible case,
     // including denominators underneath an outer zero or another quotient.
@@ -190,7 +191,7 @@ impl Proof {
         let mut source = projection::HEADER.to_string();
         if target.symbolic() {
             source += input::SORT;
-            source += "def fac (n : Nat) := (List.range' 1 n).prod\ndef choose (n k : Nat) := if k ≤ n then fac n / (fac k * fac (n-k)) else 0\n";
+            source += NATURAL_DEFS;
         }
         source += &self.lemmas;
         let vars = (0..p.vars.len())

@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 
 #[path = "goal_composition_lean.rs"]
 mod lean;
-pub(super) use lean::scalar_term;
+pub(super) use lean::{guards as scalar_guards, scalar_term, NATURAL_DEFS};
 
 const LIMIT: &str = "composition limit";
 const INVALID: &str = "invalid composition";
@@ -75,7 +75,7 @@ impl Expr {
         mask
     }
 
-    fn symbolic(&self) -> bool {
+    pub(super) fn symbolic(&self) -> bool {
         // A variable divisor needs a domain proof even if the whole
         // quotient would cancel. Project its operands before dividing.
         let mut call = matches!(self, Self::Scalar(..))
@@ -84,7 +84,7 @@ impl Expr {
         call
     }
 
-    fn valid_observation(&self) -> bool {
+    pub(super) fn valid_observation(&self) -> bool {
         if matches!(self, Self::Variance { .. }) {
             return false;
         }
@@ -95,7 +95,7 @@ impl Expr {
 
     // Only read proved observations, never the unobserved coordinates of
     // an example. Check partial operations even if a later product is zero.
-    fn evaluate(&self, facts: &[(Expr, Q)]) -> Result<Q> {
+    pub(super) fn evaluate(&self, facts: &[(Expr, Q)]) -> Result<Q> {
         if let Some((_, q)) = facts.iter().find(|(e, _)| e == self) {
             return Ok(q.clone());
         }
@@ -136,7 +136,7 @@ impl Expr {
         complete
     }
 
-    fn collect_fields(&self, mask: u16, fields: &mut Vec<Expr>) {
+    pub(super) fn collect_fields(&self, mask: u16, fields: &mut Vec<Expr>) {
         let vars = self.variables();
         if vars & mask == 0 || self.covered(fields) {
             return;
