@@ -1448,14 +1448,23 @@ on all 329 requests. To repeat the timing comparison, pass the first 320
 `cases[].problem` strings from `result.json` to `goal::discover` at the
 default budget. In release mode on Apple Silicon with Rust 1.100.0,
 alternate the builds for five runs each, 50 sweeps per process. Median
-CPU time per sweep rose from 18.60 to 21.10 ms. This includes parsing
+CPU time per sweep rose from 16.08 to 18.61 ms. This includes parsing
 and discovery and excludes replay and Lean.
 
-The 80 newly resolved root and perimeter cases took 8.26 to 9.80 ms
-as a group, including the additional witness checks. The 40 newly
-resolved natural models took 1.20 to 2.29 ms to build and check the
-integer index. The 60 ambiguous requests fell from 0.53 to 0.02 ms.
-The 60 plain lists and 80 previously solved model and domain controls
-kept the same work counts. Their respective CPU times were 0.40 and
-6.84 ms before, 0.41 and 7.06 ms after. Group timings are separate
+| Group | 427b5ff (ms) | 0.2.1 (ms) |
+| --- | ---: | ---: |
+| 60 ambiguous requests | 0.482 | 0.015 |
+| 60 plain lists | 0.363 | 0.383 |
+| 80 previously solved model and domain controls | 6.619 | 6.666 |
+| 80 newly resolved roots and perimeters | 8.262 | 9.432 |
+| 40 newly resolved natural models | 1.224 | 2.665 |
+
+The two previously solved groups kept their original work counts. The
+additional cost comes from constructing witnesses and, for natural models,
+building and checking the integer index. Group timings are separate
 measurements subject to scheduling noise.
+
+Trying the index before projection could spend the budget of an existing
+proof. For `Model natural x,y; x+y=1; x*y=0; find (x^2+y^2)/2` that order
+needed 137 units and failed at 132. Trying projection first retains the
+original 132-unit proof of 1/2. The index receives only the remaining budget.
