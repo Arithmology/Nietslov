@@ -428,6 +428,41 @@ An attached percent sign divides by 100. Write `12.5% of 16` or
 `12.5% * 16`. An apparent remainder such as `17%5` is rejected.
 Percentages return exact rational values.
 
+### Polynomial calculus
+
+```sh
+nietslov construct '{"problem":"Differentiate (2x-3)^5"}'
+nietslov construct '{"problem":"Let f(t)=t^3-7t+2. Find f\u0027(3)."}'
+nietslov construct '{"problem":"Integrate 5 with respect to y"}'
+nietslov construct '{"problem":"Evaluate $\\int_{-2}^{3} (2x+1)\\,dx$."}'
+echo '{"operation":"construct","problem":"Integrate (x+2)^2 from -1 to 3"}' | nietslov agent
+```
+
+Use one variable and a polynomial of degree at most 12. State the
+variable for a constant. An evaluation point or integration bound
+can be a signed integer, decimal or fraction. Write `at x=3` for
+evaluation, or give the function definition and ask for `f'(3)`.
+Use an explicit group for a sum following a typeset derivative
+operator. Typeset integrals require a differential such as `dx`.
+Unbound variables, nonconstant divisors and unsupported conditions
+return `unknown`.
+
+All coefficient vectors start with the constant term. The trial uses
+one unit of work per input coefficient including zero coordinates.
+
+| Answer kind | Contents |
+|---|---|
+| `derivative` | Variable and derivative coefficients. Optional `at` and `value` specify the point and slope. |
+| `antiderivative` | Coefficients of the primitive with zero constant. Add any constant when `arbitrary_constant` is true. |
+| `integral` | Variable, original `from` and `to`, coefficients of a `primitive` and the signed `value`. Reversing the bounds reverses the sign. |
+
+Native verification checks a polynomial identity by simultaneous Horner
+evaluation of a polynomial and its first-order change. The number of
+distinct checks exceeds the degree of the possible difference. The
+[Lean proof](../lean/Calculus.lean) works over linearly ordered fields
+and quantifies over all points or all sufficiently fine tagged
+partitions. It requires the pinned Lean toolchain and its standard library.
+
 ### Polynomial sums
 
 ```sh

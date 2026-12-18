@@ -7,6 +7,8 @@ use num_traits::Zero;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+#[path = "goal_calculus.rs"]
+mod calculus;
 #[path = "goal_finite.rs"]
 mod finite;
 #[path = "goal_input.rs"]
@@ -32,6 +34,8 @@ pub enum Goal {
     Count,
     Factor,
     Sum,
+    Derivative,
+    Integral,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -73,6 +77,24 @@ pub enum Answer {
         coefficients: Vec<String>,
         below_start: String,
         value: Option<String>,
+    },
+    Derivative {
+        variable: String,
+        coefficients: Vec<String>,
+        at: Option<String>,
+        value: Option<String>,
+    },
+    Antiderivative {
+        variable: String,
+        coefficients: Vec<String>,
+        arbitrary_constant: bool,
+    },
+    Integral {
+        variable: String,
+        from: String,
+        to: String,
+        primitive: Vec<String>,
+        value: String,
     },
     Empty,
     All,
@@ -117,6 +139,7 @@ struct Problem {
     checks: Vec<input::Check>,
     task: Goal,
     sum: Option<sum::Range>,
+    calculus: Option<calculus::Operation>,
     finite: Option<finite::Domain>,
     target: Option<(input::Expr, Terms, Int)>,
     vars: Vec<String>,
@@ -131,6 +154,20 @@ fn coordinate(n: usize, i: usize) -> Vec<usize> {
 }
 
 impl Problem {
+    // Dense rational coordinates shared by finite differences and calculus.
+    fn coefficients(&self) -> Result<Vec<Q>> {
+        let (terms, den) = &self.rows[0];
+        let degree = terms.last().map_or(0, |(m, _)| m[0]);
+        if degree > 12 || den.bits() > 1024 || terms.iter().any(|(_, c)| c.bits() > 1024) {
+            return Err("polynomial degree or coefficient limit".into());
+        }
+        let mut a = vec![Q::zero(); degree + 1];
+        for (m, c) in terms {
+            a[m[0]] = Q::new(c.clone(), den.clone());
+        }
+        Ok(a)
+    }
+
     fn affine(&self) -> bool {
         self.rows
             .iter()
@@ -330,6 +367,9 @@ impl Problem {
         if depth != 0 {
             return Ok(None);
         }
+        if let Some(op) = &self.calculus {
+            return op.discover(self, left, trace).map(Some);
+        }
         if let Some(range) = &self.sum {
             return range.discover(self, left, trace).map(Some);
         }
@@ -415,6 +455,12 @@ impl Certificate {
             return Err("invalid goal witness".into());
         }
         let p = input::parse(&self.problem)?;
+        if let Some(op) = &p.calculus {
+            if self.depth != 0 || !op.verify(&p, &self.answer) {
+                return Err("invalid calculus identity".into());
+            }
+            return Ok(p);
+        }
         if let Some(range) = &p.sum {
             if self.depth != 0 || !range.verify(&p, &self.answer) {
                 return Err("invalid sum identity".into());
@@ -461,6 +507,9 @@ impl Certificate {
         };
         let mut proof = "grind".to_string();
         let rhs = match &self.answer {
+            Answer::Derivative { .. } | Answer::Antiderivative { .. } | Answer::Integral { .. } => {
+                return calculus::proof(&p, &self.answer)
+            }
             Answer::Sum {
                 coefficients,
                 value,

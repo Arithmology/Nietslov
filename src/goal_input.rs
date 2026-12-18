@@ -1,5 +1,5 @@
 //! Parse the whole request. An unrecognized qualification is never discarded.
-use super::{finite::Domain, sum::Range, Goal, Problem};
+use super::{calculus, finite::Domain, sum::Range, Goal, Problem};
 use crate::{polynomial, Rational as Q, Result};
 use num_traits::{One, Zero};
 use serde_json::{json, Value};
@@ -164,10 +164,16 @@ impl Expr {
     }
 }
 
+pub(super) struct Definition {
+    pub name: char,
+    pub arg: char,
+    body: Expr,
+}
+
 struct Reader<'a> {
     text: &'a str,
     names: &'a mut Vec<String>,
-    definitions: &'a [(char, Expr)],
+    definitions: &'a [Definition],
     checks: &'a mut Vec<Check>,
     left: u32,
 }
@@ -222,14 +228,14 @@ impl Reader<'_> {
                 return self.reduction(name);
             }
             self.text = &self.text[1..];
-            if let Some((_, body)) = self.definitions.iter().find(|(name, _)| *name == c) {
+            if let Some(def) = self.definitions.iter().find(|d| d.name == c) {
                 if !self.eat('(') {
                     return Err("function argument required".into());
                 }
                 let argument = self.group(')')?;
                 // A constant function may not hide an undefined argument.
                 argument.lower()?;
-                return body.substitute(&[argument], &mut 512);
+                return def.body.substitute(&[argument], &mut 512);
             }
             let name = c.to_string();
             let index = if let Some(j) = self.names.iter().position(|v| v == &name) {
@@ -349,8 +355,8 @@ fn notation(s: &str) -> Result<String> {
         .replace('÷', "/"))
 }
 
-fn definitions(header: &str, checks: &mut Vec<Check>) -> Result<Vec<(char, Expr)>> {
-    let mut defs = Vec::new();
+fn definitions(header: &str, checks: &mut Vec<Check>) -> Result<Vec<Definition>> {
+    let mut defs: Vec<Definition> = Vec::new();
     let header = notation(header)?
         .replace(", and ", ";")
         .replace(" and ", ";");
@@ -365,7 +371,7 @@ fn definitions(header: &str, checks: &mut Vec<Check>) -> Result<Vec<(char, Expr)
             || !arg.is_ascii_alphabetic()
             || name == arg
             || defs.len() >= 8
-            || defs.iter().any(|(f, _)| *f == name || *f == arg)
+            || defs.iter().any(|d| d.name == name || d.name == arg)
         {
             return Err("invalid function declaration".into());
         }
@@ -382,7 +388,11 @@ fn definitions(header: &str, checks: &mut Vec<Check>) -> Result<Vec<(char, Expr)
             return Err("expected a unary polynomial".into());
         }
         expr.lower()?;
-        defs.push((name, expr));
+        defs.push(Definition {
+            name,
+            arg,
+            body: expr,
+        });
     }
     Ok(defs)
 }
@@ -461,8 +471,15 @@ fn direct(text: &str) -> Result<Problem> {
         "count" => Goal::Count,
         "factor" => Goal::Factor,
         "sum" => Goal::Sum,
+        "differentiate" => Goal::Derivative,
+        "integrate" => Goal::Integral,
         _ => return Err("unsupported request".into()),
     };
+    let calculation = calculus::read(task, body, &defs)?;
+    if let Some(spec) = &calculation {
+        body = &spec.expression;
+        task = spec.op.goal();
+    }
     let combined;
     let reduction;
     if matches!(task, Goal::Value | Goal::Determine) {
@@ -523,10 +540,17 @@ fn direct(text: &str) -> Result<Problem> {
     let normalized = notation(body)?;
     let (sum, normalized, grouped) = Range::parse(&mut task, &normalized)?;
     let mut vars = vec![];
+    if let Some(name) = calculation.as_ref().and_then(|c| c.variable) {
+        if defs.iter().any(|d| d.name == name) {
+            return Err("conflicting names".into());
+        }
+        vars.push(name.to_string());
+    }
+    let grouped = grouped || calculation.as_ref().is_some_and(|c| c.grouped);
     if let Some(range) = &sum {
         if defs
             .iter()
-            .any(|(c, _)| *c == range.index || range.upper == c.to_string())
+            .any(|d| d.name == range.index || range.upper == d.name.to_string())
         {
             return Err("conflicting names".into());
         }
@@ -584,6 +608,9 @@ fn direct(text: &str) -> Result<Problem> {
     {
         return Err(SYNTAX.into());
     }
+    if calculation.is_some() && (vars.len() != 1 || original.len() != 1) {
+        return Err("expected one polynomial in the indicated variable".into());
+    }
     if task == Goal::Sum && vars.len() != 1 {
         return Err("unbound summand variable".into());
     }
@@ -611,6 +638,7 @@ fn direct(text: &str) -> Result<Problem> {
         checks,
         task,
         sum,
+        calculus: calculation.map(|c| c.op),
         finite,
         target,
         vars,

@@ -216,6 +216,13 @@ class InterfaceTests(TestCase):
         self.assertEqual(ns.verify(result["certificate"])["problem"], question)
         self.assertEqual(ns.construct(question, budget=0)["status"], "unknown")
 
+    def test_polynomial_calculus(self):
+        question = "Integrate (x+2)^2 from -1 to 3"
+        result = ns.construct(question)
+        self.assertEqual(result["answer"]["value"], "124/3")
+        self.assertEqual(ns.verify(result["certificate"])["problem"], question)
+        self.assertEqual(ns.construct("Differentiate x^3 at x=-2")["answer"]["value"], "12")
+
     def test_reading_a_question_preserves_the_original(self):
         question = "What percent of 45 is 12?"
         result = ns.construct(question)

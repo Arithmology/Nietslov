@@ -95,6 +95,22 @@ The [experiment](experiments/README.md#when-is-a-list-of-roots-complete)
 also includes a case where one root is found and the solver withholds
 the answer because a quadratic remains.
 
+## How can the same representation give a slope and an integral?
+
+```sh
+nietslov construct '{"problem":"Differentiate (x+2)^2 at x=3"}'
+nietslov construct '{"problem":"Integrate (x+2)^2 from -1 to 3"}'
+nietslov run polynomial-calculus --output calculus
+nietslov verify --verifier lean - < calculus/certificate14.json
+```
+
+Nietslov puts the polynomial in the same coordinates it uses for
+finite sums. One direction gives the slope 10 at x = 3. Inverting the
+map gives a family of antiderivatives. The constant cancels between
+the endpoints, leaving 124/3. Lean checks the difference quotient
+limit for the derivative and convergence of tagged sums for the
+integral.
+
 ## What did the solver understand?
 
 ```sh

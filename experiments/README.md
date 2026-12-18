@@ -305,6 +305,38 @@ local release medians include construction of the index and exclude Lean.
 
 The extra work pays for parsing and deriving the test and bounds.
 
+## Can one polynomial representation prove slopes and integrals?
+
+Run `nietslov run polynomial-calculus --output calculus` with Lean
+4.37.1 on PATH. The [study](polynomial_calculus.rs) uses the same
+polynomial coordinates as the finite sum experiment. Dropping the
+constant and scaling coordinate k by k gives a diagonal map. Inverting
+it recovers every coefficient except the constant. Definite integrals
+cancel that free coordinate.
+
+For a direct external check, run `(cd calculus && lean Proof14.lean)`.
+The [Lean library](../lean/Calculus.lean) builds a bounded quadratic
+remainder by induction on Horner form. It proves the difference
+quotient limit and bounds the error of a sum over arbitrary tagged
+subintervals. Each exported file includes the library and a proof
+that the original expression agrees with the discovered model.
+
+The previous release answered none of 30 independent requests. The
+new version answered 22, each checked natively and by Lean. The
+remaining eight include mismatched variables, an undefined function,
+ambiguous scope, a singular integral and a degree above the limit.
+Independent controls apply the chain rule and a change of variable
+directly to powers of affine functions. All 120 slopes and 120 definite
+integrals agreed with those controls.
+
+Across seven alternating samples of 100 batches, the median time per
+30 requests through the installed release `agent --jsonl` interface
+rose from 241 to 559 µs. On the preceding `question-roles` requests it
+rose from 946 to 957 µs. All responses on that batch were byte-identical.
+These measurements exclude Lean. The shared degree check now reports
+`polynomial degree or coefficient limit` for the degree-17 sum. It still
+withholds the answer.
+
 ## Does a change of wording preserve the requested quantity?
 
 Run `nietslov run question-roles --output roles` with Lean 4.37.1 on
