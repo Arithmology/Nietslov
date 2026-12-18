@@ -38,6 +38,10 @@ fn bounded(q: Q) -> Result<Q> {
 }
 
 pub(super) fn closed(e: &Expr) -> Result<Q> {
+    // Composed observations already supply exact values for these inputs.
+    if let Expr::Number(q) = e {
+        return bounded(q.clone());
+    }
     let (terms, den) = e.compile(0).map_err(|_| SYNTAX)?;
     bounded(
         terms

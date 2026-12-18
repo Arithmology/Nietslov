@@ -67,6 +67,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::relational_models),
     },
     Experiment {
+        name: "finite-expressions",
+        title: "Can a finite distribution retain the operands of an exact expression?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::finite_expressions),
+    },
+    Experiment {
         name: "quadratic-witnesses",
         title: "Can irrational inputs attain a rational observation?",
         requires: &["Lean 4.37.1"],
@@ -494,6 +500,7 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
                 | "periodic-observations"
                 | "product-bounds"
                 | "quadratic-witnesses"
+                | "finite-expressions"
                 | "relational-models"
                 | "statement-recovery"
                 | "definition-closure"
