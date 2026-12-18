@@ -926,6 +926,25 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
         )?),
         "cycles" => cycles(&args["successor"])?,
         "reachable" => reachable(args)?,
+        "spectrum" => {
+            use crate::transfer::spectrum::{discover, DEFAULT_BUDGET};
+            let system = parse::<crate::transfer::System>(&args["system"])?;
+            let budget = optional(args, "budget", size)?.unwrap_or(DEFAULT_BUDGET);
+            let answers = optional(args, "answers", parse::<Vec<Vec<Option<bool>>>>)?;
+            if let Some(q) = &answers {
+                if q.iter()
+                    .any(|r| r.len() != system.first().map_or(0, Vec::len))
+                {
+                    return Err("expected one answer or null per question".into());
+                }
+            }
+            let report = discover(&system, budget)?;
+            let completed = match (&report, answers) {
+                (Some(d), Some(q)) if d.questions.is_some() => Some(d.apply(&q)?),
+                _ => None,
+            };
+            json!({"finished":report.is_some(),"spectrum":report,"answers":completed})
+        }
         "necessity" => {
             let table = parse::<crate::transfer::System>(&args["system"])?;
             let budget = optional(args, "budget", size)?.unwrap_or(1_048_576);

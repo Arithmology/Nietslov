@@ -815,3 +815,48 @@ on the four precomputed evaluations. Discovery from the three
 polynomials took 6.96 µs. Replaying the certificate and answering the
 four rows together took 3.79 µs. Discovery on all 14 took 96.6 µs.
 These medians exclude Lean, input conversion and the independent checks.
+
+## Where does zero come from?
+
+Run `nietslov run spectrum --output spectrum` with the standalone binary.
+[The experiment](spectrum.rs) reuses the 14 coefficient lists in
+[questions](questions.rs) to build an environment. Only its transition
+table goes to the engine. Rows and action columns are relabeled.
+
+Take the four residues 1, 3, 5 and 6 modulo seven. They realize all
+four combinations of the two denominator tests from the earlier study.
+A hidden state consists of four field elements. An action multiplies
+each element by the value of its polynomial at the corresponding residue.
+This gives 2,401 states. The engine receives no factorization of that
+state space, coordinate names, field, formula, sample inputs or zero labels.
+
+It finds 1,321 different effects of action sequences and four points.
+The study checks the value at each point against the hidden multiplier
+for every effect, up to renaming. All 56 individual answers agree with
+direct evaluation. Items 103 and 272 together recover all 14 answers
+on this domain, including the inclusive OR for 106. Over the complex
+numbers, the earlier experiment needs eight. These are different domains.
+
+The choice of four residues matters. The study also runs all 35 subsets
+of size four, allowing 150 million work units per subset.
+
+- Five recover every answer. A control that waits for the entire local
+  transformation to become absorbing succeeds on only two of those five.
+  In the other three, a distinction can disappear while a smaller context
+  survives. The engine detects that no return to the original context
+  can contain this action.
+- The other 30 include 0 or 4, where none of the polynomials vanishes
+  modulo seven. The engine finds no common zero test. A sequence of
+  nonzero multipliers cannot reveal the missing loss at those positions.
+
+At all three residues modulo three, keeping the coefficients and switching
+from multiplication to addition replaces three points with one reversible
+context. It has no zero test. On the multiplicative table the earlier
+`necessity` operation and `spectrum` agree on all 21 effects and their
+successors. The former reports implications between differences. The
+latter constructs local values and answer rules.
+
+Local release medians over seven samples were 249 µs for `necessity` and
+112 µs for `spectrum` on that smaller table. On 2,401 states discovery took
+302 ms. Applying the result to all four partial rows took 0.26 µs.
+Timings exclude table generation, serialization and the separate sweep.

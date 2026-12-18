@@ -45,6 +45,21 @@ The first two sites are independent. The third is the second minus half the
 first, so the new reading reconstructs as `[3, 5, 7/2]`. The returned
 `ports` and `weights` let any caller resume without the original readings.
 
+## Where do the questions come from?
+
+```sh
+nietslov spectrum '{"system":[[0,0,0],[1,0,0],[0,2,0],[1,2,0]]}'
+```
+
+All we supply is what each of three actions does to four states.
+Nietslov finds two [points](docs/api.md#discovering-a-common-domain).
+At each point it asks which actions make a return impossible. The first
+two actions have opposite answers. The third always prevents return.
+
+Run `nietslov run spectrum --output spectrum` to repeat the
+[experiment with 14 anonymous actions](experiments/README.md#where-does-zero-come-from).
+The hidden arithmetic is used only to make the experiment and check it.
+
 ## Which questions answer other questions?
 
 ```sh

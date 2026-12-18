@@ -9,6 +9,9 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 mod blindspots;
 pub use blindspots::{audit, Audit, Inspection, Probe, Verdict, Witness};
 
+#[path = "spectrum.rs"]
+pub mod spectrum;
+
 #[path = "necessity.rs"]
 mod necessity;
 pub use necessity::{necessity, Difference, Necessity};

@@ -71,6 +71,14 @@ class FiniteTests(TestCase):
         proof["witness"]["decoders"].clear()
         self.assertFalse(ns.verify(proof)["valid"])
 
+    def test_spectrum(self):
+        system = [[0, 0, 0], [1, 0, 0], [0, 2, 0], [1, 2, 0]]
+        d = ns.spectrum(iter(system), answers=[[True, None, None], [True, True, None]])
+        self.assertEqual(d["answers"], [[True, False, True], None])
+        self.assertEqual(len(d["spectrum"]["points"]), 2)
+        self.assertFalse(ns.spectrum(system, budget=0)["finished"])
+        self.assertIsNone(ns.spectrum([[1], [0]])["spectrum"]["questions"])
+
     def test_necessity(self):
         system = [[0], [0]]
         proof = ns.necessity(iter(system))["proof"]
@@ -229,6 +237,7 @@ class InterfaceTests(TestCase):
             renewal=dict(readings=list("XABACA"), attempts=[9, 0, 1, 1, 0]),
             transfer=dict(systems=[[[0], [0], [1]], [[0, 0], [0, 0], [0, 1]]]),
             blindspots=dict(systems=[[[1], [0]], [[1], [2], [3], [0]]]),
+            spectrum=dict(system=[[1], [0]]),
             necessity=dict(system=[[1], [2], [3], [0]]),
             induce=dict(readings=["A", "B", "A", "C"], queries=[[3, 2, 0]]),
             history=dict(machine=machine, words=[[0, 0]]),

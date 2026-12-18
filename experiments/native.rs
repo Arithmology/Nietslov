@@ -190,6 +190,8 @@ mod questions;
 mod reductions;
 #[path = "renewal.rs"]
 mod renewal;
+#[path = "spectrum.rs"]
+mod spectrum;
 #[path = "transfer.rs"]
 mod transfer;
 pub use absence::absence;
@@ -208,6 +210,7 @@ pub use quarter::quarter;
 pub use questions::study as questions;
 pub use reductions::study as reductions;
 pub use renewal::renewal;
+pub use spectrum::study as spectrum;
 pub use transfer::transfer;
 
 fn q(i: i32) -> Rational {

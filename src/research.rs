@@ -37,6 +37,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::reductions),
     },
     Experiment {
+        name: "spectrum",
+        title: "Can unnamed actions reveal a domain, local values and a zero test?",
+        requires: &[],
+        native: Some(experiments::spectrum),
+    },
+    Experiment {
         name: "questions",
         title: "Which polynomial questions answer other questions?",
         requires: &["Lean 4.37.1"],

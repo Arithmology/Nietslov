@@ -8,7 +8,7 @@ use crate::{
 };
 use serde_json::{json, Value};
 
-const ITEMS: &[(usize, &[i32])] = &[
+pub(super) const ITEMS: &[(usize, &[i32])] = &[
     (98, &[-3, -5, 2]),
     (99, &[-2, 6, 1]),
     (100, &[-4, 2, 3]),
