@@ -1,0 +1,68 @@
+//! Counts, full fibers and observables on independently generated integer systems.
+use super::sample;
+use crate::{
+    goal::{discover, Answer, DEFAULT_BUDGET},
+    grid, lean, Nat, Result,
+};
+use serde_json::{json, Value};
+
+pub fn study() -> Result<Value> {
+    let requests = [
+        "Determine r*s given r+s=1",
+        "Determine r*s given r+s=1 over nonnegative integers",
+        "Determine r*s given r+s=3 over nonnegative integers",
+        "Solve 5h+7k=70 over nonnegative integers",
+        "Count 5h+7k=70 over nonnegative integers",
+        "Count 5h-7k=70 over nonnegative integers",
+        "Count 5h-7k=70 over 0..15",
+        "Solve u^2+v^2=25 over 0..7",
+        "Count u+v=5; u*v=6 over nonnegative integers",
+        "Determine v given u+v=0; u=1 over 0..4",
+    ];
+    let mut cases = Vec::new();
+    for problem in requests {
+        let d = discover(problem, DEFAULT_BUDGET);
+        if let Some(c) = &d.certificate {
+            if c.problem != problem || !c.verify() || !lean::verify_goal(c)? {
+                return Err("invalid finite result".into());
+            }
+        }
+        cases.push(
+            json!({"problem":problem,"certificate":d.certificate,"work":d.work,
+            "reason":d.reason,"trials":d.trials}),
+        );
+    }
+    // Same exact counting task for all three paths. The old interface
+    // needs both a bounding box and a hand-supplied polynomial test.
+    let mut controls = vec![];
+    for b in [14u32, 70, 350] {
+        let q = format!("Count 5h+7k={b} over nonnegative integers");
+        let infer = || match discover(&q, DEFAULT_BUDGET).certificate.map(|c| c.answer) {
+            Some(Answer::Count { count }) => Ok(count),
+            _ => Err("missing count".to_string()),
+        };
+        let bounds = [Nat::from(b / 5), Nat::from(b / 7)];
+        let f = json!(["-", ["+", ["*", 5, "x0"], ["*", 7, "x1"]], b]);
+        let expr = json!(["-", 0, ["*", f, f]]);
+        let supplied = || {
+            Ok(
+                grid::index(&bounds, &expr, None, Some(DEFAULT_BUDGET), false)?
+                    .graph
+                    .ok_or("incomplete graph")?
+                    .count()
+                    .to_string(),
+            )
+        };
+        let exhaustive = (0..=b / 5)
+            .flat_map(|x| (0..=b / 7).map(move |y| (x, y)))
+            .filter(|&(x, y)| 5 * x + 7 * y == b)
+            .count()
+            .to_string();
+        if infer()? != exhaustive || supplied()? != exhaustive {
+            return Err("count mismatch".into());
+        }
+        controls.push(json!({"problem":q,"count":exhaustive,
+            "supplied":sample(5,supplied)?,"automatic":sample(5,infer)?}));
+    }
+    Ok(json!({"cases":cases,"controls":controls}))
+}

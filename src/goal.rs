@@ -7,8 +7,11 @@ use num_traits::Zero;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+#[path = "goal_finite.rs"]
+mod finite;
 #[path = "goal_input.rs"]
 mod input;
+pub use finite::IndexTrial;
 
 pub const SCHEMA: &str = "nietslov/goal/v1";
 pub const DEFAULT_BUDGET: usize = 16_384;
@@ -21,6 +24,7 @@ pub enum Goal {
     Polynomial,
     Solutions,
     Determine,
+    Count,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -40,6 +44,13 @@ pub enum Answer {
         value: String,
         example: BTreeMap<String, String>,
     },
+    Count {
+        count: String,
+    },
+    Points {
+        variables: Vec<String>,
+        points: Vec<Vec<u32>>,
+    },
     Empty,
     All,
 }
@@ -58,6 +69,8 @@ pub struct Trial {
     pub depth: usize,
     pub equations: usize,
     pub coordinates: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub index: Option<IndexTrial>,
 }
 
 #[derive(Debug, Serialize)]
@@ -71,6 +84,7 @@ pub struct Discovery {
 
 struct Problem {
     task: Goal,
+    finite: Option<finite::Domain>,
     target: Option<(input::Expr, Terms, Int)>,
     vars: Vec<String>,
     original: Vec<input::Expr>,
@@ -178,6 +192,7 @@ impl Problem {
             depth,
             equations: sparse.len(),
             coordinates: width,
+            index: None,
         });
         if sparse.is_empty() && self.target.is_none() {
             return Ok(Some(Answer::All));
@@ -244,6 +259,12 @@ impl Problem {
     }
 
     fn at(&self, depth: usize, left: &mut usize, trace: &mut Vec<Trial>) -> Result<Option<Answer>> {
+        if let Some(domain) = self.finite {
+            if depth != 0 {
+                return Ok(None);
+            }
+            return finite::solve(self, domain, left, trace).map(Some);
+        }
         if matches!(self.task, Goal::Solutions | Goal::Determine) {
             return self.trial(depth, left, trace);
         }
@@ -331,6 +352,9 @@ impl Certificate {
     /// of both the discovered feature space and the native elimination.
     pub fn lean_source(&self) -> Result<String> {
         let p = self.checked()?;
+        if let Some(domain) = p.finite {
+            return finite::proof(&p, domain, &self.answer);
+        }
         let n = p.vars.len();
         let params = if n == 0 {
             String::new()
@@ -345,6 +369,9 @@ impl Certificate {
         };
         let mut proof = "grind".to_string();
         let rhs = match &self.answer {
+            Answer::Count { .. } | Answer::Points { .. } => {
+                return Err("missing finite domain".into())
+            }
             Answer::Determined { value, example } => {
                 let witness = p
                     .vars

@@ -1,5 +1,5 @@
 //! Parse the whole request. An unrecognized qualification is never discarded.
-use super::{Goal, Problem};
+use super::{finite::Domain, Goal, Problem};
 use crate::{polynomial, Rational as Q, Result};
 use num_traits::{One, Zero};
 use serde_json::{json, Value};
@@ -22,7 +22,7 @@ const SYNTAX: &str = "unsupported expression";
 impl Expr {
     // Limit both the materialized tree and the number of uncollected
     // products before asking the shared polynomial compiler to expand.
-    fn lower(&self) -> Result<(Value, usize, usize)> {
+    pub(super) fn lower(&self) -> Result<(Value, usize, usize)> {
         let join =
             |op: char, (a, na, ta): (Value, usize, usize), (b, nb, tb): (Value, usize, usize)| {
                 let terms = if op == '*' { ta * tb } else { ta + tb };
@@ -205,8 +205,28 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
         "expand" | "simplify" => Goal::Polynomial,
         "solve" => Goal::Solutions,
         "determine" => Goal::Determine,
+        "count" => Goal::Count,
         _ => return Err("unsupported request".into()),
     };
+    let (body, finite) = if matches!(task, Goal::Solutions | Goal::Determine | Goal::Count) {
+        if let Some(s) = body.strip_suffix(" over nonnegative integers") {
+            (s, Some(Domain::Inferred))
+        } else if let Some((s, upper)) = body.rsplit_once(" over 0..") {
+            (
+                s,
+                Some(Domain::Box(
+                    upper.parse::<u32>().map_err(|_| "invalid bound")?,
+                )),
+            )
+        } else {
+            (body, None)
+        }
+    } else {
+        (body, None)
+    };
+    if task == Goal::Count && finite.is_none() {
+        return Err("integer domain required".into());
+    }
     if body.contains('@') {
         return Err(SYNTAX.into());
     }
@@ -259,7 +279,8 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
             left: 48,
         };
         let a = p.sum()?;
-        let expr = if !is_target && matches!(task, Goal::Solutions | Goal::Determine) {
+        let expr = if !is_target && matches!(task, Goal::Solutions | Goal::Determine | Goal::Count)
+        {
             if !p.eat('=') {
                 return Err("expected equality".into());
             }
@@ -297,6 +318,7 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
     };
     Ok(Problem {
         task,
+        finite,
         target,
         vars,
         original,

@@ -256,6 +256,35 @@ The forward path also classifies actions. Both methods agree on class
 counts and future outputs. Counting shows that compression can disappear.
 The number of boundaries can grow linearly with the largest threshold.
 
+## When does the domain determine the answer?
+
+Run `nietslov run finite-goals --output integer-goals` with Lean 4.37.1
+on PATH. The [study](finite_goals.rs) starts with r + s = 1. Over
+nonnegative integers the engine infers both upper bounds, finds two
+assignments and verifies that both yield r·s = 0. Changing the sum to
+three leaves that product undetermined. Removing the domain also loses
+the conclusion.
+
+An assignment satisfies a finite list of equalities precisely when the
+negative sum of squared residuals is nonnegative. This lets the solver
+reuse its existing counted decision graph. Six of ten requests receive
+certificates checked by Lean. The four misses distinguish a missing
+field conclusion, a varying quantity, a missing bound and inconsistent
+premises. Run `(cd integer-goals && lean Proof1.lean)` to check the
+first integer result separately.
+
+For 5h + 7k = b, compare direct enumeration, a manually specified index
+and the new search. The two index paths agree with enumeration. The
+local release medians include construction of the index and exclude Lean.
+
+| b | Points | Supplied test and bounds | Automatic |
+|---:|---:|---:|---:|
+| 14 | 1 | 18.5 µs | 27.8 µs |
+| 70 | 3 | 114.1 µs | 124.4 µs |
+| 350 | 11 | 331.8 µs | 341.1 µs |
+
+The extra work pays for parsing and deriving the test and bounds.
+
 ## Which quantity is determined?
 
 Run `nietslov run goal-discovery --output goals` with Lean 4.37.1 on PATH.

@@ -51,6 +51,16 @@ with a reproducible experiment in the same pull request.**
   first. For every benchmark run assign a fresh isolated sub-agent and
   follow [the fixed protocol](benchmarks/TEMPLATE.md) verbatim. Report
   each group of 60 and separate autonomous answers from assisted controls.
+  Run the [single-request control](benchmarks/assisted/TEMPLATE.md) with
+  its own fresh evaluator using the original frozen files, never new
+  transcriptions. Check the external manifest against the copy here.
+  Keep the three scores separate and compare them on identical inputs.
+  Report a table by group and overall with the change from the previous
+  round in percentage points. Answered uses all questions. Incorrect uses
+  only answers. Show a dash for no denominator. Mark higher coverage or
+  lower error green, the reverse red, and unchanged values neutral.
+  Render the history with `node benchmarks/report.mjs REPORT.html LABEL
+  RAW_DIR ASSISTED_DIR LABEL RAW_DIR ASSISTED_DIR ...` in chronological order.
 
 - Every experiment must be fully reproducible through the installed
   `nietslov` CLI. Bundle its inputs, declare its dependencies, document

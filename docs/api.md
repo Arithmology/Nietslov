@@ -273,7 +273,7 @@ Negative powers require scalar bases. Write explicit products when in
 doubt. Adjacent coefficients and letters are allowed. Separate equations
 with semicolons. Simple inline LaTeX with braced fractions is supported.
 The language describes identities over fields of characteristic zero.
-Additional domain conditions such as integrality require separate support.
+For a finite integer domain use the form below.
 
 The solver expands each equality as a polynomial equal to zero. It tries
 the original equations and then products with monomials of total degree
@@ -299,6 +299,40 @@ Lean proves the parsed identity, solution equivalence or forced value with
 existence directly. The translation from text to mathematics is outside the
 Lean proof. Inspect it using `lean_source`. An external proof that fails
 to compile is a verification error.
+
+### Integer domains
+
+```sh
+nietslov construct '{"problem":"Count 5h+7k=70 over nonnegative integers"}'
+nietslov construct '{"problem":"Solve u^2+v^2=25 over 0..7"}'
+echo '{"operation":"construct","problem":"Determine r*s given r+s=1 over nonnegative integers"}' | nietslov agent
+```
+
+Append `over 0..N` for one inclusive range applying to every variable.
+With `over nonnegative integers`, the solver needs to prove an upper
+bound for each variable. It uses affine rows whose nonzero variable
+coefficients all have the same sign. The smallest bound found for each
+variable is retained. A missing bound gives `unknown`.
+
+Use integer constants and polynomial sums, differences and products
+including positive integer powers. Each expression is limited to 64
+uncollected terms. Bounds must fit in an unsigned 32-bit integer.
+
+- `Count` returns the exact cardinality as a decimal string.
+- `Solve` lists the complete set of points in lexicographic order, with
+  variable names in first appearance order. More than 256 points gives
+  `unknown`. Counting has no such limit.
+- `Determine` returns a common value and a satisfying assignment. The
+  solver first counts all feasible assignments. It then imposes the
+  value observed at one witness and checks that the count is unchanged.
+  No feasible assignment or more than one possible value gives `unknown`.
+
+The shared work allowance counts completed index states and addressed
+points. Each trial's `index` records bounds, states and the count, which
+is null on incomplete search. The native checker rebuilds the index.
+The Lean export checks the original integer predicates by independent
+enumeration and proves any derived bounds. Large boxes can exceed the
+external verifier's resources even when the counted index is small.
 
 ## Discovering infinite families
 
