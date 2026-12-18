@@ -75,6 +75,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::relational_models),
     },
     Experiment {
+        name: "periodic-observations",
+        title: "How much of a periodic domain must be examined?",
+        requires: LEAN,
+        native: Some(experiments::periodic_observations),
+    },
+    Experiment {
         name: "observation-bounds",
         title: "Which bounds on the observation can be attained?",
         requires: LEAN,

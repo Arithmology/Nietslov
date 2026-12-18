@@ -172,7 +172,7 @@ pub(super) fn read(
         names: &mut names,
         definitions: defs,
         checks,
-        defer: false,
+        mode: super::ReadMode::Eager,
         symbols: None,
         left: 48,
     };
@@ -204,6 +204,7 @@ impl Matrix {
             clauses: vec![],
             unit: None,
             space: None,
+            periodic: None,
             task: Goal::Matrix,
             checks,
             matrix: None,

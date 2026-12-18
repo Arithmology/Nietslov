@@ -24,7 +24,7 @@ pub(super) enum Object {
 
 pub(super) type Symbols = BTreeMap<String, Object>;
 
-fn name(s: &str) -> Result<&str> {
+pub(super) fn name(s: &str) -> Result<&str> {
     let s = s.trim();
     if s.len() > 24
         || !s.starts_with(|c: char| c.is_ascii_alphabetic())
@@ -134,7 +134,7 @@ fn expression(text: &str, symbols: &Symbols, checks: &mut Vec<Check>) -> Result<
         text,
         names: &mut vec![],
         definitions: &[],
-        defer: false,
+        mode: super::ReadMode::Eager,
         symbols: Some(symbols),
         checks,
         left: 48,
@@ -687,6 +687,7 @@ impl<'a> Model<'a> {
             clauses: vec![],
             unit: None,
             space: None,
+            periodic: None,
             finite: None,
             sum: None,
             matrix: None,

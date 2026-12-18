@@ -242,6 +242,20 @@ the conditions. Nietslov derives the open interval 5 < z < 6, chooses
 11/2 and verifies the full assignment. The [experiment](experiments/README.md#can-a-forced-observation-be-attained-inside-the-allowed-region)
 also tests when the only possible point lies on an excluded boundary.
 
+## How much of a billion integers must we examine?
+
+```sh
+nietslov construct '{"problem":"Model natural t; t>30; mod(t,8)=2; mod(t,6)=4; minimum t"}'
+nietslov run periodic-observations --output periods
+nietslov verify --verifier lean - < periods/certificate0.json
+```
+
+The first answer is **34**. The two remainders repeat together every
+24 steps. Starting at 31, Nietslov needs four checks to find the first
+match. The [experiment](experiments/README.md#how-much-of-a-periodic-domain-must-be-examined)
+also counts matches over a billion integers using 195 positions. Lean
+proves that the same block repeats throughout the requested interval.
+
 ## How far can the observation go?
 
 ```sh

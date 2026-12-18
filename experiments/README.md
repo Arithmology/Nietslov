@@ -305,6 +305,30 @@ local release medians include construction of the index and exclude Lean.
 
 The extra work pays for parsing and deriving the test and bounds.
 
+## How much of a periodic domain must be examined?
+
+Run `nietslov run periodic-observations --output periods` with Lean
+4.37.1 on PATH. Replay the first certificate using
+`nietslov verify --verifier lean - < periods/certificate0.json`.
+
+Between 12 and 1,000,000,011 inclusive, how many integers have exactly
+one of two properties, a remainder of 1 modulo 13 or divisibility by 15?
+The [study](periodic_observations.rs) supplies the interval and predicates.
+Nietslov finds a period of 195. Each block contains 26 matches, and the
+last 25 positions add four. The result is **133,333,334**. Lean proves
+the period and the count over the original interval. The study also
+compares 216 generated polynomial filters with direct enumeration.
+
+Across the 16 fixed requests, the preceding release (0bf4eb3) answered
+two and this version answers eleven. The two old answers agree. All
+eleven certificates pass native replay and Lean. The other five requests
+cover incompatible constraints, a zero modulus, an unsupported exclusion
+and two missing upper bounds. The installed release agent took 179 µs
+before and 247 µs after per 16 requests, including the nine new solves.
+Six unchanged requests returned identical responses in 376 and 374 µs.
+These local medians use seven alternating samples of 100 batches after
+warmup and exclude Lean.
+
 ## Which bounds on the observation can be attained?
 
 Run `nietslov run observation-bounds --output bounds` with Lean 4.37.1

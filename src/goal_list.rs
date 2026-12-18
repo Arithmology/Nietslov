@@ -79,6 +79,9 @@ impl Reader<'_> {
     }
 
     pub(super) fn reduction(&mut self, name: &str) -> Result<Expr> {
+        if self.mode == super::ReadMode::Modular && name != "mod" {
+            return Err(SYNTAX.into());
+        }
         if matches!(name, "sqrt" | "binom") && self.eat('{') {
             let mut args = vec![self.group('}')?];
             if name == "binom" {
