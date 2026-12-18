@@ -323,6 +323,11 @@ fn close(
     } else {
         candidates(&cs, left)?
     };
+    // An unrestricted determination cannot discard any candidates.
+    // Reject a nonsingleton before spending work on its factors.
+    if p.task == super::Goal::Determine && roots.len() != 1 && p.guards.is_empty() {
+        return Err(UNKNOWN.into());
+    }
     let mut excluded = vec![];
     let mut possible = vec![];
     let mut powers = vec![];

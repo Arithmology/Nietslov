@@ -106,6 +106,14 @@ fn never_weaken_a_question_to_fit() {
 }
 
 #[test]
+fn unrestricted_projections_keep_their_budget() {
+    let q = "Determine x^5 given (x-2)^3=0";
+    let d = discover(q, 1072);
+    assert_eq!(json!(d.certificate.unwrap().answer)["value"], "32");
+    assert_eq!(discover("Determine x given x^2=4", DEFAULT_BUDGET).work, 39);
+}
+
+#[test]
 fn interface_and_bounded_expansion() {
     let spec = execute(&json!({"operation":"describe","name":"construct"})).unwrap();
     let result = execute(&spec["example"]).unwrap();
