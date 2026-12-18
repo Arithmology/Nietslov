@@ -242,6 +242,22 @@ the conditions. Nietslov derives the open interval 5 < z < 6, chooses
 11/2 and verifies the full assignment. The [experiment](experiments/README.md#can-a-forced-observation-be-attained-inside-the-allowed-region)
 also tests when the only possible point lies on an excluded boundary.
 
+## How far can the observation go?
+
+```sh
+nietslov construct '{"problem":"Model real a,b; a+b=10; a*b<=16; minimum 3*a^2+3*b^2+1"}'
+nietslov run observation-bounds --output bounds
+nietslov verify --verifier lean - < bounds/certificate5.json
+```
+
+Nietslov finds **205**, attained at (8, 2). It derives an identity
+expressing the objective minus 205 as a multiple of the given equality
+plus six times the unused margin 16 − ab. Every feasible point therefore
+scores at least 205. Change `<=` to `<` and the value can be approached
+but never reached. The solver withholds an answer.
+The [experiment](experiments/README.md#which-bounds-on-the-observation-can-be-attained)
+also uses inequalities to select among possible roots.
+
 ## Which quantities does the question leave implicit?
 
 ```sh

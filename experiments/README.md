@@ -305,6 +305,41 @@ local release medians include construction of the index and exclude Lean.
 
 The extra work pays for parsing and deriving the test and bounds.
 
+## Which bounds on the observation can be attained?
+
+Run `nietslov run observation-bounds --output bounds` with Lean 4.37.1
+on PATH. The [study](observation_bounds.rs) supplies the original equations,
+inequalities and objective to the public engine. Replay a proof using
+`nietslov verify --verifier lean - < bounds/certificate5.json`.
+
+The solver projects inequalities onto the requested quantity. In one
+case (x + y)² = 49, x ≥ −4 and y > −3. The last two conditions rule out
+−7 together. Relaxing the last condition to y ≥ −3 leaves both signs
+possible. In another case the solver constructs the identity
+
+```text
+3a² + 3b² + 1 − 205 = 3(a + b + 10)(a + b − 10) + 6(16 − ab)
+```
+
+when a + b = 10 and ab ≤ 16. The witness (8, 2) attains 205. Relaxing
+the product bound to 40 gives a lower bound that cannot be attained.
+No answer is issued for that case.
+
+On the same 22 requests the preceding release at `b45ab42` answered two.
+The new solver preserves both and adds twelve. Native and Lean checks
+cover all fourteen answers. Eight controls stay open, including a strict
+endpoint, a fractional optimizer for an integer variable and an unbounded
+objective. A second check varies the slopes and sizes of triangles with
+integral vertices. All 150 optima agree with independent enumeration of
+the integer lattice, including constant objectives and optimal edges.
+
+On this machine the median release time per batch of 22 requests through
+`agent --jsonl` rose from 1.032 to 2.106 ms. The previous binary rejected
+the new extrema at input. A control batch of six unchanged requests gave
+byte-identical replies in 0.331 and 0.332 ms respectively. Timings use
+seven alternating samples of 100 batches after warmup and exclude Lean.
+The installed study also measures search without serialization.
+
 ## Can a forced observation be attained inside the allowed region?
 
 Run `nietslov run affine-witnesses --output witnesses` with Lean

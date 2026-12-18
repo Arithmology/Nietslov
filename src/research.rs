@@ -75,6 +75,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::relational_models),
     },
     Experiment {
+        name: "observation-bounds",
+        title: "Which bounds on the observation can be attained?",
+        requires: LEAN,
+        native: Some(experiments::observation_bounds),
+    },
+    Experiment {
         name: "affine-witnesses",
         title: "Can a forced observation be attained inside the allowed region?",
         requires: LEAN,

@@ -39,6 +39,8 @@ pub enum Goal {
     Polynomial,
     Solutions,
     Determine,
+    Minimum,
+    Maximum,
     Image,
     Count,
     Factor,
@@ -65,6 +67,11 @@ pub enum Answer {
     Determined {
         value: String,
         example: BTreeMap<String, String>,
+    },
+    Extremum {
+        value: String,
+        example: BTreeMap<String, String>,
+        weights: Vec<(usize, String)>,
     },
     Image {
         values: Vec<String>,
@@ -244,19 +251,22 @@ impl Problem {
         }
     }
 
+    fn evaluate_terms(terms: &Terms, point: &[Q]) -> Q {
+        terms
+            .iter()
+            .map(|(m, c)| {
+                m.iter()
+                    .zip(point)
+                    .filter(|(d, _)| **d != 0)
+                    .fold(Q::from_integer(c.clone()), |v, (&d, q)| v * q.pow(d as i32))
+            })
+            .sum()
+    }
+
     fn satisfies(&self, point: &[Q]) -> bool {
-        self.rows.iter().all(|(terms, _)| {
-            terms
-                .iter()
-                .map(|(m, c)| {
-                    m.iter()
-                        .zip(point)
-                        .filter(|(p, _)| **p != 0)
-                        .fold(Q::from_integer(c.clone()), |v, (&p, x)| v * x.pow(p as i32))
-                })
-                .sum::<Q>()
-                .is_zero()
-        })
+        self.rows
+            .iter()
+            .all(|(ts, _)| Self::evaluate_terms(ts, point).is_zero())
     }
 
     // Multiply zero equations by all monomials up to a small total degree.
@@ -439,6 +449,9 @@ impl Problem {
         }
         if let Some(space) = &self.space {
             return space.solve(self, left, trace).map(Some);
+        }
+        if matches!(self.task, Goal::Minimum | Goal::Maximum) {
+            return self.extremum(left, trace).map(Some);
         }
         if let Some(matrix) = &self.matrix {
             return matrix.discover(left, trace).map(Some);
@@ -689,6 +702,14 @@ impl Certificate {
         if p.task == Goal::Image {
             return Err("missing image identity".into());
         }
+        if matches!(p.task, Goal::Minimum | Goal::Maximum) {
+            if self.depth != 0 {
+                return Err("invalid bound depth".into());
+            }
+            let mut limit = DEFAULT_BUDGET;
+            p.check_bound(&self.answer, &mut limit)?;
+            return Ok(p);
+        }
         if let Some(op) = &p.calculus {
             if self.depth != 0 || !op.verify(&p, &self.answer) {
                 return Err("invalid calculus identity".into());
@@ -739,6 +760,9 @@ impl Certificate {
         if let Some(proof) = &self.projection {
             return proof.lean(&p, &self.answer);
         }
+        if matches!(p.task, Goal::Minimum | Goal::Maximum) {
+            return p.bound_lean(&self.answer);
+        }
         if let Some(space) = &p.space {
             return space.proof(&p, &self.answer);
         }
@@ -762,6 +786,7 @@ impl Certificate {
         };
         let mut proof = "grind".to_string();
         let rhs = match &self.answer {
+            Answer::Extremum { .. } => return Err("unexpected extremum".into()),
             Answer::Derivative { .. } | Answer::Antiderivative { .. } | Answer::Integral { .. } => {
                 return calculus::proof(&p, &self.answer)
             }
