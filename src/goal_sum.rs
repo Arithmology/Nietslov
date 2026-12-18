@@ -5,7 +5,6 @@ use crate::{linear, Int, Rational as Q, Result};
 use num_traits::{One, Zero};
 
 const SYNTAX: &str = "expected a polynomial sum with natural endpoints";
-const LIMIT: usize = 12;
 pub(super) struct Range {
     pub index: char,
     start: Int,
@@ -28,19 +27,6 @@ fn letter(s: &str) -> Option<char> {
 
 fn evaluate(coeff: &[Q], x: &Int) -> Q {
     coeff.iter().rev().fold(Q::zero(), |y, c| y * x + c)
-}
-
-fn polynomial(p: &Problem) -> Result<Vec<Q>> {
-    let (terms, den) = &p.rows[0];
-    let degree = terms.last().map_or(0, |(m, _)| m[0]);
-    if degree > LIMIT || den.bits() > 1024 || terms.iter().any(|(_, c)| c.bits() > 1024) {
-        return Err("sum degree or coefficient limit".into());
-    }
-    let mut a = vec![Q::zero(); degree + 1];
-    for (m, c) in terms {
-        a[m[0]] = Q::new(c.clone(), den.clone());
-    }
-    Ok(a)
 }
 
 impl Range {
@@ -127,7 +113,7 @@ impl Range {
         left: &mut usize,
         trials: &mut Vec<Trial>,
     ) -> Result<Answer> {
-        let target = polynomial(p)?;
+        let target = p.coefficients()?;
         let n = target.len();
         *left = left.checked_sub(n * (n + 1)).ok_or("budget exhausted")?;
         trials.push(Trial {
@@ -172,7 +158,7 @@ impl Range {
         let Answer::Sum { coefficients, .. } = answer else {
             return false;
         };
-        let Ok(target) = polynomial(p) else {
+        let Ok(target) = p.coefficients() else {
             return false;
         };
         if coefficients.len() != target.len() + 1 {
