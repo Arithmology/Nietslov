@@ -10,6 +10,9 @@ mod list;
 mod measure;
 #[path = "goal_model.rs"]
 mod model;
+#[path = "goal_periodic.rs"]
+mod periodic;
+pub(super) use periodic::Periodic;
 #[path = "goal_theory.rs"]
 mod theory;
 pub use measure::{MEASURE_TYPES, MEASURE_UNITS};
@@ -37,7 +40,7 @@ pub(super) enum Expr {
     Apply(char, Box<Expr>, Box<Expr>),
     Power(Box<Expr>, usize),
     Variance { values: Vec<Expr>, sample: bool },
-    // Only present in an observation being split into exact cases.
+    // Deferred until the observation has a suitable representation.
     Scalar(String, Vec<Expr>),
 }
 
@@ -205,13 +208,20 @@ pub(super) struct Definition {
     body: Expr,
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum ReadMode {
+    Eager,
+    Deferred,
+    Modular,
+}
+
 struct Reader<'a> {
     text: &'a str,
     names: &'a mut Vec<String>,
     definitions: &'a [Definition],
     checks: &'a mut Vec<Check>,
     symbols: Option<&'a model::Symbols>,
-    defer: bool,
+    mode: ReadMode,
     left: u32,
 }
 
@@ -314,7 +324,12 @@ impl Reader<'_> {
             let len = self.text.bytes().take_while(u8::is_ascii_digit).count();
             let n = self.text[..len].parse::<usize>().map_err(|_| SYNTAX)?;
             self.text = &self.text[len..];
-            if n == 0 || n > 32 || (braces && !self.eat('}')) {
+            let max = if self.mode == ReadMode::Modular {
+                65536
+            } else {
+                32
+            };
+            if n == 0 || n > max || (braces && !self.eat('}')) {
                 return Err(SYNTAX.into());
             }
             v = Expr::Power(Box::new(v), n);
@@ -428,7 +443,7 @@ fn definitions(header: &str, checks: &mut Vec<Check>) -> Result<Vec<Definition>>
             names: &mut names,
             definitions: &defs,
             checks,
-            defer: false,
+            mode: ReadMode::Eager,
             symbols: None,
             left: 48,
         };
@@ -487,6 +502,16 @@ pub(super) fn prepare(text: &str, deferred: &mut Option<String>) -> Result<Probl
     if text.len() > 1024 {
         return Err(LIMIT.into());
     }
+    let ordinary = standard(text, deferred);
+    if ordinary.is_err() && text.contains("mod") {
+        if let Ok(p) = periodic::read(text.trim()) {
+            return Ok(p);
+        }
+    }
+    ordinary
+}
+
+fn standard(text: &str, deferred: &mut Option<String>) -> Result<Problem> {
     if let Some(body) = text.trim().strip_prefix("Measure ") {
         return measure::read(text, body);
     }
@@ -665,7 +690,7 @@ fn direct(text: &str) -> Result<Problem> {
             names: &mut vars,
             definitions: &defs,
             checks: &mut checks,
-            defer: false,
+            mode: ReadMode::Eager,
             symbols: None,
             left: 48,
         };
@@ -729,6 +754,7 @@ fn direct(text: &str) -> Result<Problem> {
         clauses: vec![],
         unit: None,
         space: None,
+        periodic: None,
         checks,
         task,
         sum,
@@ -772,7 +798,7 @@ pub(super) fn observation(text: &str) -> Result<(Problem, Goal, Expr)> {
         definitions: &[],
         checks: &mut p.checks,
         symbols: None,
-        defer: true,
+        mode: ReadMode::Deferred,
         left: 48,
     };
     let e = r.sum()?;
