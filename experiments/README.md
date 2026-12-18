@@ -776,3 +776,42 @@ Local medians over seven release runs were 4.3 ms for direct descent
 and 268 ms for discovery including native verification. Discovery pays
 for indexing earlier paths and deriving reusable rules. These timings
 exclude Lean, serialization and the separate coverage checks.
+
+## Which questions can we skip?
+
+Run `nietslov run questions --output questions` with Lean 4.37.1 on PATH.
+[The study](questions.rs) bundles 14 coefficient lists from 420
+Math-in-Steps prompts. We took literal integer polynomials in x set
+equal to zero or appearing as denominators. Each asks whether the
+polynomial vanishes at one shared complex input. This isolates algebra
+inside the prompts. The full exercises have different goals and domains.
+Only coefficients reach discovery. No solutions, methods, problem numbers,
+input values or proposed links enter the search.
+
+The cubic in item 106 stays intact alone. Adding items 98 and 107
+exposes its three factors, x − 3, x − 1 and x + 2. Yet both other
+tests are false at 0 and 1 while the cubic changes answer. Shared
+factors do not guarantee that the answers transfer.
+
+With the denominators in items 103 and 272, the engine finds
+
+    x³ − 2x² − 5x + 6 = 0  ↔  x² − x − 6 = 0  or  x² + x − 2 = 0.
+
+The four inputs 0, 1, 3 and −2 realize all combinations. The existing
+`factor` operation, even with a constant row, finds no affine rule on
+those answers. The discovered rule recovers all four. Changing 6 to 7
+makes the answer ambiguous when both denominators are nonzero.
+
+Across all 14 tests, 10 coprime factors give 11 distinct answer patterns.
+There are 15 shortest rules for individual targets, four from repeated
+polynomials. Some point back to one another. The engine retains eight
+tests and recovers the other six directly from them. A separate count
+over all 16,384 subsets of columns finds two sufficient sets of eight
+and none smaller. Lean checks all polynomial identities and recovery
+rules. The subset count checks minimality separately.
+
+Across seven local release runs the median affine check took 3.34 µs
+on the four precomputed evaluations. Discovery from the three
+polynomials took 6.96 µs. Replaying the certificate and answering the
+four rows together took 3.79 µs. Discovery on all 14 took 96.6 µs.
+These medians exclude Lean, input conversion and the independent checks.

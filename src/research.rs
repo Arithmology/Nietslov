@@ -37,6 +37,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::reductions),
     },
     Experiment {
+        name: "questions",
+        title: "Which polynomial questions answer other questions?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::questions),
+    },
+    Experiment {
         name: "quarter",
         title: "Can Lean independently prove that 1/4 is approached but never reached?",
         requires: &["Lean 4.37.1"],
@@ -319,10 +325,12 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
                 }
             }
         }
-        if matches!(name, "quarter" | "reductions") {
+        if matches!(name, "quarter" | "reductions" | "questions") {
             let certificate = &result["certificate"];
             let source = if name == "quarter" {
                 crate::lean::source(&crate::wire::parse_certificate(certificate)?)
+            } else if name == "questions" {
+                crate::wire::parse_questions(certificate)?.lean_source()?
             } else {
                 crate::wire::parse_reduction(certificate)?.lean_source()?
             };
