@@ -150,12 +150,23 @@ pub struct Trial {
     pub index: Option<IndexTrial>,
 }
 
+/// A recovered premise or target, indexed by a half-open UTF-8 byte range
+/// in the original problem. The model statements are in dependency order.
+#[derive(Clone, Debug, Serialize)]
+pub struct Clause {
+    pub start: usize,
+    pub end: usize,
+    pub statements: Vec<String>,
+}
+
 #[derive(Debug, Serialize)]
 pub struct Discovery {
     pub goal: Option<Goal>,
     /// Equivalent request when the reader identified roles in prose.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub interpretation: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub clauses: Vec<Clause>,
     pub work: usize,
     pub trials: Vec<Trial>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -165,6 +176,7 @@ pub struct Discovery {
 }
 
 struct Problem {
+    clauses: Vec<Clause>,
     interpretation: Option<String>,
     guards: Vec<input::Guard>,
     checks: Vec<input::Check>,
@@ -420,6 +432,7 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
     let mut result = Discovery {
         goal: None,
         interpretation: None,
+        clauses: vec![],
         work: 0,
         trials: vec![],
         root_search: None,
@@ -435,6 +448,7 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
     };
     result.goal = Some(p.task);
     result.interpretation = p.interpretation.take();
+    result.clauses = std::mem::take(&mut p.clauses);
     let initial = budget.min(DEFAULT_BUDGET);
     let mut left = initial;
     if roots::applies(&p) {

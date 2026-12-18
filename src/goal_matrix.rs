@@ -200,6 +200,7 @@ impl Matrix {
         let mut p = Problem {
             guards: vec![],
             interpretation: None,
+            clauses: vec![],
             task: Goal::Matrix,
             checks,
             matrix: None,

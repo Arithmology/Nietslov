@@ -218,6 +218,8 @@ mod relational_models;
 mod renewal;
 #[path = "spectrum.rs"]
 mod spectrum;
+#[path = "statement_recovery.rs"]
+mod statement_recovery;
 #[path = "transfer.rs"]
 mod transfer;
 pub use absence::absence;
@@ -250,6 +252,7 @@ pub use reductions::study as reductions;
 pub use relational_models::study as relational_models;
 pub use renewal::renewal;
 pub use spectrum::study as spectrum;
+pub use statement_recovery::study as statement_recovery;
 pub use transfer::transfer;
 
 fn q(i: i32) -> Rational {

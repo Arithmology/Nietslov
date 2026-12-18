@@ -216,6 +216,12 @@ class InterfaceTests(TestCase):
         self.assertEqual(ns.verify(result["certificate"])["problem"], question)
         self.assertEqual(ns.construct(question, budget=0)["status"], "unknown")
 
+    def test_recovered_statement(self):
+        result = ns.construct("Let x be a positive number. If x^2=9, find x.")
+        self.assertEqual(result["answer"]["value"], "3")
+        self.assertEqual(result["clauses"][-1]["statements"], ["find x"])
+        self.assertEqual(ns.construct(result["interpretation"])["answer"], result["answer"])
+
     def test_relational_model(self):
         question = "Model positive u; rate(35,u,7); find u"
         result = ns.construct(question)
