@@ -216,6 +216,12 @@ class InterfaceTests(TestCase):
         self.assertEqual(ns.verify(result["certificate"])["problem"], question)
         self.assertEqual(ns.construct(question, budget=0)["status"], "unknown")
 
+    def test_conditioned_space(self):
+        result = ns.construct("Space draw x,y from [1,1,1,2,2]; probability x=y")
+        self.assertEqual(result["answer"]["value"], "2/5")
+        self.assertEqual(result["trials"][0]["index"]["count"], "20")
+        self.assertTrue(ns.verify(result["certificate"]))
+
     def test_theory(self):
         result = ns.construct("Theory R:Rectangle; R.area=21; R.height=3; find R.width")
         self.assertEqual(result["answer"]["value"], "7")

@@ -31,6 +31,7 @@ const DEPTH: usize = 2;
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Goal {
+    Measure,
     Value,
     Polynomial,
     Solutions,
@@ -177,6 +178,7 @@ pub struct Discovery {
 }
 
 struct Problem {
+    space: Option<input::Space>,
     clauses: Vec<Clause>,
     interpretation: Option<String>,
     guards: Vec<input::Guard>,
@@ -412,6 +414,9 @@ impl Problem {
         if depth != 0 {
             return Ok(None);
         }
+        if let Some(space) = &self.space {
+            return space.solve(self, left, trace).map(Some);
+        }
         if let Some(matrix) = &self.matrix {
             return matrix.discover(left, trace).map(Some);
         }
@@ -541,7 +546,7 @@ impl Certificate {
         }
         let p = input::parse(&self.problem)?;
         if let Some(proof) = &self.projection {
-            if self.depth != 0 {
+            if self.depth != 0 || p.space.is_some() {
                 return Err("invalid projection depth".into());
             }
             let mut limit = DEFAULT_BUDGET;
@@ -588,6 +593,9 @@ impl Certificate {
         let p = self.checked()?;
         if let Some(proof) = &self.projection {
             return proof.lean(&p, &self.answer);
+        }
+        if let Some(space) = &p.space {
+            return space.proof(&p, &self.answer);
         }
         if let Some(domain) = p.finite {
             return finite::proof(&p, domain, &self.answer);

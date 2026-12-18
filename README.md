@@ -116,6 +116,25 @@ the mathematical statement. The solver searches for a representation
 that determines the requested value. The [experiment](experiments/README.md#which-relationships-determine-an-observation)
 varies which quantities are given and which one is requested.
 
+## Which outcomes count?
+
+```sh
+nietslov construct '{"problem":"Space draw x,y from [1,1,1,2,2]; probability x=y"}'
+nietslov construct '{"problem":"Space x,y in [1,1,1,2,2]; probability x=y"}'
+nietslov run conditioned-spaces --output spaces
+```
+
+The first question draws two different positions. Eight of the 20 ordered
+pairs have equal values, giving **2/5**. Independent draws allow the same
+position twice, giving **13/25**. Nietslov can merge partial assignments
+when the remaining choices and expressions agree. It keeps the number
+of ways to reach each state.
+
+For the sum of eight six-sided dice, the [experiment](experiments/README.md#which-assignments-have-identical-continuations)
+compares 189 states with a separate enumeration of 1,679,616 ordered
+outcomes. The [same API](docs/api.md#finite-spaces) measures a constrained
+space by count, probability, expectation, sum, minimum or maximum.
+
 ## Can one definition work in every direction?
 
 ```sh

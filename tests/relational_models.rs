@@ -116,7 +116,9 @@ fn unrestricted_projections_keep_their_budget() {
 #[test]
 fn interface_and_bounded_expansion() {
     let spec = execute(&json!({"operation":"describe","name":"construct"})).unwrap();
-    let result = execute(&spec["example"]).unwrap();
+    let example = execute(&spec["example"]).unwrap();
+    assert_eq!(example["answer"]["value"], "2/5");
+    let result=execute(&json!({"operation":"construct","problem":"Theory R:Rectangle; R.area=21; R.height=3; find R.width"})).unwrap();
     assert_eq!(result["answer"]["value"], "7");
     let statement=execute(&json!({"operation":"construct","problem":"Two positive integers have a sum of 18 and a product of 65. Find the sum of their squares."})).unwrap();
     assert_eq!(statement["answer"]["value"], "194");

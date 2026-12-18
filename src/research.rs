@@ -31,6 +31,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::constructions),
     },
     Experiment {
+        name: "conditioned-spaces",
+        title: "Can equal remaining observations share one calculation without losing probability mass?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::conditioned_spaces),
+    },
+    Experiment {
         name: "definition-closure",
         title: "Can one definition recover every observable direction?",
         requires: &["Lean 4.37.1"],
@@ -423,6 +429,7 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
                 | "relational-models"
                 | "statement-recovery"
                 | "definition-closure"
+                | "conditioned-spaces"
         ) {
             fs::write(dir.join("lean-toolchain"), crate::lean::TOOLCHAIN)
                 .map_err(|e| e.to_string())?;
