@@ -411,7 +411,7 @@ fn close(
         let mut point = vec![None; n];
         point.push(Some(x.clone()));
         if !witness(p, basis, &mut point, left)? {
-            let q = QuadraticWitness::recover(p, left)?;
+            let q = QuadraticWitness::recover(p, basis, left)?;
             examples.push(q.example(p));
             quadratic = Some(q);
             continue;

@@ -108,6 +108,23 @@ fn natural_index_requires_a_bound_and_keeps_every_condition() {
 }
 
 #[test]
+fn a_recovered_model_replays_with_the_original_budget() {
+    let d = discover(
+        "The product of two numbers is 4 and their sum is 4. Find the square of their sum.",
+        DEFAULT_BUDGET,
+    );
+    let c = d.certificate.unwrap();
+    assert_eq!(json!(c.answer)["value"], "16");
+    let replay = discover(d.interpretation.as_deref().unwrap(), d.work);
+    assert_eq!(replay.certificate.unwrap().answer, c.answer);
+
+    // One fixed coordinate alone does not settle the others.
+    let q = "Model real x,y,z; x*y=4; x+y=4; z=2; find (x+y)^2";
+    let c = discover(q, 239).certificate.unwrap();
+    assert!(c.verify() && c.projection.unwrap().quadratic.is_none());
+}
+
+#[test]
 fn the_index_never_displaces_an_existing_projection() {
     for (target, budget, value) in [("(x^2+y^2)/2", 132, "1/2"), ("x^2+y^2", 132, "1")] {
         let q = format!("Model natural x,y; x+y=1; x*y=0; find {target}");
