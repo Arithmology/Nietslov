@@ -20,6 +20,7 @@ fn solved(q: &str) -> Certificate {
 #[test]
 fn exact_domains_and_composition() {
     for (q, v) in [
+        ("Determine sqrt(x) given x=4", "2"),
         ("Calculate 0!+1!+2!", "4"),
         ("Compute -3!^2", "-36"),
         ("Compute (2+1)!/2!", "3"),
@@ -69,7 +70,6 @@ fn reject_undefined_ambiguous_or_unbound_operands() {
         "Compute abs(2,3)",
         "Evaluate 1/sqrt(0)",
         "Find the square root of 9 rounded up",
-        "Determine sqrt(x) given x=4",
         "Solve x!=4",
         "Solve 3!=x",
         "Find sqrt(2^32)^0",

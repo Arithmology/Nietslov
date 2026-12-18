@@ -1,0 +1,578 @@
+//! Project only the quantities shared by an observation and its premises.
+//! A local example establishes attainability, never coverage. Each subsequent
+//! projection is conditioned on the earlier choices in the same component.
+use super::{
+    finite,
+    input::{self, Expr},
+    projection, Answer, Goal, Problem, Projection, DEFAULT_BUDGET, Q,
+};
+use crate::Result;
+use num_traits::{ToPrimitive, Zero};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+#[path = "goal_composition_lean.rs"]
+mod lean;
+pub(super) use lean::scalar_term;
+
+const LIMIT: &str = "composition limit";
+const INVALID: &str = "invalid composition";
+const MAX_STEPS: usize = 128;
+const MAX_ROWS: usize = 256;
+type Point = BTreeMap<String, String>;
+type Values = BTreeMap<Q, Point>;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Plan {
+    /// Project expressions shared with links or the requested observation.
+    Shared,
+    /// Project operands against the complete system.
+    Whole,
+    /// Recover coordinates in blocks before checking the links.
+    Coordinates,
+    /// Keep every equation in its connected component.
+    Connected,
+    /// Replay the bounded integer index instead of projection identities.
+    Finite,
+}
+
+/// Entries are ordered by component, field and preceding values. The verifier
+/// derives the field, premises and exact number of children of every entry.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Composition {
+    pub plan: Plan,
+    pub steps: Vec<Split>,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Split {
+    pub values: Vec<String>,
+    pub examples: Vec<Point>,
+    pub projection: Projection,
+}
+
+impl Expr {
+    fn children(&self, mut f: impl FnMut(&Expr)) {
+        match self {
+            Self::Number(_) | Self::Variable(_) => (),
+            Self::Power(x, _) => f(x),
+            Self::Apply(_, x, y) => {
+                f(x);
+                f(y);
+            }
+            Self::Scalar(_, xs) | Self::Variance { values: xs, .. } => xs.iter().for_each(f),
+        }
+    }
+
+    fn variables(&self) -> u16 {
+        if let Self::Variable(i) = self {
+            return 1 << i;
+        }
+        let mut mask = 0;
+        self.children(|x| mask |= x.variables());
+        mask
+    }
+
+    fn symbolic(&self) -> bool {
+        let mut call = matches!(self, Self::Scalar(..));
+        self.children(|x| call |= x.symbolic());
+        call
+    }
+
+    fn valid_observation(&self) -> bool {
+        match self {
+            Self::Variance { .. } => return false,
+            Self::Apply('/', _, d) if d.variables() != 0 => return false,
+            _ => (),
+        }
+        let mut valid = true;
+        self.children(|x| valid &= x.valid_observation());
+        valid
+    }
+
+    // Only read proved observations, never the unobserved coordinates of
+    // an example. Check partial operations even if a later product is zero.
+    fn evaluate(&self, facts: &[(Expr, Q)]) -> Result<Q> {
+        if let Some((_, q)) = facts.iter().find(|(e, _)| e == self) {
+            return Ok(q.clone());
+        }
+        let q = match self {
+            Self::Number(q) => q.clone(),
+            Self::Power(a, k) => a.evaluate(facts)?.pow(*k as i32),
+            Self::Apply(op, a, b) => {
+                let a = a.evaluate(facts)?;
+                let b = b.evaluate(facts)?;
+                match op {
+                    '+' => a + b,
+                    '-' => a - b,
+                    '*' => a * b,
+                    '/' if !b.is_zero() => a / b,
+                    _ => return Err(INVALID.into()),
+                }
+            }
+            Self::Scalar(name, xs) => input::scalar_value(
+                name,
+                xs.iter()
+                    .map(|x| x.evaluate(facts))
+                    .collect::<Result<_>>()?,
+            )?,
+            _ => return Err(INVALID.into()),
+        };
+        if q.numer().bits() > 1024 || q.denom().bits() > 1024 {
+            return Err(LIMIT.into());
+        }
+        Ok(q)
+    }
+
+    fn covered(&self, fields: &[Expr]) -> bool {
+        if fields.contains(self) {
+            return true;
+        }
+        let mut complete = !matches!(self, Self::Variable(_));
+        self.children(|x| complete &= x.covered(fields));
+        complete
+    }
+
+    fn collect_fields(&self, mask: u16, fields: &mut Vec<Expr>) {
+        let vars = self.variables();
+        if vars & mask == 0 || self.covered(fields) {
+            return;
+        }
+        if vars & !mask == 0 && !self.symbolic() && self.lower().is_ok() {
+            fields.push(self.clone());
+        } else {
+            self.children(|x| x.collect_fields(mask, fields));
+        }
+    }
+}
+
+struct Block {
+    vars: Vec<usize>,
+    rows: Vec<usize>,
+    fields: Vec<Expr>,
+}
+
+fn closure(mut mask: u16, sets: &[u16]) -> u16 {
+    loop {
+        let old = mask;
+        for &s in sets {
+            if mask & s != 0 {
+                mask |= s
+            }
+        }
+        if mask == old {
+            return mask;
+        }
+    }
+}
+
+// Equations connecting otherwise disjoint systems may be postponed, but
+// never discarded. Test them on the joined observations before evaluating.
+fn partition(p: &Problem, target: &Expr, plan: Plan) -> Result<(Vec<Block>, Vec<usize>)> {
+    let masks = p.original.iter().map(Expr::variables).collect::<Vec<_>>();
+    let mut groups = masks.clone();
+    if plan == Plan::Whole {
+        groups.fill((1 << p.vars.len()) - 1);
+    } else if plan != Plan::Connected {
+        for s in &mut groups {
+            if s.count_ones() > 2 {
+                *s = 0
+            }
+        }
+        for i in 0..groups.len() {
+            let pair = groups[i];
+            if pair.count_ones() != 2 {
+                continue;
+            }
+            groups[i] = 0;
+            let rest = groups.iter().fold(0, |m, x| m | x);
+            let first = 1 << pair.trailing_zeros();
+            if pair & !rest != 0 || closure(first, &groups) & pair == pair {
+                groups[i] = pair
+            }
+        }
+    }
+    let links: Vec<_> = (0..masks.len()).filter(|&i| groups[i] == 0).collect();
+    let mut blocks = Vec::new();
+    let mut remaining = (1u16 << p.vars.len()) - 1;
+    while remaining != 0 {
+        let mask = closure(1 << remaining.trailing_zeros(), &groups);
+        remaining &= !mask;
+        let vars = (0..p.vars.len())
+            .filter(|i| mask & (1 << i) != 0)
+            .collect::<Vec<_>>();
+        let rows = (0..groups.len())
+            .filter(|&i| groups[i] & mask != 0)
+            .collect::<Vec<_>>();
+        if rows.is_empty() {
+            return Err(INVALID.into());
+        }
+        let mut fields = vec![];
+        if matches!(plan, Plan::Shared | Plan::Whole) {
+            for &i in &links {
+                p.original[i].collect_fields(mask, &mut fields)
+            }
+            if target.variables() & !mask == 0
+                && !target.symbolic()
+                && !matches!(target, Expr::Variable(_))
+            {
+                target.children(|e| e.collect_fields(mask, &mut fields));
+            } else {
+                target.collect_fields(mask, &mut fields)
+            }
+        } else {
+            fields.extend(vars.iter().copied().map(Expr::Variable));
+        }
+        if fields.is_empty() {
+            fields.push(Expr::Number(Q::zero()))
+        }
+        if fields.len() > 8 {
+            return Err(LIMIT.into());
+        }
+        blocks.push(Block { vars, rows, fields });
+    }
+    Ok((blocks, links))
+}
+
+type Facts = Vec<(Expr, Q)>;
+#[derive(Clone, Default)]
+struct Row {
+    facts: Facts,
+    point: Point,
+}
+
+impl Block {
+    fn problem(&self, p: &Problem, mapping: &[Expr]) -> Result<Problem> {
+        let original = self
+            .rows
+            .iter()
+            .map(|&i| p.original[i].substitute(mapping, &mut 512))
+            .collect::<Result<Vec<_>>>()?;
+        let rows = original
+            .iter()
+            .map(|e| e.compile(self.vars.len()))
+            .collect::<Result<_>>()?;
+        Ok(Problem {
+            task: Goal::Image,
+            vars: self.vars.iter().map(|&i| p.vars[i].clone()).collect(),
+            rows,
+            original,
+            target: None,
+            finite: None,
+            space: None,
+            clauses: vec![],
+            unit: None,
+            interpretation: None,
+            guards: vec![],
+            checks: vec![],
+            sum: None,
+            matrix: None,
+            calculus: None,
+        })
+    }
+
+    fn table(&self, p: &Problem, run: &mut Run) -> Result<Vec<Row>> {
+        let mut mapping = vec![Expr::Number(Q::zero()); p.vars.len()];
+        for (i, &j) in self.vars.iter().enumerate() {
+            mapping[j] = Expr::Variable(i)
+        }
+        let mut local = self.problem(p, &mapping)?;
+        let mut rows = vec![Row::default()];
+        for (index, field) in self.fields.iter().enumerate() {
+            let expr = field.substitute(&mapping, &mut 512)?;
+            let (terms, den) = expr.compile(self.vars.len())?;
+            local.target = Some((expr, terms, den));
+            let mut next = vec![];
+            for row in rows {
+                local.original.truncate(self.rows.len());
+                local.rows.truncate(self.rows.len());
+                for (e, v) in &row.facts {
+                    let lhs = e.substitute(&mapping, &mut 512)?;
+                    let cond = Expr::Apply('-', Box::new(lhs), Box::new(Expr::Number(v.clone())));
+                    local.rows.push(cond.compile(self.vars.len())?);
+                    local.original.push(cond);
+                }
+                if local.rows.len() > 8 {
+                    return Err(LIMIT.into());
+                }
+                let step = run.split(&local, self, index, &row.facts)?;
+                for (v, point) in step.values.iter().zip(&step.examples) {
+                    if next.len() >= MAX_ROWS {
+                        return Err(LIMIT.into());
+                    }
+                    let mut facts = row.facts.clone();
+                    facts.push((field.clone(), projection::number(v)?));
+                    next.push(Row {
+                        facts,
+                        point: point.clone(),
+                    });
+                }
+            }
+            rows = next;
+        }
+        Ok(rows)
+    }
+}
+
+enum Evidence<'a> {
+    Record(&'a mut Vec<Split>),
+    Replay(std::slice::Iter<'a, Split>),
+}
+
+struct Run<'a> {
+    left: &'a mut usize,
+    plan: Plan,
+    steps: Evidence<'a>,
+    lean: Option<&'a mut lean::Proof>,
+}
+
+impl Run<'_> {
+    fn spend(&mut self, n: usize) -> Result<()> {
+        *self.left = self.left.checked_sub(n).ok_or("budget exhausted")?;
+        Ok(())
+    }
+
+    fn split(
+        &mut self,
+        p: &Problem,
+        block: &Block,
+        index: usize,
+        prefix: &Facts,
+    ) -> Result<&Split> {
+        self.spend(1)?;
+        let step = match &mut self.steps {
+            Evidence::Replay(steps) => {
+                let step = steps.next().ok_or(INVALID)?;
+                step.projection
+                    .check_cover(p, &step.values, &step.examples, self.left)?;
+                step
+            }
+            Evidence::Record(steps) => {
+                if steps.len() >= MAX_STEPS {
+                    return Err(LIMIT.into());
+                }
+                let (answer, projection) = projection::discover(p, self.left)?;
+                let Answer::Image { values, examples } = answer else {
+                    return Err(INVALID.into());
+                };
+                steps.push(Split {
+                    values,
+                    examples,
+                    projection,
+                });
+                steps.last().unwrap()
+            }
+        };
+        if let Some(proof) = self.lean.as_deref_mut() {
+            proof.cover(block, index, p, prefix, step)?;
+        }
+        Ok(step)
+    }
+
+    fn compose(&mut self, p: &Problem, target: &Expr) -> Result<Values> {
+        self.spend(1)?;
+        if !target.valid_observation() {
+            return Err(INVALID.into());
+        }
+        if let Some(domain) = p.finite {
+            if self.plan != Plan::Finite {
+                return Err(INVALID.into());
+            }
+            let (_, _, graph) = finite::constrained(p, domain, self.left, &mut vec![])?;
+            let n = graph.count().to_usize().ok_or(LIMIT)?;
+            self.spend(n)?;
+            let mut values = Values::new();
+            for address in 0..n {
+                let point = graph.point(&address.into())?;
+                let facts = point
+                    .iter()
+                    .enumerate()
+                    .map(|(i, n)| (Expr::Variable(i), Q::from_integer(n.clone().into())))
+                    .collect::<Vec<_>>();
+                let v = target.evaluate(&facts)?;
+                values.entry(v).or_insert_with(|| {
+                    p.vars
+                        .iter()
+                        .cloned()
+                        .zip(point.iter().map(ToString::to_string))
+                        .collect()
+                });
+                if values.len() > MAX_ROWS {
+                    return Err(LIMIT.into());
+                }
+            }
+            return Ok(values);
+        }
+        if self.plan == Plan::Finite {
+            return Err(INVALID.into());
+        }
+        let (blocks, mut pending) = partition(p, target, self.plan)?;
+        let mut product = vec![Row::default()];
+        let mut seen = 0;
+        for block in blocks {
+            let rows = block.table(p, self)?;
+            for i in block.vars {
+                seen |= 1 << i
+            }
+            let active = pending
+                .iter()
+                .copied()
+                .filter(|&i| p.original[i].variables() & !seen == 0)
+                .collect::<Vec<_>>();
+            pending.retain(|i| !active.contains(i));
+            let mut joined = vec![];
+            for a in &product {
+                for b in &rows {
+                    self.spend(1)?;
+                    let mut facts = a.facts.clone();
+                    facts.extend_from_slice(&b.facts);
+                    let mut accepted = true;
+                    for &i in &active {
+                        if !p.original[i].evaluate(&facts)?.is_zero() {
+                            accepted = false;
+                            break;
+                        }
+                    }
+                    if !accepted {
+                        continue;
+                    }
+                    if joined.len() >= MAX_ROWS {
+                        return Err(LIMIT.into());
+                    }
+                    let mut point = a.point.clone();
+                    point.extend(b.point.clone());
+                    joined.push(Row { facts, point });
+                }
+            }
+            product = joined;
+            if product.is_empty() {
+                return Ok(Values::new());
+            }
+        }
+        if !pending.is_empty() {
+            return Err(INVALID.into());
+        }
+        let mut values = Values::new();
+        for row in product {
+            self.spend(1)?;
+            let v = target.evaluate(&row.facts)?;
+            if values.contains_key(&v) {
+                continue;
+            }
+            let point = p
+                .vars
+                .iter()
+                .map(|name| projection::number(row.point.get(name).ok_or(INVALID)?))
+                .collect::<Result<Vec<_>>>()?;
+            let facts = point
+                .iter()
+                .cloned()
+                .enumerate()
+                .map(|(i, q)| (Expr::Variable(i), q))
+                .collect::<Vec<_>>();
+            if !p.satisfies(&point) || target.evaluate(&facts)? != v {
+                return Err(INVALID.into());
+            }
+            values.insert(v, row.point);
+        }
+        Ok(values)
+    }
+}
+
+fn answer(task: Goal, values: Values) -> Result<Answer> {
+    match task {
+        Goal::Determine if values.len() == 1 => {
+            let (v, example) = values.into_iter().next().unwrap();
+            Ok(Answer::Determined {
+                value: v.to_string(),
+                example,
+            })
+        }
+        Goal::Image => {
+            let (values, examples) = values.into_iter().map(|(v, x)| (v.to_string(), x)).unzip();
+            Ok(Answer::Image { values, examples })
+        }
+        _ => Err("unresolved observation".into()),
+    }
+}
+
+pub(super) fn discover(text: &str, left: &mut usize) -> Result<(Goal, Answer, Composition)> {
+    let (p, task, target) = input::observation(text)?;
+    if p.finite.is_none() && p.original.len() == 1 && matches!(target, Expr::Variable(_)) {
+        return Err(INVALID.into());
+    }
+    let plans: &[_] = if p.finite.is_some() {
+        &[Plan::Finite]
+    } else {
+        &[
+            Plan::Shared,
+            Plan::Coordinates,
+            Plan::Whole,
+            Plan::Connected,
+        ]
+    };
+    let mut reason = INVALID.to_string();
+    for &plan in plans {
+        let mut proof = Composition {
+            plan,
+            steps: vec![],
+        };
+        // Preserve room for a different representation if a nonlinear
+        // intermediate is more expensive to project than its coordinates.
+        let allowance = if plan == Plan::Shared && p.vars.len() > 2 {
+            (*left).min(DEFAULT_BUDGET / 4)
+        } else {
+            *left
+        };
+        let reserve = *left - allowance;
+        let mut remaining = allowance;
+        let mut run = Run {
+            plan,
+            left: &mut remaining,
+            steps: Evidence::Record(&mut proof.steps),
+            lean: None,
+        };
+        let result = run.compose(&p, &target);
+        *left = if result.as_ref().err().map(String::as_str) == Some("budget exhausted") {
+            reserve
+        } else {
+            reserve + remaining
+        };
+        match result {
+            Ok(values) => return Ok((task, answer(task, values)?, proof)),
+            Err(e) if e == "budget exhausted" && reserve == 0 => return Err(e),
+            Err(e) => reason = e,
+        }
+    }
+    Err(reason)
+}
+
+impl Composition {
+    pub(super) fn check(&self, text: &str, claimed: &Answer, emit: bool) -> Result<String> {
+        if self.steps.len() > MAX_STEPS {
+            return Err(LIMIT.into());
+        }
+        let (p, task, target) = input::observation(text)?;
+        let mut left = DEFAULT_BUDGET;
+        let mut lean = lean::Proof::default();
+        let mut run = Run {
+            plan: self.plan,
+            left: &mut left,
+            steps: Evidence::Replay(self.steps.iter()),
+            lean: emit.then_some(&mut lean),
+        };
+        let values = run.compose(&p, &target)?;
+        if !matches!(run.steps, Evidence::Replay(iter) if iter.len() == 0)
+            || &answer(task, values)? != claimed
+        {
+            return Err(INVALID.into());
+        }
+        if emit {
+            lean.finish(&p, &target, claimed)
+        } else {
+            Ok(String::new())
+        }
+    }
+}

@@ -9,6 +9,9 @@ use std::collections::BTreeMap;
 
 #[path = "goal_calculus.rs"]
 mod calculus;
+#[path = "goal_composition.rs"]
+mod composition;
+pub use composition::{Composition, Plan as CompositionPlan, Split as CompositionSplit};
 #[path = "goal_finite.rs"]
 mod finite;
 #[path = "goal_input.rs"]
@@ -139,6 +142,8 @@ pub struct Certificate {
     pub answer: Answer,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub projection: Option<Projection>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub composition: Option<Composition>,
 }
 
 #[derive(Debug, Serialize)]
@@ -439,6 +444,69 @@ impl Problem {
 /// an intermediate equation. Work counts matrix entries, index states,
 /// addressed points, division attempts, or one normalization.
 pub fn discover(problem: &str, budget: usize) -> Discovery {
+    let budget = budget.min(DEFAULT_BUDGET);
+    let parsed = input::parse(problem);
+    if budget == 0
+        || problem.len() > 1024
+        || !problem.contains(" given ")
+        || !problem
+            .split_whitespace()
+            .next()
+            .is_some_and(|s| s.eq_ignore_ascii_case("determine") || s.eq_ignore_ascii_case("image"))
+    {
+        return direct_search(problem, parsed, budget);
+    }
+    // Reserve room for component projections on larger polynomial systems.
+    // The integer index and single-equation searches retain the full budget.
+    let wide = parsed.as_ref().is_ok_and(|p| {
+        p.finite.is_none()
+            && p.checks.is_empty()
+            && match p.task {
+                Goal::Image => p.original.len() >= 2,
+                Goal::Determine => p.original.len() >= 3 && !p.affine(),
+                _ => false,
+            }
+    });
+    let first = if wide { budget.min(3072) } else { budget };
+    let mut result = direct_search(problem, parsed, first);
+    if result.certificate.is_some() {
+        return result;
+    }
+    let spent = if result.reason.as_deref() == Some("budget exhausted") {
+        first
+    } else {
+        result.work
+    };
+    let mut left = budget - spent;
+    if left == 0 {
+        return result;
+    }
+    match composition::discover(problem, &mut left) {
+        Ok((task, answer, proof)) => {
+            result.goal = Some(task);
+            result.reason = None;
+            result.certificate = Some(Certificate {
+                schema: SCHEMA.into(),
+                problem: problem.into(),
+                depth: 0,
+                answer,
+                projection: None,
+                composition: Some(proof),
+            });
+        }
+        Err(reason) if left < budget - spent => result.reason = Some(reason),
+        Err(_) => (),
+    }
+    result.work = budget - left;
+    result
+}
+
+/// Run the original solver without searching for intermediate observations.
+pub fn discover_direct(problem: &str, budget: usize) -> Discovery {
+    direct_search(problem, input::parse(problem), budget)
+}
+
+fn direct_search(problem: &str, parsed: Result<Problem>, budget: usize) -> Discovery {
     let mut result = Discovery {
         goal: None,
         interpretation: None,
@@ -450,7 +518,7 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
         reason: None,
         certificate: None,
     };
-    let mut p = match input::parse(problem) {
+    let mut p = match parsed {
         Ok(p) => p,
         Err(e) => {
             result.reason = Some(e);
@@ -470,6 +538,7 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
             Ok(answer) => {
                 result.certificate = Some(Certificate {
                     schema: SCHEMA.into(),
+                    composition: None,
                     projection: None,
                     problem: problem.into(),
                     depth: 0,
@@ -501,6 +570,7 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
             Ok(Some(answer)) => {
                 result.certificate = Some(Certificate {
                     schema: SCHEMA.to_string(),
+                    composition: None,
                     projection: None,
                     problem: problem.to_string(),
                     depth,
@@ -534,6 +604,7 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
                     problem: problem.to_string(),
                     depth: 0,
                     answer,
+                    composition: None,
                     projection: Some(proof),
                 })
             }
@@ -546,6 +617,13 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
 }
 
 impl Certificate {
+    fn composed(&self, proof: &Composition, emit: bool) -> Result<String> {
+        if self.schema != SCHEMA || self.depth != 0 || self.projection.is_some() {
+            return Err("invalid composition header".into());
+        }
+        proof.check(&self.problem, &self.answer, emit)
+    }
+
     fn checked(&self) -> Result<Problem> {
         if self.schema != SCHEMA || self.depth > DEPTH {
             return Err("invalid goal witness".into());
@@ -590,12 +668,18 @@ impl Certificate {
 
     /// Rebuild just the certified representation, with no search over depths.
     pub fn verify(&self) -> bool {
+        if let Some(proof) = &self.composition {
+            return self.composed(proof, false).is_ok();
+        }
         self.checked().is_ok()
     }
 
     /// Re-prove the conclusion about the original expressions, independently
     /// of both the discovered feature space and the native elimination.
     pub fn lean_source(&self) -> Result<String> {
+        if let Some(proof) = &self.composition {
+            return self.composed(proof, true);
+        }
         let p = self.checked()?;
         if let Some(proof) = &self.projection {
             return proof.lean(&p, &self.answer);

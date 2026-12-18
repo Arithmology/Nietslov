@@ -67,6 +67,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::relational_models),
     },
     Experiment {
+        name: "composed-observations",
+        title: "Which intermediate observations suffice for the requested answer?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::composed_observations),
+    },
+    Experiment {
         name: "observable-images",
         title: "Can the possible answers be finite when the state is not?",
         requires: &["Lean 4.37.1"],
@@ -438,6 +444,7 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
                 | "polynomial-calculus"
                 | "matrix-observations"
                 | "observable-images"
+                | "composed-observations"
                 | "relational-models"
                 | "statement-recovery"
                 | "definition-closure"

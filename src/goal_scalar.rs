@@ -62,56 +62,16 @@ fn small(q: &Q) -> Result<u32> {
 
 impl Reader<'_> {
     pub(super) fn scalar(&mut self, name: &str, args: Vec<Expr>) -> Result<Expr> {
-        use Op::*;
-        let (op, value) = match (name, args.as_slice()) {
-            ("abs", [x]) => (Abs, closed(x)?.abs()),
-            ("floor", [x]) => (Floor, closed(x)?.floor()),
-            ("ceil", [x]) => (Ceil, closed(x)?.ceil()),
-            ("sqrt", [x]) => {
-                let q = closed(x)?;
-                if q.is_negative() {
-                    return Err("negative radicand".into());
-                }
-                let root = Q::new(q.numer().sqrt(), q.denom().sqrt());
-                if &root * &root != q {
-                    return Err("no rational square root".into());
-                }
-                (Sqrt, root)
+        if self.defer {
+            match (name, args.len()) {
+                ("abs" | "sqrt" | "floor" | "ceil" | "factorial", 1)
+                | ("choose" | "binom" | "mod" | "gcd" | "lcm", 2)
+                | ("min" | "max" | "range" | "median", 1..) => (),
+                _ => return Err(SYNTAX.into()),
             }
-            ("factorial", [x]) => (
-                Factorial,
-                Q::from_integer((1..=small(&closed(x)?)?).map(Int::from).product()),
-            ),
-            ("choose" | "binom", [n, k]) => (
-                Choose,
-                Q::from_integer(binomial(
-                    Int::from(small(&closed(n)?)?),
-                    Int::from(small(&closed(k)?)?),
-                )),
-            ),
-            ("gcd" | "lcm" | "mod", [x, y]) => {
-                let (x, y) = (closed(x)?, closed(y)?);
-                let (a, b) = (natural(&x)?, natural(&y)?);
-                match name {
-                    "gcd" => (Gcd, Q::from_integer(a.gcd(b))),
-                    "lcm" => (Lcm, Q::from_integer(a.lcm(b))),
-                    _ if b.is_zero() => return Err("zero modulus".into()),
-                    _ => (Mod, Q::from_integer(a % b)),
-                }
-            }
-            _ => {
-                let order = match name {
-                    "min" => list::Order::Min,
-                    "max" => list::Order::Max,
-                    "range" => list::Order::Range,
-                    "median" => list::Order::Median,
-                    _ => return Err(SYNTAX.into()),
-                };
-                let data = args.iter().map(closed).collect::<Result<_>>()?;
-                (Order(order), order.evaluate(data))
-            }
-        };
-        let value = bounded(value)?;
+            return Ok(Expr::Scalar(name.into(), args));
+        }
+        let (op, value) = reduce(name, &args)?;
         self.checks.push(Check {
             op,
             args,
@@ -119,6 +79,64 @@ impl Reader<'_> {
         });
         Ok(Expr::Number(value))
     }
+}
+
+pub(in crate::goal) fn scalar_value(name: &str, values: Vec<Q>) -> Result<Q> {
+    let args = values.into_iter().map(Expr::Number).collect::<Vec<_>>();
+    Ok(reduce(name, &args)?.1)
+}
+
+fn reduce(name: &str, args: &[Expr]) -> Result<(Op, Q)> {
+    use Op::*;
+    let (op, value) = match (name, args) {
+        ("abs", [x]) => (Abs, closed(x)?.abs()),
+        ("floor", [x]) => (Floor, closed(x)?.floor()),
+        ("ceil", [x]) => (Ceil, closed(x)?.ceil()),
+        ("sqrt", [x]) => {
+            let q = closed(x)?;
+            if q.is_negative() {
+                return Err("negative radicand".into());
+            }
+            let root = Q::new(q.numer().sqrt(), q.denom().sqrt());
+            if &root * &root != q {
+                return Err("no rational square root".into());
+            }
+            (Sqrt, root)
+        }
+        ("factorial", [x]) => (
+            Factorial,
+            Q::from_integer((1..=small(&closed(x)?)?).map(Int::from).product()),
+        ),
+        ("choose" | "binom", [n, k]) => (
+            Choose,
+            Q::from_integer(binomial(
+                Int::from(small(&closed(n)?)?),
+                Int::from(small(&closed(k)?)?),
+            )),
+        ),
+        ("gcd" | "lcm" | "mod", [x, y]) => {
+            let (x, y) = (closed(x)?, closed(y)?);
+            let (a, b) = (natural(&x)?, natural(&y)?);
+            match name {
+                "gcd" => (Gcd, Q::from_integer(a.gcd(b))),
+                "lcm" => (Lcm, Q::from_integer(a.lcm(b))),
+                _ if b.is_zero() => return Err("zero modulus".into()),
+                _ => (Mod, Q::from_integer(a % b)),
+            }
+        }
+        _ => {
+            let order = match name {
+                "min" => list::Order::Min,
+                "max" => list::Order::Max,
+                "range" => list::Order::Range,
+                "median" => list::Order::Median,
+                _ => return Err(SYNTAX.into()),
+            };
+            let data = args.iter().map(closed).collect::<Result<_>>()?;
+            (Order(order), order.evaluate(data))
+        }
+    };
+    Ok((op, bounded(value)?))
 }
 
 impl Check {

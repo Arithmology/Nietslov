@@ -168,6 +168,8 @@ mod auxiliary_questions;
 mod blindspots;
 #[path = "complete_roots.rs"]
 mod complete_roots;
+#[path = "composed_observations.rs"]
+mod composed_observations;
 #[path = "conditioned_spaces.rs"]
 mod conditioned_spaces;
 #[path = "constructions.rs"]
@@ -235,6 +237,7 @@ pub use arithmetic::arithmetic;
 pub use auxiliary_questions::study as auxiliary_questions;
 pub use blindspots::blindspots;
 pub use complete_roots::study as complete_roots;
+pub use composed_observations::study as composed_observations;
 pub use conditioned_spaces::study as conditioned_spaces;
 pub use constructions::study as constructions;
 pub use definition_closure::study as definition_closure;

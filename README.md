@@ -213,6 +213,20 @@ also asks for a finite set of values over infinitely many pairs. The
 [certificate](docs/api.md#possible-values) can be checked without repeating
 the elimination search.
 
+## Can several possible values force one answer?
+
+```sh
+nietslov construct '{"problem":"Determine abs(x+y) given x^2+y^2=65; x*y=28"}'
+nietslov run composed-observations --output composed
+nietslov verify --verifier lean - < composed/certificate4.json
+```
+
+The sum can be −11 or 11. Its absolute value is always 11. The
+[experiment](experiments/README.md#can-several-possible-values-force-one-answer)
+also links three systems, ruling out incompatible choices of signs.
+One [certificate](docs/api.md#composed-observations) proves the final
+answer and gives an assignment that attains it.
+
 ## What can a matrix tell us about all solutions?
 
 ```sh

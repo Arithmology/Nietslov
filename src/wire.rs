@@ -854,11 +854,13 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
             json!({"problem":args["certificate"]["problem"],"verifier":verifier,"valid":valid})
         }
         "construct" if args["problem"].is_string() => {
-            if args.get("strategy").is_some() {
-                return Err("strategy only applies to power sums".into());
-            }
             let budget = optional(args, "budget", size)?.unwrap_or(crate::goal::DEFAULT_BUDGET);
-            let d = crate::goal::discover(args["problem"].as_str().unwrap(), budget);
+            let problem = args["problem"].as_str().unwrap();
+            let d = match args.get("strategy") {
+                None => crate::goal::discover(problem, budget),
+                Some(s) if s == "direct" => crate::goal::discover_direct(problem, budget),
+                _ => return Err("only the direct control is available for text requests".into()),
+            };
             let mut answer = json!(d);
             answer["status"] = json!(if d.certificate.is_some() {
                 "found"
@@ -891,12 +893,13 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
         }
         "verify" | "lean_source" if args["certificate"]["schema"] == crate::goal::SCHEMA => {
             let raw = &args["certificate"];
-            if raw.get("projection").is_some() {
+            let composed = raw.get("composition").is_some();
+            if composed || raw.get("projection").is_some() {
                 // Bound the tree before allocating a typed copy. Even a
                 // maximal 9 x 512 multipliers with nine exponents per
                 // term fits in this envelope, including all witnesses.
                 fn admit(v: &V, left: &mut usize, depth: usize) -> Result<()> {
-                    if depth > 8 {
+                    if depth > 12 {
                         return Err("projection depth limit".into());
                     }
                     *left = left.checked_sub(1).ok_or("projection size limit")?;
@@ -921,7 +924,9 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
                     }
                     Ok(())
                 }
-                let mut left = 65536;
+                // Compositions contain several bounded identities. Replay also
+                // charges all multiplier terms to one shared work budget.
+                let mut left = if composed { 262144 } else { 65536 };
                 admit(raw, &mut left, 0)?;
             }
             let c: crate::goal::Certificate = serde::Deserialize::deserialize(raw)

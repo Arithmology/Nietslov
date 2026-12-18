@@ -20,7 +20,7 @@ pub struct IndexTrial {
 }
 
 impl Domain {
-    fn bounds(self, p: &Problem) -> Result<Vec<u32>> {
+    pub(super) fn bounds(self, p: &Problem) -> Result<Vec<u32>> {
         let n = p.vars.len();
         if n == 0 {
             return Err("integer variables required".into());
@@ -63,7 +63,7 @@ impl Domain {
 fn integer_expr(e: &Expr) -> Result<()> {
     match e {
         Expr::Number(q) if !q.is_integer() => Err("integer coefficients required".into()),
-        Expr::Apply('/', _, _) | Expr::Variance { .. } => {
+        Expr::Apply('/', _, _) | Expr::Variance { .. } | Expr::Scalar(..) => {
             Err("integer products and sums required".into())
         }
         Expr::Apply(_, a, b) => {
@@ -107,12 +107,12 @@ fn index(
     result.graph.ok_or("budget exhausted".into())
 }
 
-pub(super) fn solve(
+pub(super) fn constrained(
     p: &Problem,
     domain: Domain,
     left: &mut usize,
     trials: &mut Vec<Trial>,
-) -> Result<Answer> {
+) -> Result<(Vec<u32>, Value, grid::Graph)> {
     let bounds = domain.bounds(p)?;
     let mut score = json!(0);
     for e in &p.original {
@@ -125,6 +125,17 @@ pub(super) fn solve(
     }
     let n = p.original.len();
     let graph = index(&bounds, &score, n, left, trials)?;
+    Ok((bounds, score, graph))
+}
+
+pub(super) fn solve(
+    p: &Problem,
+    domain: Domain,
+    left: &mut usize,
+    trials: &mut Vec<Trial>,
+) -> Result<Answer> {
+    let n = p.original.len();
+    let (bounds, score, graph) = constrained(p, domain, left, trials)?;
     let count = graph.count();
     match p.task {
         Goal::Count => Ok(Answer::Count {
@@ -197,13 +208,13 @@ pub(super) fn solve(
     }
 }
 
-fn lean(e: &Expr) -> String {
+pub(super) fn lean(e: &Expr) -> String {
     match e {
         Expr::Variable(i) => format!("(v{i} : Int)"),
         Expr::Number(q) => format!("({q} : Int)"),
         Expr::Apply(op, a, b) => format!("({} {op} {})", lean(a), lean(b)),
         Expr::Power(a, n) => format!("({} ^ {n})", lean(a)),
-        Expr::Variance { .. } => {
+        Expr::Variance { .. } | Expr::Scalar(..) => {
             unreachable!("integer_expr rejects noninteger reductions")
         }
     }

@@ -413,7 +413,7 @@ fn close(
     Ok((answer, proof))
 }
 
-fn number(s: &str) -> Result<Q> {
+pub(super) fn number(s: &str) -> Result<Q> {
     if s.len() > 640
         || !s
             .bytes()
@@ -455,6 +455,16 @@ impl Projection {
     // The result must be exactly the monic product, with no residual.
     pub(super) fn check(&self, p: &Problem, a: &Answer, left: &mut usize) -> Result<()> {
         let (values, examples) = self.parts(p, a)?;
+        self.check_cover(p, values, examples, left)
+    }
+
+    pub(super) fn check_cover(
+        &self,
+        p: &Problem,
+        values: &[String],
+        examples: &[Point],
+        left: &mut usize,
+    ) -> Result<()> {
         let n = p.vars.len();
         let sys = generators(p)?;
         if values.len() != examples.len()
@@ -565,6 +575,9 @@ impl Projection {
     }
 }
 
+pub(super) const HEADER: &str =
+    "import Std\nset_option maxHeartbeats 16000000\nset_option maxRecDepth 8192\n";
+
 fn render(poly: &Sparse, n: usize) -> String {
     let mut s = String::from("0");
     for (m, c) in poly {
@@ -580,6 +593,28 @@ fn render(poly: &Sparse, n: usize) -> String {
 }
 
 impl Projection {
+    pub(super) fn identity(
+        &self,
+        eq: &[String],
+        n: usize,
+        values: &[String],
+        extra: &str,
+    ) -> String {
+        let sum = eq
+            .iter()
+            .zip(&self.multipliers)
+            .map(|(f, w)| format!("({}) * ({f})", render(w, n)))
+            .collect::<Vec<_>>()
+            .join(" + ");
+        let mut product = String::from("(1 : K)");
+        for (r, k) in self.factors(values) {
+            product += &format!(" * (t - ({r} : K)) ^ {k}");
+        }
+        // Long multiplier sums can exhaust grind's default ring limit even
+        // when the identity itself was cheap to discover.
+        format!("have ident : {product}{extra} = {sum} := by grind (ringSteps := 500000)")
+    }
+
     pub(super) fn lean(&self, p: &Problem, a: &Answer) -> Result<String> {
         let (values, examples) = self.parts(p, a)?;
         let n = p.vars.len();
@@ -599,16 +634,7 @@ impl Projection {
             .map(|i| format!("h{i}"))
             .collect::<Vec<_>>()
             .join(", ");
-        let sum = eq
-            .iter()
-            .zip(&self.multipliers)
-            .map(|(f, w)| format!("({}) * ({f})", render(w, n)))
-            .collect::<Vec<_>>()
-            .join(" + ");
-        let mut product = String::from("(1 : K)");
-        for (r, k) in self.factors(values) {
-            product += &format!(" * (t - ({r} : K)) ^ {k}");
-        }
+        let mut extra = String::new();
         let guarded = !self.excluded.is_empty() || !self.positive_factor.is_empty();
         let mut positivity = String::new();
         if !self.positive_factor.is_empty() {
@@ -624,7 +650,7 @@ impl Projection {
                 };
                 positivity+=&format!("  have mul{i} := Lean.Grind.OrderedRing.mul_nonneg ht pos{i}\n  have pos{} : 0 {op} {factor} := by grind\n", i+1);
             }
-            product += &format!(" * {factor}");
+            extra = format!(" * {factor}");
         }
         let mut possible = values
             .iter()
@@ -665,7 +691,8 @@ impl Projection {
                 format!("  intro guard\n{positivity}  have cases : {cases} := by grind\n")
             }
         };
-        let proof=format!("by\n{proof}  have ident : {product} = {sum} := by grind\n  rintro ⟨{names}⟩\n  simp only [*] at ident\n{branch}  grind");
+        let identity = self.identity(&eq, n, values, &extra);
+        let proof = format!("by\n{proof}  {identity}\n  rintro ⟨{names}⟩\n  simp only [*] at ident\n{branch}  grind");
         let order = if !guarded {
             ""
         } else {
@@ -675,8 +702,6 @@ impl Projection {
             " {{K : Type}} [Lean.Grind.Field K] [Lean.Grind.IsCharP K 0]{order} ({vars} t : K)"
         );
         let theorem = p.guarded_theorem(a, &params, &claim, &proof)?;
-        Ok(format!(
-            "import Std\nset_option maxHeartbeats 6000000\n{theorem}\n#print axioms certified\n"
-        ))
+        Ok(format!("{HEADER}{theorem}\n#print axioms certified\n"))
     }
 }

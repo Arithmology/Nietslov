@@ -129,6 +129,7 @@ fn expression(text: &str, symbols: &Symbols, checks: &mut Vec<Check>) -> Result<
         text,
         names: &mut vec![],
         definitions: &[],
+        defer: false,
         symbols: Some(symbols),
         checks,
         left: 48,
