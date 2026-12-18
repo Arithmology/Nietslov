@@ -18,7 +18,7 @@ mod finite;
 mod input;
 #[path = "goal_projection.rs"]
 mod projection;
-pub use projection::Projection;
+pub use projection::{Projection, QuadraticWitness};
 #[path = "goal_roots.rs"]
 mod roots;
 #[path = "goal_sum.rs"]
@@ -193,6 +193,7 @@ pub struct Discovery {
 }
 
 struct Problem {
+    real_coordinates: bool,
     space: Option<input::Space>,
     periodic: Option<input::Periodic>,
     clauses: Vec<Clause>,
