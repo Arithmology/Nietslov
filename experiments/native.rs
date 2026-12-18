@@ -192,6 +192,8 @@ mod goal_discovery;
 mod histories;
 #[path = "implications.rs"]
 mod implications;
+#[path = "implicit_quantities.rs"]
+mod implicit_quantities;
 #[path = "induction.rs"]
 mod induction;
 #[path = "interactions.rs"]
@@ -249,6 +251,7 @@ pub use finite_observations::study as finite_observations;
 pub use goal_discovery::study as goal_discovery;
 pub use histories::histories;
 pub use implications::implications;
+pub use implicit_quantities::study as implicit_quantities;
 pub use induction::induction;
 pub use interactions::interactions;
 pub use joints::joints;

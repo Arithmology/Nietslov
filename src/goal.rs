@@ -445,17 +445,10 @@ impl Problem {
 /// addressed points, division attempts, or one normalization.
 pub fn discover(problem: &str, budget: usize) -> Discovery {
     let budget = budget.min(DEFAULT_BUDGET);
-    let parsed = input::parse(problem);
-    if budget == 0
-        || problem.len() > 1024
-        || !problem.contains(" given ")
-        || !problem
-            .split_whitespace()
-            .next()
-            .is_some_and(|s| s.eq_ignore_ascii_case("determine") || s.eq_ignore_ascii_case("image"))
-    {
+    let (parsed, reading) = prepare_observation(problem);
+    let Some(reading) = reading.filter(|_| budget > 0) else {
         return direct_search(problem, parsed, budget);
-    }
+    };
     // Reserve room for component projections on larger polynomial systems.
     // The integer index and single-equation searches retain the full budget.
     let wide = parsed.as_ref().is_ok_and(|p| {
@@ -481,8 +474,11 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
     if left == 0 {
         return result;
     }
-    match composition::discover(problem, &mut left) {
+    match composition::discover(&reading, &mut left) {
         Ok((task, answer, proof)) => {
+            if let std::borrow::Cow::Owned(text) = reading {
+                result.interpretation = Some(text);
+            }
             result.goal = Some(task);
             result.reason = None;
             result.certificate = Some(Certificate {
@@ -616,12 +612,42 @@ fn direct_search(problem: &str, parsed: Result<Problem>, budget: usize) -> Disco
     result
 }
 
+fn explicit_observation(text: &str) -> bool {
+    text.contains(" given ")
+        && text
+            .split_whitespace()
+            .next()
+            .is_some_and(|s| s.eq_ignore_ascii_case("determine") || s.eq_ignore_ascii_case("image"))
+}
+
+// Recovery may leave a fully specified target that is not polynomial.
+// Prefer a successfully decoded model. Never weaken a domain to obtain
+// a solvable alternative. Discovery and certificate replay use one rule.
+fn prepare_observation(text: &str) -> (Result<Problem>, Option<std::borrow::Cow<'_, str>>) {
+    let mut deferred = None;
+    let parsed = input::prepare(text, &mut deferred);
+    let reading = if text.len() <= 1024 && explicit_observation(text) {
+        Some(std::borrow::Cow::Borrowed(text))
+    } else if parsed.is_err() {
+        deferred.map(std::borrow::Cow::Owned)
+    } else {
+        None
+    };
+    (parsed, reading)
+}
+
 impl Certificate {
     fn composed(&self, proof: &Composition, emit: bool) -> Result<String> {
         if self.schema != SCHEMA || self.depth != 0 || self.projection.is_some() {
             return Err("invalid composition header".into());
         }
-        proof.check(&self.problem, &self.answer, emit)
+        if explicit_observation(&self.problem) {
+            return proof.check(&self.problem, &self.answer, emit);
+        }
+        let reading = prepare_observation(&self.problem)
+            .1
+            .ok_or("missing conditional reading")?;
+        proof.check(&reading, &self.answer, emit)
     }
 
     fn checked(&self) -> Result<Problem> {
