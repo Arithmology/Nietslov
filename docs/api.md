@@ -335,6 +335,32 @@ zero for a unique point. If expansion exceeds the limit, the solver can
 still try multiplying the equations as above. Explicit finite integer
 domains continue to use their own index.
 
+### Closed operations inside a request
+
+```sh
+nietslov construct '{"problem":"Determine (x+y)^2 given x+y=choose(8,3)"}'
+nietslov construct '{"problem":"Count x+y=choose(5,2) over nonnegative integers"}'
+echo '{"operation":"construct","problem":"Sum sqrt(4)*j for j=1..n"}' | nietslov agent
+```
+
+These operations require arguments without free variables. They can occur
+inside larger expressions, including a constraint or function definition.
+The solver evaluates each occurrence before search. Lean checks the domain
+and exact value together with the requested conclusion.
+
+| Expression | Domain and result |
+|---|---|
+| `abs(x)`, `floor(x)`, `ceil(x)` | Absolute value, floor or ceiling of a rational |
+| `sqrt(x)`, `\sqrt{x}` | Nonnegative rational square root, if exact |
+| `factorial(n)`, `n!` | Factorial of a natural number up to 128, including 0! = 1 |
+| `choose(n,k)`, `\binom{n}{k}` | Natural arguments up to 128, zero when k exceeds n |
+| `gcd(a,b)`, `lcm(a,b)` | Greatest common divisor or least common multiple of two natural numbers, zero for (0,0) |
+| `mod(a,b)` | Nonnegative remainder for natural a and positive b |
+
+Numerators and denominators at these boundaries are limited to 1,024 bits.
+Write `3! = x` with a space to avoid `!=`. Double factorials, irrational
+roots and expressions such as `sqrt(x)` return `unknown`.
+
 ### Observations of finite lists
 
 ```sh
@@ -360,8 +386,8 @@ compose with other expressions in a single request.
 
 Use the full phrases `population variance` or `sample variance` for a
 value request in prose. An unspecified variance convention or a sample
-of size one gives `unknown`. Order comparisons require a closed rational
-value request. Lean independently sorts those values. Integer-domain
+of size one gives `unknown`. Order comparisons require closed rational
+entries. Lean independently sorts those values. Integer-domain
 goals accept sums, products, squares and dot products of integer
 expressions. They do not accept divisions or variances.
 

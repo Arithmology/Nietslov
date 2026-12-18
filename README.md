@@ -95,6 +95,19 @@ The [experiment](experiments/README.md#when-is-a-list-of-roots-complete)
 also includes a case where one root is found and the solver withholds
 the answer because a quadratic remains.
 
+## What if the given quantity is itself a calculation?
+
+```sh
+nietslov construct '{"problem":"Determine (x+y)^2 given x+y=choose(8,3)"}'
+nietslov run exact-scalars --output scalars
+nietslov verify --verifier lean - < scalars/certificate0.json
+```
+
+Nietslov computes the binomial coefficient, discovers that the sum is
+fixed even though each variable is free, and returns 3,136. Lean checks
+the coefficient from factorials, the existence of a solution and the
+requested value for every solution.
+
 ## What survives a shift of every reading?
 
 ```sh

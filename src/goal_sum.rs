@@ -214,9 +214,17 @@ pub(super) fn proof(p: &Problem, coefficients: &[String], value: Option<&str>) -
         .collect::<Vec<_>>()
         .join(" + ");
     let claim = if let Some(v) = value {
-        format!("theorem certified : total ({end} + 1 - start) = ({v} : Rat) := by\n  rw [uniform]\n  decide +kernel")
+        p.theorem(
+            "",
+            &format!("total ({end} + 1 - start) = ({v} : Rat)"),
+            "by\n  rw [uniform]\n  decide +kernel",
+        )
     } else {
-        "theorem certified (n : Nat) : total (n + 1 - start) = if n < start then 0 else model (n:Rat) := uniform n".into()
+        p.theorem(
+            " (n : Nat)",
+            "total (n + 1 - start) = if n < start then 0 else model (n:Rat)",
+            "uniform n",
+        )
     };
     Ok(format!(
         "import Std

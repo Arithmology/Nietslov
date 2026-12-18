@@ -1,7 +1,6 @@
 //! List expressions share the polynomial compiler, including unknown entries.
 use super::{binary, Expr, Reader, Q, SYNTAX};
 use crate::Result;
-use num_traits::Zero;
 
 // Preserve commas within a call. The reader checks the actual bracket types.
 pub(super) fn fragments(s: &str) -> impl Iterator<Item = &str> {
@@ -28,6 +27,11 @@ pub(super) fn request(s: &str) -> Option<String> {
         _ => (label, data),
     };
     let op = match label {
+        "greatest common divisor" => "gcd",
+        "least common multiple" => "lcm",
+        "square root" => "sqrt",
+        "absolute value" => "abs",
+        "factorial" => "factorial",
         "sum" => "sum",
         "product" => "product",
         "mean" | "average" | "arithmetic mean" => "mean",
@@ -72,6 +76,16 @@ impl Reader<'_> {
     }
 
     pub(super) fn reduction(&mut self, name: &str) -> Result<Expr> {
+        if matches!(name, "sqrt" | "binom") && self.eat('{') {
+            let mut args = vec![self.group('}')?];
+            if name == "binom" {
+                if !self.eat('{') {
+                    return Err(SYNTAX.into());
+                }
+                args.push(self.group('}')?);
+            }
+            return self.scalar(name, args);
+        }
         if !self.eat('(') {
             return Err(SYNTAX.into());
         }
@@ -97,21 +111,6 @@ impl Reader<'_> {
         }
         let xs = self.entries(')')?;
         let n = xs.len();
-        if self.closed {
-            let operation = match name {
-                "min" => Some(Order::Min),
-                "max" => Some(Order::Max),
-                "range" => Some(Order::Range),
-                "median" => Some(Order::Median),
-                _ => None,
-            };
-            if let Some(operation) = operation {
-                return Ok(Expr::Ordered {
-                    operation,
-                    values: xs,
-                });
-            }
-        }
         match name {
             "sum" => fold('+', xs),
             "product" => fold('*', xs),
@@ -131,7 +130,7 @@ impl Reader<'_> {
                 values: xs,
                 sample: name == "svar",
             }),
-            _ => Err(SYNTAX.into()),
+            _ => self.scalar(name, xs),
         }
     }
 }
@@ -152,7 +151,7 @@ pub(super) fn lean_variance(values: &[Expr], sample: bool, field: &str) -> Strin
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(in crate::goal) enum Order {
+pub(super) enum Order {
     Min,
     Max,
     Range,
@@ -160,26 +159,15 @@ pub(in crate::goal) enum Order {
 }
 
 impl Order {
-    pub(super) fn evaluate(self, xs: &[Expr]) -> Result<Q> {
-        let mut data = Vec::with_capacity(xs.len());
-        for x in xs {
-            let (terms, den) = x.compile(0)?;
-            let q = terms
-                .first()
-                .map_or_else(Q::zero, |(_, n)| Q::new(n.clone(), den));
-            if q.numer().bits() > 1024 || q.denom().bits() > 1024 {
-                return Err(super::LIMIT.into());
-            }
-            data.push(q);
-        }
+    pub(super) fn evaluate(self, mut data: Vec<Q>) -> Q {
         data.sort_unstable();
         let k = data.len() - 1;
-        Ok(match self {
+        match self {
             Self::Min => data[0].clone(),
             Self::Max => data[k].clone(),
             Self::Range => &data[k] - &data[0],
             Self::Median => (&data[k / 2] + &data[data.len() / 2]) / crate::Int::from(2),
-        })
+        }
     }
 
     pub(super) fn lean(self, xs: &[Expr]) -> String {
@@ -199,28 +187,6 @@ impl Order {
     }
 }
 
-// Order is meaningful on rationals. A theorem about all fields of
-// characteristic zero would not specify the intended comparison.
-pub(in crate::goal) fn ordered_proof(expr: &Expr, value: &str) -> Option<String> {
-    fn needs_order(e: &Expr) -> bool {
-        match e {
-            Expr::Ordered { .. } => true,
-            Expr::Apply(_, a, b) => needs_order(a) || needs_order(b),
-            Expr::Power(x, _) => needs_order(x),
-            Expr::Variance { values, .. } => values.iter().any(needs_order),
-            _ => false,
-        }
-    }
-    needs_order(expr).then(|| {
-        format!(
-            "import Std
-set_option maxHeartbeats 4000000
-def place (x : Rat) : List Rat → List Rat
+pub(super) const SORT: &str = "def place (x : Rat) : List Rat → List Rat
 | [] => [x]
-| y :: ys => if x ≤ y then x :: y :: ys else y :: place x ys
-theorem certified : {} = ({value} : Rat) := by decide +kernel
-#print axioms certified\n",
-            expr.lean_over("Rat")
-        )
-    })
-}
+| y :: ys => if x ≤ y then x :: y :: ys else y :: place x ys\n";

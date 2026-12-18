@@ -31,6 +31,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::constructions),
     },
     Experiment {
+        name: "exact-scalars",
+        title: "Can closed operations feed every representation?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::exact_scalars),
+    },
+    Experiment {
         name: "finite-observations",
         title: "Which observations of a list survive an unknown translation?",
         requires: &["Lean 4.37.1"],
@@ -367,6 +373,7 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
                 | "observables"
                 | "polynomial-sums"
                 | "finite-observations"
+                | "exact-scalars"
         ) {
             fs::write(dir.join("lean-toolchain"), crate::lean::TOOLCHAIN)
                 .map_err(|e| e.to_string())?;
