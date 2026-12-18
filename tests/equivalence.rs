@@ -66,6 +66,16 @@ fn guards_follow_the_axis_and_scale_of_the_observation() {
         c.problem = p.replace("positive x", "real x");
         assert!(!c.verify());
     }
+    // A projected interval alone cannot exclude a missing point or prove
+    // positivity of the residual factor of a cubic.
+    for (problem, expected) in [
+        ("Model real x; x^2=9; x!=-3; find 2*x+1", "7"),
+        ("Model positive x; x^3=8; find 2*x", "4"),
+    ] {
+        let c = discover(problem, DEFAULT_BUDGET).certificate.unwrap();
+        assert_eq!(json!(c.answer)["value"], expected);
+        assert!(c.verify());
+    }
 }
 
 #[test]

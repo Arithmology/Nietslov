@@ -1501,34 +1501,37 @@ or inconsistent conditions.
 | Same requests | Correct answers | Incorrect answers | Abstentions |
 | --- | ---: | ---: | ---: |
 | 427b5ff | 141 | 60 | 128 |
+| 0bf4eb3 | 223 | 60 | 46 |
 | 0.2.1 | 264 | 0 | 65 |
 
-All 60 ambiguous numbers now stop before construction. The other five
-abstentions preserve constraints or leave different answers possible.
-The 123 additional answers comprise 80 root and perimeter observations,
-40 natural models, one prose request and two scaled observations.
-These controls measure the specified equivalences only.
+The intervening bounds change in 0bf4eb3 resolves 80 root and perimeter
+observations and two scaled observations. Against that baseline, 0.2.1
+adds 40 natural models and one prose answer. All 60 ambiguous requests
+now stop before construction. Five inconsistent or underdetermined models
+still require abstention. These controls measure the specified equivalences
+only.
 
 Both installed distributions produced identical CLI and agent responses
 on all 329 requests. To repeat the timing comparison, pass the first 320
 `cases[].problem` strings from `result.json` to `goal::discover` at the
 default budget. In release mode on Apple Silicon with Rust 1.100.0,
 alternate the builds for five runs each, 50 sweeps per process. Median
-CPU time per sweep rose from 16.08 to 18.61 ms. This includes parsing
+CPU time per sweep rose from 18.17 to 18.68 ms. This includes parsing
 and discovery and excludes replay and Lean.
 
-| Group | 427b5ff (ms) | 0.2.1 (ms) |
+| Group | 0bf4eb3 (ms) | 0.2.1 (ms) |
 | --- | ---: | ---: |
-| 60 ambiguous requests | 0.482 | 0.015 |
-| 60 plain lists | 0.363 | 0.383 |
-| 80 previously solved model and domain controls | 6.619 | 6.666 |
-| 80 newly resolved roots and perimeters | 8.262 | 9.432 |
-| 40 newly resolved natural models | 1.224 | 2.665 |
+| 60 ambiguous requests | 0.487 | 0.015 |
+| 60 plain lists | 0.358 | 0.374 |
+| 80 model and domain controls | 6.144 | 6.248 |
+| 80 equivalent roots and perimeters | 9.295 | 9.107 |
+| 40 newly resolved natural models | 1.122 | 2.305 |
 
-The two previously solved groups kept their original work counts. The
-additional cost comes from constructing witnesses and, for natural models,
-building and checking the integer index. Group timings are separate
-measurements subject to scheduling noise.
+The plain lists and model and domain controls kept the same work counts.
+Using the normalized coordinate directly reduced work on the 80 equivalent
+roots and perimeters from 12,848 to 7,608 units. The additional cost comes
+from building and checking the integer index for the natural models.
+Group timings are separate measurements subject to scheduling noise.
 
 Trying the index before projection could spend the budget of an existing
 proof. For `Model natural x,y; x+y=1; x*y=0; find (x^2+y^2)/2` that order
