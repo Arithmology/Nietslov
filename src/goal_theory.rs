@@ -125,9 +125,8 @@ impl<'a> Theory<'a> {
                     .take_while(|c| c.is_ascii_alphanumeric() || *c == b'.')
                     .count();
                 let (id, tail) = s.split_at(n);
-                if tail.trim_start().starts_with('(')
-                    && matches!(id, "sum" | "mean" | "product" | "sumsq" | "sqrt" | "abs")
-                {
+                // Resolve only bindings here. The expression reader checks calls.
+                if tail.trim_start().starts_with('(') && !id.contains('.') {
                     out.push_str(id);
                 } else {
                     let key = format!("{prefix}{}", id.replace('.', "_"));
@@ -138,7 +137,9 @@ impl<'a> Theory<'a> {
                 }
                 s = tail;
             } else {
-                if !c.is_ascii_digit() && !c.is_ascii_whitespace() && !b".()+-*/^,=<>!".contains(&c)
+                if !c.is_ascii_digit()
+                    && !c.is_ascii_whitespace()
+                    && !b".()[]+-*/^,=<>!%".contains(&c)
                 {
                     return Err(INVALID.into());
                 }

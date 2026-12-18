@@ -1,5 +1,5 @@
 //! List expressions share the polynomial compiler, including unknown entries.
-use super::{binary, Expr, Reader, Q, SYNTAX};
+use super::{binary, model::Object, Expr, Reader, Q, SYNTAX};
 use crate::Result;
 
 // Preserve commas within a call. The reader checks the actual bracket types.
@@ -115,7 +115,31 @@ impl Reader<'_> {
                     .collect(),
             );
         }
-        let xs = self.entries(')')?;
+        // A complete sequence is one list argument. A call such as
+        // sum(a(1),a(2)) still follows the ordinary expression path.
+        let sequence = self.symbols.and_then(|symbols| {
+            let (id, rest) = self.text.split_once(')')?;
+            let Object::Sequence(_, len, xs) = symbols.get(id.trim())? else {
+                return None;
+            };
+            Some((rest, *len, xs))
+        });
+        let (name, xs) = if let Some((rest, len, xs)) = sequence {
+            if len != xs.len() {
+                return Err("unfinished sequence".into());
+            }
+            self.text = rest;
+            let op = match name {
+                "total" => "sum",
+                "avg" => "mean",
+                "sum" | "mean" | "product" | "sumsq" | "pvar" | "svar" | "min" | "max"
+                | "range" | "median" => name,
+                _ => return Err(SYNTAX.into()),
+            };
+            (op, xs.clone())
+        } else {
+            (name, self.entries(')')?)
+        };
         let n = xs.len();
         match name {
             "sum" => fold('+', xs),

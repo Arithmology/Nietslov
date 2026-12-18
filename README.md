@@ -150,6 +150,19 @@ lets you declare your own definitions and connect objects through shared
 observations. The [experiment](experiments/README.md#which-attributes-do-the-observations-determine)
 checks both directions against explicit simultaneous equations.
 
+## Can the spread be known when every entry is unknown?
+
+```sh
+nietslov construct '{"problem":"Model real u; seq real s 3=u,u+2,u+4; find pvar(s)"}'
+nietslov run expression-closure --output expressions
+```
+
+Nietslov proves that the population variance is **8/3** for every starting
+value. The [same operations](docs/api.md#relational-models) work inside
+models, mathematical objects and finite spaces. The
+[experiment](experiments/README.md#does-an-expression-keep-its-meaning-in-a-larger-question)
+checks 26 expressions in four contexts and 12 questions that combine them.
+
 ## Which mathematical statement follows from the question?
 
 ```sh

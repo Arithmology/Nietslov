@@ -31,6 +31,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::constructions),
     },
     Experiment {
+        name: "expression-closure",
+        title: "Can one expression retain its meaning across models, objects and finite spaces?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::expression_closure),
+    },
+    Experiment {
         name: "conditioned-spaces",
         title: "Can equal remaining observations share one calculation without losing probability mass?",
         requires: &["Lean 4.37.1"],
@@ -430,6 +436,7 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
                 | "statement-recovery"
                 | "definition-closure"
                 | "conditioned-spaces"
+                | "expression-closure"
         ) {
             fs::write(dir.join("lean-toolchain"), crate::lean::TOOLCHAIN)
                 .map_err(|e| e.to_string())?;

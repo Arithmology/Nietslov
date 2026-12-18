@@ -43,6 +43,16 @@ const LIMIT: &str = "expression limit";
 const SYNTAX: &str = "unsupported expression";
 
 impl Expr {
+    fn depends_on_variables(&self) -> bool {
+        match self {
+            Self::Number(_) => false,
+            Self::Variable(_) => true,
+            Self::Power(x, _) => x.depends_on_variables(),
+            Self::Apply(_, x, y) => x.depends_on_variables() || y.depends_on_variables(),
+            Self::Variance { values, .. } => values.iter().any(Self::depends_on_variables),
+        }
+    }
+
     // Replace variables structurally. A local parameter can never capture
     // an identically spelled variable in the caller's expression.
     fn substitute(&self, values: &[Self], left: &mut usize) -> Result<Self> {
