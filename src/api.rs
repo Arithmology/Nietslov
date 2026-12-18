@@ -8,6 +8,9 @@ static OPERATIONS: LazyLock<Value> = LazyLock::new(|| {
     let mut catalog: Value =
         serde_json::from_str(include_str!("operations.json")).expect("invalid operation catalog");
     catalog["construct"]["types"] = json!(crate::goal::THEORY_TYPES);
+    catalog["construct"]["objects"] = json!(crate::goal::OBJECT_TYPES);
+    catalog["construct"]["dimensions"] = json!(crate::goal::MEASURE_TYPES);
+    catalog["construct"]["units"] = json!(crate::goal::MEASURE_UNITS);
     catalog
 });
 

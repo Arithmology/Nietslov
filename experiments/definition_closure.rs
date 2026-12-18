@@ -9,9 +9,8 @@ use serde_json::{json, Value};
 enum Control {
     Value(&'static str),
     Reject,
-    Unresolved(&'static str),
 }
-use Control::{Reject, Unresolved, Value as Expected};
+use Control::{Reject, Value as Expected};
 
 const CASES:&[(&str,Control)]=&[
     ("Theory R:Rectangle; R.width=7; R.height=3; find R.area",Expected("21")),
@@ -45,7 +44,7 @@ const CASES:&[(&str,Control)]=&[
     ("Theory type Cell(a:real,b:real)=a=b+3&b=a; C:Cell; find C.b",Reject),
     ("Theory type Port(x:real,y:real)=y=x*x; P:Port; P.y=16; find P.x",Reject),
     ("Theory type Port(x:positive,y:real)=y=x*x; P:Port; P.y=16; find P.x",Expected("4")),
-    ("Theory type Port(x:positive,y:real)=y=x*x; A,B:Port; A.x=B.y; A.y=16; find B.x",Unresolved("2")),
+    ("Theory type Port(x:positive,y:real)=y=x*x; A,B:Port; A.x=B.y; A.y=16; find B.x",Expected("2")),
     ("Theory type Packet(x:integer,y:real)=2*x=y; P:Packet; P.y=5; find P.x",Reject),
     ("Theory type Packet(x:integer,y:real)=2*x=y; P:Packet; P.y=6; find P.x",Expected("3")),
     ("Theory type Tagged(a:real)=a=x; x:real; x=5; T:Tagged; find T.a",Reject),
@@ -100,14 +99,13 @@ pub fn study() -> Result<Value> {
                 q,
                 match control {
                     Expected(v) => Some(v),
-                    _ => None,
+                    Reject => None,
                 },
                 true,
             )?;
             row["control"] = match control {
                 Expected(v) => json!({"expected":v}),
                 Reject => json!({"must_abstain":true}),
-                Unresolved(v) => json!({"missed":v}),
             };
             Ok(row)
         })

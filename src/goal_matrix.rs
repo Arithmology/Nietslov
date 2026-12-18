@@ -201,6 +201,7 @@ impl Matrix {
             guards: vec![],
             interpretation: None,
             clauses: vec![],
+            unit: None,
             space: None,
             task: Goal::Matrix,
             checks,

@@ -216,6 +216,13 @@ class InterfaceTests(TestCase):
         self.assertEqual(ns.verify(result["certificate"])["problem"], question)
         self.assertEqual(ns.construct(question, budget=0)["status"], "unknown")
 
+    def test_measured_quantity(self):
+        question = "Measure A:Motion; A=3 km; A=20 min; find A in m/s"
+        result = ns.construct(question)
+        self.assertEqual(result["unit"], "m/s")
+        self.assertEqual(result["answer"]["value"], "5/2")
+        self.assertEqual(ns.verify(result["certificate"])["problem"], question)
+
     def test_symbolic_sequence(self):
         question = "Model real x; seq real s 3=x,x+2,x+4; find pvar(s)"
         result = ns.construct(question)

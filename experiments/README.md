@@ -1260,11 +1260,11 @@ contains 15 scalar fields before substitution. The existing limit of
 eight free coordinates is unchanged.
 
 The prior release declined all 40 requests. The compiler now produces
-34 models and proves 26 of 27 intended values. The remaining 13 controls
-require refusal. One answerable case stays unresolved. Two nested squared
-observations imply a fourth power of 16 with a positive input. The solver
-cannot discharge the remaining polynomial factor. The study records the
-miss separately. Each success replays the compiled Model at the original
+34 models and proves all 27 intended values. The remaining 13 controls
+require refusal. The initial result was 26/27. Two nested squares imply
+a fourth power of 16 with a positive input. The measured objects study
+introduced a certificate that the remaining factor is positive, closing
+the earlier miss. Each success replays the compiled Model at the original
 work budget and verifies the certificate natively and in Lean.
 
 A further 216 native checks cover 36 pairs of side lengths, each in
@@ -1326,3 +1326,20 @@ the `problem` of each case in `result.json` through the previous installed
 Lean. The current study requires all 116 checks to pass on both verifiers.
 These are designed checks of expression composition. They cannot establish
 a general solve rate or accuracy on English questions.
+
+## Which measurements determine the requested quantity?
+
+Run `nietslov run measured-objects --output measurements` with Lean
+4.37.1 on PATH. The [80 controls](measured_objects.rs) include direct
+questions, unit conversions, shared observations, locally defined types
+and sign restrictions. Each accepted result must match both its exact
+value and its unit. The study also requires the original request in the
+certificate and checks the certificate natively and in Lean.
+
+On the same requests, the preceding engine answered only the local type
+control. This revision gives 56 checked values and abstains on all 24
+negative or unresolved cases. These include requests that mix dimensions
+and ones where the engine cannot prove a unique value. In the earlier
+definition experiment, the previously unresolved pair of nested squares
+now has a proof. These controls measure the specific mechanisms above.
+They do not estimate coverage on unseen questions.

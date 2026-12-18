@@ -452,7 +452,9 @@ a final reading of **22**.
 Use `goal::discover` or `construct`. Both accept
 `Theory DECL; FACT; ...; find EXPR`. The built-in definitions appear in
 `goal::THEORY_TYPES` and the `types` field of `describe construct`.
-Each entry uses the same syntax as a local definition without the
+Additional definitions in `goal::OBJECT_TYPES` appear under `objects`.
+An object name there is imported on first use unless already defined
+locally. Each entry uses the same syntax as a local definition without the
 leading `type `. These definitions specify the model's assumptions.
 For example, Motion has a strictly positive duration and nonnegative
 distance and speed. Use a scalar rate for signed change. Work in a
@@ -492,6 +494,50 @@ including scalar fields and 128 expanded facts. Model limits apply to
 the remaining unknowns and constraints. A determination can fail even
 when a value is unique, including when a polynomial factor remains
 unresolved.
+
+### Measured objects
+
+```sh
+nietslov describe construct
+echo '{"operation":"construct","problem":"Measure A:Motion; B:Motion; A=3 km; A=20 min; B.speed=A.speed; B=12 km; find B.time in h"}' | nietslov agent
+```
+
+The two journeys share a speed. The second takes **4/3 h**. Give each
+object a name and a type, record literal observations or equal fields,
+then ask for one field. Use one declaration per object. A literal can be
+a signed integer, decimal or fraction. Supply units on every literal or
+omit them throughout. An equality between fields requires matching
+dimensions. Omit a field name only when its dimension singles it out.
+A length alone cannot distinguish the side of a square from its perimeter.
+Fields ending in `OverPi` must always be named. They denote a quantity
+divided by π.
+
+The public catalog exposes `goal::MEASURE_TYPES` as `dimensions` and
+`goal::MEASURE_UNITS` as `units`. Each unit entry gives its spellings,
+axis (0 for length, 1 for time, 2 for mass), exponent, numerator and
+denominator of the scale before exponentiation in metres, seconds or
+kilograms. Thus one litre is (1/10 m)³. Use `cm^2`, `cm²` or
+`square centimetres` for area, and `/` or ` per ` for rates. An explicit
+`in UNIT` selects the output basis. Other axes use metres, seconds or
+kilograms. Without a requested unit, all observations must agree on one
+scale per axis.
+
+The reader also accepts a single named object with its observations and
+a question, such as `A cube has volume 8 L. Calculate its side in cm.`
+It returns **20** with `unit` set to `cm`. The `clauses` map the original
+byte ranges to a replayable `Theory` interpretation. The certificate
+retains the original request. Lean checks the resulting equations and
+witnesses. The choice of type, field meanings, reading and conversion
+factors are assumptions of that proof. A rational answer can remain
+unresolved if another required field has no rational witness.
+
+For a nonnegative target, a projection certificate may include a
+`positive_factor` in ascending powers. The verifier checks the original
+polynomial identity, an explicit sign restriction and a monic factor
+with nonnegative coefficients and positive constant. Such a factor has
+no root on the allowed half-line. This can certify a unique positive
+side from a volume even when the polynomial does not split into
+rational linear factors.
 
 ### Relational models
 

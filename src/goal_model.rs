@@ -202,6 +202,17 @@ impl Problem {
         })
     }
 
+    // Only an explicit positive multiple of the requested coordinate
+    // can justify a nonnegative argument for the residual factor.
+    pub(in crate::goal) fn nonnegative_target(&self) -> bool {
+        self.task == Goal::Determine
+            && self.target_tests().any(|(g, j)| {
+                matches!(g.test, Test::Positive | Test::Nonnegative)
+                    && matches!(g.terms.as_slice(),[(m,c)] if m[j]==1 && *c>Int::zero())
+                    && g.den > Int::zero()
+            })
+    }
+
     pub(in crate::goal) fn excluded(&self, x: &Q) -> bool {
         self.target_tests().any(|(g, j)| {
             let v = g
@@ -638,6 +649,7 @@ impl<'a> Model<'a> {
             guards: self.guards,
             interpretation: None,
             clauses: vec![],
+            unit: None,
             space: None,
             finite: None,
             sum: None,
