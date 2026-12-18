@@ -67,6 +67,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::relational_models),
     },
     Experiment {
+        name: "affine-witnesses",
+        title: "Can a forced observation be attained inside the allowed region?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::affine_witnesses),
+    },
+    Experiment {
         name: "implicit-quantities",
         title: "Can the question determine a representation for an unobserved quantity?",
         requires: &["Lean 4.37.1"],
@@ -452,6 +458,7 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
                 | "observable-images"
                 | "composed-observations"
                 | "implicit-quantities"
+                | "affine-witnesses"
                 | "relational-models"
                 | "statement-recovery"
                 | "definition-closure"

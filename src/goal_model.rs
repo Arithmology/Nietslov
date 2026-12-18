@@ -6,6 +6,9 @@ use crate::{goal::Answer, polynomial::Terms, Int, Result};
 use num_traits::{ToPrimitive, Zero};
 use std::collections::BTreeMap;
 
+#[path = "goal_feasible.rs"]
+mod feasible;
+
 const INVALID: &str = "invalid model declaration";
 const DOMAIN: &str = "model domain violation";
 const MAX: usize = 64;

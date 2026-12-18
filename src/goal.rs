@@ -356,16 +356,20 @@ impl Problem {
             return Ok(Some(Answer::Empty));
         }
         let (origin, directions) = kernel.basis.split_last().unwrap();
-        let assignment = || {
+        let assignment = |point: &[Q]| {
             self.vars
                 .iter()
                 .cloned()
-                .zip(origin.iter().map(ToString::to_string))
+                .zip(point.iter().map(ToString::to_string))
                 .collect()
         };
         // A requested quantity can be forced even when every input varies.
         if let Some((expr, target, den)) = &self.target {
-            if !self.satisfies(&origin[..n]) || !self.admissible(&origin[..n], remaining)? {
+            if !self.satisfies(&origin[..n]) {
+                return Ok(None);
+            }
+            let admitted = self.admissible(&origin[..n], remaining)?;
+            if !admitted && (depth != 0 || directions.is_empty() || !self.affine()) {
                 return Ok(None);
             }
             let value = if parametric {
@@ -390,9 +394,19 @@ impl Problem {
                 }
                 linear::project(&query, origin)
             };
+            // Constancy is independent of which point witnesses existence.
+            // Reuse the same free coordinates only if the origin was illegal.
+            let example = if admitted {
+                assignment(origin)
+            } else {
+                let Some(point) = self.feasible_point(origin, directions, remaining)? else {
+                    return Ok(None);
+                };
+                assignment(&point)
+            };
             return Ok(Some(Answer::Determined {
                 value: value.to_string(),
-                example: assignment(),
+                example,
             }));
         }
         if directions
@@ -406,7 +420,7 @@ impl Problem {
             return Ok(Some(Answer::Empty));
         }
         Ok(Some(Answer::Unique {
-            values: assignment(),
+            values: assignment(origin),
         }))
     }
 

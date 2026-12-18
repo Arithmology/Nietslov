@@ -305,6 +305,26 @@ local release medians include construction of the index and exclude Lean.
 
 The extra work pays for parsing and deriving the test and bounds.
 
+## Can a forced observation be attained inside the allowed region?
+
+Run `nietslov run affine-witnesses --output witnesses` with Lean
+4.37.1 on PATH. The [study](affine_witnesses.rs) gives the engine
+the equations, restrictions and requested observation. It checks all
+returned certificates natively and verifies the fixed answers in Lean.
+Replay one with `nietslov verify --verifier lean - < witnesses/certificate0.json`.
+
+On the same 16 requests the preceding release at `63009df` answered
+one. Reusing the affine basis to find a permitted example preserves that
+answer and adds nine. All six controls remain open. They include a varying
+observation and regions with no admissible point.
+
+The independent control varies the three lower bounds on a plane with
+a fixed coordinate sum. If their sum equals the plane's constant, the
+only possible point lies on all three boundaries. Making even one bound
+strict excludes that point. Of 96 generated cases, 36 have an answer and
+60 do not. The study checks all 96 and measures search separately from
+verification.
+
 ## Which quantities does the question leave implicit?
 
 Run `nietslov run implicit-quantities --output implicit` with Lean

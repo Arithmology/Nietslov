@@ -160,6 +160,8 @@ pub use sweeps::{sweep_closures, sweep_histories, sweep_joints, sweep_scale, swe
 
 #[path = "absence.rs"]
 mod absence;
+#[path = "affine_witnesses.rs"]
+mod affine_witnesses;
 #[path = "affine.rs"]
 mod arithmetic;
 #[path = "auxiliary_questions.rs"]
@@ -235,6 +237,7 @@ mod statement_recovery;
 #[path = "transfer.rs"]
 mod transfer;
 pub use absence::absence;
+pub use affine_witnesses::study as affine_witnesses;
 pub use arithmetic::arithmetic;
 pub use auxiliary_questions::study as auxiliary_questions;
 pub use blindspots::blindspots;
