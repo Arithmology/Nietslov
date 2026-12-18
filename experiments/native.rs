@@ -200,6 +200,8 @@ mod observations;
 mod polynomial_sums;
 #[path = "quarter.rs"]
 mod quarter;
+#[path = "question_roles.rs"]
+mod question_roles;
 #[path = "questions.rs"]
 mod questions;
 #[path = "reductions.rs"]
@@ -231,6 +233,7 @@ pub use observables::study as observables;
 pub use observations::observations;
 pub use polynomial_sums::study as polynomial_sums;
 pub use quarter::quarter;
+pub use question_roles::study as question_roles;
 pub use questions::study as questions;
 pub use reductions::study as reductions;
 pub use renewal::renewal;

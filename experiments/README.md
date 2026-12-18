@@ -305,6 +305,31 @@ local release medians include construction of the index and exclude Lean.
 
 The extra work pays for parsing and deriving the test and bounds.
 
+## Does a change of wording preserve the requested quantity?
+
+Run `nietslov run question-roles --output roles` with Lean 4.37.1 on
+PATH. The [study](question_roles.rs) resubmits each successful
+interpretation as a separate request and checks that its entire answer
+matches. Run `(cd roles && lean Proof2.lean)` to check the given sum
+and requested observation. The proof covers the mathematics after
+translation.
+
+For each of 81 pairs of integers the study generates four requests.
+The sum and difference together determine the product. Removing the
+difference leaves the product free but still fixes the square of the
+sum. The fourth request describes one unknown without naming it. All
+324 results agreed, including 81 refusals to assert a unique product.
+
+On 30 separate questions the previous release answered none. This
+version answered 22. All 22 interpretations replayed and Lean checked
+each conclusion. The eight abstentions include ambiguous scope,
+unresolved pronouns, a zero base, a mismatched variable and a required
+method. Across seven alternating samples of 100 batches, the median
+time per 30 questions through the release `agent --jsonl` interface rose
+from 243 to 1,335 µs. On the separate 30 requests from `exact-scalars`
+the median rose from 654 to 691 µs with byte-identical responses.
+Measurements exclude Lean.
+
 ## Can an exact value feed different representations?
 
 Run `nietslov run exact-scalars --output scalars` with Lean 4.37.1 on

@@ -31,6 +31,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::constructions),
     },
     Experiment {
+        name: "question-roles",
+        title: "Can a solver preserve the requested quantity across wordings?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::question_roles),
+    },
+    Experiment {
         name: "exact-scalars",
         title: "Can closed operations feed every representation?",
         requires: &["Lean 4.37.1"],
@@ -374,6 +380,7 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
                 | "polynomial-sums"
                 | "finite-observations"
                 | "exact-scalars"
+                | "question-roles"
         ) {
             fs::write(dir.join("lean-toolchain"), crate::lean::TOOLCHAIN)
                 .map_err(|e| e.to_string())?;

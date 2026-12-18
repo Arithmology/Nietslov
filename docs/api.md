@@ -302,6 +302,39 @@ existence directly. The translation from text to mathematics is outside the
 Lean proof. Inspect it using `lean_source`. An external proof that fails
 to compile is a verification error.
 
+### Reading the question
+
+```sh
+nietslov construct '{"problem":"Let x be 6. Compute the sum of the square of x and twice x."}'
+nietslov construct '{"problem":"What percent of 45 is 12?"}'
+echo '{"operation":"construct","problem":"Solve for t: 4t^2=25"}' | nietslov agent
+```
+
+If the direct grammar cannot read the request, Nietslov can translate
+explicit phrases into the same mathematical language. When present,
+`interpretation` is a complete request that can be passed back to
+`construct`. Compare it with the original before relying on the result.
+Verification starts from the original question in the certificate and
+reconstructs the translation. Lean proves the interpreted claim.
+
+| Role | Examples |
+|---|---|
+| Given equality | `Suppose that x+y=6.`, `Let x be 3.`, `If x is 2 and y equals 7,` |
+| Requested quantity | `twice x`, `half of x`, `the square of (x+y)`, `the cube of x` |
+| Two operands | `the sum of x and y`, `the product of x and y`, `the quotient of x and 4` |
+| Arithmetic | `plus`, `minus`, `times`, `divided by` |
+| One unknown | `A number plus 11 is 5. What is the number?` |
+| Proportion | `What fraction of 9 is 15?`, `18 is 30% of what number?` |
+| All solutions | `Solve for x: x^2=9`, `Find the zeros of the polynomial x^2-9` |
+
+Use paired math spans such as `$x+y=6$` or `\(x+y=6\)`. Group
+additions inside named quantities explicitly. The reader allows up to
+12 levels of nesting. A percentage of a base uses a scale of 100, so
+the answer to `What percent of 45 is 12?` is `80/3` percent. A zero
+base does not determine a percentage. A named solve requires the
+requested variable to be the only variable. Unsupported methods, units
+and unresolved references can give `unknown`.
+
 ### Observations and definitions
 
 ```sh
