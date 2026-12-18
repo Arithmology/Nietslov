@@ -226,29 +226,14 @@ pub(super) fn read(s: &str) -> Result<Problem> {
             period,
         })
     };
-    Ok(Problem {
-        task: if window.is_some() {
-            Goal::Measure
-        } else {
-            Goal::Value
-        },
-        real_coordinates: false,
-        periodic: Some(Periodic { terms, window }),
-        vars: symbols.into_keys().collect(),
-        space: None,
-        clauses: vec![],
-        unit: None,
-        interpretation: None,
-        guards: vec![],
-        checks: vec![],
-        sum: None,
-        matrix: None,
-        calculus: None,
-        finite: None,
-        target: None,
-        original: vec![],
-        rows: vec![],
-    })
+    let task = if window.is_some() {
+        Goal::Measure
+    } else {
+        Goal::Value
+    };
+    let mut p = Problem::observation(task, symbols.into_keys().collect());
+    p.periodic = Some(Periodic { terms, window });
+    Ok(p)
 }
 
 impl Periodic {

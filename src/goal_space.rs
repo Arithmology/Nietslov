@@ -1,12 +1,15 @@
 //! Fold a finite space by its remaining observations. Partial assignments
 //! that leave identical coefficient vectors and available positions have
 //! indistinguishable continuations. Keep their combined multiplicity.
-use super::{model, theory, Goal, Problem, LIMIT};
+use super::{model, theory, Expr, Goal, Problem, LIMIT};
+#[path = "goal_space_fields.rs"]
+mod fields;
 use crate::{
     goal::{Answer, IndexTrial, Trial},
     polynomial::Terms,
     Int, Rational as Q, Result,
 };
+use fields::Fields;
 use num_traits::Zero;
 use std::collections::{BTreeMap, HashMap};
 
@@ -192,6 +195,7 @@ pub(in crate::goal) struct Space {
     fold: Fold,
     filters: Vec<Predicate>,
     fixed: usize,
+    deferred: Option<Fields>,
 }
 
 fn values(s: &str) -> Result<Vec<i32>> {
@@ -282,12 +286,29 @@ pub(super) fn read(body: &str) -> Result<Problem> {
         return Err(BAD.into());
     }
     let atoms = tests.len();
-    rows.extend(tests);
+    let bare = rows.len() == axes.len();
+    rows.extend(tests.iter().cloned());
     rows.push(format!("find {query}"));
     // A named attribute must be computed from the bound positions. Never
     // assign arbitrary probability mass to an unresolved continuous input.
     let expanded = theory::expand(&rows.join("; "), &names)?;
-    let mut p = model::read(&expanded)?;
+    let (mut p, deferred) = match model::read(&expanded) {
+        Ok(p) => (p, None),
+        Err(reason) if bare => {
+            // A known period avoids even the finite-space distribution.
+            if body.contains("mod") {
+                if let Ok(p) = super::periodic::read(&format!("Space {body}")) {
+                    return Ok(p);
+                }
+            }
+            let plan = Fields::prepare(&names, &tests, &query).map_err(|_| reason)?;
+            (
+                Problem::observation(Goal::Measure, names.iter().map(|s| s.to_string()).collect()),
+                Some(plan),
+            )
+        }
+        Err(reason) => return Err(reason),
+    };
     if p.vars.len() != names.len() {
         return Err("unbound space coordinate".into());
     }
@@ -299,7 +320,12 @@ pub(super) fn read(body: &str) -> Result<Problem> {
         axes,
         fold,
         filters,
-        fixed: p.rows.len().checked_sub(atoms).ok_or(BAD)?,
+        fixed: if deferred.is_some() {
+            0
+        } else {
+            p.rows.len().checked_sub(atoms).ok_or(BAD)?
+        },
+        deferred,
     });
     Ok(p)
 }
@@ -436,6 +462,9 @@ impl Space {
         left: &mut usize,
         trace: &mut Vec<Trial>,
     ) -> Result<Answer> {
+        if let Some(fields) = &self.deferred {
+            return fields.solve(self, left, trace);
+        }
         let (_, terms, den) = p.target.as_ref().ok_or(BAD)?;
         if den.bits() > 1024
             || p.rows.iter().any(|(_, d)| d.bits() > 1024)
@@ -446,48 +475,80 @@ impl Space {
         let mut polys = vec![terms];
         polys.extend(p.rows.iter().map(|(ts, _)| ts));
         polys.extend(p.guards.iter().map(|g| g.finite().0));
-        let (states, visited) = self.distribution(&polys, left)?;
+        let distribution = self.distribution(&polys, left)?;
+        self.aggregate(
+            distribution,
+            p.rows.len() + p.guards.len(),
+            trace,
+            |mut row| {
+                let (eqs, guards) = row[1..].split_at(p.rows.len());
+                let (eqs, tests) = eqs.split_at(self.fixed);
+                if !eqs.iter().all(Zero::is_zero)
+                    || !self.filters.iter().all(|f| f.holds(tests))
+                    || !p
+                        .guards
+                        .iter()
+                        .zip(guards)
+                        .all(|(g, c)| g.holds(&Q::new(c.clone(), g.finite().1.clone())))
+                {
+                    return Ok(None);
+                }
+                Ok(Some(if let Fold::Probability(event) = &self.fold {
+                    Int::from(event.holds(tests))
+                } else {
+                    row.swap_remove(0)
+                }))
+            },
+            |v, w| v * w,
+            |v| Q::new(v, den.clone()),
+        )
+    }
+
+    fn aggregate<T: Ord + Zero + std::ops::AddAssign>(
+        &self,
+        distribution: (States, usize),
+        equations: usize,
+        trace: &mut Vec<Trial>,
+        mut observe: impl FnMut(Vec<Int>) -> Result<Option<T>>,
+        weighted: impl Fn(&T, u64) -> T,
+        value: impl Fn(T) -> Q,
+    ) -> Result<Answer> {
+        let (states, visited) = distribution;
         let mut count = 0u64;
-        let mut sum = Int::zero();
-        let mut low: Option<Int> = None;
-        let mut high: Option<Int> = None;
+        let mut sum = T::zero();
+        let mut endpoint: Option<T> = None;
+        let mut varies = false;
         for ((_, row), weight) in states {
-            let (eqs, guards) = row[1..].split_at(p.rows.len());
-            let (eqs, tests) = eqs.split_at(self.fixed);
-            if !eqs.iter().all(Zero::is_zero)
-                || !self.filters.iter().all(|f| f.holds(tests))
-                || !p
-                    .guards
-                    .iter()
-                    .zip(guards)
-                    .all(|(g, c)| g.holds(&Q::new(c.clone(), g.finite().1.clone())))
-            {
+            let Some(x) = observe(row)? else {
                 continue;
-            }
-            let x = &row[0];
+            };
             count += weight;
             match self.fold {
-                Fold::Count => {}
-                Fold::Sum | Fold::Expectation => sum += x * weight,
-                Fold::Probability(ref predicate) => {
-                    if predicate.holds(tests) {
-                        sum += weight
+                Fold::Count => (),
+                Fold::Sum | Fold::Expectation | Fold::Probability(_) => sum += weighted(&x, weight),
+                Fold::Find => {
+                    if let Some(v) = &endpoint {
+                        varies |= x != *v;
+                    } else {
+                        endpoint = Some(x)
                     }
                 }
-                _ => {
-                    if low.as_ref().is_none_or(|v| x < v) {
-                        low = Some(x.clone())
+                Fold::Maximum => {
+                    if endpoint.as_ref().is_none_or(|v| x > *v) {
+                        endpoint = Some(x)
                     }
-                    if high.as_ref().is_none_or(|v| x > v) {
-                        high = Some(x.clone())
+                }
+                Fold::Minimum => {
+                    if endpoint.as_ref().is_none_or(|v| x < *v) {
+                        endpoint = Some(x)
                     }
                 }
             }
         }
         trace.push(Trial {
             depth: 0,
-            equations: p.rows.len() + p.guards.len(),
-            coordinates: p.vars.len(),
+            equations,
+            coordinates: self.axes.len(),
             parameters: None,
             index: Some(IndexTrial {
                 bounds: self
@@ -505,13 +566,11 @@ impl Space {
                     count: count.to_string(),
                 })
             }
-            Fold::Sum => Q::new(sum, den.clone()),
+            Fold::Sum => value(sum),
             _ if count == 0 => return Err(EMPTY.into()),
-            Fold::Expectation => Q::new(sum, den * count),
-            Fold::Probability(_) => Q::new(sum, count.into()),
-            Fold::Find if low != high => return Err("quantity varies".into()),
-            Fold::Maximum => Q::new(high.ok_or(EMPTY)?, den.clone()),
-            Fold::Minimum | Fold::Find => Q::new(low.ok_or(EMPTY)?, den.clone()),
+            Fold::Expectation | Fold::Probability(_) => value(sum) / Int::from(count),
+            Fold::Find if varies => return Err("quantity varies".into()),
+            _ => value(endpoint.ok_or(EMPTY)?),
         };
         Ok(Answer::Value {
             value: v.to_string(),
@@ -530,8 +589,13 @@ impl Space {
                 return Err("Lean enumeration limit".into());
             }
         }
-        let (fixed, tests) = p.original.split_at(self.fixed);
-        let target = p.target.as_ref().ok_or(BAD)?.0.lean_over("Rat");
+        let (fixed, tests, target) = if let Some(fields) = &self.deferred {
+            (&[][..], fields.tests.as_slice(), &fields.target)
+        } else {
+            let (fixed, tests) = p.original.split_at(self.fixed);
+            (fixed, tests, &p.target.as_ref().ok_or(BAD)?.0)
+        };
+        let target = target.lean_over("Rat");
         let value = match a {
             Answer::Count { count } => count,
             Answer::Value { value } => value,
@@ -552,31 +616,10 @@ impl Space {
             conditions.push("True".into())
         }
         conditions.extend(p.guards.iter().map(|g| format!("({})", g.claim())));
-        for (i, axis) in self.axes.iter().enumerate() {
-            for j in i - axis.preceding..i {
-                let cmp = if axis.choice == Choice::Pick {
-                    "<"
-                } else {
-                    "≠"
-                };
-                conditions.push(format!("_j{j} {cmp} _j{i}"));
-            }
-        }
-        let mut list = format!("if {} then [{test}] else []", conditions.join(" ∧ "));
-        for (i, axis) in self.axes.iter().enumerate().rev() {
-            let v = format!("v{}", axis.coordinate);
-            if !list.contains(&v) {
-                list = format!(
-                    "({:?} : List Rat).zipIdx.flatMap fun (_, _j{i}) => {list}",
-                    axis.values
-                )
-            } else {
-                list = format!(
-                    "({:?} : List Rat).zipIdx.flatMap fun ({v}, _j{i}) => {list}",
-                    axis.values
-                )
-            }
-        }
+        let list = self.enumerate(format!(
+            "if {} then [{test}] else []",
+            conditions.join(" ∧ ")
+        ));
         let y = format!("({value} : Rat)");
         let claim = match self.fold {
             Fold::Count => format!("output.length = {value}"),
@@ -594,7 +637,46 @@ impl Space {
                 format!("output.contains {y} = true ∧ output.all (fun v => decide (v {cmp} {y})) = true")
             }
         };
+        let mut extra = String::new();
+        let mut claim = claim;
+        if let Some(fields) = &self.deferred {
+            extra += super::SORT;
+            extra += crate::goal::composition::NATURAL_DEFS;
+            let mut domains = vec![];
+            for e in tests.iter().chain([&fields.target]) {
+                crate::goal::composition::scalar_guards(e, &mut domains);
+            }
+            if !domains.is_empty() {
+                let failures =
+                    self.enumerate(format!("if {} then [] else [()]", domains.join(" ∧ ")));
+                extra += &format!("def invalid : List Unit := {failures}\n");
+                claim = format!("invalid = [] ∧ ({claim})");
+            }
+        }
         let theorem = p.theorem("", &claim, "by decide +kernel");
-        Ok(format!("import Std\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 8192\ndef output : List Rat := {list}\n{theorem}\n#print axioms certified\n"))
+        Ok(format!("import Std\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 8192\n{extra}def output : List Rat := {list}\n{theorem}\n#print axioms certified\n"))
+    }
+    fn enumerate(&self, mut list: String) -> String {
+        for (i, axis) in self.axes.iter().enumerate().rev() {
+            if axis.preceding > 0 {
+                let cmp = if axis.choice == Choice::Pick {
+                    "<"
+                } else {
+                    "≠"
+                };
+                let valid = (i - axis.preceding..i)
+                    .map(|j| format!("_j{j} {cmp} _j{i}"))
+                    .collect::<Vec<_>>()
+                    .join(" ∧ ");
+                list = format!("if {valid} then ({list}) else []");
+            }
+            let v = format!("v{}", axis.coordinate);
+            let name = if list.contains(&v) { &v } else { "_" };
+            list = format!(
+                "({:?} : List Rat).zipIdx.flatMap fun ({name}, _j{i}) => {list}",
+                axis.values
+            );
+        }
+        list
     }
 }

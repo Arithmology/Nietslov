@@ -219,6 +219,28 @@ fn coordinate(n: usize, i: usize) -> Vec<usize> {
 }
 
 impl Problem {
+    fn observation(task: Goal, vars: Vec<String>) -> Self {
+        Self {
+            task,
+            vars,
+            real_coordinates: false,
+            periodic: None,
+            space: None,
+            clauses: vec![],
+            unit: None,
+            interpretation: None,
+            guards: vec![],
+            checks: vec![],
+            sum: None,
+            matrix: None,
+            calculus: None,
+            finite: None,
+            target: None,
+            original: vec![],
+            rows: vec![],
+        }
+    }
+
     // Dense rational coordinates shared by finite differences and calculus.
     fn coefficients(&self) -> Result<Vec<Q>> {
         let (terms, den) = &self.rows[0];

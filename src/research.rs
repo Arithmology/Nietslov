@@ -75,6 +75,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::relational_models),
     },
     Experiment {
+        name: "finite-expressions",
+        title: "Can a finite distribution retain the operands of an exact expression?",
+        requires: LEAN,
+        native: Some(experiments::finite_expressions),
+    },
+    Experiment {
         name: "quadratic-witnesses",
         title: "Can irrational inputs attain a rational observation?",
         requires: LEAN,

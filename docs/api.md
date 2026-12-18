@@ -584,9 +584,30 @@ upper position indices, the number of states including the initial
 state and the total feasible multiplicity. Work counts attempted
 position transitions, including excluded positions.
 
+When a space uses only explicit axes and `where` filters, the solver can
+also evaluate scalar operations on the outcomes. For example,
+
+```sh
+nietslov construct '{"problem":"Space x,y in 0..3; where mod(x+y,3)=1; expectation max(x,y)"}'
+```
+
+This returns 2. The solver collects the operands of the filters and
+target, compiles each shared polynomial once and retains the multiplicity
+of every distinct operand tuple. It then applies the scalar operations
+to each tuple. This step costs one additional work unit per tuple.
+Supported operations include absolute value, rational division, exact
+square root, floor, ceiling, order statistics and natural-number
+operations such as remainder and greatest common divisor.
+
+Every operation must be defined throughout the sampling space, including
+positions excluded by a filter or a short-circuited disjunction. An
+undefined operation leaves the request unanswered. For this representation
+Lean checks domain conditions over the original position tuples in
+addition to the requested result.
+
 Use at most eight bound positions and 64 entries per range or list
-with signed 32-bit integer values. Use polynomial expressions with
-explicit multiplication, integer powers and constant divisors. The
+with signed 32-bit integer values. Polynomial expressions use explicit
+multiplication, positive integer powers and constant divisors. The
 [model limits](#relational-models) apply after expansion. Each atomic
 condition uses one equation slot. The compiled observation and its
 constraints share a cap of 128 coefficients and output slots. Axis

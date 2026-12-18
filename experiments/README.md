@@ -305,6 +305,29 @@ local release medians include construction of the index and exclude Lean.
 
 The extra work pays for parsing and deriving the test and bounds.
 
+## Can a finite distribution retain the operands of an exact expression?
+
+Run `nietslov run finite-expressions --output expressions` with
+Lean 4.37.1 on PATH. Replay an answer with
+`nietslov verify --verifier lean - < expressions/certificate1.json`.
+
+Choose x and y independently from 0 through 3. Given that their sum
+leaves remainder one modulo three, what is the expected maximum?
+The [study](finite_expressions.rs) supplies the condition and target.
+Of 16 pairs, five survive. Their maxima sum to ten. The answer is
+**2**. The engine can also group differences before taking their
+absolute value. Lean enumerates original positions independently.
+
+The installed release answers 12 of 18 controls, up from two on
+4e0e8a1. The existing answers are unchanged. All 12 pass native replay
+and Lean. Six controls exercise invalid domains, empty conditioning and
+nonconstant targets. Another 140 generated cases check sums against
+direct enumeration. The 18-request release batch took 329 µs before
+and 560 µs after, including ten new solves. Seven previously supported
+finite requests returned identical responses in 421 and 284 µs.
+Measurements use medians of seven alternating samples of 100 batches
+after warmup and exclude Lean. Concurrent work can affect these times.
+
 ## Can irrational inputs attain a rational observation?
 
 Run `nietslov run quadratic-witnesses --output witnesses-real` with
