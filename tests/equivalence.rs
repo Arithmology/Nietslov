@@ -1,0 +1,98 @@
+use nietslov::goal::{discover, Answer, DEFAULT_BUDGET};
+use serde_json::json;
+
+#[test]
+fn inspect_operands_before_spending_the_search_budget() {
+    for problem in [
+        "Find the sum of 1,000 and 2,000.",
+        "What is the average of 1,000 and 2,000?",
+        "Find the product of $1,001 and 2,002$.",
+        "Determine the sum of 1,000 and x given x=7",
+    ] {
+        let d = discover(problem, DEFAULT_BUDGET);
+        assert!(
+            d.certificate.is_none() && d.interpretation.is_none(),
+            "{problem}"
+        );
+        assert_eq!(d.work, 0);
+    }
+    for (problem, reading, value) in [
+        (
+            "Find the sum of 1000 and 2000.",
+            "Find sum(1000,2000)",
+            "3000",
+        ),
+        (
+            "If x=4, find the sum of x and 1000.",
+            "If x=4, find sum(x,1000)",
+            "1004",
+        ),
+        ("Find the sum of [1,000].", "Find sum(1,000)", "1"),
+        (
+            "Find the determinant of [[1,100],[0,2]].",
+            "Find det([[1,100],[0,2]])",
+            "2",
+        ),
+    ] {
+        assert_eq!(
+            discover(problem, 0).interpretation.as_deref(),
+            Some(reading)
+        );
+        let answer = discover(problem, DEFAULT_BUDGET).certificate.unwrap();
+        assert_eq!(
+            answer.answer,
+            discover(reading, DEFAULT_BUDGET)
+                .certificate
+                .unwrap()
+                .answer
+        );
+        assert_eq!(json!(answer.answer)["value"], value);
+    }
+}
+
+#[test]
+fn guards_follow_the_axis_and_scale_of_the_observation() {
+    for (expr, value) in [
+        ("x+0", "3"),
+        ("1*x", "3"),
+        ("2*x", "6"),
+        ("1-2*x", "-5"),
+        ("x/2", "3/2"),
+    ] {
+        let p = format!("Model positive x; x^2=9; find {expr}");
+        let mut c = discover(&p, DEFAULT_BUDGET).certificate.unwrap();
+        assert!(c.verify());
+        assert_eq!(json!(c.answer)["value"], value);
+        c.problem = p.replace("positive x", "real x");
+        assert!(!c.verify());
+    }
+}
+
+#[test]
+fn natural_index_requires_a_bound_and_keeps_every_condition() {
+    let problem = "Model natural r,s; r+s=1; find r*s";
+    let d = discover(problem, DEFAULT_BUDGET);
+    assert!(d.trials.iter().any(|t| t.index.is_some()));
+    let mut c = d.certificate.unwrap();
+    assert!(c.verify());
+    assert_eq!(json!(c.answer)["value"], "0");
+    assert!(discover(problem, d.work - 1).certificate.is_none());
+    for invalid in [
+        "Model natural r,s; r+s=1; r!=0; s!=0; find r*s",
+        "Model natural r; real s; r+s=1; find r*s",
+        "Model natural r,s; r-s=1; find r*s",
+        "Model natural r,s; r+s=2; find r*s",
+    ] {
+        assert!(
+            discover(invalid, DEFAULT_BUDGET).certificate.is_none(),
+            "{invalid}"
+        );
+        c.problem = invalid.into();
+        assert!(!c.verify());
+    }
+    c.problem = problem.into();
+    if let Answer::Determined { value, .. } = &mut c.answer {
+        *value = "1".into();
+    }
+    assert!(!c.verify());
+}

@@ -1,11 +1,12 @@
 [package]
 name = "nietslov"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 rust-version = "1.85"
 description = "Exact representations of observations and finite relations"
 repository = "https://github.com/mikkokotila/nietslov"
 include = [
+    "/build.rs", "/AGENTS.md", "docs/api.md", "experiments/*.md",
     "src/*.rs", "src/operations.json", "/README.md", "/Cargo.lock", "tests/*.rs",
     "lean/*.lean", "lean/lean-toolchain",
     "experiments/*.rs", "continuation/networks.json", "continuation/controls.json",
@@ -19,6 +20,9 @@ num-traits = "0.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["arbitrary_precision", "preserve_order"] }
 indexmap = "2"
+
+[build-dependencies]
+serde_json = "1"
 
 [workspace]
 members = ["bindings"]

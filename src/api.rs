@@ -18,6 +18,7 @@ static OPERATIONS: LazyLock<Value> = LazyLock::new(|| {
 pub fn describe() -> Value {
     json!({
         "version":env!("CARGO_PKG_VERSION"),
+        "revision":env!("NIETSLOV_REVISION"),
         "protocol":1,
         "request":"One JSON object with operation and its named arguments. Indices start at zero. Use integers or rational strings such as 1/3 for exact values.",
         "response":"On success {ok:true,result}. On failure {ok:false,error}. Finite enumeration and decision graphs may use exponential space.",

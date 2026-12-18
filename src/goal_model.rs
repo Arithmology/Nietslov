@@ -187,44 +187,80 @@ impl Guard {
 }
 
 impl Problem {
-    // A domain may refute a root only if its truth can be checked
-    // using that root alone, without any choice of hidden coordinates.
-    fn target_tests(&self) -> impl Iterator<Item = (&Guard, usize)> {
-        let j = match &self.target {
-            Some((Expr::Variable(j), _, _)) => Some(*j),
-            _ => None,
-        };
-        self.guards.iter().filter_map(move |g| {
-            let j = j?;
-            (!matches!(g.test, Test::Integer)
+    // The integer index enforces exactly these two guards on each axis.
+    // Keep any other predicate, including a stricter sign, in the model.
+    pub(in crate::goal) fn natural_domain(&self) -> bool {
+        if self.guards.is_empty() || self.task != Goal::Determine {
+            return false;
+        }
+        let mut domains = vec![(false, false); self.vars.len()];
+        for g in &self.guards {
+            match (&g.expr, g.test) {
+                (Expr::Variable(j), Test::Nonnegative) => domains[*j].0 = true,
+                (Expr::Variable(j), Test::Integer) => domains[*j].1 = true,
+                _ => return false,
+            }
+        }
+        domains.iter().all(|d| *d == (true, true))
+    }
+
+    // Read t = (a*x + b)/den from the normalized polynomial. Only an
+    // invertible observation of one axis can transfer its guards to t.
+    fn target_axis(&self) -> Option<(usize, &Int, Option<&Int>, &Int)> {
+        let (_, terms, den) = self.target.as_ref()?;
+        let mut axis = None;
+        let mut offset = None;
+        for (m, c) in terms {
+            match m.iter().sum::<usize>() {
+                0 => offset = Some(c),
+                1 if axis.is_none() && !c.is_zero() => {
+                    axis = Some((m.iter().position(|&d| d == 1)?, c))
+                }
+                _ => return None,
+            }
+        }
+        let (j, scale) = axis?;
+        Some((j, scale, offset, den))
+    }
+
+    fn target_tests(&self, j: usize) -> impl Iterator<Item = &Guard> {
+        self.guards.iter().filter(move |g| {
+            !matches!(g.test, Test::Integer)
                 && g.terms.iter().all(|(m, _)| {
                     m.iter()
                         .enumerate()
                         .all(|(i, &d)| d == 0 || (i == j && d == 1))
-                }))
-            .then_some((g, j))
+                })
         })
     }
 
-    // Only an explicit positive multiple of the requested coordinate
-    // can justify a nonnegative argument for the residual factor.
     pub(in crate::goal) fn nonnegative_target(&self) -> bool {
+        let Some((j, scale, offset, den)) = self.target_axis() else {
+            return false;
+        };
         self.task == Goal::Determine
-            && self.target_tests().any(|(g, j)| {
+            && scale > &Int::zero()
+            && den > &Int::zero()
+            && offset.is_none_or(|b| b >= &Int::zero())
+            && self.target_tests(j).any(|g| {
                 matches!(g.test, Test::Positive | Test::Nonnegative)
                     && matches!(g.terms.as_slice(),[(m,c)] if m[j]==1 && *c>Int::zero())
                     && g.den > Int::zero()
             })
     }
 
-    pub(in crate::goal) fn excluded(&self, x: &Q) -> bool {
-        self.target_tests().any(|(g, j)| {
+    pub(in crate::goal) fn excluded(&self, t: &Q) -> bool {
+        let Some((j, scale, offset, den)) = self.target_axis() else {
+            return false;
+        };
+        let x = (t * den - offset.cloned().unwrap_or_default()) / scale;
+        self.target_tests(j).any(|g| {
             let v = g
                 .terms
                 .iter()
                 .map(|(m, c)| {
                     if m[j] == 1 {
-                        x * c
+                        &x * c
                     } else {
                         Q::from_integer(c.clone())
                     }
@@ -234,8 +270,11 @@ impl Problem {
         })
     }
     pub(in crate::goal) fn restrictions(&self) -> String {
-        self.target_tests()
-            .map(|(g, _)| g.claim().replace("Rat", "K"))
+        let Some((j, ..)) = self.target_axis() else {
+            return String::new();
+        };
+        self.target_tests(j)
+            .map(|g| g.claim().replace("Rat", "K"))
             .collect::<Vec<_>>()
             .join(" ∧ ")
     }

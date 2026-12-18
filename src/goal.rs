@@ -424,7 +424,12 @@ impl Problem {
         }))
     }
 
-    fn at(&self, depth: usize, left: &mut usize, trace: &mut Vec<Trial>) -> Result<Option<Answer>> {
+    fn at(
+        &mut self,
+        depth: usize,
+        left: &mut usize,
+        trace: &mut Vec<Trial>,
+    ) -> Result<Option<Answer>> {
         if let Some(domain) = self.finite {
             if depth != 0 {
                 return Ok(None);
@@ -432,7 +437,21 @@ impl Problem {
             return finite::solve(self, domain, left, trace).map(Some);
         }
         if matches!(self.task, Goal::Solutions | Goal::Determine) {
-            return self.trial(depth, left, trace);
+            let answer = self.trial(depth, left, trace)?;
+            if answer.is_none() && depth == 0 && self.natural_domain() {
+                // Keep the cheap affine proof when it succeeds. Otherwise the
+                // index must prove a bound and accept every original expression.
+                let domain = finite::Domain::Inferred;
+                match finite::solve(self, domain, left, trace) {
+                    Ok(answer) => {
+                        self.finite = Some(domain);
+                        return Ok(Some(answer));
+                    }
+                    Err(e) if e == "budget exhausted" => return Err(e),
+                    Err(_) => {}
+                }
+            }
+            return Ok(answer);
         }
         if depth != 0 {
             return Ok(None);
@@ -668,7 +687,7 @@ impl Certificate {
         if self.schema != SCHEMA || self.depth > DEPTH {
             return Err("invalid goal witness".into());
         }
-        let p = input::parse(&self.problem)?;
+        let mut p = input::parse(&self.problem)?;
         if let Some(proof) = &self.projection {
             if self.depth != 0 || p.space.is_some() {
                 return Err("invalid projection depth".into());

@@ -178,6 +178,8 @@ mod conditioned_spaces;
 mod constructions;
 #[path = "definition_closure.rs"]
 mod definition_closure;
+#[path = "equivalence.rs"]
+mod equivalence;
 #[path = "exact_scalars.rs"]
 mod exact_scalars;
 #[path = "exploration.rs"]
@@ -246,6 +248,7 @@ pub use composed_observations::study as composed_observations;
 pub use conditioned_spaces::study as conditioned_spaces;
 pub use constructions::study as constructions;
 pub use definition_closure::study as definition_closure;
+pub use equivalence::study as equivalence;
 pub use exact_scalars::study as exact_scalars;
 pub use exploration::exploration;
 pub use expression_closure::study as expression_closure;

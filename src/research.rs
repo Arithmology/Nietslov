@@ -17,7 +17,15 @@ pub struct Experiment {
     native: Option<fn() -> Result<Value>>,
 }
 
+const LEAN: &[&str] = &["Lean 4.37.1"];
+
 pub const CATALOG: &[Experiment] = &[
+    Experiment {
+        name: "equivalence",
+        title: "Do equivalent requests preserve operands, domains and answers?",
+        requires: LEAN,
+        native: Some(experiments::equivalence),
+    },
     Experiment {
         name: "observations",
         title: "Can successive rational readings replace one algebraic snapshot?",
@@ -27,139 +35,139 @@ pub const CATALOG: &[Experiment] = &[
     Experiment {
         name: "constructions",
         title: "Can a question alone yield a verified infinite family?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::constructions),
     },
     Experiment {
         name: "measured-objects",
         title: "Can the same constraints recover a requested quantity in a different unit?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::measured_objects),
     },
     Experiment {
         name: "expression-closure",
         title: "Can one expression retain its meaning across models, objects and finite spaces?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::expression_closure),
     },
     Experiment {
         name: "conditioned-spaces",
         title: "Can equal remaining observations share one calculation without losing probability mass?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::conditioned_spaces),
     },
     Experiment {
         name: "definition-closure",
         title: "Can one definition recover every observable direction?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::definition_closure),
     },
     Experiment {
         name: "statement-recovery",
         title: "Can one complete reading preserve each premise and the requested observation?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::statement_recovery),
     },
     Experiment {
         name: "relational-models",
         title: "Can the same relationships recover different observations?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::relational_models),
     },
     Experiment {
         name: "affine-witnesses",
         title: "Can a forced observation be attained inside the allowed region?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::affine_witnesses),
     },
     Experiment {
         name: "implicit-quantities",
         title: "Can the question determine a representation for an unobserved quantity?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::implicit_quantities),
     },
     Experiment {
         name: "composed-observations",
         title: "Which intermediate observations suffice for the requested answer?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::composed_observations),
     },
     Experiment {
         name: "observable-images",
         title: "Can the possible answers be finite when the state is not?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::observable_images),
     },
     Experiment {
         name: "matrix-observations",
         title: "Which matrix observations share a representation?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::matrix_observations),
     },
     Experiment {
         name: "polynomial-calculus",
         title: "Can one polynomial representation prove slopes and integrals?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::polynomial_calculus),
     },
     Experiment {
         name: "question-roles",
         title: "Can a solver preserve the requested quantity across wordings?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::question_roles),
     },
     Experiment {
         name: "exact-scalars",
         title: "Can closed operations feed every representation?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::exact_scalars),
     },
     Experiment {
         name: "finite-observations",
         title: "Which observations of a list survive an unknown translation?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::finite_observations),
     },
     Experiment {
         name: "polynomial-sums",
         title: "Can a solver discover one exact sum for every endpoint?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::polynomial_sums),
     },
     Experiment {
         name: "observables",
         title: "Can a polynomial observation be constant on an infinite solution set?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::observables),
     },
     Experiment {
         name: "complete-roots",
         title: "Can a finite index certify a complete answer on an unbounded field?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::complete_roots),
     },
     Experiment {
         name: "finite-goals",
         title: "Can integer constraints determine a reading when the hidden state varies?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::finite_goals),
     },
     Experiment {
         name: "goal-discovery",
         title: "When does a different representation settle the original question?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::goal_discovery),
     },
     Experiment {
         name: "auxiliary-questions",
         title: "Can a stronger question make a blocked construction possible?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::auxiliary_questions),
     },
     Experiment {
         name: "reductions",
         title: "Can meetings learned from small starts reduce larger Collatz orbits?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::reductions),
     },
     Experiment {
@@ -171,13 +179,13 @@ pub const CATALOG: &[Experiment] = &[
     Experiment {
         name: "questions",
         title: "Which polynomial questions answer other questions?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::questions),
     },
     Experiment {
         name: "quarter",
         title: "Can Lean independently prove that 1/4 is approached but never reached?",
-        requires: &["Lean 4.37.1"],
+        requires: LEAN,
         native: Some(experiments::quarter),
     },
     Experiment {
@@ -423,6 +431,35 @@ fn archived(name: &str, output: Option<&Path>) -> Result<Value> {
     serde_json::from_slice(&reply.stdout).map_err(|e| format!("invalid {name} report ({e})"))
 }
 
+fn export(dir: &Path, suffix: &str, certificate: &Value) -> Result<()> {
+    let source =
+        crate::execute(&serde_json::json!({"operation":"lean_source","certificate":certificate}))?;
+    fs::write(
+        dir.join(format!("certificate{suffix}.json")),
+        format!("{certificate}\n"),
+    )
+    .map_err(|e| e.to_string())?;
+    fs::write(
+        dir.join(format!("Proof{suffix}.lean")),
+        source.as_str().ok_or("expected Lean source")?,
+    )
+    .map_err(|e| e.to_string())
+}
+
+fn proofs(dir: &Path, result: &Value) -> Result<()> {
+    fs::write(dir.join("lean-toolchain"), crate::lean::TOOLCHAIN).map_err(|e| e.to_string())?;
+    if let Some(cert) = result.get("certificate") {
+        return export(dir, "", cert);
+    }
+    let cases = result["cases"].as_array().ok_or("missing proof cases")?;
+    for (i, case) in cases.iter().enumerate() {
+        if let Some(cert) = case.get("certificate").filter(|c| !c.is_null()) {
+            export(dir, &i.to_string(), cert)?;
+        }
+    }
+    Ok(())
+}
+
 /// Run from the bundled inputs. Never replace an existing evidence directory.
 pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
     let study = CATALOG
@@ -432,78 +469,29 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
     if output.is_some_and(Path::exists) {
         return Err("output directory already exists".into());
     }
-    let Some(run) = study.native else {
-        return archived(name, output);
-    };
-    let result = run()?;
-    if let Some(dir) = output {
-        if let Some(parent) = dir.parent() {
-            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        }
-        fs::create_dir(dir).map_err(|e| e.to_string())?;
-        if matches!(
-            name,
-            "constructions"
-                | "auxiliary-questions"
-                | "goal-discovery"
-                | "finite-goals"
-                | "complete-roots"
-                | "observables"
-                | "polynomial-sums"
-                | "finite-observations"
-                | "exact-scalars"
-                | "question-roles"
-                | "polynomial-calculus"
-                | "matrix-observations"
-                | "observable-images"
-                | "composed-observations"
-                | "implicit-quantities"
-                | "affine-witnesses"
-                | "relational-models"
-                | "statement-recovery"
-                | "definition-closure"
-                | "conditioned-spaces"
-                | "expression-closure"
-                | "measured-objects"
-        ) {
-            fs::write(dir.join("lean-toolchain"), crate::lean::TOOLCHAIN)
-                .map_err(|e| e.to_string())?;
-            for (i, case) in result["cases"].as_array().unwrap().iter().enumerate() {
-                if let Some(cert) = case.get("certificate").filter(|c| !c.is_null()) {
-                    let source = if cert["schema"] == crate::goal::SCHEMA {
-                        serde_json::from_value::<crate::goal::Certificate>(cert.clone())
-                            .map_err(|e| e.to_string())?
-                            .lean_source()?
-                    } else {
-                        crate::wire::parse_family(cert)?.lean_source()?
-                    };
-                    fs::write(
-                        dir.join(format!("certificate{i}.json")),
-                        format!("{cert}\n"),
-                    )
-                    .map_err(|e| e.to_string())?;
-                    fs::write(dir.join(format!("Proof{i}.lean")), source)
-                        .map_err(|e| e.to_string())?;
-                }
+    let result = if let Some(run) = study.native {
+        let result = run()?;
+        if let Some(dir) = output {
+            if let Some(parent) = dir.parent() {
+                fs::create_dir_all(parent).map_err(|e| e.to_string())?;
             }
+            fs::create_dir(dir).map_err(|e| e.to_string())?;
+            if study.requires == LEAN {
+                proofs(dir, &result)?;
+            }
+            let text = serde_json::to_string_pretty(&result).map_err(|e| e.to_string())?;
+            fs::write(dir.join("result.json"), text + "\n").map_err(|e| e.to_string())?;
         }
-        if matches!(name, "quarter" | "reductions" | "questions") {
-            let certificate = &result["certificate"];
-            let source = if name == "quarter" {
-                crate::lean::source(&crate::wire::parse_certificate(certificate)?)
-            } else if name == "questions" {
-                crate::wire::parse_questions(certificate)?.lean_source()?
-            } else {
-                crate::wire::parse_reduction(certificate)?.lean_source()?
-            };
-            fs::write(dir.join("certificate.json"), format!("{certificate}\n"))
-                .map_err(|e| e.to_string())?;
-            fs::write(dir.join("lean-toolchain"), crate::lean::TOOLCHAIN)
-                .map_err(|e| e.to_string())?;
-            fs::write(dir.join("Proof.lean"), source).map_err(|e| e.to_string())?;
-        }
-        let text = serde_json::to_string_pretty(&result).map_err(|e| e.to_string())?;
-        fs::write(dir.join("result.json"), text + "\n").map_err(|e| e.to_string())?;
+        result
+    } else {
+        archived(name, output)?
+    };
+    if let Some(dir) = output {
+        fs::write(
+            dir.join("revision.txt"),
+            concat!(env!("NIETSLOV_REVISION"), "\n"),
+        )
+        .map_err(|e| e.to_string())?;
     }
     Ok(result)
 }
