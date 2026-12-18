@@ -54,7 +54,7 @@ fn charge(left: &mut usize, amount: usize) -> Option<()> {
 }
 
 // Remove content and make the leading coefficient positive.
-fn primitive(mut p: Poly) -> Poly {
+pub(crate) fn primitive(mut p: Poly) -> Poly {
     let c = p.iter().fold(Int::zero(), |a, b| a.gcd(b));
     if c.is_zero() {
         return p;
@@ -100,7 +100,7 @@ fn common(left: &[Int], right: &[Int], budget: &mut usize) -> Option<Poly> {
 }
 
 // Exact division by a nonconstant primitive polynomial.
-fn divide(p: &[Int], divisor: &[Int]) -> Option<Poly> {
+pub(crate) fn divide(p: &[Int], divisor: &[Int]) -> Option<Poly> {
     let mut r = p.to_vec();
     let mut q = vec![Int::zero(); p.len().checked_sub(divisor.len())? + 1];
     while r.len() >= divisor.len() {

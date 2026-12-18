@@ -264,7 +264,8 @@ a text request.
 | --- | --- |
 | Evaluate, Compute, Calculate or Find | An exact rational value for a closed expression |
 | Expand or Simplify | Polynomial coefficients with their exponent vectors in first variable order, or a scalar |
-| Solve | A unique assignment, all assignments or the empty set |
+| Solve | A unique assignment, a complete list of rational roots with multiplicities, all assignments or the empty set |
+| Factor | A scalar and primitive linear factors with multiplicities |
 | Determine *expression* given *equations* | One value shared by all solutions and an example establishing existence |
 
 Use single Latin letters, decimal or integer literals, parentheses, `+`,
@@ -299,6 +300,32 @@ Lean proves the parsed identity, solution equivalence or forced value with
 existence directly. The translation from text to mathematics is outside the
 Lean proof. Inspect it using `lean_source`. An external proof that fails
 to compile is a verification error.
+
+### Complete root sets
+
+```sh
+nietslov construct '{"problem":"Solve y^4=4*y^2 over the reals"}'
+nietslov construct '{"problem":"Factor 3y^4/7-12*y^2/7"}'
+```
+
+For one nonlinear equality in one variable, `Solve` can return `roots`
+as sorted pairs of exact values and positive multiplicities. The first
+example gives `[["-2",1],["0",2],["2",1]]`. An explicit `over the reals`
+or `over the complex numbers` is supported when the conclusion holds over
+every field of characteristic zero. `Factor` returns the scalar times
+the product of `(linear * variable + constant)^multiplicity` for each
+factor. Append `over the integers` to require integral coefficients.
+
+The index searches for rational roots after clearing denominators. For
+primitive leading coefficient a > 0, every rational root x has integral
+a·x and |a·x| is at most a plus the largest absolute nonleading coefficient.
+`root_search` records this scale and radius, index states, candidates and
+remaining degree. The index accepts degrees through 12 and a radius under
+2⁶⁴. Work counts states, addressed candidates and exact division attempts.
+If any nonconstant factor remains the result is `unknown`, including when
+some roots were found. Native verification uses exact division without
+repeating the search. Lean checks the product identity, and for `Solve`
+also the equivalence between the equation and the stated solution set.
 
 ### Integer domains
 

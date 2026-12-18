@@ -166,6 +166,8 @@ mod arithmetic;
 mod auxiliary_questions;
 #[path = "blindspots.rs"]
 mod blindspots;
+#[path = "complete_roots.rs"]
+mod complete_roots;
 #[path = "constructions.rs"]
 mod constructions;
 #[path = "exploration.rs"]
@@ -204,6 +206,7 @@ pub use absence::absence;
 pub use arithmetic::arithmetic;
 pub use auxiliary_questions::study as auxiliary_questions;
 pub use blindspots::blindspots;
+pub use complete_roots::study as complete_roots;
 pub use constructions::study as constructions;
 pub use exploration::exploration;
 pub use finite_goals::study as finite_goals;

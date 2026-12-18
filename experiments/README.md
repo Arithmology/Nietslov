@@ -256,6 +256,26 @@ The forward path also classifies actions. Both methods agree on class
 counts and future outputs. Counting shows that compression can disappear.
 The number of boundaries can grow linearly with the largest threshold.
 
+## When is a list of roots complete?
+
+Run `nietslov run complete-roots --output roots` with Lean 4.37.1 on PATH.
+The [study](complete_roots.rs) passes ten questions to the public engine.
+The previous release answered none. The new engine solves four equations
+and factors two polynomials. Lean checks all six, including signs, scale
+and repeated roots. A separate control generates 91 expanded quadratics
+and checks the exact answers against the roots used to generate them.
+
+On (x − 13)(x² + 2) = 0 the index finds 13. After exact division the
+residual degree is two. The solver withholds the list. The other three
+misses are a multivariate polynomial, the zero polynomial and an equation
+with irrational roots. Inspect `roots/result.json` or run
+`(cd roots && lean Proof2.lean)` to check the repeated root case separately.
+
+The median release time per ten requests through `agent --jsonl` rose
+from 207 µs to 833 µs in seven samples of 100 batches. These times include
+the process and serialization, excluding Lean. The former engine only
+reported unknowns. The new search took 665 µs per batch inside Rust.
+
 ## When does the domain determine the answer?
 
 Run `nietslov run finite-goals --output integer-goals` with Lean 4.37.1
@@ -289,10 +309,11 @@ The extra work pays for parsing and deriving the test and bounds.
 
 Run `nietslov run goal-discovery --output goals` with Lean 4.37.1 on PATH.
 The [study](goal_discovery.rs) supplies 16 independent requests. The
-previous release rejected all 16 text inputs. The first representation
-settles six. Multiplying the equations by single variables settles three
-more. Allowing products of two variables settles one more. Lean verifies
-all ten statements independently. Run `(cd goals && lean Proof6.lean)`
+release before text goals rejected all 16 inputs. The first representation
+settles six, and the root index now also settles z² = 25. Multiplying
+the equations by single variables settles three more. Allowing products
+of two variables settles one more. Lean verifies all eleven statements
+independently. Run `(cd goals && lean Proof6.lean)`
 to check the two-variable example without Nietslov.
 
 For p·q = 63 and p²·q = 441, the two monomials initially behave like
@@ -304,11 +325,12 @@ the original equations have no solution.
 
 The solver returns no value for inconsistent premises or a variable
 difference when only a sum is known. It also leaves a product constraint,
-a two-root equation, division by a variable and a restricted integer
-domain unanswered. These six cases remain in the evidence.
+division by a variable and a restricted integer domain unanswered.
+These five cases remain in the evidence.
 
 The control repeats each input with only enough work for its initial
-representation. Local release medians per batch were 159 µs for the
+representation, including the full cost of a root index where used.
+Before root discovery, local release medians per batch were 159 µs for the
 control and 348 µs for the full search, excluding Lean and I/O. Both
 paths include parsing and preparation. The external evaluation set is
 kept separate from this study.

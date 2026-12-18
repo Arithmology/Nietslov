@@ -216,6 +216,13 @@ class InterfaceTests(TestCase):
         self.assertEqual(ns.verify(result["certificate"])["problem"], question)
         self.assertEqual(ns.construct(question, budget=0)["status"], "unknown")
 
+    def test_complete_solution_set_and_multiplicity(self):
+        question = "Solve 4u^2+4u+1=0"
+        result = ns.construct(question)
+        self.assertEqual(result["answer"]["roots"], [["-1/2", 2]])
+        self.assertEqual(ns.verify(result["certificate"])["problem"], question)
+        self.assertEqual(ns.construct("Factor u^2+1")["status"], "unknown")
+
     def test_integer_domain_is_preserved_in_text_goals(self):
         question = "Determine r*s given r+s=1 over nonnegative integers"
         result = ns.construct(question)
