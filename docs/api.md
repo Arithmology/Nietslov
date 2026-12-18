@@ -335,6 +335,40 @@ zero for a unique point. If expansion exceeds the limit, the solver can
 still try multiplying the equations as above. Explicit finite integer
 domains continue to use their own index.
 
+### Observations of finite lists
+
+```sh
+nietslov construct '{"problem":"Solve mean(a,7,10)=6"}'
+nietslov construct '{"problem":"Find the median of 13, -5, 2, and 7."}'
+nietslov construct '{"problem":"Determine dot([25%,75%],[r,s]) given r+3s=48"}'
+echo '{"operation":"construct","problem":"Count sumsq(r,s)=25 over 0..5"}' | nietslov agent
+```
+
+List entries are expressions. Each occurrence counts, including duplicates.
+Use nonempty comma-separated lists inside calls. The following operations
+compose with other expressions in a single request.
+
+| Expression | Meaning |
+|---|---|
+| `sum(a,b,c)`, `product(a,b,c)` | Sum or product of all entries |
+| `sumsq(a,b,c)` | Sum of their squares |
+| `mean(a,b,c)` | Arithmetic mean |
+| `pvar(a,b,c)`, `svar(a,b,c)` | Sum of squared deviations from the mean divided by n or n−1 |
+| `dot([a,b],[c,d])` | Sum of pairwise products of two equally long vectors |
+| `min(a,b,c)`, `max(a,b,c)`, `range(a,b,c)` | Minimum, maximum or maximum minus minimum |
+| `median(a,b,c)` | Middle entry after sorting, averaging both middle entries for even length |
+
+Use the full phrases `population variance` or `sample variance` for a
+value request in prose. An unspecified variance convention or a sample
+of size one gives `unknown`. Order comparisons require a closed rational
+value request. Lean independently sorts those values. Integer-domain
+goals accept sums, products, squares and dot products of integer
+expressions. They do not accept divisions or variances.
+
+An attached percent sign divides by 100. Write `12.5% of 16` or
+`12.5% * 16`. An apparent remainder such as `17%5` is rejected.
+Percentages return exact rational values.
+
 ### Polynomial sums
 
 ```sh

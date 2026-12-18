@@ -4,12 +4,24 @@ use crate::{polynomial, Rational as Q, Result};
 use num_traits::{One, Zero};
 use serde_json::{json, Value};
 
+#[path = "goal_list.rs"]
+mod list;
+pub(super) use list::ordered_proof;
+
 #[derive(Clone, Debug)]
 pub(super) enum Expr {
     Number(Q),
     Variable(usize),
     Apply(char, Box<Expr>, Box<Expr>),
     Power(Box<Expr>, usize),
+    Variance {
+        values: Vec<Expr>,
+        sample: bool,
+    },
+    Ordered {
+        operation: list::Order,
+        values: Vec<Expr>,
+    },
 }
 
 fn binary(op: char, a: Expr, b: Expr) -> Expr {
@@ -32,6 +44,23 @@ impl Expr {
                 None => return Err(SYNTAX.into()),
             },
             Self::Power(a, k) => Self::Power(Box::new(a.substitute(values, left)?), *k),
+            Self::Ordered {
+                operation,
+                values: xs,
+            } => Self::Ordered {
+                operation: *operation,
+                values: xs
+                    .iter()
+                    .map(|x| x.substitute(values, left))
+                    .collect::<Result<_>>()?,
+            },
+            Self::Variance { values: xs, sample } => Self::Variance {
+                values: xs
+                    .iter()
+                    .map(|x| x.substitute(values, left))
+                    .collect::<Result<_>>()?,
+                sample: *sample,
+            },
             Self::Apply(op, a, b) => binary(
                 *op,
                 a.substitute(values, left)?,
@@ -86,6 +115,28 @@ impl Expr {
         match self {
             Self::Number(q) => Ok((json!(q.to_string()), 1, 1)),
             Self::Variable(j) => Ok((json!(format!("x{j}")), 1, 1)),
+            Self::Ordered { operation, values } => {
+                Ok((json!(operation.evaluate(values)?.to_string()), 1, 1))
+            }
+            Self::Variance { values, sample } => {
+                // Reuse the same input for the sum and the sum of squares.
+                // Centering every element separately would repeat the mean.
+                let mut sum = (json!(0), 1, 1);
+                let mut squares = (json!(0), 1, 1);
+                for x in values {
+                    let v = x.lower()?;
+                    sum = join('+', sum, v.clone())?;
+                    squares = join('+', squares, join('*', v.clone(), v)?)?;
+                }
+                let n = values.len();
+                let divisor = n * (n - usize::from(*sample));
+                let numerator = join(
+                    '-',
+                    join('*', (json!(n), 1, 1), squares)?,
+                    join('*', sum.clone(), sum)?,
+                )?;
+                join('*', numerator, (json!(format!("1/{divisor}")), 1, 1))
+            }
             Self::Apply('/', a, b) => {
                 let (v, size, _) = b.lower()?;
                 let (terms, den) = polynomial::exact(0, &v).map_err(|_| "nonconstant divisor")?;
@@ -124,6 +175,8 @@ impl Expr {
                 format!("({} {op} {})", x.lean_over(field), y.lean_over(field))
             }
             Self::Power(x, n) => format!("({} ^ {n})", x.lean_over(field)),
+            Self::Ordered { operation, values } => operation.lean(values),
+            Self::Variance { values, sample } => list::lean_variance(values, *sample, field),
         }
     }
 }
@@ -132,6 +185,7 @@ struct Reader<'a> {
     text: &'a str,
     names: &'a mut Vec<String>,
     definitions: &'a [(char, Expr)],
+    closed: bool,
     left: u32,
 }
 
@@ -174,6 +228,16 @@ impl Reader<'_> {
             return Ok(binary('/', a, self.group('}')?));
         }
         if c.is_ascii_alphabetic() {
+            let len = self
+                .text
+                .bytes()
+                .take_while(u8::is_ascii_alphabetic)
+                .count();
+            if len > 2 {
+                let (name, rest) = self.text.split_at(len);
+                self.text = rest;
+                return self.reduction(name);
+            }
             self.text = &self.text[1..];
             if let Some((_, body)) = self.definitions.iter().find(|(name, _)| *name == c) {
                 if !self.eat('(') {
@@ -226,6 +290,17 @@ impl Reader<'_> {
                 v = binary('/', Expr::Number(Q::one()), v);
             }
         }
+        if let Some(tail) = self.text.strip_prefix('%') {
+            // A postfix scale has no right operand. Refuse ambiguous
+            // remainders and require explicit multiplication after it.
+            if tail.trim_start().starts_with(|c: char| {
+                c.is_ascii_alphanumeric() || matches!(c, '(' | '.' | '{' | '@')
+            }) {
+                return Err(SYNTAX.into());
+            }
+            self.text = tail;
+            v = binary('/', v, Expr::Number(Q::from_integer(100.into())));
+        }
         Ok(if negative {
             binary('-', Expr::Number(Q::zero()), v)
         } else {
@@ -266,12 +341,6 @@ fn formula(fragment: &str) -> Result<&str> {
     } else {
         f
     };
-    // A word in prose cannot be interpreted as a product of variables.
-    if f.split(|c: char| !c.is_ascii_alphabetic())
-        .any(|w| w.len() > 2)
-    {
-        return Err(SYNTAX.into());
-    }
     Ok(f)
 }
 
@@ -280,6 +349,8 @@ fn notation(s: &str) -> Result<String> {
         return Err(SYNTAX.into());
     }
     Ok(s.replace("\\times", "*")
+        .replace("\\%", "%")
+        .replace("% of ", "%*")
         .replace("\\cdot", "*")
         .replace("\\div", "/")
         .replace("\\frac", "@")
@@ -295,7 +366,7 @@ fn definitions(header: &str) -> Result<Vec<(char, Expr)>> {
     let header = notation(header)?
         .replace(", and ", ";")
         .replace(" and ", ";");
-    for part in header.split([';', ',']) {
+    for part in list::fragments(&header) {
         let (lhs, rhs) = formula(part)?.split_once('=').ok_or(SYNTAX)?;
         let [name, b'(', arg, b')'] = *lhs.trim().as_bytes() else {
             return Err(SYNTAX.into());
@@ -315,6 +386,7 @@ fn definitions(header: &str) -> Result<Vec<(char, Expr)>> {
             text: rhs,
             names: &mut names,
             definitions: &defs,
+            closed: false,
             left: 48,
         };
         let expr = parser.sum()?;
@@ -330,7 +402,31 @@ fn definitions(header: &str) -> Result<Vec<(char, Expr)>> {
 fn clause(s: &str) -> Result<(&str, &str)> {
     let (given, requested) = s
         .rsplit_once(". ")
-        .or_else(|| s.rsplit_once(", "))
+        .or_else(|| {
+            s.match_indices(", ").find_map(|(i, _)| {
+                let rest = &s[i + 2..];
+                let (head, _) = rest.split_once(char::is_whitespace)?;
+                matches!(
+                    head.to_ascii_lowercase().as_str(),
+                    "what"
+                        | "then"
+                        | "find"
+                        | "calculate"
+                        | "evaluate"
+                        | "compute"
+                        | "determine"
+                        | "expand"
+                        | "simplify"
+                        | "solve"
+                        | "count"
+                        | "factor"
+                        | "sum"
+                        | "if"
+                        | "given"
+                )
+                .then_some((&s[..i], rest))
+            })
+        })
         .ok_or("expected a separate request")?;
     Ok((given, requested.strip_prefix("then ").unwrap_or(requested)))
 }
@@ -375,6 +471,7 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
         _ => return Err("unsupported request".into()),
     };
     let combined;
+    let reduction;
     if matches!(task, Goal::Value | Goal::Determine) {
         body = body.strip_prefix("the value of ").unwrap_or(body);
         for sep in [" given ", " when ", " if ", " where ", " at "] {
@@ -386,6 +483,10 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
                 body = query.trim_end_matches(',');
                 break;
             }
+        }
+        if let Some(expression) = list::request(body) {
+            reduction = expression;
+            body = &reduction;
         }
         if let Some(given) = premises {
             task = Goal::Determine;
@@ -452,7 +553,7 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
     for (is_target, fragment) in target
         .into_iter()
         .map(|t| (true, t))
-        .chain(conditions.split([';', ',']).map(|s| (false, s)))
+        .chain(list::fragments(&conditions).map(|s| (false, s)))
     {
         if original.len() >= 8 {
             return Err(LIMIT.into());
@@ -461,6 +562,7 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
             text: formula(fragment)?,
             names: &mut vars,
             definitions: &defs,
+            closed: task == Goal::Value,
             left: 48,
         };
         let a = if grouped { p.product()? } else { p.sum()? };

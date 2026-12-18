@@ -440,6 +440,11 @@ impl Certificate {
         if let Some(domain) = p.finite {
             return finite::proof(&p, domain, &self.answer);
         }
+        if let Answer::Value { value } = &self.answer {
+            if let Some(proof) = input::ordered_proof(&p.original[0], value) {
+                return Ok(proof);
+            }
+        }
         let n = p.vars.len();
         let params = if n == 0 {
             String::new()
