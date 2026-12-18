@@ -209,6 +209,14 @@ class InterfaceTests(TestCase):
         params["updates"].append([0, 2])
         self.assertFalse(ns.exclusion(**params, proof=proof)["valid"])
 
+    def test_auxiliary_questions_replay_the_requested_claim(self):
+        question = {"run": {"power": 3, "counts": [4, 4]}}
+        self.assertEqual(ns.construct(question, strategy="direct")["status"], "unknown")
+        result = ns.construct(question)
+        self.assertEqual(result["auxiliary"]["blocked"], [0, 1])
+        self.assertEqual(ns.verify(result["certificate"])["problem"], question)
+        self.assertEqual(result["status"], "found")
+
     def test_engine_operations_match_both_interfaces(self):
         machine = dict(start=0, next=[[0]], out=[0])
         params = dict(bounds=[3], expr=["-", "x0", 1])
@@ -218,7 +226,7 @@ class InterfaceTests(TestCase):
             certify=problem,
             questions=dict(polynomials=[[-6, -1, 1], [-2, 1, 1], [6, -5, -2, 1]]),
             reduce=dict(branches=[[1, 0], [3, 2]], through=100, depth=24, extra=24),
-            construct=dict(problem={"run": {"power": 3, "counts": [1, 2, 3, 4]}}),
+            construct=dict(problem={"run": {"power": 3, "counts": [4, 4]}}),
             verify=dict(certificate=certificate),
             lean_source=dict(certificate=certificate),
             sweep=dict(factors=[[[0, 1], [1, 0]], [[0, 0], [1, 0]]]),

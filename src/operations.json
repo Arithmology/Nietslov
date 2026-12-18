@@ -30,10 +30,10 @@
     "example": {"operation":"reduce","branches":[[1,0],[3,2]],"through":100,"depth":24,"extra":24}
   },
   "construct": {
-    "required": ["problem"], "optional": ["budget"],
-    "usage": "Ask for infinitely many integer representations with sum {power,terms,value}, or infinitely many positive starts of consecutive runs with run {power,counts} giving the exact minimum numbers of powers of integers. Powers 2..4, sum terms 2..3, run length 1..16 and counts 1..4. Provide only the question. Optional budget counts observation probes, histories and step trials (default 8000000).",
-    "returns": "Status found with a portable certificate, or unknown with no conclusion. Includes independent positions, work and search rounds. The search is incomplete. Use verify and lean_source for a found certificate.",
-    "example": {"operation":"construct","problem":{"run":{"power":3,"counts":[1,2,3,4]}}}
+    "required": ["problem"], "optional": ["budget","strategy"],
+    "usage": "Ask for infinitely many integer representations with sum {power,terms,value}, or infinitely many positive starts of consecutive runs with run {power,counts} giving the exact minimum numbers of powers of integers. Powers 2..4, sum terms 2..3, run length 1..16 and counts 1..4. Supply only the problem. A shared budget (default 8000000) counts probes, histories, steps, proposals and projections. Default strategy auto can invent auxiliary questions. Comparison strategies are direct, nearest, blind and extend.",
+    "returns": "Status found with a portable certificate, or unknown with no conclusion. Includes independent positions, work and search rounds. If an anchor was too wide, auxiliary records the proposed questions and their outcomes. Use verify and lean_source for a found certificate.",
+    "example": {"operation":"construct","problem":{"run":{"power":3,"counts":[4,4]}}}
   },
   "certify": {
     "required": ["seeds","updates","target"], "optional": ["budget"],

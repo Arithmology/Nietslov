@@ -35,7 +35,7 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 | `spectrum` | `system`, optional `answers`, `budget` | [Discover a common domain](#discovering-a-common-domain), its values and possible zero tests. |
 | `questions` | `polynomials`, optional `budget`, or `certificate` and `answers` | [Discover which zero tests suffice](#discovering-relations-between-questions) or complete partial answers. |
 | `reduce` | `branches`, `through`, `depth`, optional `extra`, `budget`, or `certificate` and `starts` | [Discover or apply reductions](#reducing-whole-progressions) to smaller starts. |
-| `construct` | `problem`, optional `budget` | [Infinite family](#discovering-infinite-families) with a certificate, or `unknown`, plus search evidence. |
+| `construct` | `problem`, optional `budget`, `strategy` | [Infinite family](#discovering-infinite-families) with a certificate, or `unknown`, plus search evidence. |
 | `certify` | `seeds`, `updates`, `target`, optional `budget` | A [portable limit certificate](#portable-certificates). |
 | `verify` | `certificate`, optional `verifier` | Checked problem, verifier (`native` by default or `lean`) and `valid`. |
 | `lean_source` | `certificate` | Self-contained Lean source string. |
@@ -267,14 +267,43 @@ The solver derives independent positions (`anchors`, zero-based) by
 appending unit powers to shorter representations. It computes the shortest
 sums modulo 2 through 16 and joins matching observations by start. It tries
 integer polynomials of degree at most four and infers two-state recurrences
-from triples of observations using exact linear algebra. A run currently
+from triples of observations using exact linear algebra. Direct search
 requires at most two independent positions of at most two terms each and
 a common modular proof of minimality.
+
+When one or both positions need more terms, the default `auto` strategy
+can ask a different question. A row of k powers can come from c powers
+k−c positions earlier by adding ones. For odd powers it can also come
+from later positions by adding negative ones. The solver tries the
+shortest extensions first. For odd powers, it can also turn a difference
+of one and three powers into a difference of two pairs by negating one
+base. Each new question gets a direct search only. The solver reverses
+the move, selects the requested rows and checks the entire original claim
+again, including growth and minimality.
+
+```sh
+echo '{"operation":"construct","problem":{"run":{"power":3,"counts":[4,4]}}}' | nietslov agent
+```
+
+When this search runs, `auxiliary` lists blocked positions, proposal and
+rejection counts, and the attempted questions. Each attempt reports the
+original window's zero-based `offset`, the optional reverse `transfer`
+[from, to] and `moved_index` in the source row, reuse within this request,
+work, rounds and outcome. The certificate always names the original
+problem. No part of the trace is needed to verify it.
+
+For comparison, `direct` disables the extra search, `nearest` tries the
+first feasible unit extension, `extend` continues through unit extensions
+and `blind` enumerates arbitrary extra counts within the same distance
+limits. Only `auto` moves signed terms. Rust callers can select these
+controls with `construction::discover_with` and `construction::Strategy`.
 
 `rounds` records the base radius, observations retained, up to 16 example
 starts, histories tested for polynomials and recurrences, and the number of
 uniquely inferred steps. `work` counts sampling probes, histories and step
-trials. The optional `budget` defaults to 8,000,000. Each round keeps up to
+trials plus one unit per proposal and projection check. The optional
+`budget` defaults to 8,000,000 shared across all searches for one input.
+Each round keeps up to
 32,768 observations and tries up to 100,000 ordered histories per length
 from 2 to 5. The largest possible radius is 2048. A search can finish below
 budget. `unknown` with a null certificate is inconclusive, including when

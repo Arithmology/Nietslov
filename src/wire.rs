@@ -857,10 +857,15 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
             let problem = parse(&args["problem"])?;
             let budget =
                 optional(args, "budget", size)?.unwrap_or(crate::construction::DEFAULT_BUDGET);
-            let d = crate::construction::discover(&problem, budget)?;
+            let strategy = optional(args, "strategy", parse)?.unwrap_or_default();
+            let d = crate::construction::discover_with(&problem, budget, strategy)?;
             let certificate = d.certificate.as_ref().map(family_certificate);
-            json!({"status":if certificate.is_some() {"found"}else{"unknown"},"certificate":certificate,
-                "work":d.work,"rounds":d.rounds,"anchors":d.anchors})
+            let mut answer = json!({"status":if certificate.is_some() {"found"}else{"unknown"},"certificate":certificate,
+                "work":d.work,"rounds":d.rounds,"anchors":d.anchors});
+            if let Some(trace) = d.auxiliary {
+                answer["auxiliary"] = json!(trace);
+            }
+            answer
         }
         "certify" => {
             let seeds = rationals(&args["seeds"])?;

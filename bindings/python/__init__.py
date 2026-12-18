@@ -136,9 +136,9 @@ def reduce(branches=None, through=None, depth=None, *, extra=None, budget=None,
     return _call("reduce", **{k: v for k, v in locals().items() if v is not None})
 
 
-def construct(problem, *, budget=None):
+def construct(problem, *, budget=None, strategy=None):
     """Search for infinitely many solutions from a power-sum or run problem."""
-    return _call("construct", problem=problem, budget=budget)
+    return _call("construct", problem=problem, budget=budget, strategy=strategy)
 
 
 def verify(certificate, *, verifier="native"):

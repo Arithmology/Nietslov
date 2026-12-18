@@ -1,5 +1,5 @@
 use nietslov::{
-    construction::{discover, Problem, DEFAULT_BUDGET},
+    construction::{discover, discover_with, Outcome, Problem, Strategy, DEFAULT_BUDGET},
     execute, wire,
 };
 use serde_json::json;
@@ -21,6 +21,8 @@ fn lean_checks_growth_and_the_quantified_problem() {
             value: 2,
         },
         run(&[2, 3, 4, 4, 3, 2]),
+        run(&[4, 4]),
+        run(&[3, 4, 4, 3, 2, 1]),
         Problem::Run {
             power: 4,
             counts: vec![1, 2],
@@ -37,6 +39,126 @@ fn lean_checks_growth_and_the_quantified_problem() {
             result,
             json!({"valid":true,"problem":question,"verifier":"lean"})
         );
+    }
+}
+
+#[test]
+fn a_longer_question_supplies_the_requested_pair() {
+    let original = run(&[4, 4]);
+    let direct = discover_with(&original, DEFAULT_BUDGET, Strategy::Direct).unwrap();
+    assert_eq!(direct.work, 0);
+    assert!(direct.certificate.is_none());
+    for strategy in [
+        Strategy::Nearest,
+        Strategy::Blind,
+        Strategy::Extend,
+        Strategy::Auto,
+    ] {
+        let d = discover_with(&original, DEFAULT_BUDGET, strategy).unwrap();
+        let trace = d.auxiliary.unwrap();
+        assert_eq!(trace.blocked, [0, 1]);
+        let last = trace.attempts.last().unwrap();
+        assert!(matches!(last.outcome, Outcome::Verified));
+        assert_ne!(last.question, original);
+        assert!(!last.rounds.is_empty());
+        let c = d.certificate.unwrap();
+        assert_eq!(c.problem, original);
+        assert_eq!(c.rows.len(), 2);
+        assert!(c.verify());
+    }
+}
+
+#[test]
+fn moving_an_odd_power_requires_checking_the_new_start() {
+    for counts in [
+        &[1, 2, 3, 4, 4, 3][..],
+        &[3, 4, 4, 3, 2, 1],
+        &[1, 2, 3, 4, 4],
+        &[4, 4, 3, 2, 1],
+    ] {
+        let problem = run(counts);
+        let d = discover(&problem, DEFAULT_BUDGET).unwrap();
+        let trace = d.auxiliary.unwrap();
+        let attempt = trace.attempts.last().unwrap();
+        assert!(attempt.transfer.is_some());
+        assert!(attempt.moved_index.is_some());
+        let mut c = d.certificate.unwrap();
+        assert_eq!(c.problem, problem);
+        assert!(c.verify());
+        c.problem = attempt.question.clone();
+        assert!(!c.verify());
+    }
+}
+
+#[test]
+fn even_powers_can_only_extend_forwards() {
+    for power in [2, 4] {
+        let problem = Problem::Run {
+            power,
+            counts: vec![3, 4],
+        };
+        let d = discover(&problem, DEFAULT_BUDGET).unwrap();
+        let trace = d.auxiliary.unwrap();
+        for attempt in &trace.attempts {
+            assert!(attempt.transfer.is_none() && attempt.moved_index.is_none());
+            let Problem::Run { counts, .. } = &attempt.question else {
+                panic!("expected a run");
+            };
+            assert_eq!(&counts[attempt.offset..], &[3, 4]);
+        }
+        let mut c = d.certificate.unwrap();
+        assert_eq!(c.problem, problem);
+        assert!(c.verify());
+        c.rows.swap(0, 1);
+        assert!(!c.verify());
+    }
+}
+
+#[test]
+fn the_parent_pays_for_all_search_and_replay_work() {
+    let problem = run(&[4, 4]);
+    let d = discover(&problem, DEFAULT_BUDGET).unwrap();
+    let trace = d.auxiliary.as_ref().unwrap();
+    assert_eq!(
+        d.work,
+        trace.proposals + trace.attempts.iter().map(|a| a.work).sum::<usize>()
+    );
+    for budget in [0, 1, 2, 7, 32, 1000, d.work - 1, d.work, DEFAULT_BUDGET] {
+        let limited = discover(&problem, budget).unwrap();
+        assert!(limited.work <= budget);
+        if let Some(c) = limited.certificate {
+            assert!(c.verify());
+            assert_eq!(c.problem, problem);
+        }
+    }
+    let almost = discover(&problem, d.work - 1).unwrap();
+    assert!(almost.certificate.is_none());
+    assert_eq!(almost.work, d.work - 1);
+}
+
+#[test]
+fn direct_success_and_unsupported_plans_remain_unchanged() {
+    for problem in [
+        run(&[1, 2, 3, 4]),
+        run(&[1, 1, 1]),
+        run(&[1, 2, 3, 4, 4, 3, 2, 1]),
+    ] {
+        let direct = discover_with(&problem, DEFAULT_BUDGET, Strategy::Direct).unwrap();
+        let d = discover(&problem, DEFAULT_BUDGET).unwrap();
+        assert_eq!(
+            serde_json::to_value(d).unwrap(),
+            serde_json::to_value(direct).unwrap()
+        );
+    }
+    let input = run(&[4, 4]);
+    for bad in [
+        json!({"problem":input,"anchors":[0,1]}),
+        json!({"problem":input,"question":run(&[2,3])}),
+        json!({"problem":input,"strategy":"guess"}),
+    ] {
+        assert!(nietslov::Session::default()
+            .call("construct", &bad)
+            .is_err());
     }
 }
 

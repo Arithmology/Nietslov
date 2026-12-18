@@ -162,6 +162,8 @@ pub use sweeps::{sweep_closures, sweep_histories, sweep_joints, sweep_scale, swe
 mod absence;
 #[path = "affine.rs"]
 mod arithmetic;
+#[path = "auxiliary_questions.rs"]
+mod auxiliary_questions;
 #[path = "blindspots.rs"]
 mod blindspots;
 #[path = "constructions.rs"]
@@ -196,6 +198,7 @@ mod spectrum;
 mod transfer;
 pub use absence::absence;
 pub use arithmetic::arithmetic;
+pub use auxiliary_questions::study as auxiliary_questions;
 pub use blindspots::blindspots;
 pub use constructions::study as constructions;
 pub use exploration::exploration;
