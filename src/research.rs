@@ -121,6 +121,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::finite_observations),
     },
     Experiment {
+        name: "polynomial-operators",
+        title: "Can the equation reveal the space of possible solutions?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::polynomial_operators),
+    },
+    Experiment {
         name: "polynomial-sums",
         title: "Can a solver discover one exact sum for every endpoint?",
         requires: &["Lean 4.37.1"],
@@ -450,6 +456,7 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
                 | "complete-roots"
                 | "observables"
                 | "polynomial-sums"
+                | "polynomial-operators"
                 | "finite-observations"
                 | "exact-scalars"
                 | "question-roles"
@@ -472,6 +479,10 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
                 if let Some(cert) = case.get("certificate").filter(|c| !c.is_null()) {
                     let source = if cert["schema"] == crate::goal::SCHEMA {
                         serde_json::from_value::<crate::goal::Certificate>(cert.clone())
+                            .map_err(|e| e.to_string())?
+                            .lean_source()?
+                    } else if cert["schema"] == crate::operator::SCHEMA {
+                        serde_json::from_value::<crate::operator::Certificate>(cert.clone())
                             .map_err(|e| e.to_string())?
                             .lean_source()?
                     } else {

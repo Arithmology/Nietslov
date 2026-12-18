@@ -543,6 +543,37 @@ unsupported domains and insufficient constraints. The median time per
 batch through the installed `agent --jsonl` interface rose from 344 to
 1,141 µs across seven samples of 100 batches, excluding Lean.
 
+## Can an identity reveal the solution space?
+
+Run `nietslov run polynomial-operators --output operators` with Lean
+4.37.1 on PATH. Replay the first proof with
+`(cd operators && lean Proof0.lean)`. The [study](polynomial_operators.rs)
+gives the identity, point constraints and requested observation. The
+[solver](../docs/api.md#unknown-polynomial-functions) infers the degree
+bound from the first nonzero operator weight. It factors the identity
+and constraint rows together with coordinate rows. Extra independent
+coordinates can vary freely. An answer must be independent of all of them.
+
+Six of ten cases return a value. Lean verifies all six, including two
+observations that stay fixed across infinitely many solutions. The four
+abstentions cover a varying observation, inconsistent data, a vanishing
+operator and a representation exceeding the coordinate limit. Direct
+evaluation agrees on 90 independently generated polynomial identities.
+
+For f(x+2) − f(x) + f′(x) = 9x² + 2 with f(0) = 1, the solver finds
+f(4) = 107/3. A separate control provides the cubic coefficient equations
+to `Solve` and obtains the same value. Local release medians over seven
+samples of 25 calls were 36.7 µs for discovery from structured terms and
+67.1 µs for parsing and solving those supplied equations. These measure
+different inputs and exclude verification.
+
+Through `agent --jsonl`, revision 427b5ff rejected all ten structured
+requests in 96 µs per batch. Discovery and serialization took 349 µs.
+Four existing requests covering the assisted control, summation,
+differentiation and a constrained observation gave byte-identical results
+in 186 and 188 µs respectively. Medians use seven alternating samples
+of 100 batches per binary after warmup.
+
 ## Which sums have a uniform formula?
 
 Run `nietslov run polynomial-sums --output sums` with Lean 4.37.1 on PATH.
