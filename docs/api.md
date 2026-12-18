@@ -59,7 +59,7 @@ increasing a budget.
 | `spectrum` | `system`, optional `answers`, `budget` | [Discover a common domain](#discovering-a-common-domain), its values and possible zero tests. |
 | `questions` | `polynomials`, optional `budget`, or `certificate` and `answers` | [Discover which zero tests suffice](#discovering-relations-between-questions) or complete partial answers. |
 | `reduce` | `branches`, `through`, `depth`, optional `extra`, `budget`, or `certificate` and `starts` | [Discover or apply reductions](#reducing-whole-progressions) to smaller starts. |
-| `construct` | `problem`, optional `budget`, `strategy` | [Exact result](#asking-for-a-mathematical-result) for text, or [infinite family](#discovering-infinite-families) for power sums. Includes evidence or an inconclusive outcome. |
+| `construct` | `problem`, optional `budget`, `strategy` | [Exact result](#asking-for-a-mathematical-result) for text, [unknown polynomial](#unknown-polynomial-functions) for operators or [infinite family](#discovering-infinite-families) for power sums. Includes evidence or an inconclusive outcome. |
 | `certify` | `seeds`, `updates`, `target`, optional `budget` | A [portable limit certificate](#portable-certificates). |
 | `verify` | `certificate`, optional `verifier` | Checked problem, verifier (`native` by default or `lean`) and `valid`. |
 | `lean_source` | `certificate` | Self-contained Lean source string. |
@@ -269,6 +269,52 @@ the property for every t. Invalid evidence cannot be exported as a proof.
 Rust callers use `reduction::discover`, `Certificate::{apply,verify,lean_source}`,
 `wire::{reduction_certificate,parse_reduction}` and `lean::verify_reduction`.
 The Python binding exposes `nietslov.reduce` with the same argument names.
+
+## Unknown polynomial functions
+
+Use `operator::discover(&problem, budget)` or send the `operator_example`
+from `nietslov describe construct` to `nietslov agent`. The unknown f is a
+polynomial over the rationals. A term with weight a, shift h and derivative
+order r means a times the rth derivative of f evaluated at x + h.
+
+- `operator` sums terms. The sum must equal `rhs` identically. Give
+  1 to 12 ordinary polynomial coefficients in ascending order.
+- `given` optionally lists equalities. Each has `terms` and `value`.
+  Evaluate the sum of those terms at x = 0. `find` is a list of terms
+  evaluated the same way.
+- Supply weights, shifts, coefficients and values as integer or fraction
+  strings up to 48 bytes each. A shift defaults to zero. A derivative
+  order is an integer from 0 to 12 and defaults to zero. Each sum has
+  1 to 8 terms. Supply up to 8 givens. Omit `strategy`.
+
+For f(x+1) − f(x) = 2x + 1, the constant in f is free. Ask for
+f(2) − f(0) and the result is 4. Remove the second term of `find` and
+the result is `unknown`.
+
+```sh
+nietslov construct '{"problem":{"operator":[{"weight":"1","shift":"1"},{"weight":"-1"}],"rhs":["1","2"],"find":[{"weight":"1","shift":"2"},{"weight":"-1"}]}}'
+```
+
+The certificate `nietslov/polynomial-operator/v1` contains the problem,
+one witness in ordinary ascending coefficients, the common value,
+the first nonzero operator order k and reconstruction weights.
+In Taylor coordinates uᵢ = f⁽ⁱ⁾(0), a term contributes a·hⁱ⁻ʳ/(i−r)!
+at i ≥ r and zero below. Call the summed row m. Row j of the identity
+has j leading zeros followed by m and equals j! times coefficient j
+of the right side. If the last nonzero u is at d ≥ k, row d−k gives
+mₖ·u_d ≠ 0. This proves a finite bound on every admissible polynomial.
+
+Let b be the length of the right side after trimming trailing zeros.
+The engine uses n = k + b coordinates, taking b = 1 when both k and b
+are zero. The weights express the target as a combination of the b
+identity rows followed by the givens. Verification checks that identity
+and the witness without searching. The exported Lean theorem quantifies
+over all finitely supported rational Taylor sequences.
+
+The default budget is 16,384 entries. With g givens the factorization
+costs n·(b + g + n + 1). The engine declines if no leading order is
+found through 12, n exceeds 12, the budget is insufficient, the conditions
+conflict, the target varies, or any result rational exceeds 4,096 bytes.
 
 ## Asking for a mathematical result
 

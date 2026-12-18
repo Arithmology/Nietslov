@@ -218,6 +218,8 @@ mod observables;
 mod observations;
 #[path = "polynomial_calculus.rs"]
 mod polynomial_calculus;
+#[path = "polynomial_operators.rs"]
+mod polynomial_operators;
 #[path = "polynomial_sums.rs"]
 mod polynomial_sums;
 #[path = "quarter.rs"]
@@ -268,6 +270,7 @@ pub use observable_images::study as observable_images;
 pub use observables::study as observables;
 pub use observations::observations;
 pub use polynomial_calculus::study as polynomial_calculus;
+pub use polynomial_operators::study as polynomial_operators;
 pub use polynomial_sums::study as polynomial_sums;
 pub use quarter::quarter;
 pub use question_roles::study as question_roles;

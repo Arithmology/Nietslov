@@ -129,6 +129,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::finite_observations),
     },
     Experiment {
+        name: "polynomial-operators",
+        title: "Can the equation reveal the space of possible solutions?",
+        requires: LEAN,
+        native: Some(experiments::polynomial_operators),
+    },
+    Experiment {
         name: "polynomial-sums",
         title: "Can a solver discover one exact sum for every endpoint?",
         requires: LEAN,
