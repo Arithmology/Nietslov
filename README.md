@@ -242,6 +242,20 @@ the conditions. Nietslov derives the open interval 5 < z < 6, chooses
 11/2 and verifies the full assignment. The [experiment](experiments/README.md#can-a-forced-observation-be-attained-inside-the-allowed-region)
 also tests when the only possible point lies on an excluded boundary.
 
+## Can the equation itself limit the search?
+
+```sh
+nietslov construct '{"problem":"Count x*y+2*x=3*y+9 over nonnegative integers"}'
+nietslov run product-bounds --output products
+nietslov verify --verifier lean - < products/certificate1.json
+```
+
+The question supplies no upper bound. Nietslov rewrites the equation as
+(x − 3)(y + 2) = 3. Each integer factor has magnitude at most three,
+so x ≤ 6 and y ≤ 1. The only solution is **(4, 1)**. The
+[experiment](experiments/README.md#can-a-product-determine-a-finite-integer-domain)
+also checks negative products and systems with shared variables.
+
 ## How much of a billion integers must we examine?
 
 ```sh

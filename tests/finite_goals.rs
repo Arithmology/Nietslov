@@ -25,7 +25,7 @@ fn the_domain_changes_what_can_be_known() {
 fn bounds_and_complete_enumerations_must_be_justified() {
     for s in [
         "Count u-v=11 over nonnegative integers",
-        "Count u*v=19 over nonnegative integers",
+        "Count u*v=0 over nonnegative integers",
         "Determine r*s given r+s=2 over nonnegative integers",
         "Determine q given q=6 over 0..5",
         "Count m+n=2",
@@ -35,6 +35,8 @@ fn bounds_and_complete_enumerations_must_be_justified() {
     ] {
         assert!(discover(s, DEFAULT_BUDGET).certificate.is_none(), "{s}");
     }
+    let primes = discover("Count u*v=19 over nonnegative integers", DEFAULT_BUDGET);
+    assert_eq!(json!(primes.certificate.unwrap().answer)["count"], "2");
     let req = json!({"operation":"construct","problem":"Solve 5h+7k=70 over nonnegative integers"});
     let d = execute(&req).unwrap();
     assert_eq!(d["answer"]["points"], json!([[0, 10], [7, 5], [14, 0]]));

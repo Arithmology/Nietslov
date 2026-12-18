@@ -75,6 +75,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::relational_models),
     },
     Experiment {
+        name: "product-bounds",
+        title: "Can a product determine a finite integer domain?",
+        requires: LEAN,
+        native: Some(experiments::product_bounds),
+    },
+    Experiment {
         name: "periodic-observations",
         title: "How much of a periodic domain must be examined?",
         requires: LEAN,

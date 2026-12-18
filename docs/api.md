@@ -1143,8 +1143,22 @@ echo '{"operation":"construct","problem":"Determine r*s given r+s=1 over nonnega
 Append `over 0..N` for one inclusive range applying to every variable.
 With `over nonnegative integers`, the solver needs to prove an upper
 bound for each variable. It uses affine rows whose nonzero variable
-coefficients all have the same sign. The smallest bound found for each
-variable is retained. A missing bound gives `unknown`.
+coefficients all have the same sign. It also checks equations of the
+form axy + bx + cy + d = 0 for distinct x and y with a ≠ 0. They imply
+(ax + c)(ay + b) = bc − ad. If the product is nonzero, its absolute
+value bounds both integer factors, including negative factors. A zero
+product supplies no bound. Each variable keeps the smallest certified
+upper bound from any row. If any variable remains unbounded by these
+rules, the result is `unknown`.
+
+```sh
+nietslov construct '{"problem":"Count x*y+2*x=3*y+9 over nonnegative integers"}'
+nietslov construct '{"problem":"Image x+y given x*y=6 over nonnegative integers"}'
+```
+
+The first count is 1, with inferred bounds [6, 1]. The second image
+is {5, 7}. In both cases Lean derives containment from the input before
+checking the entire finite domain.
 
 Use integer constants and polynomial sums, differences and products
 including positive integer powers. Each expression is limited to 64

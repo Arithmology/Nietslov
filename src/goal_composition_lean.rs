@@ -263,7 +263,7 @@ impl Proof {
             if matches!(domain, finite::Domain::Inferred) {
                 (
                     format!("(∀ {names} : Nat, accepts {names} = true → {inside}) ∧ ({closed})"),
-                    "  constructor\n  · intro; repeat intro\n    simp_all [accepts] <;> omega\n  · decide +kernel\n".to_string(),
+                    finite::prove_box(p, &names),
                 )
             } else {
                 (closed, "  decide +kernel\n".into())
