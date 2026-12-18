@@ -305,6 +305,34 @@ local release medians include construction of the index and exclude Lean.
 
 The extra work pays for parsing and deriving the test and bounds.
 
+## Which sums have a uniform formula?
+
+Run `nietslov run polynomial-sums --output sums` with Lean 4.37.1 on PATH.
+The [study](polynomial_sums.rs) supplies the summand and interval. A
+degree d polynomial can be represented in the basis of differences
+xᵏ − (x − 1)ᵏ for k from 1 to d+1. Nietslov factors these rows and
+expresses the summand in their coordinates. The constant term follows
+from the empty prefix. Run `(cd sums && lean Proof0.lean)` to check a
+symbolic result independently.
+
+Ten of fifteen requests receive certificates, up from zero. Lean verifies
+all ten. The five unresolved cases cover a rational function, an unbound
+variable, an index reused as a bound, excessive degree and ambiguous
+scope. Direct addition agrees on 196 generated examples. In seven
+samples of 100 batches, median time for the fifteen requests through
+`agent --jsonl` went from 93 to 362 µs, excluding Lean.
+
+For the sum of 3j² − 5j + 7 starting at 4, the direct control uses
+machine integers within range. Discovery includes parsing, exact
+factorization and evaluation of the resulting polynomial. Local
+release medians exclude serialization and verification.
+
+| Upper endpoint | Direct addition | Discovery |
+|---:|---:|---:|
+| 10 | 0.033 µs | 17.9 µs |
+| 1,000 | 1.36 µs | 18.6 µs |
+| 1,000,000 | 1,301 µs | 20.0 µs |
+
 ## Which observations survive a change of coordinates?
 
 Run `nietslov run observables --output observations` with Lean 4.37.1 on

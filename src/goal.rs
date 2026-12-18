@@ -13,6 +13,8 @@ mod finite;
 mod input;
 #[path = "goal_roots.rs"]
 mod roots;
+#[path = "goal_sum.rs"]
+mod sum;
 pub use finite::IndexTrial;
 pub use roots::{LinearFactor, RootSearch};
 
@@ -29,6 +31,7 @@ pub enum Goal {
     Determine,
     Count,
     Factor,
+    Sum,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -63,6 +66,13 @@ pub enum Answer {
         variable: String,
         scalar: String,
         factors: Vec<LinearFactor>,
+    },
+    Sum {
+        start: String,
+        upper: String,
+        coefficients: Vec<String>,
+        below_start: String,
+        value: Option<String>,
     },
     Empty,
     All,
@@ -101,6 +111,7 @@ pub struct Discovery {
 
 struct Problem {
     task: Goal,
+    sum: Option<sum::Range>,
     finite: Option<finite::Domain>,
     target: Option<(input::Expr, Terms, Int)>,
     vars: Vec<String>,
@@ -314,6 +325,9 @@ impl Problem {
         if depth != 0 {
             return Ok(None);
         }
+        if let Some(range) = &self.sum {
+            return range.discover(self, left, trace).map(Some);
+        }
         *left = left.checked_sub(1).ok_or("budget exhausted")?;
         Ok(Some(self.normalized()))
     }
@@ -394,6 +408,12 @@ impl Certificate {
             return Err("invalid goal witness".into());
         }
         let p = input::parse(&self.problem)?;
+        if let Some(range) = &p.sum {
+            if self.depth != 0 || !range.verify(&p, &self.answer) {
+                return Err("invalid sum identity".into());
+            }
+            return Ok(p);
+        }
         if roots::applies(&p) {
             if self.depth != 0 || !roots::verify(&p, &self.answer) {
                 return Err("invalid product".into());
@@ -434,6 +454,11 @@ impl Certificate {
         };
         let mut proof = "grind".to_string();
         let rhs = match &self.answer {
+            Answer::Sum {
+                coefficients,
+                value,
+                ..
+            } => return sum::proof(&p, coefficients, value.as_deref()),
             Answer::Roots { roots, .. } => roots
                 .iter()
                 .map(|(r, _)| format!("v0 = ({r} : K)"))

@@ -95,6 +95,20 @@ The [experiment](experiments/README.md#when-is-a-list-of-roots-complete)
 also includes a case where one root is found and the solver withholds
 the answer because a quadratic remains.
 
+## Can one formula answer every endpoint?
+
+```sh
+nietslov construct '{"problem":"Sum 3j^2-5j+7 for j=4..n"}'
+nietslov run polynomial-sums --output sums
+nietslov verify --verifier lean - < sums/certificate0.json
+```
+
+Nietslov discovers n³ − n² + 5n − 33 for n ≥ 4, with zero for an
+empty range. It finds a polynomial whose change from one endpoint to
+the next is exactly the summand. Lean checks the starting value and
+proves the formula by induction. The [experiment](experiments/README.md#which-sums-have-a-uniform-formula)
+compares the same calculation at several scales.
+
 ## Start with a reading
 
 From a checkout with [Rust](https://rustup.rs/) installed, run

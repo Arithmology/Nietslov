@@ -266,6 +266,7 @@ a text request.
 | Expand or Simplify | Polynomial coefficients with their exponent vectors in first variable order, or a scalar |
 | Solve | A unique assignment, a complete list of rational roots with multiplicities, all assignments or the empty set |
 | Factor | A scalar and primitive linear factors with multiplicities |
+| Sum *expression* for i=A..B | A polynomial in the upper endpoint, the empty-range result and a value when B is numeric |
 | Determine *expression* given *equations* | One value shared by all solutions and an example establishing existence |
 
 Use single Latin letters, decimal or integer literals, parentheses, `+`,
@@ -333,6 +334,35 @@ matrix entry per row and coordinate plus one normalization. The optional
 zero for a unique point. If expansion exceeds the limit, the solver can
 still try multiplying the equations as above. Explicit finite integer
 domains continue to use their own index.
+
+### Polynomial sums
+
+```sh
+nietslov construct '{"problem":"Sum (u+2)^4/7 for u=0..m"}'
+nietslov construct '{"problem":"Evaluate $\\sum_{j=2}^{7} (2j+1)$."}'
+echo '{"operation":"construct","problem":"Let f(t)=t^3-2t. Sum f(k) for k=2..17"}' | nietslov agent
+```
+
+Bounds are inclusive. Use a nonnegative integer as the lower endpoint
+and either a nonnegative integer or a different single letter as the
+upper endpoint. Numeric endpoints have at most 48 digits. The summand
+is a rational polynomial in the index alone, of degree at most 12,
+with at most 1,024 bits per coefficient after clearing denominators and
+the same limit on the denominator. Group additive summands in parentheses
+in LaTeX. The parser declines expressions with unclear scope.
+
+For `answer.kind = "sum"`, read `coefficients` in order of increasing
+power of `upper`. Use the polynomial when the endpoint is at least
+`start` and `below_start` (zero) otherwise. A symbolic endpoint ranges
+over all natural numbers and has `value: null`. A numeric endpoint also
+returns the exact `value`. For degree d the budget counts (d+1)(d+2)
+entries, independent of the number of terms.
+
+Native replay checks the boundary and the polynomial difference identity
+at d+1 distinct arguments. The degree bound makes this exact. The Lean
+proof uses induction on the number of terms, including a proof of the
+empty interval. It evaluates a numeric result only after proving the
+general formula.
 
 ### Complete root sets
 

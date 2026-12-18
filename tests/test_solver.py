@@ -216,6 +216,13 @@ class InterfaceTests(TestCase):
         self.assertEqual(ns.verify(result["certificate"])["problem"], question)
         self.assertEqual(ns.construct(question, budget=0)["status"], "unknown")
 
+    def test_polynomial_sum_and_empty_range(self):
+        question = "Sum 3j^2-5j+7 for j=4..n"
+        result = ns.construct(question)
+        self.assertEqual(result["answer"]["coefficients"], ["-33", "5", "-1", "1"])
+        self.assertEqual(ns.verify(result["certificate"])["problem"], question)
+        self.assertEqual(ns.construct("Sum 6 for x=4..2")["answer"]["value"], "0")
+
     def test_observation_on_a_free_parameter(self):
         question = "Let f(t)=t^4-2t. Find f(b+c) given b+c=5"
         result = ns.construct(question)
