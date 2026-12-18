@@ -116,6 +116,20 @@ the mathematical statement. The solver searches for a representation
 that determines the requested value. The [experiment](experiments/README.md#which-relationships-determine-an-observation)
 varies which quantities are given and which one is requested.
 
+## Which mathematical statement follows from the question?
+
+```sh
+nietslov construct '{"problem":"Two positive integers have a sum of 18 and a product of 65. Find the sum of their squares."}'
+nietslov run statement-recovery --output reading
+```
+
+Nietslov returns **194**. Change the last sentence to `Find the square of
+their sum.` and it returns **324**. The integers and their names were
+never supplied. The [reader](docs/api.md#recovering-a-model) binds the
+pair, records both facts and translates the requested quantity. Each
+clause points back to the original words. You can inspect and replay the
+model before accepting what the proof establishes.
+
 ## Which answers are possible when the hidden state varies?
 
 ```sh

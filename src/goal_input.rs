@@ -12,6 +12,8 @@ pub(super) use model::Guard;
 #[path = "goal_matrix.rs"]
 mod matrix;
 pub(super) use matrix::Matrix;
+#[path = "goal_reading.rs"]
+mod reading;
 #[path = "goal_request.rs"]
 mod request;
 #[path = "goal_scalar.rs"]
@@ -455,7 +457,11 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
     if let Some(body) = text.trim().strip_prefix("Model ") {
         return model::read(body);
     }
-    direct(text).or_else(|reason| request::read(text).ok_or(reason))
+    direct(text).or_else(|reason| {
+        request::read(text)
+            .or_else(|| reading::read(text))
+            .ok_or(reason)
+    })
 }
 
 fn direct(text: &str) -> Result<Problem> {
@@ -676,6 +682,7 @@ fn direct(text: &str) -> Result<Problem> {
     Ok(Problem {
         guards: vec![],
         interpretation: None,
+        clauses: vec![],
         checks,
         task,
         sum,

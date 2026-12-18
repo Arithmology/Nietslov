@@ -335,6 +335,50 @@ base does not determine a percentage. A named solve requires the
 requested variable to be the only variable. Unsupported methods, units
 and unresolved references can give `unknown`.
 
+### Recovering a model
+
+```sh
+nietslov construct '{"problem":"Let P=(2,3) and Q=(10,5). M is the midpoint of P and Q. Find the x-coordinate of M."}'
+echo '{"operation":"construct","problem":"A quadratic polynomial f satisfies f(0)=3, f(1)=5 and f(-1)=7. Find f(4)."}' | nietslov agent
+```
+
+When the direct request and the earlier phrase reader cannot parse a
+question, `goal::discover` also tries to recover a [model](#relational-models).
+This controlled English grammar requires the premises first and a single
+final question. The examples return 6 and 47. For the first example the
+replayable `interpretation` is
+`Model point P=2,3; point Q=10,5; point M; midpoint(P,Q,M); find M.x`.
+
+- Introduce one group of real numbers, integers or whole numbers. Use
+  positive, nonnegative or distinct where appropriate. Spell out the
+  count up to eight or use a digit. Use single letters for named objects.
+  For unnamed groups state the count. Ask for the sum, mean, product,
+  a sum of squares or cubes, or an arithmetic expression. A plural
+  reference needs one clear group in the accepted grammar.
+- Declare a polynomial of a stated degree or degree at most a bound.
+  Use values, coefficients and expressions in the polynomial. A leading
+  coefficient requires an exact degree.
+- Declare points using coordinates. Use midpoint, distance or collinearity
+  as facts. Ask for a coordinate or distance. All quantities must be in
+  consistent units. This reader cannot convert units or infer missing
+  formulas.
+
+The reader explores clause boundaries before solving. It needs one
+distinct statement across complete readings in its grammar. It declines
+if exploration exceeds 512 candidate boundaries, 128 ASCII tokens or
+12 levels of parentheses. The input and replay request each fit in
+1,024 bytes. These limits are separate from mathematical work. An
+unresolved observation can retain its interpretation.
+
+For each recovered premise and the final target, `clauses` gives
+`start` inclusive and `end` exclusive in bytes of the original request,
+plus the ordered `statements` emitted. Concatenating the statements
+with `; ` and prepending `Model ` reproduces the interpretation. Compare
+the source ranges and the model yourself. A unique reading in this
+grammar can still miss a meaning in ordinary language. Native verification
+reconstructs the request. Lean checks the mathematical claim. Neither
+establishes that the translation captures the author's intent.
+
 ### Relational models
 
 Use `goal::discover` or the text `construct` operation. The same text

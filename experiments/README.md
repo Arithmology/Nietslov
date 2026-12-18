@@ -1228,3 +1228,23 @@ names and order of premises and compares against direct scalar equations.
 The timing sample measures discovery alone. The result measures
 formal statement handling. No prose interpretation is supplied by the
 experiment.
+
+## Can one reading preserve each premise and the requested observation?
+
+Run `nietslov run statement-recovery --output reading` with Lean 4.37.1
+on PATH. [The study](statement_recovery.rs) sends 40 original statements
+to `goal::discover`. It changes quantifiers, domains, word order, the
+referent of a group and the operation being requested. It withholds
+the expected result until after discovery. Every answer must reproduce
+from the concatenated model statements at the original work budget
+and verify natively and in Lean from the original question.
+
+The preceding release answered none of the 40. The new reader recovers
+30 models. Twenty-four give the expected value. Six leave the observation
+unresolved or lack a valid witness. Ten inputs yield no model, including
+an ambiguous thousands separator and a pronoun with competing antecedents.
+The 216 generated checks vary the given numbers and the questions,
+including changes that must cause refusal. They run native verification.
+The study records seven timings of five passes through the 40 controls,
+excluding proof replay. These are designed controls. They do not measure
+coverage of unrestricted English.

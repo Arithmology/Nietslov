@@ -649,6 +649,7 @@ impl<'a> Model<'a> {
             checks: self.checks,
             guards: self.guards,
             interpretation: None,
+            clauses: vec![],
             finite: None,
             sum: None,
             matrix: None,
