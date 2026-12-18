@@ -31,6 +31,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::constructions),
     },
     Experiment {
+        name: "definition-closure",
+        title: "Can one definition recover every observable direction?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::definition_closure),
+    },
+    Experiment {
         name: "statement-recovery",
         title: "Can one complete reading preserve each premise and the requested observation?",
         requires: &["Lean 4.37.1"],
@@ -416,6 +422,7 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
                 | "observable-images"
                 | "relational-models"
                 | "statement-recovery"
+                | "definition-closure"
         ) {
             fs::write(dir.join("lean-toolchain"), crate::lean::TOOLCHAIN)
                 .map_err(|e| e.to_string())?;

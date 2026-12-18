@@ -379,6 +379,63 @@ grammar can still miss a meaning in ordinary language. Native verification
 reconstructs the request. Lean checks the mathematical claim. Neither
 establishes that the translation captures the author's intent.
 
+### Mathematical objects
+
+```sh
+nietslov describe construct
+nietslov construct '{"problem":"Theory A,B:Motion; A.time=2; A.distance=30; A.speed=B.speed; B.distance=45; find B.time"}'
+echo '{"operation":"construct","problem":"Theory type Gauge(x:real,y:real)=y=3*x+1; A,B:Gauge; A.x=2; B.x=A.y; find B.y"}' | nietslov agent
+```
+
+The two trips share a speed. The requested duration is **3**. The second
+request introduces a new mathematical object. Each instance has its own
+input and output. Connecting the first output to the second input gives
+a final reading of **22**.
+
+Use `goal::discover` or `construct`. Both accept
+`Theory DECL; FACT; ...; find EXPR`. The built-in definitions appear in
+`goal::THEORY_TYPES` and the `types` field of `describe construct`.
+Each entry uses the same syntax as a local definition without the
+leading `type `. These definitions specify the model's assumptions.
+For example, Motion has a strictly positive duration and nonnegative
+distance and speed. Use a scalar rate for signed change. Work in a
+single consistent system of units.
+
+- Bind names before use with `A,B:Rectangle` or `k:integer`. Scalar
+  domains are `real`, `positive`, `nonnegative`, `integer` and
+  `natural` (includes zero). A field such as `A.area` always denotes the
+  same quantity. `Segment` contains points, so `S.start.x` is a scalar.
+- Define a type with `type Name(field:Type,other:Type)=FACT&FACT`.
+  Omit the equals sign and facts for a record with independent fields.
+  Inside its definition only its own fields are visible. Types may nest.
+  A type must be used. Recursive instantiation and shadowing a built-in
+  type are rejected. Names are case sensitive and begin with a letter
+  followed by letters or digits. Underscores separate field paths in
+  the compiled model.
+- State simultaneous comparisons and equations. Use the scalar expression
+  syntax of [Model](#relational-models) with explicit multiplication.
+  This version accepts scalar attributes, `sum`, `mean`, `product`,
+  `sumsq` and closed `abs` and `sqrt`. No implicit unit conversions.
+  The last clause requests one scalar value.
+
+The compiler first binds literal observations, then looks for equalities
+that can define remaining fields. It orders dependencies, preserves
+constraints even when a field is substituted and leaves cycles as
+simultaneous equations. Integer coordinates remain explicit. A directly
+observed sign restriction can exclude an otherwise possible root. The
+resulting Model is the replayable `interpretation`. A certificate binds
+the entire original Theory request. Lean verifies the unfolded model,
+including a satisfying instance for a determined result. Applicability
+of a type to the situation and the meaning of its defining equations
+remain assumptions.
+
+Limits include 1,024 bytes each for input and compiled model, 24 bytes
+per flattened field name, eight levels below each root, 128 objects
+including scalar fields and 128 expanded facts. Model limits apply to
+the remaining unknowns and constraints. A determination can fail even
+when a value is unique, including when a polynomial factor remains
+unresolved.
+
 ### Relational models
 
 Use `goal::discover` or the text `construct` operation. The same text

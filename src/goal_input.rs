@@ -8,7 +8,10 @@ use serde_json::{json, Value};
 mod list;
 #[path = "goal_model.rs"]
 mod model;
+#[path = "goal_theory.rs"]
+mod theory;
 pub(super) use model::Guard;
+pub use theory::THEORY_TYPES;
 #[path = "goal_matrix.rs"]
 mod matrix;
 pub(super) use matrix::Matrix;
@@ -456,6 +459,9 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
     }
     if let Some(body) = text.trim().strip_prefix("Model ") {
         return model::read(body);
+    }
+    if let Some(body) = text.trim().strip_prefix("Theory ") {
+        return theory::read(body);
     }
     direct(text).or_else(|reason| {
         request::read(text)

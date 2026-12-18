@@ -116,6 +116,21 @@ the mathematical statement. The solver searches for a representation
 that determines the requested value. The [experiment](experiments/README.md#which-relationships-determine-an-observation)
 varies which quantities are given and which one is requested.
 
+## Can one definition work in every direction?
+
+```sh
+nietslov construct '{"problem":"Theory R:Rectangle; R.width=7; R.height=3; find R.area"}'
+nietslov construct '{"problem":"Theory R:Rectangle; R.area=21; R.height=3; find R.width"}'
+nietslov run definition-closure --output definitions
+```
+
+The same rectangle definition gives **21** and **7**. Supply only area
+21 and perimeter 20 and the width is ambiguous. Ask for `R.width^2+R.height^2` instead and
+Nietslov proves **58**. The [object language](docs/api.md#mathematical-objects)
+lets you declare your own definitions and connect objects through shared
+observations. The [experiment](experiments/README.md#which-attributes-do-the-observations-determine)
+checks both directions against explicit simultaneous equations.
+
 ## Which mathematical statement follows from the question?
 
 ```sh

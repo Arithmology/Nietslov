@@ -21,6 +21,7 @@ mod roots;
 #[path = "goal_sum.rs"]
 mod sum;
 pub use finite::IndexTrial;
+pub use input::THEORY_TYPES;
 pub use roots::{LinearFactor, RootSearch};
 
 pub const SCHEMA: &str = "nietslov/goal/v1";

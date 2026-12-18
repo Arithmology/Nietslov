@@ -5,7 +5,10 @@ use serde_json::{json, Value};
 use std::{path::Path, sync::LazyLock};
 
 static OPERATIONS: LazyLock<Value> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("operations.json")).expect("invalid operation catalog")
+    let mut catalog: Value =
+        serde_json::from_str(include_str!("operations.json")).expect("invalid operation catalog");
+    catalog["construct"]["types"] = json!(crate::goal::THEORY_TYPES);
+    catalog
 });
 
 /// The complete, versioned interface, including runnable examples.
