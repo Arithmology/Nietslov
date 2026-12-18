@@ -273,7 +273,9 @@ comparison with composition disabled.
 
 Use single Latin letters, decimal or integer literals, parentheses, `+`,
 `-`, `*`, division by nonzero scalars and integer powers of magnitude 1–32.
-Negative powers require scalar bases. Write explicit products when in
+In a [composed target](#composed-observations), divisors and bases of
+negative powers can also vary if each case proves them nonzero.
+Write explicit products when in
 doubt. Adjacent coefficients and letters are allowed. Separate equations
 with semicolons. Simple inline LaTeX with braced fractions is supported.
 Unrestricted polynomial identities hold over fields of characteristic zero.
@@ -336,6 +338,32 @@ the answer to `What percent of 45 is 12?` is `80/3` percent. A zero
 base does not determine a percentage. A named solve requires the
 requested variable to be the only variable. Unsupported methods, units
 and unresolved references can give `unknown`.
+
+### Implicit quantities
+
+```sh
+nietslov construct '{"problem":"Two positive numbers have an arithmetic mean of 10 and a harmonic mean of 6.4. Find their geometric mean."}'
+echo '{"operation":"construct","problem":"If x+y=26 and x*y=144, what is 1/x+1/y?"}' | nietslov agent
+```
+
+The results are 8 and 13/72. Use the same `goal::discover` API as for
+other text requests. The first example binds a known harmonic mean
+and introduces an unknown geometric mean. The second keeps the two
+possible assignments together and proves division is defined on both.
+
+In a number group, the arithmetic mean, geometric mean, harmonic mean,
+root mean square, population or sample variance and standard deviation
+can be given or requested. Use an explicit population or sample label
+for variance and standard deviation. Range and absolute difference apply
+to pairs. A list can contain named entries such as `x` or one anonymous
+entry written as `a number`. An unqualified named entry is real.
+
+The reader requires nonnegative inputs for a geometric mean and positive
+inputs for a harmonic mean or a list of reciprocals. It can establish
+these signs from a group declaration or decimal literals. The geometric
+mean of squares is also allowed. A required root is nonnegative.
+The recovered [model](#relational-models) still needs an exact rational
+witness. With no witness the solver can decline even a unique answer.
 
 ### Recovering a model
 
@@ -673,13 +701,17 @@ nietslov verify --verifier lean - < composed/certificate4.json
 
 The first request proves that the sum is either −11 or 11. Both give
 11 after taking the absolute value. The second returns 2, 3 and 4.
-Use explicit `Determine … given …` or `Image … given …` with polynomial
-equations. The engine can project operands, condition later projections
+Use `Determine … given …` or `Image … given …` with polynomial equations.
+The phrase reader can also recover a conditional target when the direct
+reader cannot express the requested operation as a polynomial. The engine
+can project operands, condition later projections
 on earlier values and reject combinations that violate a linking equation.
 A nonempty image requires a solution even for a component that
 contributes no operand.
 An undefined operation on any feasible branch leaves the request open.
 For example, `Determine sqrt(x) given x^2=4` has a negative branch.
+For `Determine x/x given x^2=x` the branch at zero prevents cancellation.
+Even `0*(1/x)` requires a proof that x cannot vanish.
 
 A depth-zero goal certificate may carry `composition` in place of
 `projection`. Its `plan` selects shared expressions, coordinates, a whole

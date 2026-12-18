@@ -305,6 +305,28 @@ local release medians include construction of the index and exclude Lean.
 
 The extra work pays for parsing and deriving the test and bounds.
 
+## Which quantities does the question leave implicit?
+
+Run `nietslov run implicit-quantities --output implicit` with Lean
+4.37.1 on PATH. The [study](implicit_quantities.rs) supplies only
+original questions to the public engine. It checks each result against
+an independent expectation, replays the recovered statement when
+available, and checks each fixed certificate natively and in Lean.
+
+The fixed cases cover observation in both directions. The geometric
+mean can determine a product, or the product can determine a geometric
+mean. In a separate pair of cases the average of two squares fixes
+one square while leaving its signed base open. A quotient must be
+defined on every feasible assignment.
+
+On the same twenty questions, the preceding release at `345eb5a`
+answered one. The new engine preserves it and answers eleven more.
+Eight requests stay open for missing information, inconsistent premises,
+unsupported qualifications, ambiguous answers or a zero denominator.
+For 33 independently generated pairs the study checks four observations
+per pair against direct arithmetic. The reported search time excludes
+verification. Recheck a single proof with `(cd implicit && lean Proof0.lean)`.
+
 ## Can several possible values force one answer?
 
 Run `nietslov run composed-observations --output composed` with Lean

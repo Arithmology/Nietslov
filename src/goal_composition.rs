@@ -76,16 +76,17 @@ impl Expr {
     }
 
     fn symbolic(&self) -> bool {
-        let mut call = matches!(self, Self::Scalar(..));
+        // A variable divisor needs a domain proof even if the whole
+        // quotient would cancel. Project its operands before dividing.
+        let mut call = matches!(self, Self::Scalar(..))
+            || matches!(self, Self::Apply('/', _, d) if d.variables() != 0);
         self.children(|x| call |= x.symbolic());
         call
     }
 
     fn valid_observation(&self) -> bool {
-        match self {
-            Self::Variance { .. } => return false,
-            Self::Apply('/', _, d) if d.variables() != 0 => return false,
-            _ => (),
+        if matches!(self, Self::Variance { .. }) {
+            return false;
         }
         let mut valid = true;
         self.children(|x| valid &= x.valid_observation());

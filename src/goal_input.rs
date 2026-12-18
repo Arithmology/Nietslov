@@ -480,6 +480,10 @@ fn clause(s: &str) -> Result<(&str, &str)> {
 }
 
 pub(super) fn parse(text: &str) -> Result<Problem> {
+    prepare(text, &mut None)
+}
+
+pub(super) fn prepare(text: &str, deferred: &mut Option<String>) -> Result<Problem> {
     if text.len() > 1024 {
         return Err(LIMIT.into());
     }
@@ -496,7 +500,7 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
         return theory::read(body);
     }
     direct(text).or_else(|reason| {
-        request::read(text)
+        request::read(text, deferred)
             .or_else(|| reading::read(text))
             .or_else(|| measure::english(text))
             .ok_or(reason)

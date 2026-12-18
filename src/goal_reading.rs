@@ -4,6 +4,10 @@
 use super::{model, Problem};
 use crate::goal::Clause;
 
+#[path = "goal_representation.rs"]
+mod representation;
+use representation::{Definition, Operation};
+
 type Words<'a> = &'a [&'a str];
 
 struct Tokens<'a> {
@@ -129,6 +133,9 @@ fn names(s: Words<'_>) -> Option<Vec<String>> {
 struct Scope {
     rows: Vec<String>,
     group: Vec<String>,
+    positive: bool,
+    nonnegative: bool,
+    definitions: Vec<Definition>,
     other_group: bool,
     have: bool,
 
@@ -193,6 +200,8 @@ impl Scope {
             }
         }
         self.group = xs;
+        self.positive = positive;
+        self.nonnegative = matches!(domain, "natural" | "nonnegative");
         Some(())
     }
 
@@ -287,48 +296,6 @@ impl Scope {
         }
     }
 
-    fn aggregate(&mut self, op: &str, items: Words<'_>) -> Option<String> {
-        let op = match op {
-            "average" => "mean",
-            "sum" | "product" | "mean" => op,
-            _ => return None,
-        };
-        let (items, power) = match items {
-            ["the", "squares", "of", s @ ..] | ["squares", "of", s @ ..] => (s, "^2"),
-            ["the", "cubes", "of", s @ ..] | ["cubes", "of", s @ ..] => (s, "^3"),
-            ["their", "squares"] => (&items[..1], "^2"),
-            ["their", "cubes"] => (&items[..1], "^3"),
-            _ => (items, ""),
-        };
-        let xs = if self.reference(items) {
-            self.group.clone()
-        } else {
-            let mut xs = vec![];
-            let mut rest = items;
-            while let Some(i) = rest.iter().position(|&x| matches!(x, "," | "and")) {
-                xs.push(self.math(&rest[..i])?);
-                rest = if rest[i..].starts_with(&[",", "and"]) {
-                    &rest[i + 2..]
-                } else {
-                    &rest[i + 1..]
-                };
-            }
-            xs.push(self.math(rest)?);
-            if xs.len() < 2 {
-                return None;
-            }
-            // A second list creates a competing plural antecedent.
-            self.other_group = true;
-            xs
-        };
-        let args = xs
-            .iter()
-            .map(|x| format!("({x}){power}"))
-            .collect::<Vec<_>>()
-            .join(",");
-        Some(format!("{op}({args})"))
-    }
-
     fn point(&self, name: &str) -> bool {
         self.points.iter().any(|a| a == name)
     }
@@ -337,6 +304,11 @@ impl Scope {
         let s = s.strip_prefix(&["the"]).unwrap_or(s);
         match s {
             ["value", "of", rest @ ..] => self.quantity(rest),
+            ["number"] | ["missing", "number"]
+                if self.group.len() == 1 && self.group[0] == "u0" =>
+            {
+                Some("u0".into())
+            }
             ["square" | "cube", "of", rest @ ..] | ["twice", rest @ ..] => {
                 // Decline uncertain scope, e.g. "twice x+y".
                 if rest.iter().any(|x| matches!(*x, "+" | "-" | "*" | "/")) {
@@ -349,7 +321,6 @@ impl Scope {
                     _ => format!("({arg})^3"),
                 })
             }
-            ["their", op] => self.aggregate(op, &s[..1]),
             ["leading", "coefficient", "of", f] | ["constant", "term", "of", f] => {
                 let (_, d, bound) = self.poly.iter().find(|(name, ..)| name == f)?;
                 let k = if s[0] == "constant" {
@@ -378,7 +349,10 @@ impl Scope {
             {
                 Some(format!("{p}.{axis}"))
             }
-            [op, "of", items @ ..] => self.aggregate(op, items),
+            _ if s.starts_with(&["their"]) || s.contains(&"of") => {
+                let (op, items) = Operation::named(s)?;
+                self.aggregate(op, items, None)
+            }
             _ => self.math(s),
         }
     }
@@ -501,17 +475,6 @@ impl Scope {
         self.comparison(s)
     }
 
-    fn property(&mut self, s: Words<'_>) -> Option<()> {
-        let [op, "of", v @ ..] = article(s) else {
-            return None;
-        };
-        let lhs = self.aggregate(op, &["their"])?;
-        let v = self.quantity(v)?;
-        self.rows.push(format!("{lhs}={v}"));
-        self.have = true;
-        Some(())
-    }
-
     fn comparison(&mut self, s: Words<'_>) -> Option<()> {
         let i = s
             .iter()
@@ -522,15 +485,15 @@ impl Scope {
             x => x,
         };
 
-        let lhs = if let Some(value) = self.quantity(lhs) {
-            value
-        } else {
-            let [op, "of", group @ ..] = lhs.strip_prefix(&["the"]).unwrap_or(lhs) else {
-                return None;
-            };
-            self.number_group(group, None)?;
-            self.aggregate(op, &["their"])?
-        };
+        // A named observation can also be the datum. Bind a literal here
+        // rather than inventing an unknown solely to equate it to the datum.
+        if let ("=", [v]) = (op, &s[i + 1..]) {
+            if let Some((operation, items)) = Operation::named(lhs).filter(|_| numeral(v)) {
+                self.aggregate(operation, items, Some(v))?;
+                return Some(());
+            }
+        }
+        let lhs = self.quantity(lhs)?;
         let rhs = self.quantity(&s[i + 1..])?;
         self.rows.push(format!("{lhs}{op}{rhs}"));
         Some(())
@@ -564,14 +527,14 @@ impl Tokens<'_> {
                 continue;
             }
             if let Some(query) = target(&self.text[i..]) {
-                if scope.rows.is_empty() {
-                    continue;
-                }
                 let mut scope = scope;
                 let before = scope.rows.len();
                 let Some(x) = scope.observation(query) else {
                     continue;
                 };
+                if scope.rows.is_empty() {
+                    continue;
+                }
                 scope.rows.push(format!("find {x}"));
                 let model = scope.rows.join("; ");
                 if let Some((old, _)) = &only {

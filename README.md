@@ -213,6 +213,22 @@ also asks for a finite set of values over infinitely many pairs. The
 [certificate](docs/api.md#possible-values) can be checked without repeating
 the elimination search.
 
+## Which quantities does the question leave implicit?
+
+```sh
+nietslov construct '{"problem":"Two distinct positive numbers have an arithmetic mean of 13 and a geometric mean of 12. What is the sum of their reciprocals?"}'
+nietslov run implicit-quantities --output implicit
+nietslov verify --verifier lean - < implicit/certificate0.json
+```
+
+Nietslov returns **13/72**. The question never names the numbers or
+gives an equation for the requested sum. Nietslov introduces the two
+numbers, recovers the constraints on their sum and product, and creates
+a third quantity for the answer. Positivity lets it clear the denominators.
+The [experiment](experiments/README.md#which-quantities-does-the-question-leave-implicit)
+also asks for different observations of the same pair and tests when
+division would lose a possible case.
+
 ## Can several possible values force one answer?
 
 ```sh

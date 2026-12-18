@@ -50,6 +50,7 @@ fn term(s: &str, depth: usize) -> Option<(String, Option<&str>)> {
         ("the cube of ", "^3"),
         ("the square root of ", "sqrt"),
         ("the absolute value of ", "abs"),
+        ("the reciprocal of ", "1/"),
     ] {
         if let Some(t) = s.strip_prefix(prefix) {
             let (a, rest) = term(t, depth + 1)?;
@@ -160,7 +161,7 @@ fn proportion(base: &str, part: &str, percent: bool) -> Option<Problem> {
     )
 }
 
-pub(super) fn read(input: &str) -> Option<Problem> {
+pub(super) fn read(input: &str, deferred: &mut Option<String>) -> Option<Problem> {
     let plain = spans(input.trim())?;
     let s = plain.strip_suffix(['.', '?']).unwrap_or(&plain);
     // A single anonymous quantity can be bound without identifying two
@@ -281,6 +282,16 @@ pub(super) fn read(input: &str) -> Option<Problem> {
         None if verb != "determine" => (format!("Compute {expr}"), Goal::Value),
         None => return None,
     };
+    // Retain the complete reading on a failed polynomial lowering. Only a
+    // request with explicit bindings can enter conditional projection.
+    if goal == Goal::Determine && !anonymous && request.len() <= 1024 {
+        let Ok(mut p) = direct(&request) else {
+            *deferred = Some(request);
+            return None;
+        };
+        p.interpretation = Some(request);
+        return (p.task == goal).then_some(p);
+    }
     let p = interpreted(request, anonymous.then_some("z"))?;
     (p.task == goal).then_some(p)
 }

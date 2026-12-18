@@ -67,6 +67,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::relational_models),
     },
     Experiment {
+        name: "implicit-quantities",
+        title: "Can the question determine a representation for an unobserved quantity?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::implicit_quantities),
+    },
+    Experiment {
         name: "composed-observations",
         title: "Which intermediate observations suffice for the requested answer?",
         requires: &["Lean 4.37.1"],
@@ -445,6 +451,7 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
                 | "matrix-observations"
                 | "observable-images"
                 | "composed-observations"
+                | "implicit-quantities"
                 | "relational-models"
                 | "statement-recovery"
                 | "definition-closure"

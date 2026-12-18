@@ -34,6 +34,13 @@ pub(in crate::goal) fn scalar_term(name: &str, xs: &[Expr]) -> String {
 
 fn guards(e: &Expr, out: &mut Vec<String>) {
     e.children(|x| guards(x, out));
+    // Lean totalizes division. Require definedness for every feasible case,
+    // including denominators underneath an outer zero or another quotient.
+    if let Expr::Apply('/', _, d) = e {
+        if d.variables() != 0 || d.symbolic() {
+            out.push(format!("{} ≠ 0", d.lean_over("Rat")));
+        }
+    }
     if let Expr::Scalar(name, xs) = e {
         match name.as_str() {
             "sqrt" => {
