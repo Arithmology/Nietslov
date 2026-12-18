@@ -1630,3 +1630,13 @@ Trying the index before projection could spend the budget of an existing
 proof. For `Model natural x,y; x+y=1; x*y=0; find (x^2+y^2)/2` that order
 needed 137 units and failed at 132. Trying projection first retains the
 original 132-unit proof of 1/2. The index receives only the remaining budget.
+
+The installed `statement-recovery` study exposed a second budget difference
+on 4e0e8a1. With product 4 and sum 4, the square of the sum was proved
+in 189 units from prose. Its translated model needed 193 because it tried
+a quadratic extension before elimination exposed the rational point.
+Waiting for a leading power on every hidden coordinate restores replay in
+189 units. All 106 `quadratic-witnesses` controls retained identical replies
+and work counts. Using the same release timing method, median CPU time
+for those controls rose from 20.79 to 21.08 ms per sweep. The prose and
+its translation together took 0.194 ms, down from 0.202 ms.
