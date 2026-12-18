@@ -1248,3 +1248,29 @@ including changes that must cause refusal. They run native verification.
 The study records seven timings of five passes through the 40 controls,
 excluding proof replay. These are designed controls. They do not measure
 coverage of unrestricted English.
+
+## Which attributes do the observations determine?
+
+`nietslov run definition-closure --output definitions` with Lean 4.37.1
+on PATH reproduces [40 controls](definition_closure.rs). The study varies
+which attributes of one object are observed, connects different objects,
+introduces local types and checks the effect of hidden domain violations,
+conflicting observations and cyclic definitions. A five-purchase case
+contains 15 scalar fields before substitution. The existing limit of
+eight free coordinates is unchanged.
+
+The prior release declined all 40 requests. The compiler now produces
+34 models and proves 26 of 27 intended values. The remaining 13 controls
+require refusal. One answerable case stays unresolved. Two nested squared
+observations imply a fourth power of 16 with a positive input. The solver
+cannot discharge the remaining polynomial factor. The study records the
+miss separately. Each success replays the compiled Model at the original
+work budget and verifies the certificate natively and in Lean.
+
+A further 216 native checks cover 36 pairs of side lengths, each in
+three directions and two separate representations. A small arithmetic
+control checks both results after discovery. The solver never receives
+the alternate representation or expected answer. Seven samples of five
+passes measure discovery alone. This study measures the defined
+mathematical input language. Generalization to external questions
+requires separate evidence.
