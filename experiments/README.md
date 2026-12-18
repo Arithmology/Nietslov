@@ -1415,3 +1415,47 @@ and ones where the engine cannot prove a unique value. In the earlier
 definition experiment, the previously unresolved pair of nested squares
 now has a proof. These controls measure the specific mechanisms above.
 They do not estimate coverage on unseen questions.
+
+## Do equivalent requests preserve operands, domains and answers?
+
+Run `nietslov run equivalence --output equivalents` with Lean 4.37.1.
+The [study](equivalence.rs) sends each question to the typed Rust API
+and the shared request API. It checks exact values against arithmetic
+or enumeration, replays translations, verifies every certificate natively
+and checks its proof in Lean. The case records include the request, control,
+translation, work, reason and certificate. A null control requires abstention.
+
+For each i from 1 through 20, use 1000+i and 2000+2i for sums, products
+and averages, with and without thousands separators. Compare four expressions
+of a positive square root, two expressions of a square's perimeter and four
+ways of asking for i·r·s+i when r+s=1 over the naturals. Nine more cases
+cover prose, explicit lists, signed and fractional scales and insufficient
+or inconsistent conditions.
+
+| Same requests | Correct answers | Incorrect answers | Abstentions |
+| --- | ---: | ---: | ---: |
+| 427b5ff | 141 | 60 | 128 |
+| 0.2.1 | 264 | 0 | 65 |
+
+All 60 ambiguous numbers now stop before construction. The other five
+abstentions preserve constraints or leave different answers possible.
+The 123 additional answers comprise 80 root and perimeter observations,
+40 natural models, one prose request and two scaled observations.
+These controls measure the specified equivalences only.
+
+Both installed distributions produced identical CLI and agent responses
+on all 329 requests. To repeat the timing comparison, pass the first 320
+`cases[].problem` strings from `result.json` to `goal::discover` at the
+default budget. In release mode on Apple Silicon with Rust 1.100.0,
+alternate the builds for five runs each, 50 sweeps per process. Median
+CPU time per sweep rose from 18.60 to 21.10 ms. This includes parsing
+and discovery and excludes replay and Lean.
+
+The 80 newly resolved root and perimeter cases took 8.26 to 9.80 ms
+as a group, including the additional witness checks. The 40 newly
+resolved natural models took 1.20 to 2.29 ms to build and check the
+integer index. The 60 ambiguous requests fell from 0.53 to 0.02 ms.
+The 60 plain lists and 80 previously solved model and domain controls
+kept the same work counts. Their respective CPU times were 0.40 and
+6.84 ms before, 0.41 and 7.06 ms after. Group timings are separate
+measurements subject to scheduling noise.
