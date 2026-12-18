@@ -1,0 +1,557 @@
+//! Eliminate all hidden variables, leaving only the requested observation.
+//! Each new equation carries its expression in the original equations.
+//! Neither the order of elimination nor the search is trusted by replay.
+use super::{roots, Answer, Problem, Q};
+use crate::{questions, Int, Result};
+use num_integer::Integer;
+use num_traits::{One, Zero};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, VecDeque};
+
+type Powers = Vec<usize>;
+type Poly = BTreeMap<Powers, Q>;
+type Point = BTreeMap<String, String>;
+type Sparse = Vec<(Powers, String)>;
+const LIMIT: &str = "projection limit";
+const MISSING: &str = "missing projection witness";
+const UNKNOWN: &str = "unresolved observation";
+const MAX_DEGREE: usize = 64;
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Projection {
+    /// One multiplier per original residual and one for the equation t - target.
+    pub multipliers: Vec<Sparse>,
+    /// Powers in a covering identity, not solution multiplicities.
+    pub powers: Vec<usize>,
+}
+
+fn spend(left: &mut usize, amount: usize) -> Result<()> {
+    *left = left.checked_sub(amount).ok_or("budget exhausted")?;
+    Ok(())
+}
+
+fn add(p: &mut Poly, m: Powers, c: Q) -> Result<()> {
+    let v = if let Some(old) = p.get(&m) {
+        old + c
+    } else {
+        c
+    };
+    if v.is_zero() {
+        p.remove(&m);
+    } else if v.numer().bits() > 1024
+        || v.denom().bits() > 1024
+        || m.iter().sum::<usize>() > MAX_DEGREE
+        || (p.len() >= 512 && !p.contains_key(&m))
+    {
+        return Err(LIMIT.into());
+    } else {
+        p.insert(m, v);
+    }
+    Ok(())
+}
+
+fn accumulate(p: &mut Poly, b: &Poly, shift: &[usize], c: &Q, left: &mut usize) -> Result<()> {
+    spend(left, b.len())?;
+    for (m, k) in b {
+        add(p, m.iter().zip(shift).map(|(i, j)| i + j).collect(), k * c)?;
+    }
+    Ok(())
+}
+
+fn generators(p: &Problem) -> Result<Vec<Poly>> {
+    let (_, terms, den) = p.target.as_ref().ok_or(UNKNOWN)?;
+    let lift = |terms: &crate::polynomial::Terms, den: &Int| -> Result<Poly> {
+        let mut a = Poly::new();
+        for (m, c) in terms {
+            let mut k = m.clone();
+            k.push(0);
+            add(&mut a, k, Q::new(c.clone(), den.clone()))?;
+        }
+        Ok(a)
+    };
+    let mut system = p
+        .rows
+        .iter()
+        .map(|(s, d)| lift(s, d))
+        .collect::<Result<Vec<_>>>()?;
+    let mut target = lift(terms, &-den)?;
+    add(
+        &mut target,
+        super::coordinate(p.vars.len() + 1, p.vars.len()),
+        Q::one(),
+    )?;
+    system.push(target);
+    Ok(system)
+}
+
+// Lexicographic elimination with the observation last. Critical pairs
+// manufacture the missing equations only when leading terms overlap.
+struct Row {
+    f: Poly,
+    weights: Vec<Poly>,
+}
+
+impl Row {
+    fn lead(&self) -> &Powers {
+        self.f.last_key_value().unwrap().0
+    }
+    fn update(&mut self, other: &Row, shift: &[usize], c: &Q, left: &mut usize) -> Result<()> {
+        accumulate(&mut self.f, &other.f, shift, c, left)?;
+        for (a, b) in self.weights.iter_mut().zip(&other.weights) {
+            accumulate(a, b, shift, c, left)?;
+        }
+        Ok(())
+    }
+
+    fn reduce(&mut self, basis: &[Row], left: &mut usize) -> Result<()> {
+        while let Some((m, c)) = self.f.last_key_value() {
+            spend(left, 1)?;
+            let Some(b) = basis
+                .iter()
+                .rev()
+                .find(|b| b.lead().iter().zip(m).all(|(i, j)| i <= j))
+            else {
+                break;
+            };
+            let shift: Vec<_> = m.iter().zip(b.lead()).map(|(i, j)| i - j).collect();
+            self.update(b, &shift, &-c, left)?;
+        }
+        if let Some((_, c)) = self.f.last_key_value() {
+            let scale = c.recip();
+            for a in std::iter::once(&mut self.f).chain(&mut self.weights) {
+                for k in a.values_mut() {
+                    *k *= &scale;
+                    if k.numer().bits() > 1024 || k.denom().bits() > 1024 {
+                        return Err(LIMIT.into());
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+pub(super) fn discover(p: &Problem, left: &mut usize) -> Result<(Answer, Projection)> {
+    let n = p.vars.len();
+    let system = generators(p)?;
+    let mut deferred = None;
+    let mut failure = UNKNOWN.to_string();
+    let size = system.len();
+    let mut pending = VecDeque::new();
+    let mut basis: Vec<Row> = vec![];
+    let mut inputs = system.into_iter().enumerate();
+    loop {
+        let mut row = Row {
+            f: Poly::new(),
+            weights: vec![Poly::new(); size],
+        };
+        if let Some((i, p)) = inputs.next() {
+            spend(left, p.len() + 1)?;
+            row.f = p;
+            row.weights[i].insert(vec![0; n + 1], Q::one());
+        } else if let Some((i, j)) = pending.pop_front() {
+            spend(left, 1)?;
+            let a: &Row = &basis[i];
+            let b: &Row = &basis[j];
+            let diff = |a: &Row, b: &Row| {
+                a.lead()
+                    .iter()
+                    .zip(b.lead())
+                    .map(|(x, y)| x.saturating_sub(*y))
+                    .collect::<Vec<_>>()
+            };
+            row.update(a, &diff(b, a), &Q::one(), left)?;
+            row.update(b, &diff(a, b), &-Q::one(), left)?;
+        } else {
+            // Later equations can expose witnesses for an earlier cover.
+            if let Some(i) = deferred {
+                if basis.len() > i + 1 {
+                    return close(p, &basis[i], &basis, left);
+                }
+            }
+            return Err(failure);
+        }
+        row.reduce(&basis, left)?;
+        if row.f.is_empty() {
+            continue;
+        }
+        let m = row.lead();
+        if m[..n].iter().all(|&x| x == 0) {
+            // A consequence can include unattainable roots. A later one
+            // may remove them. Never drop a value for lack of a witness.
+            match close(p, &row, &basis, left) {
+                Ok(done) => return Ok(done),
+                Err(e) if e == "budget exhausted" => return Err(e),
+                Err(e) => {
+                    deferred = (e == MISSING).then_some(basis.len());
+                    failure = e;
+                }
+            }
+        }
+        if basis.len() >= 64 {
+            return Err(LIMIT.into());
+        }
+        for (i, a) in basis.iter().enumerate() {
+            if a.lead().iter().zip(m).any(|(&x, &y)| x > 0 && y > 0) {
+                pending.push_back((i, basis.len()));
+            }
+        }
+        basis.push(row);
+    }
+}
+
+// Convert a rational univariate to primitive integral coefficients.
+fn primitive(cs: &[Q]) -> questions::Poly {
+    let d = cs.iter().fold(Int::one(), |s, q| s.lcm(q.denom()));
+    questions::primitive(cs.iter().map(|q| q.numer() * (&d / q.denom())).collect())
+}
+
+fn candidates(cs: &[Q], left: &mut usize) -> Result<Vec<Q>> {
+    spend(left, cs.len())?;
+    match cs.len() {
+        2 => Ok(vec![-&cs[0] / &cs[1]]),
+        3..=13 => roots::candidates(&primitive(cs), left, &mut None),
+        _ => Err(LIMIT.into()),
+    }
+}
+
+// Specialize a row at a partial assignment. Only a genuine univariate
+// constraint may restrict every extension of the current assignment.
+fn specialize(
+    row: &Poly,
+    point: &[Option<Q>],
+    left: &mut usize,
+) -> Result<Option<(usize, Vec<Q>)>> {
+    spend(left, row.len())?;
+    let mut column = None;
+    let mut cs = vec![Q::zero()];
+    for (m, k) in row {
+        let mut q = k.clone();
+        let mut degree = 0;
+        for (j, &d) in m.iter().enumerate().filter(|(_, d)| **d != 0) {
+            if let Some(x) = &point[j] {
+                q *= x.pow(d as i32);
+            } else if column.replace(j).is_some_and(|i| i != j) {
+                return Ok(None);
+            } else {
+                degree = d;
+            }
+        }
+        if cs.len() <= degree {
+            cs.resize(degree + 1, Q::zero());
+        }
+        cs[degree] += q;
+    }
+    while cs.last().is_some_and(Zero::is_zero) {
+        cs.pop();
+    }
+    Ok((!cs.is_empty()).then(|| (column.unwrap_or(0), cs)))
+}
+
+fn witness(basis: &[Row], point: &mut [Option<Q>], left: &mut usize) -> Result<bool> {
+    let mut best: Option<(usize, Vec<Q>)> = None;
+    for row in basis {
+        let Some((j, cs)) = specialize(&row.f, point, left)? else {
+            continue;
+        };
+        if cs.len() == 1 {
+            return Ok(false);
+        }
+        if best.as_ref().is_none_or(|(_, bs)| cs.len() < bs.len()) {
+            best = Some((j, cs));
+        }
+    }
+    let (j, values) = if let Some((j, cs)) = best {
+        let xs = match candidates(&cs, left) {
+            Ok(xs) => xs,
+            Err(e) if e == "budget exhausted" => return Err(e),
+            // Failure to solve a specialization says nothing about
+            // another branch. No negative conclusion depends on this.
+            Err(_) => return Ok(false),
+        };
+        (j, xs)
+    } else if let Some(j) = (0..point.len())
+        .filter(|&j| point[j].is_none())
+        .max_by_key(|&j| {
+            // Specialize nonlinear coordinates first, leaving linear ones for recovery.
+            basis
+                .iter()
+                .flat_map(|row| row.f.keys())
+                .map(|m| m[j])
+                .max()
+                .unwrap_or(0)
+        })
+    {
+        // Heuristic values can witness existence only. Coverage always
+        // follows from the separately verified polynomial identity.
+        (j, vec![Q::zero(), Q::one(), -Q::one()])
+    } else {
+        return Ok(true);
+    };
+    for x in values {
+        if x.numer().bits() > 128 || x.denom().bits() > 128 {
+            continue;
+        }
+        point[j] = Some(x);
+        if witness(basis, point, left)? {
+            return Ok(true);
+        }
+        point[j] = None;
+    }
+    Ok(false)
+}
+
+fn close(
+    p: &Problem,
+    cover: &Row,
+    basis: &[Row],
+    left: &mut usize,
+) -> Result<(Answer, Projection)> {
+    let n = p.vars.len();
+    let mut cs = vec![Q::zero(); cover.lead()[n] + 1];
+    for (m, c) in &cover.f {
+        cs[m[n]] = c.clone();
+    }
+    let mut residual = primitive(&cs);
+
+    let roots = if cs.len() == 1 {
+        vec![]
+    } else {
+        candidates(&cs, left)?
+    };
+    if p.task == super::Goal::Determine && roots.len() != 1 {
+        return Err(UNKNOWN.into());
+    }
+    let mut powers = vec![];
+    for x in &roots {
+        let mut power = 0;
+        while residual.len() > 1 {
+            spend(left, 1)?;
+            let Some(d) = questions::divide(&residual, &[-x.numer(), x.denom().clone()]) else {
+                break;
+            };
+            residual = d;
+            power += 1;
+        }
+        powers.push(power);
+    }
+    if residual.len() != 1 {
+        return Err("unresolved projection factor".into());
+    }
+    let mut examples = vec![];
+    for x in &roots {
+        let mut point = vec![None; n];
+        point.push(Some(x.clone()));
+        if !witness(basis, &mut point, left)? {
+            return Err(MISSING.into());
+        }
+        examples.push(
+            p.vars
+                .iter()
+                .cloned()
+                .zip(point.iter().map(|q| q.as_ref().unwrap().to_string()))
+                .collect::<Point>(),
+        );
+    }
+    let answer = if p.task == super::Goal::Determine {
+        Answer::Determined {
+            value: roots[0].to_string(),
+            example: examples.remove(0),
+        }
+    } else {
+        Answer::Image {
+            values: roots.iter().map(ToString::to_string).collect(),
+            examples,
+        }
+    };
+    let multipliers = cover
+        .weights
+        .iter()
+        .map(|p| p.iter().map(|(m, c)| (m.clone(), c.to_string())).collect())
+        .collect();
+    let proof = Projection {
+        multipliers,
+        powers,
+    };
+    proof.check(p, &answer, left)?;
+    Ok((answer, proof))
+}
+
+fn number(s: &str) -> Result<Q> {
+    if s.len() > 640
+        || !s
+            .bytes()
+            .all(|c| c.is_ascii_digit() || matches!(c, b'-' | b'/'))
+    {
+        return Err(LIMIT.into());
+    }
+    let q: Q = s.parse().map_err(|_| LIMIT)?;
+    if q.numer().bits() > 1024 || q.denom().bits() > 1024 || q.to_string() != s {
+        return Err(LIMIT.into());
+    }
+    Ok(q)
+}
+
+impl Projection {
+    fn parts<'a>(&self, p: &Problem, a: &'a Answer) -> Result<(&'a [String], &'a [Point])> {
+        use std::slice::from_ref;
+        match (p.task, a) {
+            (super::Goal::Determine, Answer::Determined { value, example })
+                if p.finite.is_none() =>
+            {
+                Ok((from_ref(value), from_ref(example)))
+            }
+            (super::Goal::Image, Answer::Image { values, examples }) => Ok((values, examples)),
+            _ => Err(UNKNOWN.into()),
+        }
+    }
+
+    // Multiply the original generators by the supplied polynomials.
+    // The result must be exactly the monic product, with no residual.
+    pub(super) fn check(&self, p: &Problem, a: &Answer, left: &mut usize) -> Result<()> {
+        let (values, examples) = self.parts(p, a)?;
+        let n = p.vars.len();
+        let sys = generators(p)?;
+        if values.len() != examples.len()
+            || values.len() != self.powers.len()
+            || values.len() > 12
+            || self.powers.iter().any(|k| !(1..=12).contains(k))
+            || self.powers.iter().sum::<usize>() > 12
+            || self.multipliers.len() != sys.len()
+        {
+            return Err(LIMIT.into());
+        }
+        let mut sum = Poly::new();
+        for (f, w) in sys.iter().zip(&self.multipliers) {
+            if w.len() > 512
+                || (!w.is_empty() && f.is_empty())
+                || w.windows(2).any(|p| p[0].0 >= p[1].0)
+            {
+                return Err(LIMIT.into());
+            }
+            spend(left, w.len())?;
+            for (shift, c) in w {
+                if shift.len() != n + 1
+                    || shift.iter().any(|&d| d > MAX_DEGREE)
+                    || shift.iter().sum::<usize>() > MAX_DEGREE
+                    || c == "0"
+                {
+                    return Err(LIMIT.into());
+                }
+                accumulate(&mut sum, f, shift, &number(c)?, left)?;
+            }
+        }
+        let one = vec![0; n + 1];
+        let t = super::coordinate(n + 1, n);
+        let mut prod = Poly::from([(one.clone(), Q::one())]);
+        let mut last = None;
+        for ((value, x), power) in values.iter().zip(examples).zip(&self.powers) {
+            let root = number(value)?;
+            if last.as_ref().is_some_and(|r| r >= &root) || x.len() != n {
+                return Err(UNKNOWN.into());
+            }
+            let mut point = p
+                .vars
+                .iter()
+                .map(|v| {
+                    let q = number(x.get(v).ok_or(UNKNOWN)?)?;
+                    if q.numer().bits() > 128 || q.denom().bits() > 128 {
+                        return Err(LIMIT.into());
+                    }
+                    Ok(Some(q))
+                })
+                .collect::<Result<Vec<_>>>()?;
+            point.push(Some(root.clone()));
+            for f in &sys {
+                if specialize(f, &point, left)?.is_some() {
+                    return Err("invalid image witness".into());
+                }
+            }
+            for _ in 0..*power {
+                let old = std::mem::take(&mut prod);
+                accumulate(&mut prod, &old, &t, &Q::one(), left)?;
+                accumulate(&mut prod, &old, &one, &-&root, left)?;
+            }
+            last = Some(root);
+        }
+        if sum != prod {
+            return Err("invalid projection identity".into());
+        }
+        Ok(())
+    }
+}
+
+fn render(poly: &Sparse, n: usize) -> String {
+    let mut s = String::from("0");
+    for (m, c) in poly {
+        s += &format!(" + ({c} : K)");
+        for (i, d) in m.iter().enumerate() {
+            if *d != 0 {
+                let x = if i == n { "t".into() } else { format!("v{i}") };
+                s += &format!(" * {x} ^ {d}");
+            }
+        }
+    }
+    s
+}
+
+impl Projection {
+    pub(super) fn lean(&self, p: &Problem, a: &Answer) -> Result<String> {
+        let (values, examples) = self.parts(p, a)?;
+        let n = p.vars.len();
+        let vars = (0..n)
+            .map(|i| format!("v{i}"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let query = p.target.as_ref().unwrap().0.lean();
+        let mut eq = p.original.iter().map(|e| e.lean()).collect::<Vec<_>>();
+        let facts = eq
+            .iter()
+            .map(|e| format!("{e} = 0"))
+            .collect::<Vec<_>>()
+            .join(" ∧ ");
+        eq.push(format!("(t - {query})"));
+        let names = (0..eq.len())
+            .map(|i| format!("h{i}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let sum = eq
+            .iter()
+            .zip(&self.multipliers)
+            .map(|(f, w)| format!("({}) * ({f})", render(w, n)))
+            .collect::<Vec<_>>()
+            .join(" + ");
+        let mut product = String::from("(1 : K)");
+        for (r, k) in values.iter().zip(&self.powers) {
+            product += &format!(" * (t - ({r} : K)) ^ {k}");
+        }
+        let mut possible = values
+            .iter()
+            .map(|r| format!("t = ({r} : K)"))
+            .collect::<Vec<_>>()
+            .join(" ∨ ");
+        if possible.is_empty() {
+            possible = "False".into();
+        }
+        let mut claim = format!("(({facts} ∧ t - {query} = 0) → ({possible}))");
+        let mut proof = String::new();
+        for (x, r) in examples.iter().zip(values) {
+            let point = p
+                .vars
+                .iter()
+                .map(|name| format!("({} : K)", x[name]))
+                .collect::<Vec<_>>()
+                .join(", ");
+            claim = format!("(∃ {vars} : K, {facts} ∧ {query} = ({r} : K)) ∧ ({claim})");
+            proof = format!("  constructor\n  · refine ⟨{point}, ?_⟩\n    grind\n{proof}");
+        }
+        let proof=format!("by\n{proof}  have ident : {product} = {sum} := by grind\n  rintro ⟨{names}⟩\n  simp only [*] at ident\n  grind");
+        let params =
+            format!(" {{K : Type}} [Lean.Grind.Field K] [Lean.Grind.IsCharP K 0] ({vars} t : K)");
+        let theorem = p.theorem(&params, &claim, &proof);
+        Ok(format!(
+            "import Std\nset_option maxHeartbeats 6000000\n{theorem}\n#print axioms certified\n"
+        ))
+    }
+}

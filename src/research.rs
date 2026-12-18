@@ -31,6 +31,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::constructions),
     },
     Experiment {
+        name: "observable-images",
+        title: "Can the possible answers be finite when the state is not?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::observable_images),
+    },
+    Experiment {
         name: "matrix-observations",
         title: "Which matrix observations share a representation?",
         requires: &["Lean 4.37.1"],
@@ -395,6 +401,7 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
                 | "question-roles"
                 | "polynomial-calculus"
                 | "matrix-observations"
+                | "observable-images"
         ) {
             fs::write(dir.join("lean-toolchain"), crate::lean::TOOLCHAIN)
                 .map_err(|e| e.to_string())?;

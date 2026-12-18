@@ -95,6 +95,26 @@ The [experiment](experiments/README.md#when-is-a-list-of-roots-complete)
 also includes a case where one root is found and the solver withholds
 the answer because a quadratic remains.
 
+## Which answers are possible when the hidden state varies?
+
+```sh
+nietslov construct '{"problem":"Image x+y given x^2+y^2=25; x*y=12"}'
+nietslov construct '{"problem":"Determine x^8+y^8 given x^2+y^2=5; x*y=2"}'
+nietslov run observable-images --output images
+nietslov verify --verifier lean - < images/certificate16.json
+```
+
+In the first question Nietslov introduces a coordinate for the sum. It
+discovers that the square of this coordinate must be 49, then finds a
+pair that attains each sign. The answer is exactly {−7, 7}. In the second
+question all admissible pairs give the same answer, 257. One witness
+and a proof that every pair gives that value suffice.
+
+The [experiment](experiments/README.md#can-the-possible-answers-be-finite-when-the-state-is-not)
+also asks for a finite set of values over infinitely many pairs. The
+[certificate](docs/api.md#possible-values) can be checked without repeating
+the elimination search.
+
 ## What can a matrix tell us about all solutions?
 
 ```sh

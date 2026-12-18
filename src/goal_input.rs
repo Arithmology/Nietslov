@@ -422,6 +422,7 @@ fn clause(s: &str) -> Result<(&str, &str)> {
                         | "calculate"
                         | "evaluate"
                         | "compute"
+                        | "image"
                         | "determine"
                         | "expand"
                         | "simplify"
@@ -475,6 +476,7 @@ fn direct(text: &str) -> Result<Problem> {
             Goal::Value
         }
         "evaluate" | "compute" | "calculate" | "find" => Goal::Value,
+        "image" => Goal::Image,
         "expand" | "simplify" => Goal::Polynomial,
         "solve" => Goal::Solutions,
         "determine" => Goal::Determine,
@@ -485,6 +487,12 @@ fn direct(text: &str) -> Result<Problem> {
         "integrate" => Goal::Integral,
         _ => return Err("unsupported request".into()),
     };
+    if task == Goal::Value {
+        if let Some(expr) = body.strip_prefix("all possible values of ") {
+            task = Goal::Image;
+            body = expr;
+        }
+    }
     let calculation = calculus::read(task, body, &defs)?;
     if let Some(spec) = &calculation {
         body = &spec.expression;
@@ -492,7 +500,7 @@ fn direct(text: &str) -> Result<Problem> {
     }
     let combined;
     let reduction;
-    if matches!(task, Goal::Value | Goal::Determine) {
+    if matches!(task, Goal::Value | Goal::Determine | Goal::Image) {
         body = body.strip_prefix("the value of ").unwrap_or(body);
         for sep in [" given ", " when ", " if ", " where ", " at "] {
             if let Some((query, givens)) = body.split_once(sep) {
@@ -509,7 +517,9 @@ fn direct(text: &str) -> Result<Problem> {
             body = &reduction;
         }
         if let Some(given) = premises {
-            task = Goal::Determine;
+            if task != Goal::Image {
+                task = Goal::Determine;
+            }
             combined = format!("{body} given {given}");
             body = &combined;
         }
@@ -572,7 +582,7 @@ fn direct(text: &str) -> Result<Problem> {
         vars.push(range.index.to_string());
     }
     let mut original = vec![];
-    let (target, conditions) = if task == Goal::Determine {
+    let (target, conditions) = if matches!(task, Goal::Determine | Goal::Image) {
         let (expr, conditions) = normalized
             .split_once(" given ")
             .ok_or("expected conditions")?;
@@ -598,8 +608,11 @@ fn direct(text: &str) -> Result<Problem> {
             left: 48,
         };
         let a = if grouped { p.product()? } else { p.sum()? };
-        let expr = if !is_target && matches!(task, Goal::Solutions | Goal::Determine | Goal::Count)
-        {
+        let expr = if !is_target
+            && matches!(
+                task,
+                Goal::Solutions | Goal::Determine | Goal::Count | Goal::Image
+            ) {
             if !p.eat('=') {
                 return Err("expected equality".into());
             }

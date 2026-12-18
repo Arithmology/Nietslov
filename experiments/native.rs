@@ -194,6 +194,8 @@ mod joints;
 mod matrix_observations;
 #[path = "necessity.rs"]
 mod necessity;
+#[path = "observable_images.rs"]
+mod observable_images;
 #[path = "observables.rs"]
 mod observables;
 #[path = "observations.rs"]
@@ -234,6 +236,7 @@ pub use interactions::interactions;
 pub use joints::joints;
 pub use matrix_observations::study as matrix_observations;
 pub use necessity::study as necessity;
+pub use observable_images::study as observable_images;
 pub use observables::study as observables;
 pub use observations::observations;
 pub use polynomial_calculus::study as polynomial_calculus;

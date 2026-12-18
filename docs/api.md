@@ -335,6 +335,54 @@ base does not determine a percentage. A named solve requires the
 requested variable to be the only variable. Unsupported methods, units
 and unresolved references can give `unknown`.
 
+### Possible values
+
+```sh
+nietslov construct '{"problem":"Image x*y given (x*y-1)*(x*y+2)=0"}'
+echo '{"operation":"construct","problem":"Given x^2=1, find all possible values of x"}' | nietslov agent
+```
+
+Use `goal::discover` or `construct` with `Image EXPR given EQUATIONS`.
+The claim holds in every field of characteristic zero. `answer.values`
+lists the distinct values in increasing rational order. Each entry in
+`answer.examples` gives one assignment for the value at the same index.
+Empty arrays certify inconsistency. The examples need not exhaust the
+assignments. For the first request above the product is either −2 or 1,
+with infinitely many choices of x and y for either product.
+
+`Determine` still requires one common value and a nonempty solution set.
+For unrestricted nonlinear equations, it first tries the original
+unlifted representation. If that does not settle the observation,
+it asks the same projection question as `Image` and accepts a singleton.
+
+The optional `projection` field of a goal certificate supplies a polynomial
+identity. Let fᵢ be the left side minus the right side of each given
+equality, followed by t minus the requested expression. Each entry
+in `multipliers` is a sparse polynomial hᵢ encoded as pairs of exponent
+vectors and rational strings. Coordinates follow the first appearance of
+variables in the target, then the givens, with t last. Terms have strictly
+increasing lexicographic exponent vectors. Native replay multiplies out
+
+```text
+sumᵢ hᵢ fᵢ = productⱼ (t − valueⱼ)^powersⱼ
+```
+
+and checks every example against the original equations and observation.
+The exponents in `powers` belong to this identity. They carry no claim
+about the number of assignments. Lean checks the identity before using
+the givens, then proves coverage and existence for each reported value.
+Projection certificates have depth zero. Verification uses the supplied
+identity and examples without searching for them.
+
+This is a bounded search. Up to 64 rows, 512 terms per polynomial, total
+degree 64 and a final covering polynomial of degree at most 12 are
+supported. The budget counts term operations, specializations, root
+search and the closing arithmetic checks. Unresolved factors, missing
+rational witnesses and exhausted resources can all give `unknown`.
+For example, the image of x² given x² = 2 depends on the field. The
+solver cannot give one set with rational witnesses for every field.
+The explicit integer domains of `Determine` retain their existing semantics.
+
 ### Observations and definitions
 
 ```sh

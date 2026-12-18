@@ -114,6 +114,21 @@ pub(super) fn discover(
         return Err(EXHAUSTED.into());
     }
     let poly = coefficients(p)?;
+    let candidates = candidates(&poly, left, trace)?;
+    let t = trace.as_mut().unwrap();
+    complete(p, poly, candidates, left, &mut t.remaining_degree)
+}
+
+// A projected equation can also supply just one existence witness.
+// Only a caller that checks the full factorization may claim exhaustiveness.
+pub(super) fn candidates(
+    poly: &Poly,
+    left: &mut usize,
+    trace: &mut Option<RootSearch>,
+) -> Result<Vec<Q>> {
+    if *left == 0 || !(2..=LIMIT + 1).contains(&poly.len()) {
+        return Err(EXHAUSTED.into());
+    }
     let mut base = primitive(poly.clone());
     // If a is the primitive leading coefficient, a*x is integral at
     // every rational root. Cauchy's bound gives |a*x| <= a + max |c_i|.
@@ -148,14 +163,14 @@ pub(super) fn discover(
         candidates.push(Q::new(Int::from(u) - &radius, a.clone()));
     }
     candidates.sort_unstable();
-    let t = trace.insert(RootSearch {
+    *trace = Some(RootSearch {
         scale: a.to_string(),
         radius: radius.to_string(),
         states,
         candidates: n,
         remaining_degree: poly.len() - 1,
     });
-    complete(p, poly, candidates, left, &mut t.remaining_degree)
+    Ok(candidates)
 }
 
 // No grid, candidate bound or search transcript is trusted on replay.
