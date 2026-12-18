@@ -188,6 +188,8 @@ mod interactions;
 mod joints;
 #[path = "necessity.rs"]
 mod necessity;
+#[path = "observables.rs"]
+mod observables;
 #[path = "observations.rs"]
 mod observations;
 #[path = "quarter.rs"]
@@ -217,6 +219,7 @@ pub use induction::induction;
 pub use interactions::interactions;
 pub use joints::joints;
 pub use necessity::study as necessity;
+pub use observables::study as observables;
 pub use observations::observations;
 pub use quarter::quarter;
 pub use questions::study as questions;

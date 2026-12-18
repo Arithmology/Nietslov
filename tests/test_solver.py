@@ -216,6 +216,13 @@ class InterfaceTests(TestCase):
         self.assertEqual(ns.verify(result["certificate"])["problem"], question)
         self.assertEqual(ns.construct(question, budget=0)["status"], "unknown")
 
+    def test_observation_on_a_free_parameter(self):
+        question = "Let f(t)=t^4-2t. Find f(b+c) given b+c=5"
+        result = ns.construct(question)
+        self.assertEqual(result["answer"]["value"], "615")
+        self.assertEqual(result["trials"][0]["parameters"], 1)
+        self.assertEqual(ns.verify(result["certificate"])["problem"], question)
+
     def test_complete_solution_set_and_multiplicity(self):
         question = "Solve 4u^2+4u+1=0"
         result = ns.construct(question)

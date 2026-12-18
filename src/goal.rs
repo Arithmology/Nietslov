@@ -83,6 +83,8 @@ pub struct Trial {
     pub equations: usize,
     pub coordinates: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub parameters: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub index: Option<IndexTrial>,
 }
 
@@ -113,6 +115,12 @@ fn coordinate(n: usize, i: usize) -> Vec<usize> {
 }
 
 impl Problem {
+    fn affine(&self) -> bool {
+        self.rows
+            .iter()
+            .all(|(row, _)| row.iter().all(|(m, _)| m.iter().sum::<usize>() <= 1))
+    }
+
     fn normalized(&self) -> Answer {
         let (terms, den) = &self.rows[0];
         let exact = |c: &Int| Q::new(c.clone(), den.clone()).to_string();
@@ -167,7 +175,14 @@ impl Problem {
             }
         }
         let mut columns: IndexSet<Vec<usize>> = (0..n).map(|i| coordinate(n, i)).collect();
-        if let Some((_, target, _)) = &self.target {
+        // A polynomial observation of an affine space needs no columns for
+        // products. Work directly in a basis of its free parameters.
+        let parametric = depth == 0
+            && self.target.as_ref().is_some_and(|(_, terms, _)| {
+                terms.iter().any(|(m, _)| m.iter().sum::<usize>() > 1)
+            })
+            && self.affine();
+        if let Some((_, target, _)) = self.target.as_ref().filter(|_| !parametric) {
             columns.extend(
                 target
                     .iter()
@@ -207,6 +222,7 @@ impl Problem {
             depth,
             equations: sparse.len(),
             coordinates: width,
+            parameters: None,
             index: None,
         });
         if sparse.is_empty() && self.target.is_none() {
@@ -239,22 +255,34 @@ impl Problem {
                 .collect()
         };
         // A requested quantity can be forced even when every input varies.
-        // Its linear form must erase every direction of the relaxation.
-        if let Some((_, target, den)) = &self.target {
-            let mut query = vec![Q::zero(); width];
-            for (m, c) in target {
-                query[columns.get_index_of(m).unwrap_or(width - 1)] =
-                    Q::new(c.clone(), den.clone());
-            }
-            if directions
-                .iter()
-                .any(|d| !linear::project(&query, d).is_zero())
-                || !self.satisfies(&origin[..n])
-            {
+        if let Some((expr, target, den)) = &self.target {
+            if !self.satisfies(&origin[..n]) {
                 return Ok(None);
             }
+            let value = if parametric {
+                *remaining = remaining.checked_sub(1).ok_or("budget exhausted")?;
+                let Ok(answer) = expr.on_space(&origin[..n], directions) else {
+                    return Ok(None);
+                };
+                trials.last_mut().unwrap().parameters = Some(directions.len());
+                let Some(v) = answer else { return Ok(None) };
+                v
+            } else {
+                let mut query = vec![Q::zero(); width];
+                for (m, c) in target {
+                    query[columns.get_index_of(m).unwrap_or(width - 1)] =
+                        Q::new(c.clone(), den.clone());
+                }
+                if directions
+                    .iter()
+                    .any(|d| !linear::project(&query, d).is_zero())
+                {
+                    return Ok(None);
+                }
+                linear::project(&query, origin)
+            };
             return Ok(Some(Answer::Determined {
-                value: linear::project(&query, origin).to_string(),
+                value: value.to_string(),
                 example: assignment(),
             }));
         }
@@ -350,10 +378,8 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
         }
         // Multiplying a consistent underdetermined affine system cannot
         // remove any of its actual solutions.
-        if p.target.is_none()
-            && p.rows
-                .iter()
-                .all(|(row, _)| row.iter().all(|(m, _)| m.iter().sum::<usize>() <= 1))
+        if result.trials.last().is_some_and(|t| t.parameters.is_some())
+            || (p.target.is_none() && p.affine())
         {
             break;
         }

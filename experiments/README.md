@@ -305,14 +305,38 @@ local release medians include construction of the index and exclude Lean.
 
 The extra work pays for parsing and deriving the test and bounds.
 
+## Which observations survive a change of coordinates?
+
+Run `nietslov run observables --output observations` with Lean 4.37.1 on
+PATH. The [study](observables.rs) asks 15 questions. The previous release
+answered none. The new one answers ten, all independently verified in
+Lean. It declines a varying observation, inconsistent premises, a free
+variable in a definition, an undefined argument and an unparsed request
+for an explanation. Run `(cd observations && lean Proof6.lean)` to check
+the case with one free parameter.
+
+For 264 generated controls the equation is 3x + 3my = 3t. As y varies,
+(x + my)ᵏ stays at tᵏ, while (x + (m+1)y)ᵏ varies. The solver receives
+only the equation and the observation. It identifies exactly the 132
+constant cases. No sample of the solution set is used to prove constancy.
+
+For 3u + 6v = 15, compare (u + 2v)ᵏ at degrees two through six. The
+previous release settled two of five and used 24–151 work units per
+question. Substitution settles all five with four units each. Median
+release time per five requests fell from 535 to 302 µs. On the separate
+15-question workload, time rose from 212 to 616 µs as ten answers
+became available. Both measurements use seven samples of 100 batches
+through `agent --jsonl`, including process startup and excluding Lean.
+
 ## Which quantity is determined?
 
 Run `nietslov run goal-discovery --output goals` with Lean 4.37.1 on PATH.
 The [study](goal_discovery.rs) supplies 16 independent requests. The
-release before text goals rejected all 16 inputs. The first representation
-settles six, and the root index now also settles z² = 25. Multiplying
-the equations by single variables settles three more. Allowing products
-of two variables settles one more. Lean verifies all eleven statements
+release before text goals rejected all 16 inputs. Nine are now settled
+without multiplying equations, including two by substitution on an
+affine line and one by the root index. Multiplication by single variables
+settles one more and products of two variables settle another.
+Lean verifies all eleven statements
 independently. Run `(cd goals && lean Proof6.lean)`
 to check the two-variable example without Nietslov.
 

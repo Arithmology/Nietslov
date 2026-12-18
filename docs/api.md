@@ -301,6 +301,39 @@ existence directly. The translation from text to mathematics is outside the
 Lean proof. Inspect it using `lean_source`. An external proof that fails
 to compile is a verification error.
 
+### Observations and definitions
+
+```sh
+nietslov construct '{"problem":"If 3u+6v=15, what is (u+2v)^5?"}'
+nietslov construct '{"problem":"Let f(t)=t^3-2t and g(z)=3z+4. Evaluate f(g(-2))"}'
+echo '{"operation":"construct","problem":"Let f(x)=(2x-5)^2. Solve f(t)=9"}' | nietslov agent
+```
+
+A value request may start with `If EQUATIONS,` or `Given EQUATIONS,`.
+It may instead place the equations after `given`, `when`, `if`, `where`
+or `at`. The form `What is EXPR?` also asks for a value. Include all
+premises, including ones unrelated to the requested expression.
+
+Use `Let f(t)=EXPR. REQUEST` or `Define f(t)=EXPR. REQUEST` for a unary
+polynomial. Up to eight definitions can appear together in declaration
+order. Each body may use its own parameter and earlier functions. It
+cannot depend on any other variable. Names for functions and parameters
+are single letters. Calls expand by structural substitution with a
+512-node limit per substitution. An undefined argument is rejected even
+when the function is constant. The certificate retains the complete text.
+Lean sees the expanded expression. The translation, including expansion
+of definitions, remains outside its proof.
+
+For a nonlinear polynomial observation with affine equations, Nietslov
+finds a particular solution and a basis for all possible changes of the
+variables. It substitutes this representation into the observation.
+Only a constant polynomial gives a unique value. This trial uses one
+matrix entry per row and coordinate plus one normalization. The optional
+`parameters` field reports the dimension of the solution space, including
+zero for a unique point. If expansion exceeds the limit, the solver can
+still try multiplying the equations as above. Explicit finite integer
+domains continue to use their own index.
+
 ### Complete root sets
 
 ```sh

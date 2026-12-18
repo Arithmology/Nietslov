@@ -151,7 +151,14 @@ fn lean_proves_the_original_equalities_in_both_directions() {
 fn the_requested_observation_can_be_unique_when_the_state_is_not() {
     let q = "Determine (r+s)^2 given r+s=13";
     let c = solved(q);
-    assert_eq!(c.depth, 1);
+    assert_eq!(c.depth, 0);
+    let mut old = c.clone();
+    old.depth = 1;
+    old.answer = Answer::Determined {
+        value: "169".into(),
+        example: [("r".into(), "0".into()), ("s".into(), "13".into())].into(),
+    };
+    assert!(old.verify());
     assert_eq!(json!(c.answer)["value"], "169");
     for s in [
         "Solve r+s=13",

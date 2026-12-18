@@ -4,7 +4,7 @@ use crate::{polynomial, Rational as Q, Result};
 use num_traits::{One, Zero};
 use serde_json::{json, Value};
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(super) enum Expr {
     Number(Q),
     Variable(usize),
@@ -20,6 +20,58 @@ const LIMIT: &str = "expression limit";
 const SYNTAX: &str = "unsupported expression";
 
 impl Expr {
+    // Replace variables structurally. A local parameter can never capture
+    // an identically spelled variable in the caller's expression.
+    fn substitute(&self, values: &[Self], left: &mut usize) -> Result<Self> {
+        *left = left.checked_sub(1).ok_or(LIMIT)?;
+        Ok(match self {
+            Self::Number(q) => Self::Number(q.clone()),
+            Self::Variable(j) => match values.get(*j) {
+                Some(e) => e.substitute(&[], left)?,
+                None if values.is_empty() => self.clone(),
+                None => return Err(SYNTAX.into()),
+            },
+            Self::Power(a, k) => Self::Power(Box::new(a.substitute(values, left)?), *k),
+            Self::Apply(op, a, b) => binary(
+                *op,
+                a.substitute(values, left)?,
+                b.substitute(values, left)?,
+            ),
+        })
+    }
+
+    // Evaluate the observation on the entire affine solution space. No
+    // sampling or choice of a particular value for a free parameter.
+    pub(super) fn on_space(&self, origin: &[Q], directions: &[Vec<Q>]) -> Result<Option<Q>> {
+        let variables: Vec<_> = origin
+            .iter()
+            .enumerate()
+            .map(|(i, b)| {
+                let mut x = Self::Number(b.clone());
+                for (j, d) in directions.iter().enumerate() {
+                    if d[i].is_zero() {
+                        continue;
+                    }
+                    let term = binary('*', Self::Number(d[i].clone()), Self::Variable(j));
+                    x = if matches!(&x, Self::Number(q) if q.is_zero()) {
+                        term
+                    } else {
+                        binary('+', x, term)
+                    };
+                }
+                x
+            })
+            .collect();
+        let (terms, den) = self
+            .substitute(&variables, &mut 512)?
+            .compile(directions.len())?;
+        Ok(match terms.as_slice() {
+            [] => Some(Q::zero()),
+            [(m, c)] if m.iter().all(|&e| e == 0) => Some(Q::new(c.clone(), den)),
+            _ => None,
+        })
+    }
+
     // Limit both the materialized tree and the number of uncollected
     // products before asking the shared polynomial compiler to expand.
     pub(super) fn lower(&self) -> Result<(Value, usize, usize)> {
@@ -73,6 +125,7 @@ impl Expr {
 struct Reader<'a> {
     text: &'a str,
     names: &'a mut Vec<String>,
+    definitions: &'a [(char, Expr)],
     left: u32,
 }
 
@@ -116,6 +169,15 @@ impl Reader<'_> {
         }
         if c.is_ascii_alphabetic() {
             self.text = &self.text[1..];
+            if let Some((_, body)) = self.definitions.iter().find(|(name, _)| *name == c) {
+                if !self.eat('(') {
+                    return Err("function argument required".into());
+                }
+                let argument = self.group(')')?;
+                // A constant function may not hide an undefined argument.
+                argument.lower()?;
+                return body.substitute(&[argument], &mut 512);
+            }
             let name = c.to_string();
             let index = if let Some(j) = self.names.iter().position(|v| v == &name) {
                 j
@@ -191,16 +253,112 @@ impl Reader<'_> {
     }
 }
 
+fn formula(fragment: &str) -> Result<&str> {
+    let f = fragment.trim();
+    let f = if let Some(t) = f.strip_prefix('$') {
+        t.strip_suffix('$').ok_or(SYNTAX)?
+    } else {
+        f
+    };
+    // A word in prose cannot be interpreted as a product of variables.
+    if f.split(|c: char| !c.is_ascii_alphabetic())
+        .any(|w| w.len() > 2)
+    {
+        return Err(SYNTAX.into());
+    }
+    Ok(f)
+}
+
+fn notation(s: &str) -> Result<String> {
+    if s.contains('@') {
+        return Err(SYNTAX.into());
+    }
+    Ok(s.replace("\\times", "*")
+        .replace("\\cdot", "*")
+        .replace("\\div", "/")
+        .replace("\\frac", "@")
+        .replace("\\left(", "(")
+        .replace("\\right)", ")")
+        .replace('−', "-")
+        .replace('×', "*")
+        .replace('÷', "/"))
+}
+
+fn definitions(header: &str) -> Result<Vec<(char, Expr)>> {
+    let mut defs = Vec::new();
+    let header = notation(header)?
+        .replace(", and ", ";")
+        .replace(" and ", ";");
+    for part in header.split([';', ',']) {
+        let (lhs, rhs) = formula(part)?.split_once('=').ok_or(SYNTAX)?;
+        let [name, b'(', arg, b')'] = *lhs.trim().as_bytes() else {
+            return Err(SYNTAX.into());
+        };
+        let name = char::from(name);
+        let arg = char::from(arg);
+        if !name.is_ascii_alphabetic()
+            || !arg.is_ascii_alphabetic()
+            || name == arg
+            || defs.len() >= 8
+            || defs.iter().any(|(f, _)| *f == name || *f == arg)
+        {
+            return Err("invalid function declaration".into());
+        }
+        let mut names = vec![arg.to_string()];
+        let mut parser = Reader {
+            text: rhs,
+            names: &mut names,
+            definitions: &defs,
+            left: 48,
+        };
+        let expr = parser.sum()?;
+        if parser.peek().is_some() || names.len() != 1 {
+            return Err("expected a unary polynomial".into());
+        }
+        expr.lower()?;
+        defs.push((name, expr));
+    }
+    Ok(defs)
+}
+
+fn clause(s: &str) -> Result<(&str, &str)> {
+    let (given, requested) = s
+        .rsplit_once(". ")
+        .or_else(|| s.rsplit_once(", "))
+        .ok_or("expected a separate request")?;
+    Ok((given, requested.strip_prefix("then ").unwrap_or(requested)))
+}
+
 pub(super) fn parse(text: &str) -> Result<Problem> {
     if text.len() > 1024 {
         return Err(LIMIT.into());
     }
     let s = text.trim();
-    let s = s.strip_suffix('.').unwrap_or(s);
-    let (verb, body) = s
+    let mut s = s.strip_suffix(['.', '?']).unwrap_or(s);
+    let mut defs = Vec::new();
+    if let Some((head, rest)) = s.split_once(char::is_whitespace) {
+        if head.eq_ignore_ascii_case("let") || head.eq_ignore_ascii_case("define") {
+            let (decl, request) = clause(rest)?;
+            defs = definitions(decl)?;
+            s = request;
+        }
+    }
+    let mut premises = None;
+    if let Some((head, rest)) = s.split_once(char::is_whitespace) {
+        if head.eq_ignore_ascii_case("if") || head.eq_ignore_ascii_case("given") {
+            let (given, request) = clause(rest)?;
+            premises = Some(given);
+            s = request;
+        }
+    }
+    let (verb, mut body) = s
         .split_once(char::is_whitespace)
         .ok_or("unsupported request")?;
-    let task = match verb.to_ascii_lowercase().as_str() {
+    let mut task = match verb.to_ascii_lowercase().as_str() {
+        "what" => {
+            body = body.strip_prefix("is ").ok_or(SYNTAX)?;
+            Goal::Value
+        }
         "evaluate" | "compute" | "calculate" | "find" => Goal::Value,
         "expand" | "simplify" => Goal::Polynomial,
         "solve" => Goal::Solutions,
@@ -209,6 +367,27 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
         "factor" => Goal::Factor,
         _ => return Err("unsupported request".into()),
     };
+    let combined;
+    if matches!(task, Goal::Value | Goal::Determine) {
+        body = body.strip_prefix("the value of ").unwrap_or(body);
+        for sep in [" given ", " when ", " if ", " where ", " at "] {
+            if let Some((query, givens)) = body.split_once(sep) {
+                if premises.is_some() {
+                    return Err("multiple sets of premises".into());
+                }
+                premises = Some(givens);
+                body = query.trim_end_matches(',');
+                break;
+            }
+        }
+        if let Some(given) = premises {
+            task = Goal::Determine;
+            combined = format!("{body} given {given}");
+            body = &combined;
+        }
+    } else if premises.is_some() {
+        return Err("unexpected premises".into());
+    }
     if body.matches(" over ").count() > 1 {
         return Err("multiple domains".into());
     }
@@ -240,19 +419,7 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
     if task == Goal::Count && finite.is_none() {
         return Err("integer domain required".into());
     }
-    if body.contains('@') {
-        return Err(SYNTAX.into());
-    }
-    let normalized = body
-        .replace("\\times", "*")
-        .replace("\\cdot", "*")
-        .replace("\\div", "/")
-        .replace("\\frac", "@")
-        .replace("\\left(", "(")
-        .replace("\\right)", ")")
-        .replace('−', "-")
-        .replace('×', "*")
-        .replace('÷', "/");
+    let normalized = notation(body)?;
     let mut vars = vec![];
     let mut original = vec![];
     let (target, conditions) = if task == Goal::Determine {
@@ -273,22 +440,10 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
         if original.len() >= 8 {
             return Err(LIMIT.into());
         }
-        let f = fragment.trim();
-        let f = if let Some(t) = f.strip_prefix('$') {
-            t.strip_suffix('$').ok_or(SYNTAX)?
-        } else {
-            f
-        };
-        // Restrict bare words to variable products. Prose and functions
-        // cannot be read as a trailing multiplication.
-        if f.split(|c: char| !c.is_ascii_alphabetic())
-            .any(|w| w.len() > 2)
-        {
-            return Err(SYNTAX.into());
-        }
         let mut p = Reader {
-            text: f,
+            text: formula(fragment)?,
             names: &mut vars,
+            definitions: &defs,
             left: 48,
         };
         let a = p.sum()?;
