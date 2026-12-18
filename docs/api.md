@@ -473,6 +473,39 @@ grammar can still miss a meaning in ordinary language. Native verification
 reconstructs the request. Lean checks the mathematical claim. Neither
 establishes that the translation captures the author's intent.
 
+### Periodic observations
+
+```sh
+nietslov construct '{"problem":"Model natural t; t>=5; t<100; mod(t,8)=2; mod(t,6)=4; maximum t"}'
+echo '{"operation":"construct","problem":"Space k in 17..100016; where mod(k^2+2*k+1,12)=4 | mod(k,9)>7; count"}' | nietslov agent
+nietslov construct '{"problem":"Evaluate mod((41^511+3)*5^1234,119)"}'
+```
+
+The answers are 82, 44,445 and 81. Use `goal::discover` or `construct`.
+The engine can treat one natural variable as a repeating sequence.
+Use `Model natural x` with optional separate lower or upper bounds on x,
+or `Space x in lo..hi` with inclusive natural endpoints. Conditions
+compare `mod(P(x),d)` to natural literals using `=`, `!=`, `<`, `<=`,
+`>` or `>=`. Use parentheses, `&` and `|` to combine tests. The requests
+`minimum x` and `maximum x` return a value. A `count` returns the number of
+matching integers. Only a minimum can omit an upper endpoint.
+
+P uses natural constants, addition, multiplication and positive powers.
+An outer `mod` can also enclose a closed expression with large exponents.
+The engine reduces after each operation, including repeated squaring.
+This representation accepts positive 32-bit moduli, bounds through
+2⁶³ − 1, up to 32 comparisons and expressions with a conservative
+unreduced size of at most 65,536 bits. Other existing scalar forms
+retain their original limits.
+
+The least common multiple of the moduli supplies a period. Each position
+checked costs one budget unit. A count uses the multiplicity of each
+position in the original interval. An extremum stops at the first
+accepted position from the relevant end. Missing witnesses or exhausted
+budgets leave the request unanswered. Native replay reconstructs the
+domain. Lean checks the witness and every better candidate, or proves
+the count over the full interval by induction on repeated blocks.
+
 ### Finite spaces
 
 ```sh
@@ -668,7 +701,8 @@ multiplication explicitly. Division requires a nonzero constant divisor.
 Use powers from 1 to 32. Model, Theory and Space share the same scalar
 operations as Evaluate. Variance, dot products, determinants and traces
 accept polynomial entries. Order statistics, rounding, absolute value,
-square roots and natural-number operations require closed arguments.
+square roots and natural-number operations require closed arguments
+except for [periodic observations](#periodic-observations).
 For example, `Space x,y in 1..3; probability det([[x,1],[y,1]])=0`
 returns 1/3. An unsupported operation on a bound variable stays unresolved.
 

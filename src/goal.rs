@@ -194,6 +194,7 @@ pub struct Discovery {
 
 struct Problem {
     space: Option<input::Space>,
+    periodic: Option<input::Periodic>,
     clauses: Vec<Clause>,
     unit: Option<String>,
     interpretation: Option<String>,
@@ -447,6 +448,9 @@ impl Problem {
         if depth != 0 {
             return Ok(None);
         }
+        if let Some(periodic) = &self.periodic {
+            return periodic.solve(left, trace).map(Some);
+        }
         if let Some(space) = &self.space {
             return space.solve(self, left, trace).map(Some);
         }
@@ -683,7 +687,7 @@ impl Certificate {
         }
         let p = input::parse(&self.problem)?;
         if let Some(proof) = &self.projection {
-            if self.depth != 0 || p.space.is_some() {
+            if self.depth != 0 || p.space.is_some() || p.periodic.is_some() {
                 return Err("invalid projection depth".into());
             }
             let mut limit = DEFAULT_BUDGET;
@@ -747,6 +751,9 @@ impl Certificate {
         }
         if matches!(p.task, Goal::Minimum | Goal::Maximum) {
             return p.bound_lean(&self.answer);
+        }
+        if let Some(periodic) = &p.periodic {
+            return periodic.proof(&self.answer);
         }
         if let Some(space) = &p.space {
             return space.proof(&p, &self.answer);

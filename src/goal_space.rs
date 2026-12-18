@@ -7,7 +7,7 @@ use crate::{
     polynomial::Terms,
     Int, Rational as Q, Result,
 };
-use num_traits::{Signed, Zero};
+use num_traits::Zero;
 use std::collections::{BTreeMap, HashMap};
 
 const BAD: &str = "invalid finite space";
@@ -30,7 +30,7 @@ struct Axis {
 
 // Compare at the top level only. In particular, "2*(x=3)" must
 // never acquire the meaning "2*x=3" during arithmetic lowering.
-enum Predicate {
+pub(super) enum Predicate {
     Any(Vec<Self>),
     All(Vec<Self>),
     Atom(usize, &'static str),
@@ -60,7 +60,22 @@ fn parts(s: &str, separator: char) -> Result<Vec<&str>> {
 
 impl Predicate {
     fn parse(s: &str, rows: &mut Vec<String>, depth: usize) -> Result<Self> {
-        if depth > 16 || rows.len() >= 8 {
+        Self::read(s, depth, &mut |a, b, op| {
+            if rows.len() >= 8 {
+                return Err(LIMIT.into());
+            }
+            let index = rows.len();
+            rows.push(format!("({a})-({b})=0"));
+            Ok(Self::Atom(index, op))
+        })
+    }
+
+    pub(super) fn read(
+        s: &str,
+        depth: usize,
+        atom: &mut impl FnMut(&str, &str, &'static str) -> Result<Self>,
+    ) -> Result<Self> {
+        if depth > 16 {
             return Err(LIMIT.into());
         }
         let s = s.trim();
@@ -69,7 +84,7 @@ impl Predicate {
             if xs.len() > 1 {
                 let children = xs
                     .into_iter()
-                    .map(|x| Self::parse(x, rows, depth + 1))
+                    .map(|x| Self::read(x, depth + 1, atom))
                     .collect::<Result<_>>()?;
                 return Ok(if sep == '|' {
                     Self::Any(children)
@@ -94,9 +109,7 @@ impl Predicate {
                     {
                         return Err(BAD.into());
                     }
-                    let index = rows.len();
-                    rows.push(format!("({a})-({b})=0"));
-                    return Ok(Self::Atom(index, op));
+                    return atom(a.trim(), b.trim(), op);
                 }
                 _ => {}
             }
@@ -105,18 +118,37 @@ impl Predicate {
             .strip_prefix('(')
             .and_then(|s| s.strip_suffix(')'))
             .ok_or(BAD)?;
-        Self::parse(inner, rows, depth + 1)
+        Self::read(inner, depth + 1, atom)
     }
 
     fn holds(&self, terms: &[Int]) -> bool {
+        self.test(&|i| terms[i].cmp(&Int::ZERO))
+    }
+
+    pub(super) fn test(&self, compare: &impl Fn(usize) -> std::cmp::Ordering) -> bool {
         match self {
-            Self::Any(xs) => xs.iter().any(|e| e.holds(terms)),
-            Self::All(xs) => xs.iter().all(|e| e.holds(terms)),
-            Self::Atom(i, op) => event(&terms[*i], op),
+            Self::Any(xs) => xs.iter().any(|e| e.test(compare)),
+            Self::All(xs) => xs.iter().all(|e| e.test(compare)),
+            Self::Atom(i, op) => {
+                let c = compare(*i);
+                match *op {
+                    "=" => c.is_eq(),
+                    "!=" => c.is_ne(),
+                    "<" => c.is_lt(),
+                    ">" => c.is_gt(),
+                    "<=" => c.is_le(),
+                    ">=" => c.is_ge(),
+                    _ => unreachable!(),
+                }
+            }
         }
     }
 
     fn lean(&self, terms: &[super::Expr]) -> String {
+        self.render(&|i, op| format!("({} {op} 0)", terms[i].lean_over("Rat")))
+    }
+
+    pub(super) fn render(&self, atom: &impl Fn(usize, &str) -> String) -> String {
         match self {
             Self::Atom(i, op) => {
                 let op = match *op {
@@ -125,7 +157,7 @@ impl Predicate {
                     "<=" => "≤",
                     _ => op,
                 };
-                format!("({} {op} 0)", terms[*i].lean_over("Rat"))
+                atom(*i, op)
             }
             Self::All(xs) | Self::Any(xs) => {
                 let op = if matches!(self, Self::All(_)) {
@@ -136,7 +168,7 @@ impl Predicate {
                 format!(
                     "({})",
                     xs.iter()
-                        .map(|x| x.lean(terms))
+                        .map(|x| x.render(atom))
                         .collect::<Vec<_>>()
                         .join(op)
                 )
@@ -337,18 +369,6 @@ impl Step {
             }
         }
         row
-    }
-}
-
-fn event(x: &Int, op: &str) -> bool {
-    match op {
-        "=" => x.is_zero(),
-        "!=" => !x.is_zero(),
-        "<" => x.is_negative(),
-        ">" => x.is_positive(),
-        "<=" => !x.is_positive(),
-        ">=" => !x.is_negative(),
-        _ => unreachable!(),
     }
 }
 
