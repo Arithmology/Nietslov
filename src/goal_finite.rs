@@ -95,6 +95,7 @@ fn index(
         depth: 0,
         equations: rows,
         coordinates: bounds.len(),
+        parameters: None,
         index: Some(IndexTrial {
             bounds: bounds.to_vec(),
             states,

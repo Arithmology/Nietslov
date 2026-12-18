@@ -50,6 +50,21 @@ Run `nietslov run goal-discovery --output goals` with Lean 4.37.1 to
 replay [the experiment](experiments/README.md#which-quantity-is-determined)
 and verify the original claims.
 
+The same principle applies to polynomial functions. Give the definition
+and the known relation, leaving the choice of coordinates to Nietslov.
+
+```sh
+nietslov construct '{"problem":"Let f(t)=t^4-2t. Find f(b+c) given b+c=5"}'
+nietslov run observables --output observations
+nietslov verify --verifier lean - < observations/certificate6.json
+```
+
+Nietslov finds that one parameter is free. Substituting b = 5 − c
+makes the requested value 615 for every c. Changing the argument
+to b − c leaves a nonconstant polynomial, so it withholds an answer.
+The [experiment](experiments/README.md#which-observations-survive-a-change-of-coordinates)
+compares both cases on independently generated inputs.
+
 The domain can change the answer. If r + s = 1, the product r·s can
 vary. For nonnegative integers, Nietslov derives a finite range for
 each variable and proves that every solution has product zero.

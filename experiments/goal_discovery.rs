@@ -34,9 +34,9 @@ pub fn study() -> Result<Value> {
         let first = if d.root_search.is_some() {
             d.work
         } else {
-            d.trials
-                .first()
-                .map_or(1, |t| (t.equations * t.coordinates).max(1))
+            d.trials.first().map_or(1, |t| {
+                (t.equations * t.coordinates).max(1) + usize::from(t.parameters.is_some())
+            })
         };
         limits.push(first);
         let direct = discover(problem, first);
