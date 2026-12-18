@@ -96,3 +96,15 @@ fn natural_index_requires_a_bound_and_keeps_every_condition() {
     }
     assert!(!c.verify());
 }
+
+#[test]
+fn the_index_never_displaces_an_existing_projection() {
+    for (target, budget, value) in [("(x^2+y^2)/2", 132, "1/2"), ("x^2+y^2", 132, "1")] {
+        let q = format!("Model natural x,y; x+y=1; x*y=0; find {target}");
+        let d = discover(&q, budget);
+        assert!(d.trials.iter().all(|trial| trial.index.is_none()));
+        let cert = d.certificate.unwrap();
+        assert!(cert.projection.is_some() && cert.verify());
+        assert_eq!(json!(cert.answer)["value"], value);
+    }
+}
