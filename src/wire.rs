@@ -853,6 +853,21 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
             };
             json!({"problem":args["certificate"]["problem"],"verifier":verifier,"valid":valid})
         }
+        "construct" if args["problem"].is_string() => {
+            if args.get("strategy").is_some() {
+                return Err("strategy only applies to power sums".into());
+            }
+            let budget = optional(args, "budget", size)?.unwrap_or(crate::goal::DEFAULT_BUDGET);
+            let d = crate::goal::discover(args["problem"].as_str().unwrap(), budget);
+            let mut answer = json!(d);
+            answer["status"] = json!(if d.certificate.is_some() {
+                "found"
+            } else {
+                "unknown"
+            });
+            answer["answer"] = answer["certificate"]["answer"].clone();
+            answer
+        }
         "construct" => {
             let problem = parse(&args["problem"])?;
             let budget =
@@ -873,6 +888,19 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
             let sys = crate::exclusion::System::new(&seeds, &actions)?;
             let budget = optional(args, "budget", size)?.unwrap_or(4096);
             certificate(&sys.certify(&rational(&args["target"])?, budget)?)
+        }
+        "verify" | "lean_source" if args["certificate"]["schema"] == crate::goal::SCHEMA => {
+            let c: crate::goal::Certificate = parse(&args["certificate"])?;
+            if op == "lean_source" {
+                return Ok(V::String(c.lean_source()?));
+            }
+            let verifier = args.get("verifier").map_or(Some("native"), V::as_str);
+            let valid = match verifier {
+                Some("native") => c.verify(),
+                Some("lean") => crate::lean::verify_goal(&c)?,
+                _ => return Err("expected verifier native or lean".into()),
+            };
+            json!({"problem":c.problem,"answer":c.answer,"verifier":verifier,"valid":valid})
         }
         "verify" | "lean_source" if args["certificate"]["schema"] == "nietslov/family/v1" => {
             let c = parse_family(&args["certificate"])?;

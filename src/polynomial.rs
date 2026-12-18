@@ -221,6 +221,15 @@ fn expand(n: usize, code: &[Step]) -> Polynomial {
     terms.pop().unwrap()
 }
 
+// A value or identity needs its scale, unlike a sign test. The caller
+// has already bounded expansion and lowered powers and scalar division.
+pub(crate) fn exact(n: usize, expr: &Value) -> Result<(Terms, Int)> {
+    let mut ops = IndexSet::new();
+    compile(expr, n, &mut ops)?;
+    let (code, denominator) = scale(ops);
+    Ok((expand(n, &code).into_iter().collect(), denominator))
+}
+
 fn primitive(mut p: Terms) -> Terms {
     p.retain(|(_, c)| !c.is_zero());
     let mut divisor = Int::zero();
