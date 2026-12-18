@@ -95,6 +95,21 @@ The [experiment](experiments/README.md#when-is-a-list-of-roots-complete)
 also includes a case where one root is found and the solver withholds
 the answer because a quadratic remains.
 
+## What can a matrix tell us about all solutions?
+
+```sh
+nietslov construct '{"problem":"Find the nullspace of [[1,2,3],[0,1,1]]"}'
+nietslov construct '{"problem":"Solve det([[x,3],[3,x]])=0"}'
+nietslov run matrix-observations --output matrices
+nietslov verify --verifier lean - < matrices/certificate8.json
+```
+
+In the first question Nietslov finds that the last coordinate is free.
+Every solution is a multiple of (−1, −1, 1). Lean checks both directions
+for an arbitrary vector. In the second question the entries themselves
+contain an unknown. Expanding the determinant gives the polynomial
+x² − 9, so the existing root search can find and verify both solutions.
+
 ## How can the same representation give a slope and an integral?
 
 ```sh

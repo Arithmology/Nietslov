@@ -216,6 +216,13 @@ class InterfaceTests(TestCase):
         self.assertEqual(ns.verify(result["certificate"])["problem"], question)
         self.assertEqual(ns.construct(question, budget=0)["status"], "unknown")
 
+    def test_matrix_observation(self):
+        question = "Find the nullspace of [[1,2,3],[0,1,1]]"
+        result = ns.construct(question)
+        self.assertEqual(result["answer"]["basis"], [["-1", "-1", "1"]])
+        self.assertEqual(ns.verify(result["certificate"])["problem"], question)
+        self.assertEqual(ns.construct("Evaluate inverse([[0]])")["answer"]["kind"], "singular")
+
     def test_polynomial_calculus(self):
         question = "Integrate (x+2)^2 from -1 to 3"
         result = ns.construct(question)

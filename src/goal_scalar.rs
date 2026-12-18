@@ -34,7 +34,7 @@ fn bounded(q: Q) -> Result<Q> {
     Ok(q)
 }
 
-fn closed(e: &Expr) -> Result<Q> {
+pub(super) fn closed(e: &Expr) -> Result<Q> {
     let (terms, den) = e.compile(0).map_err(|_| SYNTAX)?;
     bounded(
         terms

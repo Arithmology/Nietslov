@@ -31,6 +31,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::constructions),
     },
     Experiment {
+        name: "matrix-observations",
+        title: "Which matrix observations share a representation?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::matrix_observations),
+    },
+    Experiment {
         name: "polynomial-calculus",
         title: "Can one polynomial representation prove slopes and integrals?",
         requires: &["Lean 4.37.1"],
@@ -388,6 +394,7 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
                 | "exact-scalars"
                 | "question-roles"
                 | "polynomial-calculus"
+                | "matrix-observations"
         ) {
             fs::write(dir.join("lean-toolchain"), crate::lean::TOOLCHAIN)
                 .map_err(|e| e.to_string())?;

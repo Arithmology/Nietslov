@@ -190,6 +190,8 @@ mod induction;
 mod interactions;
 #[path = "joints.rs"]
 mod joints;
+#[path = "matrix_observations.rs"]
+mod matrix_observations;
 #[path = "necessity.rs"]
 mod necessity;
 #[path = "observables.rs"]
@@ -230,6 +232,7 @@ pub use implications::implications;
 pub use induction::induction;
 pub use interactions::interactions;
 pub use joints::joints;
+pub use matrix_observations::study as matrix_observations;
 pub use necessity::study as necessity;
 pub use observables::study as observables;
 pub use observations::observations;

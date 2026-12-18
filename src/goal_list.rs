@@ -21,6 +21,9 @@ pub(super) fn fragments(s: &str) -> impl Iterator<Item = &str> {
 
 pub(super) fn request(s: &str) -> Option<String> {
     let s = s.strip_prefix("the ").unwrap_or(s);
+    if let Some(request) = super::matrix::request(s) {
+        return Some(request);
+    }
     let (label, data) = s.split_once(" of ")?;
     let (label, data) = match (label, data.strip_prefix("squares of ")) {
         ("sum", Some(xs)) => ("sum of squares", xs),
@@ -64,7 +67,7 @@ fn fold(op: char, xs: Vec<Expr>) -> Result<Expr> {
 }
 
 impl Reader<'_> {
-    fn entries(&mut self, close: char) -> Result<Vec<Expr>> {
+    pub(super) fn entries(&mut self, close: char) -> Result<Vec<Expr>> {
         let mut xs = vec![self.sum()?];
         while self.eat(',') {
             xs.push(self.sum()?);
@@ -88,6 +91,9 @@ impl Reader<'_> {
         }
         if !self.eat('(') {
             return Err(SYNTAX.into());
+        }
+        if matches!(name, "det" | "trace") {
+            return self.matrix_scalar(name);
         }
         if name == "dot" {
             if !self.eat('[') {
