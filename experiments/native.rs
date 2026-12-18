@@ -224,6 +224,8 @@ mod polynomial_calculus;
 mod polynomial_operators;
 #[path = "polynomial_sums.rs"]
 mod polynomial_sums;
+#[path = "product_bounds.rs"]
+mod product_bounds;
 #[path = "quarter.rs"]
 mod quarter;
 #[path = "question_roles.rs"]
@@ -275,6 +277,7 @@ pub use periodic_observations::study as periodic_observations;
 pub use polynomial_calculus::study as polynomial_calculus;
 pub use polynomial_operators::study as polynomial_operators;
 pub use polynomial_sums::study as polynomial_sums;
+pub use product_bounds::study as product_bounds;
 pub use quarter::quarter;
 pub use question_roles::study as question_roles;
 pub use questions::study as questions;

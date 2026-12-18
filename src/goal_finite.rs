@@ -1,7 +1,7 @@
 //! A finite representation is sound only when the domain supplies a box
 //! or the equations themselves imply one. Never infer a bound from samples.
 use super::{input::Expr, Answer, Goal, Problem, Trial};
-use crate::{grid, Int, Nat, Result};
+use crate::{grid, polynomial::Terms, Int, Nat, Result};
 use num_traits::{Signed, ToPrimitive, Zero};
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -19,6 +19,64 @@ pub struct IndexTrial {
     pub count: Option<String>,
 }
 
+// axy + bx + cy + d = 0 gives (ax + c)(ay + b) = bc - ad.
+// Only a nonzero product bounds both factors. Their signs can differ.
+struct Product {
+    a: Int,
+    factors: [(usize, Int); 2],
+    value: Int,
+}
+
+impl Product {
+    fn from_row(row: &Terms) -> Option<Self> {
+        if row.len() > 4 {
+            return None;
+        }
+        let (m, a) = row.iter().find(|(m, _)| m.iter().sum::<usize>() == 2)?;
+        let mut ids = m
+            .iter()
+            .enumerate()
+            .filter(|(_, k)| **k == 1)
+            .map(|(i, _)| i);
+        let (x, y) = (ids.next()?, ids.next()?);
+        let (mut b, mut c, mut d) = (Int::zero(), Int::zero(), Int::zero());
+        for (powers, coefficient) in row {
+            if powers == m {
+                continue;
+            }
+            match powers.iter().sum::<usize>() {
+                0 => d = coefficient.clone(),
+                1 if powers[x] == 1 => b = coefficient.clone(),
+                1 if powers[y] == 1 => c = coefficient.clone(),
+                _ => return None,
+            }
+        }
+        let value = &b * &c - a * d;
+        if value.is_zero() {
+            return None;
+        }
+        Some(Self {
+            a: a.clone(),
+            factors: [(x, c), (y, b)],
+            value,
+        })
+    }
+
+    fn constrain(&self, upper: &mut [Option<u32>]) {
+        let limit = self.value.abs();
+        for (i, c) in &self.factors {
+            let remaining = if self.a.is_positive() {
+                &limit - c
+            } else {
+                &limit + c
+            };
+            if let Some(cap) = (remaining.max(Int::zero()) / self.a.abs()).to_u32() {
+                upper[*i] = Some(upper[*i].map_or(cap, |old| old.min(cap)));
+            }
+        }
+    }
+}
+
 impl Domain {
     pub(super) fn bounds(self, p: &Problem) -> Result<Vec<u32>> {
         let n = p.vars.len();
@@ -32,6 +90,10 @@ impl Domain {
         // In a one-sign affine row every contribution is bounded by the
         // magnitude of the constant. Mixed signs can cancel, so skip them.
         for (terms, _) in &p.rows {
+            if let Some(product) = Product::from_row(terms) {
+                product.constrain(&mut upper);
+                continue;
+            }
             let mut positive = None;
             let mut constant = Int::zero();
             let mut limits = vec![];
@@ -220,6 +282,33 @@ pub(super) fn lean(e: &Expr) -> String {
     }
 }
 
+// Both the finite index and composed observations use the same containment
+// proof. Re-establish each product directly from the original expressions.
+pub(super) fn prove_box(p: &Problem, params: &str) -> String {
+    let mut steps = String::new();
+    for (j, (terms, _)) in p.rows.iter().enumerate() {
+        let Some(product) = Product::from_row(terms) else {
+            continue;
+        };
+        let [(x, c), (y, b)] = product.factors;
+        let a = product.a;
+        let k = product.value;
+        steps+=&format!("    have pair{j} : (({a}:Int)*v{x}+({c}))*(({a}:Int)*v{y}+({b})) = ({k}:Int) := by grind\n    have bound{j} := factors pair{j} (by decide)\n");
+    }
+    if steps.is_empty() {
+        return "  constructor\n  · intro; repeat intro\n    simp_all [accepts] <;> omega\n  · decide +kernel\n".into();
+    }
+    format!("  constructor
+  · intro {params} h
+    simp only [accepts, decide_eq_true_eq] at h
+    have factors {{x y k : Int}} (he : x*y=k) (h0 : k ≠ 0) : x.natAbs ≤ k.natAbs ∧ y.natAbs ≤ k.natAbs := by
+      have pos : 0 < k.natAbs := by omega
+      have eq : x.natAbs*y.natAbs=k.natAbs := by rw [← Int.natAbs_mul, he]
+      exact ⟨Nat.le_of_dvd pos ⟨_, eq.symm⟩, Nat.le_of_dvd pos ⟨_, (Nat.mul_comm ..).trans eq |>.symm⟩⟩
+{steps}    omega
+  · decide +kernel\n")
+}
+
 // Independently filter the original predicates. When the domain was not
 // bounded in the question, prove containment before using the enumeration.
 pub(super) fn proof(p: &Problem, domain: Domain, answer: &Answer) -> Result<String> {
@@ -261,11 +350,13 @@ pub(super) fn proof(p: &Problem, domain: Domain, answer: &Answer) -> Result<Stri
         );
     }
     let (statement, tactic) = if matches!(domain, Domain::Inferred) {
-        (format!("(∀ {params} : Nat, accepts {params} = true → {inside}) ∧ ({claim})"),
-        "constructor\n  · intro; repeat intro\n    simp_all [accepts] <;> omega\n  · decide +kernel")
+        (
+            format!("(∀ {params} : Nat, accepts {params} = true → {inside}) ∧ ({claim})"),
+            prove_box(p, &params),
+        )
     } else {
-        (claim, "decide +kernel")
+        (claim, "  decide +kernel".into())
     };
-    let theorem = p.theorem("", &statement, &format!("by\n  {tactic}"));
+    let theorem = p.theorem("", &statement, &format!("by\n{tactic}"));
     Ok(format!("import Std\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 8192\ndef accepts ({params} : Nat) := decide ({pred})\ndef output := {list}\n{theorem}\n#print axioms certified\n"))
 }
