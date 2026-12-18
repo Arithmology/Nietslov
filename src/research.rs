@@ -67,6 +67,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::relational_models),
     },
     Experiment {
+        name: "observation-bounds",
+        title: "Which bounds on the observation can be attained?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::observation_bounds),
+    },
+    Experiment {
         name: "affine-witnesses",
         title: "Can a forced observation be attained inside the allowed region?",
         requires: &["Lean 4.37.1"],
@@ -466,6 +472,7 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
                 | "composed-observations"
                 | "implicit-quantities"
                 | "affine-witnesses"
+                | "observation-bounds"
                 | "relational-models"
                 | "statement-recovery"
                 | "definition-closure"

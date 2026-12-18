@@ -4,13 +4,13 @@ use super::{Problem, Result, Test, Q};
 use crate::linear;
 use num_traits::{One, Signed, Zero};
 
-struct Constraint {
+pub(super) struct Constraint {
     // Homogeneous coordinates [1, t1, ..., tk]. Positive means allowed.
-    row: Vec<Q>,
-    strict: bool,
+    pub(super) row: Vec<Q>,
+    pub(super) strict: bool,
 }
 
-fn charge(left: &mut usize, entries: usize) -> Result<()> {
+pub(super) fn charge(left: &mut usize, entries: usize) -> Result<()> {
     *left = left.checked_sub(entries).ok_or("budget exhausted")?;
     Ok(())
 }
@@ -52,7 +52,12 @@ impl Problem {
         }
         let mut t = vec![Q::zero(); width];
         t[0] = Q::one();
-        if rows.is_empty() || !extend(rows, &mut t, left)? {
+        if rows.is_empty()
+            || !extend(rows, &mut t, left, 1, &mut |rows, _| {
+                rows.iter()
+                    .all(|c| c.row[0].is_positive() || (!c.strict && c.row[0].is_zero()))
+            })?
+        {
             return Ok(None);
         }
         let mut point = origin[..self.vars.len()].to_vec();
@@ -68,10 +73,18 @@ impl Problem {
 
 // Fourier–Motzkin elimination. Use the coordinate generating the fewest
 // pairs. Constraints independent of that coordinate pass through once.
-fn extend(rows: Vec<Constraint>, t: &mut [Q], left: &mut usize) -> Result<bool> {
+// Keep the first `fixed` columns for the caller. Any trailing columns
+// past t.len() carry proof coefficients and never participate in a pivot.
+pub(super) fn extend(
+    rows: Vec<Constraint>,
+    t: &mut [Q],
+    left: &mut usize,
+    fixed: usize,
+    finish: &mut impl FnMut(&[Constraint], &mut [Q]) -> bool,
+) -> Result<bool> {
     let n = t.len();
     let mut pivot = None;
-    for j in 1..n {
+    for j in fixed..n {
         let (mut lo, mut hi) = (0, 0);
         for c in &rows {
             let a = &c.row[j];
@@ -90,14 +103,12 @@ fn extend(rows: Vec<Constraint>, t: &mut [Q], left: &mut usize) -> Result<bool> 
         return Ok(false);
     }
     let Some((pairs, j)) = pivot else {
-        return Ok(rows
-            .iter()
-            .all(|c| c.row[0].is_positive() || (!c.strict && c.row[0].is_zero())));
+        return Ok(finish(&rows, t));
     };
     if pairs > 256 {
         return Ok(false);
     }
-    charge(left, (pairs + rows.len()) * n)?;
+    charge(left, (pairs + rows.len()) * rows[0].row.len())?;
     let (mut lower, mut upper, mut reduced) = (vec![], vec![], vec![]);
     for mut c in rows {
         let a = std::mem::take(&mut c.row[j]);
@@ -126,7 +137,7 @@ fn extend(rows: Vec<Constraint>, t: &mut [Q], left: &mut usize) -> Result<bool> 
             });
         }
     }
-    if !extend(reduced, t, left)? {
+    if !extend(reduced, t, left, fixed, finish)? {
         return Ok(false);
     }
     let lo = lower.iter().map(|c| linear::project(&c.row, t)).max();

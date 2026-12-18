@@ -212,6 +212,8 @@ mod necessity;
 mod observable_images;
 #[path = "observables.rs"]
 mod observables;
+#[path = "observation_bounds.rs"]
+mod observation_bounds;
 #[path = "observations.rs"]
 mod observations;
 #[path = "polynomial_calculus.rs"]
@@ -265,6 +267,7 @@ pub use measured_objects::study as measured_objects;
 pub use necessity::study as necessity;
 pub use observable_images::study as observable_images;
 pub use observables::study as observables;
+pub use observation_bounds::study as observation_bounds;
 pub use observations::observations;
 pub use polynomial_calculus::study as polynomial_calculus;
 pub use polynomial_operators::study as polynomial_operators;
