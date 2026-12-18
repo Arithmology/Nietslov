@@ -26,16 +26,19 @@ mod request;
 mod scalar;
 #[path = "goal_space.rs"]
 mod space;
-pub(super) use scalar::Check;
+pub(super) use list::{Order, SORT};
+pub(super) use scalar::{scalar_value, Check};
 pub(super) use space::Space;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub(super) enum Expr {
     Number(Q),
     Variable(usize),
     Apply(char, Box<Expr>, Box<Expr>),
     Power(Box<Expr>, usize),
     Variance { values: Vec<Expr>, sample: bool },
+    // Only present in an observation being split into exact cases.
+    Scalar(String, Vec<Expr>),
 }
 
 fn binary(op: char, a: Expr, b: Expr) -> Expr {
@@ -52,13 +55,15 @@ impl Expr {
             Self::Variable(_) => true,
             Self::Power(x, _) => x.depends_on_variables(),
             Self::Apply(_, x, y) => x.depends_on_variables() || y.depends_on_variables(),
-            Self::Variance { values, .. } => values.iter().any(Self::depends_on_variables),
+            Self::Variance { values, .. } | Self::Scalar(_, values) => {
+                values.iter().any(Self::depends_on_variables)
+            }
         }
     }
 
     // Replace variables structurally. A local parameter can never capture
     // an identically spelled variable in the caller's expression.
-    fn substitute(&self, values: &[Self], left: &mut usize) -> Result<Self> {
+    pub(super) fn substitute(&self, values: &[Self], left: &mut usize) -> Result<Self> {
         *left = left.checked_sub(1).ok_or(LIMIT)?;
         Ok(match self {
             Self::Number(q) => Self::Number(q.clone()),
@@ -68,6 +73,7 @@ impl Expr {
                 None => return Err(SYNTAX.into()),
             },
             Self::Power(a, k) => Self::Power(Box::new(a.substitute(values, left)?), *k),
+            Self::Scalar(..) => return Err(SYNTAX.into()),
             Self::Variance { values: xs, sample } => Self::Variance {
                 values: xs
                     .iter()
@@ -128,6 +134,7 @@ impl Expr {
             };
         match self {
             Self::Number(q) => Ok((json!(q.to_string()), 1, 1)),
+            Self::Scalar(..) => Err(SYNTAX.into()),
             Self::Variable(j) => Ok((json!(format!("x{j}")), 1, 1)),
             Self::Variance { values, sample } => {
                 // Reuse the same input for the sum and the sum of squares.
@@ -186,6 +193,7 @@ impl Expr {
                 format!("({} {op} {})", x.lean_over(field), y.lean_over(field))
             }
             Self::Power(x, n) => format!("({} ^ {n})", x.lean_over(field)),
+            Self::Scalar(name, xs) => super::composition::scalar_term(name, xs),
             Self::Variance { values, sample } => list::lean_variance(values, *sample, field),
         }
     }
@@ -203,6 +211,7 @@ struct Reader<'a> {
     definitions: &'a [Definition],
     checks: &'a mut Vec<Check>,
     symbols: Option<&'a model::Symbols>,
+    defer: bool,
     left: u32,
 }
 
@@ -419,6 +428,7 @@ fn definitions(header: &str, checks: &mut Vec<Check>) -> Result<Vec<Definition>>
             names: &mut names,
             definitions: &defs,
             checks,
+            defer: false,
             symbols: None,
             left: 48,
         };
@@ -651,6 +661,7 @@ fn direct(text: &str) -> Result<Problem> {
             names: &mut vars,
             definitions: &defs,
             checks: &mut checks,
+            defer: false,
             symbols: None,
             left: 48,
         };
@@ -725,4 +736,44 @@ fn direct(text: &str) -> Result<Problem> {
         original,
         rows,
     })
+}
+
+// Reuse the ordinary grammar for the givens and postpone only the target's
+// scalar operations and polynomial expansion. Never drop a domain qualifier.
+pub(super) fn observation(text: &str) -> Result<(Problem, Goal, Expr)> {
+    if text.len() > 1024 {
+        return Err(LIMIT.into());
+    }
+    let text = text.trim();
+    let (verb, body) = text.split_once(char::is_whitespace).ok_or(SYNTAX)?;
+    let task = match verb.to_ascii_lowercase().as_str() {
+        "determine" => Goal::Determine,
+        "image" => Goal::Image,
+        _ => return Err(SYNTAX.into()),
+    };
+    let (expr, givens) = body.split_once(" given ").ok_or(SYNTAX)?;
+    let mut p = direct(&format!("Solve {givens}"))?;
+    if p.task != Goal::Solutions
+        || p.vars.is_empty()
+        || !p.checks.is_empty()
+        || givens.contains(" over ") && p.finite.is_none()
+    {
+        return Err(SYNTAX.into());
+    }
+    let n = p.vars.len();
+    let expr = notation(formula(expr)?)?;
+    let mut r = Reader {
+        text: &expr,
+        names: &mut p.vars,
+        definitions: &[],
+        checks: &mut p.checks,
+        symbols: None,
+        defer: true,
+        left: 48,
+    };
+    let e = r.sum()?;
+    if r.peek().is_some() || p.vars.len() != n || !p.checks.is_empty() {
+        return Err(SYNTAX.into());
+    }
+    Ok((p, task, e))
 }

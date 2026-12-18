@@ -305,6 +305,35 @@ local release medians include construction of the index and exclude Lean.
 
 The extra work pays for parsing and deriving the test and bounds.
 
+## Can several possible values force one answer?
+
+Run `nietslov run composed-observations --output composed` with Lean
+4.37.1 on PATH. The [study](composed_observations.rs) compares
+`goal::discover_direct` and `goal::discover` on twelve requests under
+the same work limit. Direct search answers one. Composition preserves
+it and answers seven more. Both leave four open for ambiguity, an
+undefined root, an inconsistent system and an unbounded operand.
+
+In the fifth request, three sums A, B and C have possible values ±3,
+±7 and ±9. The original equations also require AB = 21 and BC = 63.
+Two of eight sign choices survive. Both give A³C³ = 19,683. The
+certificate records the three projections. Replay checks every choice
+and an assignment satisfying the original equations. Check the full
+conclusion with either verifier.
+
+```sh
+nietslov verify --verifier native - < composed/certificate4.json
+nietslov verify --verifier lean - < composed/certificate4.json
+```
+
+All eight certificates pass native and Lean verification. A separate
+control enumerates signed pairs for 33 systems and checks three
+observations per system. All 99 native results match. In seven local
+release samples the median search time for the twelve requests fell
+from 16.98 ms to 12.04 ms. The timing excludes proof verification and
+the generated controls. An individual request can cost more when the
+direct search fails and additional projections are attempted.
+
 ## Can the possible answers be finite when the state is not?
 
 Run `nietslov run observable-images --output images` with Lean 4.37.1
@@ -446,7 +475,8 @@ version answered 22, all checked by Lean. The other eight include a
 zero modulus, unsupported roots, a double factorial and an additional
 rounding requirement. The local release median per batch through
 `agent --jsonl` rose from 352 to 962 µs over seven alternating samples
-of 100 batches, excluding Lean.
+of 100 batches, excluding Lean. The later composition experiment also
+settles `Determine sqrt(x) given x=4`, bringing this set to 23 answers.
 
 ## Which statistics survive an unknown translation?
 

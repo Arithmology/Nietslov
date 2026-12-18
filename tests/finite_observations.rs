@@ -20,6 +20,7 @@ fn solved(q: &str) -> Certificate {
 #[test]
 fn lists_compose_and_preserve_multiplicity() {
     for (q, v) in [
+        ("Determine median(x,2,3) given x=1", "2"),
         ("Find the average of 6, 6, and -9", "1"),
         ("Evaluate mean(median(-3,4,0,2), range(7,3,7,-1))", "9/2"),
         ("Find the median of [4, -2, 4, 8, 1]", "4"),
@@ -108,7 +109,6 @@ fn a_convention_or_constraint_cannot_disappear() {
         "Evaluate product(0,1/0)",
         "Find mean(4,2) and explain",
         "Determine mean(x,y) given x-y=3",
-        "Determine median(x,2,3) given x=1",
         "Find pvar(2,5) given y=1 and y=3",
         "Solve sum(x,y)=3 over 0..2 over the reals",
         "Find 17%5",

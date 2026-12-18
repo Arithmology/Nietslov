@@ -172,6 +172,7 @@ pub(super) fn read(
         names: &mut names,
         definitions: defs,
         checks,
+        defer: false,
         symbols: None,
         left: 48,
     };

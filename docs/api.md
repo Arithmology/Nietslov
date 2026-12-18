@@ -257,8 +257,9 @@ nietslov verify --verifier lean - < goals/certificate5.json
 ```
 
 Use `goal::discover(problem, budget)` in Rust. Supply a complete request
-in the following language. No solver strategy or candidate answer enters
-a text request.
+in the following language. The engine discovers intermediate observations
+automatically. Use `goal::discover_direct` or `"strategy":"direct"` for a
+comparison with composition disabled.
 
 | Request | Required result |
 | --- | --- |
@@ -268,13 +269,14 @@ a text request.
 | Factor | A scalar and primitive linear factors with multiplicities |
 | Sum *expression* for i=A..B | A polynomial in the upper endpoint, the empty-range result and a value when B is numeric |
 | Determine *expression* given *equations* | One value shared by all solutions and an example establishing existence |
+| Image *expression* given *equations* | Every possible value and one assignment per value |
 
 Use single Latin letters, decimal or integer literals, parentheses, `+`,
 `-`, `*`, division by nonzero scalars and integer powers of magnitude 1–32.
 Negative powers require scalar bases. Write explicit products when in
 doubt. Adjacent coefficients and letters are allowed. Separate equations
 with semicolons. Simple inline LaTeX with braced fractions is supported.
-The language describes identities over fields of characteristic zero.
+Unrestricted polynomial identities hold over fields of characteristic zero.
 For a finite integer domain use the form below.
 
 The solver expands each equality as a polynomial equal to zero. It tries
@@ -619,8 +621,9 @@ echo '{"operation":"construct","problem":"Given x^2=1, find all possible values 
 ```
 
 Use `goal::discover` or `construct` with `Image EXPR given EQUATIONS`.
-The claim holds in every field of characteristic zero. `answer.values`
-lists the distinct values in increasing rational order. Each entry in
+For unrestricted polynomial observations the claim holds in every field
+of characteristic zero. `answer.values` lists the distinct values in
+increasing rational order. Each entry in
 `answer.examples` gives one assignment for the value at the same index.
 Empty arrays certify inconsistency. The examples need not exhaust the
 assignments. For the first request above the product is either −2 or 1,
@@ -657,7 +660,52 @@ search and the closing arithmetic checks. Unresolved factors, missing
 rational witnesses and exhausted resources can all give `unknown`.
 For example, the image of x² given x² = 2 depends on the field. The
 solver cannot give one set with rational witnesses for every field.
-The explicit integer domains of `Determine` retain their existing semantics.
+
+### Composed observations
+
+```sh
+nietslov construct '{"problem":"Determine abs(x+y) given x^2+y^2=65; x*y=28"}'
+echo '{"operation":"construct","problem":"Image max(x,y) given x+y=4 over 0..4"}' | nietslov agent
+nietslov run composed-observations --output composed
+nietslov verify --verifier native - < composed/certificate4.json
+nietslov verify --verifier lean - < composed/certificate4.json
+```
+
+The first request proves that the sum is either −11 or 11. Both give
+11 after taking the absolute value. The second returns 2, 3 and 4.
+Use explicit `Determine … given …` or `Image … given …` with polynomial
+equations. The engine can project operands, condition later projections
+on earlier values and reject combinations that violate a linking equation.
+A nonempty image requires a solution even for a component that
+contributes no operand.
+An undefined operation on any feasible branch leaves the request open.
+For example, `Determine sqrt(x) given x^2=4` has a negative branch.
+
+A depth-zero goal certificate may carry `composition` in place of
+`projection`. Its `plan` selects shared expressions, coordinates, a whole
+system, connected components or a finite integer index. Within each
+component coordinates follow their order of appearance in the givens.
+The `steps` list contains the ordered local images, examples and
+projection identities.
+The checker reconstructs each local question and every required child
+from the original request and preceding results. It checks the identities,
+tests every link and reconstructs the complete image and final witnesses.
+For the finite plan the steps are empty and replay rebuilds the index.
+Omitting a case or supplying an extra step invalidates the certificate.
+
+Lean proves the original conclusion, including an assignment for each
+reported value. Polynomial covers use characteristic-zero fields. Targets
+with deferred scalar operations use rational arithmetic and explicit
+domain conditions. Integer domains use bounded natural numbers and Lean
+checks any inferred bounds. The native checker and Lean export require
+no new search for a projection. Lean may need more resources for large
+case splits or boxes.
+
+The default 16,384 work units are shared across direct search, attempted
+plans, splits and joins. Larger systems reserve part of this allowance
+for composition. The direct control can therefore explore a single
+projection further. Each composition allows up to 128 projection steps,
+256 live rows and 256 distinct results. Exhaustion gives `unknown`.
 
 ### Observations and definitions
 
@@ -700,9 +748,10 @@ nietslov construct '{"problem":"Count x+y=choose(5,2) over nonnegative integers"
 echo '{"operation":"construct","problem":"Sum sqrt(4)*j for j=1..n"}' | nietslov agent
 ```
 
-These operations require arguments without free variables. They can occur
-inside larger expressions, including a constraint or function definition.
-The solver evaluates each occurrence before search. Lean checks the domain
+Arguments are normally closed and evaluated before search, including
+inside constraints and function definitions. A [composed observation](#composed-observations)
+can also evaluate these operations in the target after proving a finite
+set of possible arguments. Lean checks the domain
 and exact value together with the requested conclusion.
 
 | Expression | Domain and result |
@@ -715,8 +764,8 @@ and exact value together with the requested conclusion.
 | `mod(a,b)` | Nonnegative remainder for natural a and positive b |
 
 Numerators and denominators at these boundaries are limited to 1,024 bits.
-Write `3! = x` with a space to avoid `!=`. Double factorials, irrational
-roots and expressions such as `sqrt(x)` return `unknown`.
+Write `3! = x` with a space to avoid `!=`. Double factorials and irrational
+roots return `unknown`. `Determine sqrt(x) given x=4` returns 2.
 
 ### Observations of finite lists
 
@@ -743,10 +792,11 @@ compose with other expressions in a single request.
 
 Use the full phrases `population variance` or `sample variance` for a
 value request in prose. An unspecified variance convention or a sample
-of size one gives `unknown`. Order comparisons require closed rational
-entries. Lean independently sorts those values. Integer-domain
-goals accept sums, products, squares and dot products of integer
-expressions. They do not accept divisions or variances.
+of size one gives `unknown`. Order comparisons use rational entries,
+either closed or proved case by case in a composed target. Lean sorts
+them independently. Integer constraints accept sums, products, squares
+and dot products of integer expressions. They exclude divisions and
+variances.
 
 An attached percent sign divides by 100. Write `12.5% of 16` or
 `12.5% * 16`. An apparent remainder such as `17%5` is rejected.
@@ -904,6 +954,8 @@ uncollected terms. Bounds must fit in an unsigned 32-bit integer.
   solver first counts all feasible assignments. It then imposes the
   value observed at one witness and checks that the count is unchanged.
   No feasible assignment or more than one possible value gives `unknown`.
+- `Image` and composed targets evaluate the expression at each feasible
+  point within the work allowance, retaining one witness per value.
 
 The shared work allowance counts completed index states and addressed
 points. Each trial's `index` records bounds, states and the count, which

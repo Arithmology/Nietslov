@@ -181,7 +181,7 @@ pub(super) fn lean_variance(values: &[Expr], sample: bool, field: &str) -> Strin
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(super) enum Order {
+pub(in crate::goal) enum Order {
     Min,
     Max,
     Range,
@@ -200,7 +200,7 @@ impl Order {
         }
     }
 
-    pub(super) fn lean(self, xs: &[Expr]) -> String {
+    pub(in crate::goal) fn lean(self, xs: &[Expr]) -> String {
         let data = xs
             .iter()
             .map(|x| x.lean_over("Rat"))
@@ -217,6 +217,6 @@ impl Order {
     }
 }
 
-pub(super) const SORT: &str = "def place (x : Rat) : List Rat → List Rat
+pub(in crate::goal) const SORT: &str = "def place (x : Rat) : List Rat → List Rat
 | [] => [x]
 | y :: ys => if x ≤ y then x :: y :: ys else y :: place x ys\n";

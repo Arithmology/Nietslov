@@ -73,14 +73,14 @@ fn never_claim_completeness_from_samples() {
         "Image x given x*y=1",
         "Image x given x^2=2",
         "Image x given (x-8)*(x^2-3)=0",
-        "Image x given x^2=4 over 0..4",
+        "Image x given x^2=4 over 4..0",
         "Determine x given x^2=4",
         "Determine x^2 given x^2=2",
         "Determine x given x=1; x=9",
         "Image y given x=y",
         "Image 1/x given x=0",
         "Image x given x^2=4 assuming x is positive",
-        "Image x given x=2; x^2=4 over nonnegative integers",
+        "Image x given x=2; x^2=4 over nonnegative reals",
     ] {
         assert!(discover(q, DEFAULT_BUDGET).certificate.is_none(), "{q}");
     }
@@ -162,6 +162,7 @@ fn lean_proves_both_inclusions() {
         "Determine a+b+c+d+e+f given (a+b+c+d+e+f)^2=0",
         "Determine (x+y+z+w)^4 given (x+y+z+w)^4=1",
         "Image x given y=x^2; z=y^2; z^2=0",
+        "Determine x^6+z^6+y^6+w^6 given x^2+y^2=85; x*y=18; z^2+w^2=34; z*w=15",
     ] {
         assert!(lean::verify_goal(&solved(q)).unwrap(), "{q}");
     }
