@@ -1300,3 +1300,29 @@ explicit enumeration. It exceeds the Lean export limit.
 Seven timed samples of each method measure the median per question.
 The solver timing includes parsing and preparation. The direct loop
 is specific to the control. Neither timing includes certificate replay.
+
+## Does an expression keep its meaning in a larger question?
+
+Run `nietslov run expression-closure --output expressions` with Lean
+4.37.1 on PATH. The study puts the same 26 closed expressions in four
+contexts. Each independent control supplies a target for comparison
+only after discovery. A second group asks 12 combined questions. For
+example, a recurrence may have an unknown first term and an observed
+last term. The solver expands the dependencies and seeks the requested
+statistic over all admissible sequences.
+
+| Context | Previous verified | Current verified |
+|---|---:|---:|
+| Evaluate | 26/26 | 26/26 |
+| Model | 10/26 | 26/26 |
+| Theory | 9/26 | 26/26 |
+| Space | 9/26 | 26/26 |
+| Combined questions | 0/12 | 12/12 |
+
+The previous version is commit `36d469dbbf3bf3e996bb281d8594f98a66fd15ae`.
+Each of its other requests was unanswered. To repeat the comparison, send
+the `problem` of each case in `result.json` through the previous installed
+`construct` operation. Check every returned certificate natively and with
+Lean. The current study requires all 116 checks to pass on both verifiers.
+These are designed checks of expression composition. They cannot establish
+a general solve rate or accuracy on English questions.

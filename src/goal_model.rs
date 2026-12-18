@@ -70,33 +70,10 @@ impl Reader<'_> {
 
     pub(super) fn symbol(&mut self, symbols: &Symbols) -> Result<Expr> {
         let id = self.identifier().to_owned();
-        if matches!(
-            id.as_str(),
-            "mean" | "sum" | "sumsq" | "product" | "sqrt" | "abs"
-        ) && !symbols.contains_key(&id)
-        {
+        // A declared object (including a polynomial or sequence) owns its
+        // name. All other calls use the same expression reader as Evaluate.
+        if self.peek() == Some('(') && !symbols.contains_key(&id) {
             return self.reduction(&id);
-        }
-        if matches!(id.as_str(), "total" | "avg") && self.eat('(') {
-            let Some(Object::Sequence(_, len, xs)) = symbols.get(self.identifier()) else {
-                return Err(INVALID.into());
-            };
-            if xs.len() != *len {
-                return Err("unfinished sequence".into());
-            }
-            if !self.eat(')') {
-                return Err(SYNTAX.into());
-            }
-            let sum = xs
-                .iter()
-                .cloned()
-                .reduce(|a, b| binary('+', a, b))
-                .ok_or(INVALID)?;
-            return Ok(if id == "avg" {
-                binary('/', sum, number(xs.len()))
-            } else {
-                sum
-            });
         }
         let index = |arg: Expr| -> Result<usize> {
             let q = scalar::closed(&arg)?;
@@ -133,12 +110,14 @@ impl Reader<'_> {
             Object::Sequence(series, _, xs) if self.eat('(') => {
                 let arg = self.group(')')?;
                 let j = index(arg.clone())?;
-                let Some(Expr::Number(q)) = j.checked_sub(1).and_then(|k| xs.get(k)) else {
+                let Some(entry) = j.checked_sub(1).and_then(|k| xs.get(k)) else {
                     return Err("sequence index out of bounds".into());
                 };
-                self.checks
-                    .push(Check::entry(*series, j, arg, q.clone(), false));
-                Ok(Expr::Number(q.clone()))
+                self.checks.push(match entry {
+                    Expr::Number(q) => Check::entry(*series, j, arg, q.clone(), false),
+                    _ => Check::evaluation(arg, Q::from_integer(j.into())),
+                });
+                Ok(entry.clone())
             }
             _ => Err("invalid object use".into()),
         }
@@ -540,10 +519,16 @@ impl<'a> Model<'a> {
         for j in 1..=n {
             self.symbols.insert("i".into(), Object::Scalar(number(j)));
             let rhs = self.expr(init.get(j - 1).copied().or(step).ok_or(INVALID)?)?;
-            let value = scalar::closed(&rhs)?;
-            self.checks
-                .push(Check::entry(series, j, rhs, value.clone(), true));
-            let x = Expr::Number(value);
+            // Keep a symbolic entry as a bounded polynomial expression.
+            // Closed entries retain the independent step checks in Lean.
+            let x = if rhs.depends_on_variables() {
+                rhs
+            } else {
+                let value = scalar::closed(&rhs)?;
+                self.checks
+                    .push(Check::entry(series, j, rhs, value.clone(), true));
+                Expr::Number(value)
+            };
             self.domain(kind, &x)?;
             let Some(Object::Sequence(_, _, xs)) = self.symbols.get_mut(*key) else {
                 return Err(INVALID.into());

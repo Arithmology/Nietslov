@@ -471,8 +471,8 @@ single consistent system of units.
   the compiled model.
 - State simultaneous comparisons and equations. Use the scalar expression
   syntax of [Model](#relational-models) with explicit multiplication.
-  This version accepts scalar attributes, `sum`, `mean`, `product`,
-  `sumsq` and closed `abs` and `sqrt`. No implicit unit conversions.
+  Each attribute is a scalar wherever an expression accepts one.
+  Unit conversions are never implicit.
   The last clause requests one scalar value.
 
 The compiler first binds literal observations, then looks for equalities
@@ -516,7 +516,7 @@ to the original wording, including units, object identity and domain.
 | `poly f 2`, `poly g <=3` | Unspecified polynomials of exact or bounded degree. `f(7)` evaluates and `f[2]` refers to the quadratic coefficient. |
 | `point A`, `point B=u,v` | Unknown or given point with coordinates `A.x`, `A.y`. |
 | `seq integer a 4=4,3,7,9` | Four entries in order. `a(1)` is first. `total(a)` and `avg(a)` require a complete sequence. |
-| `seq real b 6=1\|b(i-1)/2` | Initial terms before the bar, then the update for each remaining one-based index `i`. Each term is closed and may depend on earlier terms. |
+| `seq real b 6=1\|b(i-1)/2` | Initial terms before the bar, then the update for each remaining one-based index `i`. Terms may depend on earlier terms and scalar unknowns. Indices must be closed. |
 | `rate(a,t,r)`, `ratio(a,b,c,d)` | Uniform amount over positive duration, or equal ratios with both divisors nonzero. |
 | `distance(A,B,d)`, `midpoint(A,B,M)`, `collinear(A,B,C)` | Nonnegative Euclidean distance, midpoint or collinearity. |
 | `parallel(A,B,C,D)`, `perpendicular(A,B,C,D)` | Directions of AB and CD, each with distinct endpoints. Parallel includes coincident lines. |
@@ -525,8 +525,19 @@ to the original wording, including units, object identity and domain.
 
 Use `=`, `!=`, `<`, `<=`, `>` or `>=` for one comparison. Write
 multiplication explicitly. Division requires a nonzero constant divisor.
-Use powers from 1 to 32, sum, product, mean, sumsq and closed abs and
-sqrt. Names start with an ASCII letter followed by ASCII letters, digits
+Use powers from 1 to 32. Model, Theory and Space share the same scalar
+operations as Evaluate. Variance, dot products, determinants and traces
+accept polynomial entries. Order statistics, rounding, absolute value,
+square roots and natural-number operations require closed arguments.
+For example, `Space x,y in 1..3; probability det([[x,1],[y,1]])=0`
+returns 1/3. An unsupported operation on a bound variable stays unresolved.
+
+A complete Model sequence can supply the entries to `sum`, `product`, `mean`,
+`sumsq`, `pvar`, `svar`, `min`, `max`, `range` or `median`, subject to the same
+restrictions. For example, `Model real x; seq real a 4=x|a(i-1)+3; a(4)=17; find mean(a)`
+determines the starting term and returns 25/2.
+
+Names start with an ASCII letter followed by ASCII letters, digits
 or underscores, up to 24 characters. Keywords, built-ins and i are reserved.
 Each request has at most 1024 bytes, eight unknown scalar coordinates
 including coefficients, eight equality rows, 64 terms per sequence and
@@ -534,8 +545,10 @@ including coefficients, eight equality rows, 64 terms per sequence and
 
 **Proof boundary.** Scalar and point bindings expand structurally.
 A polynomial of exact degree requires a nonzero leading coefficient.
-Sequence terms are evaluated once, with separate closed checks on steps
-and indexed lookups. A closed model returns a value. With unknowns,
+Closed sequence terms are evaluated once, with separate checks on steps
+and indexed lookups. Each symbolic term expands into its defining expression
+with the original domain guard. Lean checks the expanded polynomial and
+the closed indices. A closed model returns a value. With unknowns,
 a determined answer includes an admissible assignment. The equality
 proof can cover a larger domain. One rational witness must satisfy
 every original comparison and integrality requirement. The existence
