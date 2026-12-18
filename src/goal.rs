@@ -33,6 +33,8 @@ pub enum Goal {
     Determine,
     Count,
     Factor,
+    Matrix,
+    Eigenvalues,
     Sum,
     Derivative,
     Integral,
@@ -96,6 +98,24 @@ pub enum Answer {
         primitive: Vec<String>,
         value: String,
     },
+    Eigenvalues {
+        roots: Vec<(String, usize)>,
+    },
+    Rank {
+        rank: usize,
+        independent_rows: Vec<usize>,
+        weights: Vec<Vec<String>>,
+    },
+    Inverse {
+        entries: Vec<Vec<String>>,
+    },
+    Singular {
+        left_kernel: Vec<String>,
+    },
+    Nullspace {
+        basis: Vec<Vec<String>>,
+        free_columns: Vec<usize>,
+    },
     Empty,
     All,
 }
@@ -139,6 +159,7 @@ struct Problem {
     checks: Vec<input::Check>,
     task: Goal,
     sum: Option<sum::Range>,
+    matrix: Option<input::Matrix>,
     calculus: Option<calculus::Operation>,
     finite: Option<finite::Domain>,
     target: Option<(input::Expr, Terms, Int)>,
@@ -367,6 +388,9 @@ impl Problem {
         if depth != 0 {
             return Ok(None);
         }
+        if let Some(matrix) = &self.matrix {
+            return matrix.discover(left, trace).map(Some);
+        }
         if let Some(op) = &self.calculus {
             return op.discover(self, left, trace).map(Some);
         }
@@ -493,6 +517,9 @@ impl Certificate {
         if let Some(domain) = p.finite {
             return finite::proof(&p, domain, &self.answer);
         }
+        if let Some(matrix) = &p.matrix {
+            return matrix.proof(&p, &self.answer);
+        }
         let n = p.vars.len();
         let params = if n == 0 {
             String::new()
@@ -515,7 +542,7 @@ impl Certificate {
                 value,
                 ..
             } => return sum::proof(&p, coefficients, value.as_deref()),
-            Answer::Roots { roots, .. } => roots
+            Answer::Roots { roots, .. } | Answer::Eigenvalues { roots } => roots
                 .iter()
                 .map(|(r, _)| format!("v0 = ({r} : K)"))
                 .collect::<Vec<_>>()
@@ -532,6 +559,10 @@ impl Certificate {
                 }
                 product
             }
+            Answer::Rank { .. }
+            | Answer::Nullspace { .. }
+            | Answer::Inverse { .. }
+            | Answer::Singular { .. } => return Err("missing matrix".into()),
             Answer::Count { .. } | Answer::Points { .. } => {
                 return Err("missing finite domain".into())
             }
@@ -570,7 +601,10 @@ impl Certificate {
             Answer::Empty => "False".into(),
             Answer::All => "True".into(),
         };
-        let claim = if matches!(p.task, Goal::Solutions | Goal::Determine) {
+        let claim = if matches!(
+            p.task,
+            Goal::Solutions | Goal::Determine | Goal::Eigenvalues
+        ) {
             let lhs = p
                 .original
                 .iter()
@@ -587,7 +621,8 @@ impl Certificate {
                     "(({lhs}) → {} = {rhs}) ∧ (∃ {binders} : K, {instance})",
                     target.lean()
                 )
-            } else if let Answer::Roots { roots, .. } = &self.answer {
+            } else if let Answer::Roots { roots, .. } | Answer::Eigenvalues { roots } = &self.answer
+            {
                 // The equivalence alone would omit the multiplicities.
                 let (terms, den) = &p.rows[0];
                 let scale = Q::new(terms.last().unwrap().1.clone(), den.clone());

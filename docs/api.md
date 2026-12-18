@@ -428,6 +428,42 @@ An attached percent sign divides by 100. Write `12.5% of 16` or
 `12.5% * 16`. An apparent remainder such as `17%5` is rejected.
 Percentages return exact rational values.
 
+### Matrix observations
+
+```sh
+nietslov construct '{"problem":"Find the rank of [[2,4,0],[1,2,0],[0,0,3]]"}'
+nietslov construct '{"problem":"Compute inverse([[2,-1],[-4,2]])"}'
+nietslov construct '{"problem":"Evaluate $\\det\\begin{pmatrix} 3 & 4 \\\\ 2 & 5 \\end{pmatrix}$"}'
+echo '{"operation":"construct","problem":"Find the eigenvalues of [[2,1],[0,2]]"}' | nietslov agent
+```
+
+Use a rectangular list of nonempty rows. In the table, replace A with
+the entire matrix. The reader also accepts a single TeX `matrix`,
+`pmatrix` or `bmatrix` environment. Indices start at zero.
+
+| Request | Result |
+|---|---|
+| `Evaluate rank(A)` | Number of independent rows, their indices and weights reconstructing every row |
+| `Evaluate nullspace(A)` | Basis vectors as rows and the free columns used to read their coefficients |
+| `Evaluate inverse(A)` | Entries of the two-sided inverse or a nonzero left kernel vector proving singularity |
+| `Evaluate charpoly(A)` | Coefficients and powers of the characteristic polynomial det(tI − A) |
+| `Evaluate eigenvalues(A)` | Complete list of eigenvalues with algebraic multiplicities when the characteristic polynomial splits over the rationals |
+| `det(A)`, `trace(A)` | Scalar expressions that can also appear in equations, observations, counts and calculus |
+
+Rank and nullspace accept rectangular matrices. The other operations
+require square matrices. Each dimension is at most six, reduced to
+four for determinants, characteristic polynomials and eigenvalues.
+The ordinary expression limits also apply. Only determinants and
+traces allow unknown entries. For example, `Determine det([[u,v],[1,1]])
+given u-v=11` has the value 11 while both entries remain free.
+
+Rank and nullspace cost one unit per entry. Inversion also charges
+for the identity matrix. Polynomial goals use their existing budgets.
+Lean checks row reconstruction and independence, equivalence to the
+nullspace parametrization, both inverse products or a nonzero
+annihilator. Determinants are translated to polynomial expressions by
+cofactor expansion. Lean checks the resulting equations and identities.
+
 ### Polynomial calculus
 
 ```sh

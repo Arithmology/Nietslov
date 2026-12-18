@@ -6,6 +6,9 @@ use serde_json::{json, Value};
 
 #[path = "goal_list.rs"]
 mod list;
+#[path = "goal_matrix.rs"]
+mod matrix;
+pub(super) use matrix::Matrix;
 #[path = "goal_request.rs"]
 mod request;
 #[path = "goal_scalar.rs"]
@@ -340,6 +343,13 @@ fn notation(s: &str) -> Result<String> {
     if s.contains('@') || s.contains("!=") {
         return Err(SYNTAX.into());
     }
+    let matrix;
+    let s = if s.contains("\\begin{") {
+        matrix = matrix::notation(s)?;
+        matrix.as_str()
+    } else {
+        s
+    };
     Ok(s.replace("\\times", "*")
         .replace("\\%", "%")
         .replace("% of ", "%*")
@@ -538,6 +548,11 @@ fn direct(text: &str) -> Result<Problem> {
         return Err("integer domain required".into());
     }
     let normalized = notation(body)?;
+    if task == Goal::Value {
+        if let Some(matrix) = matrix::read(&normalized, &defs, &mut checks)? {
+            return matrix.problem(checks);
+        }
+    }
     let (sum, normalized, grouped) = Range::parse(&mut task, &normalized)?;
     let mut vars = vec![];
     if let Some(name) = calculation.as_ref().and_then(|c| c.variable) {
@@ -638,6 +653,7 @@ fn direct(text: &str) -> Result<Problem> {
         checks,
         task,
         sum,
+        matrix: None,
         calculus: calculation.map(|c| c.op),
         finite,
         target,

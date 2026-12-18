@@ -30,7 +30,7 @@ const LIMIT: usize = 12;
 const EXHAUSTED: &str = "budget exhausted";
 
 pub(super) fn applies(p: &Problem) -> bool {
-    p.task == Goal::Factor
+    matches!(p.task, Goal::Factor | Goal::Eigenvalues)
         || (p.task == Goal::Solutions
             && p.finite.is_none()
             && p.rows.len() == 1
@@ -98,6 +98,8 @@ fn complete(
             scalar: Q::new(poly.remove(0), p.rows[0].1.clone()).to_string(),
             factors,
         }
+    } else if p.task == Goal::Eigenvalues {
+        Answer::Eigenvalues { roots }
     } else {
         Answer::Roots { variable, roots }
     })
@@ -160,15 +162,17 @@ pub(super) fn discover(
 pub(super) fn verify(p: &Problem, answer: &Answer) -> bool {
     let small = |s: &str| (s.len() <= 64).then(|| s.parse::<Int>().ok()).flatten();
     let candidates: Option<Vec<Q>> = match answer {
-        Answer::Roots { roots, .. } if roots.len() <= LIMIT => roots
-            .iter()
-            .map(|(r, _)| {
-                if r.len() > 128 {
-                    return None;
-                }
-                r.parse().ok()
-            })
-            .collect(),
+        Answer::Roots { roots, .. } | Answer::Eigenvalues { roots } if roots.len() <= LIMIT => {
+            roots
+                .iter()
+                .map(|(r, _)| {
+                    if r.len() > 128 {
+                        return None;
+                    }
+                    r.parse().ok()
+                })
+                .collect()
+        }
         Answer::Factors { factors, .. } if factors.len() <= LIMIT => factors
             .iter()
             .map(|f| {

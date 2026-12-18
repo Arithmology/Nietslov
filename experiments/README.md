@@ -305,6 +305,34 @@ local release medians include construction of the index and exclude Lean.
 
 The extra work pays for parsing and deriving the test and bounds.
 
+## Which matrix observations share a representation?
+
+Run `nietslov run matrix-observations --output matrices` with Lean
+4.37.1 on PATH. The [study](matrix_observations.rs) asks for different
+conclusions from exact matrix data. Rank uses the independent rows of
+the shared factorization. Inversion asks for all identity rows in those
+coordinates. A dependent row supplies a left kernel vector when the
+matrix is singular. Factoring the columns gives the nullspace. Run
+`(cd matrices && lean Proof8.lean)` to check a complete parametrization.
+
+For unknown entries, the determinant and trace become expressions
+in the original variables. The same determinant expansion on tI − A
+gives a characteristic polynomial. Eigenvalue discovery must account
+for its entire degree, including repeated factors.
+
+The previous release answered none of 40 independent requests. This
+version answered 29, all checked by Lean. The other eleven include
+invalid shapes, undefined entries, a specified field or method and
+incomplete factorizations. For every two-by-two matrix with entries in
+{−1, 0, 1}, independent formulas check determinant, rank, nullity and
+the inverse or singularity decision. All 324 controls agreed.
+
+Over seven alternating samples of 100 batches, the median time per
+40 requests through the installed release `agent --jsonl` interface
+rose from 417 to 1,541 µs. On the preceding 30 calculus requests the
+median moved from 554 to 551 µs with byte-identical responses. These
+measurements exclude Lean.
+
 ## Can one polynomial representation prove slopes and integrals?
 
 Run `nietslov run polynomial-calculus --output calculus` with Lean
