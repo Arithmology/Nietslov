@@ -4,6 +4,7 @@ pub mod closure;
 pub mod construction;
 pub mod exclusion;
 pub mod finite;
+pub mod goal;
 pub mod grid;
 pub mod history;
 pub mod induction;

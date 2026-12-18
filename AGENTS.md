@@ -45,6 +45,13 @@ with a reproducible experiment in the same pull request.**
 
 ## Experiments
 
+- Keep Math in Steps as an external evaluation set. Never derive engine
+  rules, choices, fixtures or training data from its problems, solutions
+  or traces. Develop on independent inputs. Freeze the installed revision
+  first. For every benchmark run assign a fresh isolated sub-agent and
+  follow [the fixed protocol](benchmarks/TEMPLATE.md) verbatim. Report
+  each group of 60 and separate autonomous answers from assisted controls.
+
 - Every experiment must be fully reproducible through the installed
   `nietslov` CLI. Bundle its inputs, declare its dependencies, document
   the command and verify it from outside the checkout.

@@ -31,6 +31,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::constructions),
     },
     Experiment {
+        name: "goal-discovery",
+        title: "When does a different representation settle the original question?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::goal_discovery),
+    },
+    Experiment {
         name: "auxiliary-questions",
         title: "Can a stronger question make a blocked construction possible?",
         requires: &["Lean 4.37.1"],
@@ -321,18 +327,27 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
             fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
         fs::create_dir(dir).map_err(|e| e.to_string())?;
-        if matches!(name, "constructions" | "auxiliary-questions") {
+        if matches!(
+            name,
+            "constructions" | "auxiliary-questions" | "goal-discovery"
+        ) {
             fs::write(dir.join("lean-toolchain"), crate::lean::TOOLCHAIN)
                 .map_err(|e| e.to_string())?;
             for (i, case) in result["cases"].as_array().unwrap().iter().enumerate() {
-                if let Some(cert) = case.get("certificate") {
-                    let c = crate::wire::parse_family(cert)?;
+                if let Some(cert) = case.get("certificate").filter(|c| !c.is_null()) {
+                    let source = if cert["schema"] == crate::goal::SCHEMA {
+                        serde_json::from_value::<crate::goal::Certificate>(cert.clone())
+                            .map_err(|e| e.to_string())?
+                            .lean_source()?
+                    } else {
+                        crate::wire::parse_family(cert)?.lean_source()?
+                    };
                     fs::write(
                         dir.join(format!("certificate{i}.json")),
                         format!("{cert}\n"),
                     )
                     .map_err(|e| e.to_string())?;
-                    fs::write(dir.join(format!("Proof{i}.lean")), c.lean_source()?)
+                    fs::write(dir.join(format!("Proof{i}.lean")), source)
                         .map_err(|e| e.to_string())?;
                 }
             }

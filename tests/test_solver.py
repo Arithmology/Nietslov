@@ -209,6 +209,13 @@ class InterfaceTests(TestCase):
         params["updates"].append([0, 2])
         self.assertFalse(ns.exclusion(**params, proof=proof)["valid"])
 
+    def test_text_goal_answers_are_bound_to_the_input(self):
+        question = "Solve u*v=20; u*v-u=10"
+        result = ns.construct(question)
+        self.assertEqual(result["answer"]["values"], {"u": "10", "v": "2"})
+        self.assertEqual(ns.verify(result["certificate"])["problem"], question)
+        self.assertEqual(ns.construct(question, budget=0)["status"], "unknown")
+
     def test_auxiliary_questions_replay_the_requested_claim(self):
         question = {"run": {"power": 3, "counts": [4, 4]}}
         self.assertEqual(ns.construct(question, strategy="direct")["status"], "unknown")

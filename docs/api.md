@@ -35,7 +35,7 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 | `spectrum` | `system`, optional `answers`, `budget` | [Discover a common domain](#discovering-a-common-domain), its values and possible zero tests. |
 | `questions` | `polynomials`, optional `budget`, or `certificate` and `answers` | [Discover which zero tests suffice](#discovering-relations-between-questions) or complete partial answers. |
 | `reduce` | `branches`, `through`, `depth`, optional `extra`, `budget`, or `certificate` and `starts` | [Discover or apply reductions](#reducing-whole-progressions) to smaller starts. |
-| `construct` | `problem`, optional `budget`, `strategy` | [Infinite family](#discovering-infinite-families) with a certificate, or `unknown`, plus search evidence. |
+| `construct` | `problem`, optional `budget`, `strategy` | [Exact result](#asking-for-a-mathematical-result) for text, or [infinite family](#discovering-infinite-families) for power sums. Includes evidence or an inconclusive outcome. |
 | `certify` | `seeds`, `updates`, `target`, optional `budget` | A [portable limit certificate](#portable-certificates). |
 | `verify` | `certificate`, optional `verifier` | Checked problem, verifier (`native` by default or `lean`) and `valid`. |
 | `lean_source` | `certificate` | Self-contained Lean source string. |
@@ -245,6 +245,60 @@ the property for every t. Invalid evidence cannot be exported as a proof.
 Rust callers use `reduction::discover`, `Certificate::{apply,verify,lean_source}`,
 `wire::{reduction_certificate,parse_reduction}` and `lean::verify_reduction`.
 The Python binding exposes `nietslov.reduce` with the same argument names.
+
+## Asking for a mathematical result
+
+```sh
+nietslov construct '{"problem":"Evaluate (17-5/2)*(-1/3)"}'
+echo '{"operation":"construct","problem":"Determine r^2-s^2 given r-s=0"}' | nietslov agent
+nietslov construct '{"problem":"Solve a*b=22; a*b-a=11"}'
+nietslov run goal-discovery --output goals
+nietslov verify --verifier lean - < goals/certificate5.json
+```
+
+Use `goal::discover(problem, budget)` in Rust. Supply a complete request
+in the following language. No solver strategy or candidate answer enters
+a text request.
+
+| Request | Required result |
+| --- | --- |
+| Evaluate, Compute, Calculate or Find | An exact rational value for a closed expression |
+| Expand or Simplify | Polynomial coefficients with their exponent vectors in first variable order, or a scalar |
+| Solve | A unique assignment, all assignments or the empty set |
+| Determine *expression* given *equations* | One value shared by all solutions and an example establishing existence |
+
+Use single Latin letters, decimal or integer literals, parentheses, `+`,
+`-`, `*`, division by nonzero scalars and integer powers of magnitude 1–32.
+Negative powers require scalar bases. Write explicit products when in
+doubt. Adjacent coefficients and letters are allowed. Separate equations
+with semicolons. Simple inline LaTeX with braced fractions is supported.
+The language describes identities over fields of characteristic zero.
+Additional domain conditions such as integrality require separate support.
+
+The solver expands each equality as a polynomial equal to zero. It tries
+the original equations and then products with monomials of total degree
+at most one and two. Every monomial has a shared coordinate. All actual
+solutions satisfy this linear system with the constant coordinate fixed
+to one. The converse can fail. The engine checks a proposed point in
+the original equations. For a requested quantity it also checks that
+every free direction leaves its value unchanged. An inconsistent system
+cannot justify an arbitrary value.
+
+The budget counts matrix entries across trials, up to 16,384 by default
+and at most, or one normalization for a scalar or polynomial. Parsing and
+expansion have separate limits including 1,024 input bytes, eight variables,
+eight equations, 128 nonconstant coordinates and 4,096 uncollected terms
+per expression. Exceeding a limit, an unsupported request or an insufficient
+representation returns `unknown` with a reason. Multiple isolated solutions
+and arbitrary solution families can remain unresolved.
+
+For `found`, compare the certificate's `problem` and `answer` to the request
+and returned result. The portable `nietslov/goal/v1` certificate gives the
+depth to replay. Native verification reconstructs just that representation.
+Lean proves the parsed identity, solution equivalence or forced value with
+existence directly. The translation from text to mathematics is outside the
+Lean proof. Inspect it using `lean_source`. An external proof that fails
+to compile is a verification error.
 
 ## Discovering infinite families
 

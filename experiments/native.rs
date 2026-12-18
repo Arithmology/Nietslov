@@ -170,6 +170,8 @@ mod blindspots;
 mod constructions;
 #[path = "exploration.rs"]
 mod exploration;
+#[path = "goal_discovery.rs"]
+mod goal_discovery;
 #[path = "histories.rs"]
 mod histories;
 #[path = "implications.rs"]
@@ -202,6 +204,7 @@ pub use auxiliary_questions::study as auxiliary_questions;
 pub use blindspots::blindspots;
 pub use constructions::study as constructions;
 pub use exploration::exploration;
+pub use goal_discovery::study as goal_discovery;
 pub use histories::histories;
 pub use implications::implications;
 pub use induction::induction;

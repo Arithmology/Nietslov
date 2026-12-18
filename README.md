@@ -32,6 +32,24 @@ Given a bounded polynomial inequality it can count the solutions and read one by
 Every experiment tries to improve what the engine can do. [Every change to
 the engine comes with a reproducible experiment.](AGENTS.md)
 
+## Can the answer be known when the inputs are not?
+
+```sh
+nietslov construct '{"problem":"Determine (r+s)^2 given r+s=13"}'
+nietslov construct '{"problem":"Solve p*q=63; p^2*q=441"}'
+```
+
+In the first question neither variable has a unique value. Nietslov
+discovers that the requested expression must be 169. In the second it
+finds both unknowns, p = 7 and q = 9. It builds new equations from the
+ones supplied, represents repeated products once and checks the result
+against the original request. A [small expression language](docs/api.md#asking-for-a-mathematical-result)
+specifies the task. Unrecognized requests return `unknown`.
+
+Run `nietslov run goal-discovery --output goals` with Lean 4.37.1 to
+replay [the experiment](experiments/README.md#which-quantity-is-determined)
+and verify the original claims.
+
 ## Start with a reading
 
 From a checkout with [Rust](https://rustup.rs/) installed, run

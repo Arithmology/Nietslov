@@ -256,6 +256,34 @@ The forward path also classifies actions. Both methods agree on class
 counts and future outputs. Counting shows that compression can disappear.
 The number of boundaries can grow linearly with the largest threshold.
 
+## Which quantity is determined?
+
+Run `nietslov run goal-discovery --output goals` with Lean 4.37.1 on PATH.
+The [study](goal_discovery.rs) supplies 16 independent requests. The
+previous release rejected all 16 text inputs. The first representation
+settles six. Multiplying the equations by single variables settles three
+more. Allowing products of two variables settles one more. Lean verifies
+all ten statements independently. Run `(cd goals && lean Proof6.lean)`
+to check the two-variable example without Nietslov.
+
+For p·q = 63 and p²·q = 441, the two monomials initially behave like
+independent quantities. Multiplying the first equation by p relates
+them and forces p. A further product determines q. The solver checks
+the point against both original equations. In another case the equations
+force t = 3 and t² = 8. The linear representation is consistent, yet
+the original equations have no solution.
+
+The solver returns no value for inconsistent premises or a variable
+difference when only a sum is known. It also leaves a product constraint,
+a two-root equation, division by a variable and a restricted integer
+domain unanswered. These six cases remain in the evidence.
+
+The control repeats each input with only enough work for its initial
+representation. Local release medians per batch were 159 µs for the
+control and 348 µs for the full search, excluding Lean and I/O. Both
+paths include parsing and preparation. The external evaluation set is
+kept separate from this study.
+
 ## Can the solver discover a construction from the question alone?
 
 Run `nietslov run constructions --output families` with Lean 4.37.1 on PATH.

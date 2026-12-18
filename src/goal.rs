@@ -1,0 +1,408 @@
+//! Discover a representation subject to the requested mathematical conclusion.
+//! A linear relaxation can exclude solutions or force coordinates. It cannot
+//! establish existence. Check every forced point against the original rows.
+use crate::{linear, polynomial::Terms, Int, Rational as Q, Result};
+use indexmap::IndexSet;
+use num_traits::Zero;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+#[path = "goal_input.rs"]
+mod input;
+
+pub const SCHEMA: &str = "nietslov/goal/v1";
+pub const DEFAULT_BUDGET: usize = 16_384;
+const DEPTH: usize = 2;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Goal {
+    Value,
+    Polynomial,
+    Solutions,
+    Determine,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Answer {
+    Value {
+        value: String,
+    },
+    Polynomial {
+        variables: Vec<String>,
+        terms: Vec<(Vec<usize>, String)>,
+    },
+    Unique {
+        values: BTreeMap<String, String>,
+    },
+    Determined {
+        value: String,
+        example: BTreeMap<String, String>,
+    },
+    Empty,
+    All,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Certificate {
+    pub schema: String,
+    pub problem: String,
+    pub depth: usize,
+    pub answer: Answer,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Trial {
+    pub depth: usize,
+    pub equations: usize,
+    pub coordinates: usize,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Discovery {
+    pub goal: Option<Goal>,
+    pub work: usize,
+    pub trials: Vec<Trial>,
+    pub reason: Option<String>,
+    pub certificate: Option<Certificate>,
+}
+
+struct Problem {
+    task: Goal,
+    target: Option<(input::Expr, Terms, Int)>,
+    vars: Vec<String>,
+    original: Vec<input::Expr>,
+    rows: Vec<(Terms, Int)>,
+}
+
+fn coordinate(n: usize, i: usize) -> Vec<usize> {
+    let mut m = vec![0; n];
+    m[i] = 1;
+    m
+}
+
+impl Problem {
+    fn normalized(&self) -> Answer {
+        let (terms, den) = &self.rows[0];
+        let exact = |c: &Int| Q::new(c.clone(), den.clone()).to_string();
+        if self.vars.is_empty() {
+            return Answer::Value {
+                value: terms.first().map_or_else(|| "0".into(), |(_, c)| exact(c)),
+            };
+        }
+        Answer::Polynomial {
+            variables: self.vars.clone(),
+            terms: terms.iter().map(|(m, c)| (m.clone(), exact(c))).collect(),
+        }
+    }
+
+    fn satisfies(&self, point: &[Q]) -> bool {
+        self.rows.iter().all(|(terms, _)| {
+            terms
+                .iter()
+                .map(|(m, c)| {
+                    m.iter()
+                        .zip(point)
+                        .filter(|(p, _)| **p != 0)
+                        .fold(Q::from_integer(c.clone()), |v, (&p, x)| v * x.pow(p as i32))
+                })
+                .sum::<Q>()
+                .is_zero()
+        })
+    }
+
+    // Multiply zero equations by all monomials up to a small total degree.
+    // Order original coordinates first and the unit last. Each monomial
+    // occurring anywhere in a round is represented by a single column.
+    fn trial(
+        &self,
+        depth: usize,
+        remaining: &mut usize,
+        trials: &mut Vec<Trial>,
+    ) -> Result<Option<Answer>> {
+        let n = self.vars.len();
+        let zero = vec![0; n];
+        let mut shifts = vec![zero.clone()];
+        if depth >= 1 {
+            shifts.extend((0..n).map(|i| coordinate(n, i)));
+        }
+        if depth >= 2 {
+            for i in 0..n {
+                for j in i..n {
+                    let mut m = coordinate(n, i);
+                    m[j] += 1;
+                    shifts.push(m);
+                }
+            }
+        }
+        let mut columns: IndexSet<Vec<usize>> = (0..n).map(|i| coordinate(n, i)).collect();
+        if let Some((_, target, _)) = &self.target {
+            columns.extend(
+                target
+                    .iter()
+                    .filter(|(m, _)| m != &zero)
+                    .map(|(m, _)| m.clone()),
+            );
+            if columns.len() > 128 {
+                return Err("coordinate limit".into());
+            }
+        }
+        let mut sparse = vec![];
+        for shift in shifts {
+            for (terms, _) in &self.rows {
+                if terms.is_empty() {
+                    continue;
+                }
+                let mut row = vec![];
+                for (powers, c) in terms {
+                    let m: Vec<_> = powers.iter().zip(&shift).map(|(a, b)| a + b).collect();
+                    let index = if m == zero {
+                        None
+                    } else {
+                        Some(columns.insert_full(m).0)
+                    };
+                    row.push((index, c));
+                    if columns.len() > 128 {
+                        return Err("coordinate limit".into());
+                    }
+                }
+                sparse.push(row);
+            }
+        }
+        let width = columns.len() + 1;
+        let cost = (width * sparse.len()).max(1);
+        *remaining = remaining.checked_sub(cost).ok_or("budget exhausted")?;
+        trials.push(Trial {
+            depth,
+            equations: sparse.len(),
+            coordinates: width,
+        });
+        if sparse.is_empty() && self.target.is_none() {
+            return Ok(Some(Answer::All));
+        }
+        let mut rows = vec![vec![Q::zero(); width]; sparse.len()];
+        if rows.is_empty() {
+            rows.push(vec![Q::zero(); width]);
+        }
+        for (out, terms) in rows.iter_mut().zip(sparse) {
+            for (j, c) in terms {
+                out[j.unwrap_or(width - 1)] = Q::from_integer(c.clone());
+            }
+        }
+        let kernel = linear::nullspace(&rows)?;
+        // A genuine solution gives a kernel vector whose last entry is
+        // one. If that entry cannot vary, the equations are inconsistent.
+        if kernel.free.last() != Some(&(width - 1)) {
+            if self.target.is_some() {
+                return Err("inconsistent conditions".into());
+            }
+            return Ok(Some(Answer::Empty));
+        }
+        let (origin, directions) = kernel.basis.split_last().unwrap();
+        let assignment = || {
+            self.vars
+                .iter()
+                .cloned()
+                .zip(origin.iter().map(ToString::to_string))
+                .collect()
+        };
+        // A requested quantity can be forced even when every input varies.
+        // Its linear form must erase every direction of the relaxation.
+        if let Some((_, target, den)) = &self.target {
+            let mut query = vec![Q::zero(); width];
+            for (m, c) in target {
+                query[columns.get_index_of(m).unwrap_or(width - 1)] =
+                    Q::new(c.clone(), den.clone());
+            }
+            if directions
+                .iter()
+                .any(|d| !linear::project(&query, d).is_zero())
+                || !self.satisfies(&origin[..n])
+            {
+                return Ok(None);
+            }
+            return Ok(Some(Answer::Determined {
+                value: linear::project(&query, origin).to_string(),
+                example: assignment(),
+            }));
+        }
+        if directions
+            .iter()
+            .any(|d| d[..n].iter().any(|q| !q.is_zero()))
+        {
+            return Ok(None);
+        }
+        if !self.satisfies(&origin[..n]) {
+            // No assignment can have both the forced values and the original products.
+            return Ok(Some(Answer::Empty));
+        }
+        Ok(Some(Answer::Unique {
+            values: assignment(),
+        }))
+    }
+
+    fn at(&self, depth: usize, left: &mut usize, trace: &mut Vec<Trial>) -> Result<Option<Answer>> {
+        if matches!(self.task, Goal::Solutions | Goal::Determine) {
+            return self.trial(depth, left, trace);
+        }
+        if depth != 0 {
+            return Ok(None);
+        }
+        *left = left.checked_sub(1).ok_or("budget exhausted")?;
+        Ok(Some(self.normalized()))
+    }
+}
+
+/// A strict expression language. The caller supplies neither an encoding nor
+/// an intermediate equation. Work counts matrix entries, or one normalization.
+pub fn discover(problem: &str, budget: usize) -> Discovery {
+    let mut result = Discovery {
+        goal: None,
+        work: 0,
+        trials: vec![],
+        reason: None,
+        certificate: None,
+    };
+    let p = match input::parse(problem) {
+        Ok(p) => p,
+        Err(e) => {
+            result.reason = Some(e);
+            return result;
+        }
+    };
+    result.goal = Some(p.task);
+    let initial = budget.min(DEFAULT_BUDGET);
+    let mut left = initial;
+    for depth in 0..=DEPTH {
+        let attempt = p.at(depth, &mut left, &mut result.trials);
+        result.work = initial - left;
+        match attempt {
+            Ok(Some(answer)) => {
+                result.certificate = Some(Certificate {
+                    schema: SCHEMA.to_string(),
+                    problem: problem.to_string(),
+                    depth,
+                    answer,
+                });
+                return result;
+            }
+            Err(e) => {
+                result.reason = Some(e);
+                return result;
+            }
+            Ok(None) => {}
+        }
+        // Multiplying a consistent underdetermined affine system cannot
+        // remove any of its actual solutions.
+        if p.target.is_none()
+            && p.rows
+                .iter()
+                .all(|(row, _)| row.iter().all(|(m, _)| m.iter().sum::<usize>() <= 1))
+        {
+            break;
+        }
+    }
+    result.reason = Some("coordinates not determined".into());
+    result
+}
+
+impl Certificate {
+    fn checked(&self) -> Result<Problem> {
+        if self.schema != SCHEMA || self.depth > DEPTH {
+            return Err("invalid goal witness".into());
+        }
+        let p = input::parse(&self.problem)?;
+        let mut limit = DEFAULT_BUDGET;
+        let answer = p.at(self.depth, &mut limit, &mut vec![])?;
+        if answer.as_ref() != Some(&self.answer) {
+            return Err("answer does not follow".into());
+        }
+        Ok(p)
+    }
+
+    /// Rebuild just the certified representation, with no search over depths.
+    pub fn verify(&self) -> bool {
+        self.checked().is_ok()
+    }
+
+    /// Re-prove the conclusion about the original expressions, independently
+    /// of both the discovered feature space and the native elimination.
+    pub fn lean_source(&self) -> Result<String> {
+        let p = self.checked()?;
+        let n = p.vars.len();
+        let params = if n == 0 {
+            String::new()
+        } else {
+            format!(
+                "({} : K)",
+                (0..n)
+                    .map(|i| format!("v{i}"))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            )
+        };
+        let mut proof = "grind".to_string();
+        let rhs = match &self.answer {
+            Answer::Determined { value, example } => {
+                let witness = p
+                    .vars
+                    .iter()
+                    .map(|k| format!("({} : K)", example[k]))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                proof =
+                    format!("\n  constructor\n  · grind\n  · refine ⟨{witness}, ?_⟩\n    grind");
+                format!("({value} : K)")
+            }
+            Answer::Value { value } => format!("({value} : K)"),
+            Answer::Polynomial { terms, .. } => {
+                let mut sum = vec!["(0 : K)".to_string()];
+                for (powers, c) in terms {
+                    let mut term = format!("({c} : K)");
+                    for (i, power) in powers.iter().enumerate() {
+                        if *power != 0 {
+                            term += &format!(" * v{i} ^ {power}");
+                        }
+                    }
+                    sum.push(term);
+                }
+                sum.join(" + ")
+            }
+            Answer::Unique { values } => p
+                .vars
+                .iter()
+                .enumerate()
+                .map(|(i, k)| format!("v{i} = ({} : K)", values[k]))
+                .collect::<Vec<_>>()
+                .join(" ∧ "),
+            Answer::Empty => "False".into(),
+            Answer::All => "True".into(),
+        };
+        let claim = if matches!(p.task, Goal::Solutions | Goal::Determine) {
+            let lhs = p
+                .original
+                .iter()
+                .map(|e| format!("{} = 0", e.lean()))
+                .collect::<Vec<_>>()
+                .join(" ∧ ");
+            if let Some((target, _, _)) = &p.target {
+                let binders = (0..n)
+                    .map(|i| format!("w{i}"))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                let instance = lhs.replace('v', "w");
+                format!(
+                    "(({lhs}) → {} = {rhs}) ∧ (∃ {binders} : K, {instance})",
+                    target.lean()
+                )
+            } else {
+                format!("({lhs}) ↔ ({rhs})")
+            }
+        } else {
+            format!("{} = {rhs}", p.original[0].lean())
+        };
+        Ok(format!("import Std\nset_option maxHeartbeats 2000000\ntheorem certified {{K : Type}} [Lean.Grind.Field K] [Lean.Grind.IsCharP K 0] {params} :\n  {claim} := by {proof}\n#print axioms certified\n"))
+    }
+}
