@@ -6,6 +6,8 @@ use crate::{goal::Answer, polynomial::Terms, Int, Result};
 use num_traits::{ToPrimitive, Zero};
 use std::collections::BTreeMap;
 
+#[path = "goal_bounds.rs"]
+mod bounds;
 #[path = "goal_feasible.rs"]
 mod feasible;
 
@@ -246,19 +248,10 @@ impl Problem {
                 .checked_sub(g.terms.len() + 1)
                 .ok_or("budget exhausted")?;
         }
-        Ok(self.guards.iter().all(|g| {
-            let x = g
-                .terms
-                .iter()
-                .map(|(m, c)| {
-                    m.iter()
-                        .zip(point)
-                        .filter(|(d, _)| **d != 0)
-                        .fold(Q::from_integer(c.clone()), |v, (&d, q)| v * q.pow(d as i32))
-                })
-                .sum::<Q>();
-            g.holds(&(x / &g.den))
-        }))
+        Ok(self
+            .guards
+            .iter()
+            .all(|g| g.holds(&(Self::evaluate_terms(&g.terms, point) / &g.den))))
     }
 
     pub(in crate::goal) fn admits_optional(
@@ -305,13 +298,13 @@ impl Problem {
             }
             s
         };
-        if self.guards.is_empty() {
+        if self.guards.is_empty() && !matches!(answer, Answer::Extremum { .. }) {
             return Ok(render(claim, proof));
         }
         let mut bind = String::new();
         let mut facts = self.guards.iter().map(Guard::claim).collect::<Vec<_>>();
         let (expr, value) = match answer {
-            Answer::Determined { value, example } => {
+            Answer::Determined { value, example } | Answer::Extremum { value, example, .. } => {
                 for (i, key) in self.vars.iter().enumerate() {
                     bind += &format!("let v{i} : Rat := {}; ", example[key]);
                 }
@@ -675,5 +668,21 @@ pub(super) fn read(body: &str) -> Result<Problem> {
     for s in facts.split(';') {
         m.statement(s.trim())?;
     }
-    m.finish(goal.trim().strip_prefix("find ").ok_or("expected find")?)
+    let goal = goal.trim();
+    if let Some(request) = goal.strip_prefix("find ") {
+        return m.finish(request);
+    }
+    let (task, request) = if let Some(request) = goal.strip_prefix("minimum ") {
+        (Goal::Minimum, request)
+    } else if let Some(request) = goal.strip_prefix("maximum ") {
+        (Goal::Maximum, request)
+    } else {
+        return Err("expected find".into());
+    };
+    let mut p = m.finish(request)?;
+    if p.target.is_none() {
+        return Err(INVALID.into());
+    }
+    p.task = task;
+    Ok(p)
 }

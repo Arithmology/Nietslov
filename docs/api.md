@@ -694,16 +694,54 @@ proof can cover a larger domain. One rational witness must satisfy
 every original comparison and integrality requirement. The existence
 check prevents contradictory data from implying an answer.
 
-For a requested variable, an affine comparison in that variable can
-exclude a candidate. The optional `projection.excluded` array holds
+For an affine observation the solver can project simultaneous linear
+conditions onto its value to exclude candidates, including endpoints
+ruled out by a strict inequality. The optional `projection.excluded` array holds
 root and power pairs. Both retained and excluded factors participate
 in the checked identity. Lean checks the expanded equations, rational
 witness and any necessary restriction on the requested root in an ordered
 field. It trusts the translation from declarations to that statement.
-Unresolved cases include irrational witnesses and restrictions requiring
-reasoning across several unknowns. A search limit gives `unknown`.
+Unresolved cases include irrational witnesses and some nonlinear
+restrictions. A search limit gives `unknown`.
 A local relation introduces hypotheses. Supplying an inferred theorem or
 a reduction as a hypothesis changes the question.
+
+### Attained bounds
+
+```sh
+nietslov construct '{"problem":"Model real u,v; u>=0; v>=0; 2*u+v<=17; u+3*v<=21; maximum 4*u+3*v"}'
+echo '{"operation":"construct","problem":"Model real x; x>=-2; minimum x/3+7"}' | nietslov agent
+```
+
+End a `Model` with at least one unknown with `minimum EXPR` or
+`maximum EXPR`. The same requests work through `goal::discover`.
+The result has goal `minimum` or `maximum`. An `extremum` answer contains
+the rational `value`, one attaining assignment in `example` and sparse
+`weights`. The first example returns 39 at (6, 5). Multiplying the two
+upper bounds by 9/5 and 2/5 gives exactly the desired upper bound.
+
+Each weight is a pair of a zero-based source index and a rational string.
+The sources in order are the nonzero equality residuals, then the
+positive and nonnegative conditions written with zero on the right.
+When the objective or a source contains products or higher powers,
+append each nonzero affine equality residual multiplied by each scalar
+variable, in equation order then variable order. Use the model's
+expanded declarations and internal variable order. Equality residuals
+use left minus right. Inequality weights must be nonnegative.
+
+The weighted sum equals objective minus value for a minimum and value
+minus objective for a maximum. Native verification checks this polynomial
+identity and evaluates every premise and the objective at the witness.
+Lean proves the inequality over an ordered field and checks an exact
+rational assignment including any integer or disequality conditions.
+
+The search treats distinct monomials as independent coordinates when
+deriving bounds. A relaxed endpoint must be attainable in the original
+model. Open endpoints, loose bounds, missing rational witnesses, unbounded
+objectives and exhausted resources can all give `unknown`. At most 128
+monomial coordinates and 256 bound pairs per elimination step are used
+within the shared budget. The solver spends work on coefficient entries,
+specializations, root searches and verification.
 
 ### Possible values
 

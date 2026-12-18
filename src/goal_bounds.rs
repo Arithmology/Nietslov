@@ -1,0 +1,389 @@
+//! Project the admissible region onto the requested observation. A lifted
+//! point need not be a point of the original model. Use it for bounds only
+//! until an actual assignment attains the endpoint.
+use super::{
+    feasible::{charge, extend, Constraint},
+    Answer, Goal, Int, Problem, Terms, Test, Q,
+};
+use crate::{
+    goal::{coordinate, projection, Trial},
+    linear, Result,
+};
+use indexmap::IndexSet;
+use num_traits::{One, Signed, Zero};
+
+const LIMIT: &str = "bound projection limit";
+const INVALID: &str = "invalid observation bound";
+const MISSING: &str = "no certified attainable bound";
+
+enum Origin {
+    Equation(usize, Option<usize>),
+    Guard(usize),
+}
+
+struct Source {
+    origin: Origin,
+    coefficients: Vec<(usize, Q)>,
+}
+
+impl Source {
+    fn add(&self, row: &mut [Q], scale: &Q) {
+        for (i, c) in &self.coefficients {
+            row[*i] += scale * c;
+        }
+    }
+}
+
+// Columns 0 and 1 are 1 and t. Other columns are shared monomials.
+// For extrema only, carry the combination of premises alongside each row.
+struct Frame<'a> {
+    p: &'a Problem,
+    sources: Vec<Source>,
+    query: Vec<Q>,
+}
+
+fn affine(ts: &Terms) -> bool {
+    ts.iter().all(|(m, _)| m.iter().sum::<usize>() <= 1)
+}
+
+impl<'a> Frame<'a> {
+    fn new(p: &'a Problem, left: &mut usize) -> Result<Self> {
+        let (_, target, den) = p.target.as_ref().ok_or(INVALID)?;
+        let n = p.vars.len();
+        let lift = matches!(p.task, Goal::Minimum | Goal::Maximum);
+        let mut columns: IndexSet<_> = (0..n).map(|i| coordinate(n, i)).collect();
+        let mut compile =
+            |terms: &Terms, den: &Int, shift: Option<usize>| -> Result<Vec<(usize, Q)>> {
+                charge(left, terms.len() + 1)?;
+                let mut row = Vec::with_capacity(terms.len());
+                for (m, c) in terms {
+                    let mut m = m.clone();
+                    if let Some(j) = shift {
+                        m[j] += 1;
+                    }
+                    let i = if m.iter().any(|d| *d != 0) {
+                        columns.insert_full(m).0 + 2
+                    } else {
+                        0
+                    };
+                    if columns.len() > 128 {
+                        return Err(LIMIT.into());
+                    }
+                    row.push((i, Q::new(c.clone(), den.clone())));
+                }
+                Ok(row)
+            };
+        let mut sources = vec![];
+        let mut products = !affine(target);
+        for (i, (ts, d)) in p.rows.iter().enumerate() {
+            if !ts.is_empty() && (lift || affine(ts)) {
+                products |= !affine(ts);
+                sources.push(Source {
+                    origin: Origin::Equation(i, None),
+                    coefficients: compile(ts, d, None)?,
+                });
+            }
+        }
+        for (i, g) in p.guards.iter().enumerate() {
+            if matches!(g.test, Test::Positive | Test::Nonnegative) && (lift || affine(&g.terms)) {
+                products |= !affine(&g.terms);
+                sources.push(Source {
+                    origin: Origin::Guard(i),
+                    coefficients: compile(&g.terms, &g.den, None)?,
+                });
+            }
+        }
+        // Lift each affine equality by one degree if products occur.
+        if lift && products {
+            for (i, (ts, d)) in p.rows.iter().enumerate() {
+                if !ts.is_empty() && affine(ts) {
+                    for j in 0..n {
+                        sources.push(Source {
+                            origin: Origin::Equation(i, Some(j)),
+                            coefficients: compile(ts, d, Some(j))?,
+                        });
+                    }
+                }
+            }
+        }
+        let target = compile(target, den, None)?;
+        let mut query = vec![Q::zero(); columns.len() + 2];
+        for (i, c) in target {
+            query[i] = c;
+        }
+        Ok(Self { p, sources, query })
+    }
+
+    fn constraints(&self, left: &mut usize) -> Result<Vec<Constraint>> {
+        let proof = matches!(self.p.task, Goal::Minimum | Goal::Maximum);
+        let width = self.query.len();
+        let size = width + if proof { self.sources.len() } else { 0 };
+        charge(
+            left,
+            size * (2
+                + self.sources.len()
+                + self
+                    .sources
+                    .iter()
+                    .filter(|s| matches!(s.origin, Origin::Equation(..)))
+                    .count()),
+        )?;
+        let mut rows = vec![];
+        for (i, s) in self.sources.iter().enumerate() {
+            let mut row = vec![Q::zero(); size];
+            s.add(&mut row, &Q::one());
+            if proof {
+                row[width + i] = Q::one()
+            }
+            let strict = match s.origin {
+                Origin::Equation(..) => {
+                    rows.push(Constraint {
+                        row: row.iter().map(|x| -x).collect(),
+                        strict: false,
+                    });
+                    false
+                }
+                Origin::Guard(j) => matches!(self.p.guards[j].test, Test::Positive),
+            };
+            rows.push(Constraint { row, strict });
+        }
+        let mut row = self.query.clone();
+        row[1] = -Q::one();
+        row.resize(size, Q::zero());
+        rows.push(Constraint {
+            row: row.iter().map(|x| -x).collect(),
+            strict: false,
+        });
+        rows.push(Constraint { row, strict: false });
+        Ok(rows)
+    }
+
+    fn at(&self, point: &[Q]) -> Q {
+        let (_, target, den) = self.p.target.as_ref().unwrap();
+        Problem::evaluate_terms(target, point) / den
+    }
+
+    // Replay a weighted identity, never the elimination that found it.
+    fn check(&self, a: &Answer, left: &mut usize) -> Result<()> {
+        let Answer::Extremum {
+            value,
+            example,
+            weights,
+        } = a
+        else {
+            return Err(INVALID.into());
+        };
+        let p = self.p;
+        if example.len() != p.vars.len()
+            || weights.len() > self.sources.len()
+            || weights.windows(2).any(|w| w[0].0 >= w[1].0)
+        {
+            return Err(INVALID.into());
+        }
+        let value = projection::number(value)?;
+        let point = p
+            .vars
+            .iter()
+            .map(|v| {
+                let x = projection::number(example.get(v).ok_or(INVALID)?)?;
+                if x.numer().bits() > 128 || x.denom().bits() > 128 {
+                    return Err(LIMIT.into());
+                }
+                Ok(x)
+            })
+            .collect::<Result<Vec<_>>>()?;
+        if !p.satisfies(&point) || !p.admissible(&point, left)? || self.at(&point) != value {
+            return Err(INVALID.into());
+        }
+        let mut identity = vec![Q::zero(); self.query.len()];
+        for (i, w) in weights {
+            let s = self.sources.get(*i).ok_or(INVALID)?;
+            charge(left, s.coefficients.len() + 1)?;
+            let w = projection::number(w)?;
+            if w.is_zero() || matches!(s.origin, Origin::Guard(_)) && w.is_negative() {
+                return Err(INVALID.into());
+            }
+            s.add(&mut identity, &w);
+        }
+        if p.task == Goal::Maximum {
+            for c in &mut identity {
+                *c = -&*c;
+            }
+        }
+        identity[0] += value;
+        if identity != self.query {
+            return Err(INVALID.into());
+        }
+        Ok(())
+    }
+}
+
+impl Problem {
+    // Only the terminal projected rows can refute a root. Hitting a cap
+    // or failing to construct a point supplies no evidence of exclusion.
+    pub(in crate::goal) fn range_filter(&self, left: &mut usize) -> Result<impl Fn(&Q) -> bool> {
+        let mut limits = vec![];
+        if !self.guards.is_empty() && self.target.as_ref().is_some_and(|(_, ts, _)| affine(ts)) {
+            let frame = Frame::new(self, left)?;
+            let rows = frame.constraints(left)?;
+            let mut point = vec![Q::zero(); frame.query.len()];
+            extend(rows, &mut point, left, 2, &mut |rows, _| {
+                limits.extend(
+                    rows.iter()
+                        .map(|r| (r.row[0].clone(), r.row[1].clone(), r.strict)),
+                );
+                false
+            })?;
+        }
+        Ok(move |x: &Q| {
+            limits.iter().any(|(b, m, strict)| {
+                let v = b + m * x;
+                v.is_negative() || (*strict && v.is_zero())
+            })
+        })
+    }
+
+    pub(in crate::goal) fn order_claim(&self) -> String {
+        let mut guards = self
+            .guards
+            .iter()
+            .filter(|g| !matches!(g.test, Test::Integer))
+            .map(|g| g.claim().replace("Rat", "K"))
+            .collect::<Vec<_>>();
+        if guards.is_empty() {
+            guards.push("True".into())
+        }
+        guards.join(" ∧ ")
+    }
+
+    pub(in crate::goal) fn extremum(
+        &self,
+        left: &mut usize,
+        trace: &mut Vec<Trial>,
+    ) -> Result<Answer> {
+        let f = Frame::new(self, left)?;
+        let rows = f.constraints(left)?;
+        let n = f.query.len();
+        trace.push(Trial {
+            depth: 0,
+            equations: rows.len(),
+            coordinates: n,
+            parameters: None,
+            index: None,
+        });
+        let mut point = vec![Q::zero(); n];
+        point[0] = Q::one();
+        let minimum = self.task == Goal::Minimum;
+        let mut weights = vec![];
+        let found = extend(rows, &mut point, left, 2, &mut |rows, t| {
+            let Some((x, row)) = rows
+                .iter()
+                .filter(|r| !r.row[1].is_zero() && r.row[1].is_positive() == minimum)
+                .map(|r| (-&r.row[0] / &r.row[1], r))
+                .max_by(|a, b| {
+                    if minimum {
+                        a.0.cmp(&b.0)
+                    } else {
+                        b.0.cmp(&a.0)
+                    }
+                })
+            else {
+                return false;
+            };
+            t[1] = x;
+            if rows.iter().any(|r| {
+                let v = linear::project(&r.row, &t[..2]);
+                v.is_negative() || r.strict && v.is_zero()
+            }) {
+                return false;
+            }
+            let scale = row.row[1].abs();
+            weights = row.row[n..]
+                .iter()
+                .enumerate()
+                .filter(|(_, w)| !w.is_zero())
+                .map(|(i, w)| (i, (w / &scale).to_string()))
+                .collect();
+            true
+        })?;
+        if !found {
+            return Err(MISSING.into());
+        }
+        let value = &point[1];
+        let xs = &point[2..2 + self.vars.len()];
+        let example = if self.satisfies(xs) && self.admissible(xs, left)? && f.at(xs) == *value {
+            self.vars
+                .iter()
+                .cloned()
+                .zip(xs.iter().map(ToString::to_string))
+                .collect()
+        } else {
+            projection::attain(self, value, left)?
+        };
+        let a = Answer::Extremum {
+            value: value.to_string(),
+            example,
+            weights,
+        };
+        f.check(&a, left)?;
+        Ok(a)
+    }
+
+    pub(in crate::goal) fn check_bound(&self, a: &Answer, left: &mut usize) -> Result<()> {
+        Frame::new(self, left)?.check(a, left)
+    }
+
+    pub(in crate::goal) fn bound_lean(&self, a: &Answer) -> Result<String> {
+        let Answer::Extremum { value, weights, .. } = a else {
+            return Err(INVALID.into());
+        };
+        let mut left = crate::goal::DEFAULT_BUDGET;
+        let f = Frame::new(self, &mut left)?;
+        let vars = (0..self.vars.len())
+            .map(|i| format!("v{i}"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let params=format!(" {{K : Type}} [Lean.Grind.Field K] [Lean.Grind.IsCharP K 0] [LE K] [LT K] [Std.LawfulOrderLT K] [Std.IsLinearOrder K] [Lean.Grind.OrderedRing K] ({vars} : K)");
+        let mut claim = self.order_claim();
+        let mut intro = String::new();
+        for (i, e) in self.original.iter().enumerate() {
+            claim += &format!(" → {} = 0", e.lean());
+            intro += &format!(" h{i}");
+        }
+        let target = self.target.as_ref().unwrap().0.lean();
+        let diff = if self.task == Goal::Minimum {
+            format!("{target} - ({value} : K)")
+        } else {
+            format!("({value} : K) - {target}")
+        };
+        claim += &format!(" → 0 ≤ {diff}");
+        let mut rhs = "(0 : K)".to_string();
+        let mut replacements = vec![];
+        for (id, w) in weights {
+            let expr = match f.sources[*id].origin {
+                Origin::Guard(i) => self.guards[i].expr.lean(),
+                Origin::Equation(i, shift) => {
+                    let mut e = self.original[i].lean();
+                    if !replacements.contains(&i) {
+                        replacements.push(i);
+                    }
+                    if let Some(j) = shift {
+                        e = format!("({e} * v{j})")
+                    }
+                    e
+                }
+            };
+            rhs += &format!(" + ({w} : K) * {expr}");
+        }
+        let mut proof=format!("by\n  intro guard{intro}\n  have ident : {diff} = {rhs} := by grind (ringSteps := 500000)\n");
+        for i in replacements {
+            proof += &format!("  rw [h{i}] at ident\n");
+        }
+        proof += "  grind";
+        let theorem = self.guarded_theorem(a, &params, &claim, &proof)?;
+        Ok(format!(
+            "{}{theorem}\n#print axioms certified\n",
+            projection::HEADER
+        ))
+    }
+}
