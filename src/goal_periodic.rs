@@ -232,6 +232,7 @@ pub(super) fn read(s: &str) -> Result<Problem> {
         } else {
             Goal::Value
         },
+        real_coordinates: false,
         periodic: Some(Periodic { terms, window }),
         vars: symbols.into_keys().collect(),
         space: None,

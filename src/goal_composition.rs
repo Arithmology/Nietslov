@@ -263,6 +263,7 @@ impl Block {
             target: None,
             finite: None,
             space: None,
+            real_coordinates: false,
             periodic: None,
             clauses: vec![],
             unit: None,

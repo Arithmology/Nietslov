@@ -67,6 +67,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::relational_models),
     },
     Experiment {
+        name: "quadratic-witnesses",
+        title: "Can irrational inputs attain a rational observation?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::quadratic_witnesses),
+    },
+    Experiment {
         name: "product-bounds",
         title: "Can a product determine a finite integer domain?",
         requires: &["Lean 4.37.1"],
@@ -487,6 +493,7 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
                 | "observation-bounds"
                 | "periodic-observations"
                 | "product-bounds"
+                | "quadratic-witnesses"
                 | "relational-models"
                 | "statement-recovery"
                 | "definition-closure"

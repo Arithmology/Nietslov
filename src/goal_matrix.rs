@@ -204,6 +204,7 @@ impl Matrix {
             clauses: vec![],
             unit: None,
             space: None,
+            real_coordinates: false,
             periodic: None,
             task: Goal::Matrix,
             checks,

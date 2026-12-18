@@ -8,6 +8,9 @@ use num_traits::{One, Zero};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
 
+#[path = "goal_quadratic.rs"]
+mod quadratic;
+pub use quadratic::QuadraticWitness;
 type Powers = Vec<usize>;
 type Poly = BTreeMap<Powers, Q>;
 type Point = BTreeMap<String, String>;
@@ -31,6 +34,9 @@ pub struct Projection {
     /// is positive and all other coefficients are nonnegative.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub positive_factor: Vec<String>,
+    /// An exact real witness when rational coordinates cannot be recovered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quadratic: Option<QuadraticWitness>,
 }
 
 fn spend(left: &mut usize, amount: usize) -> Result<()> {
@@ -400,11 +406,15 @@ fn close(
         return Err(UNKNOWN.into());
     }
     let mut examples = vec![];
+    let mut quadratic = None;
     for x in &roots {
         let mut point = vec![None; n];
         point.push(Some(x.clone()));
         if !witness(p, basis, &mut point, left)? {
-            return Err(MISSING.into());
+            let q = QuadraticWitness::recover(p, left)?;
+            examples.push(q.example(p));
+            quadratic = Some(q);
+            continue;
         }
         examples.push(
             p.vars
@@ -435,6 +445,7 @@ fn close(
         powers,
         excluded,
         positive_factor,
+        quadratic,
     };
     proof.check(p, &answer, left)?;
     Ok((answer, proof))
@@ -494,6 +505,9 @@ impl Projection {
     ) -> Result<()> {
         let n = p.vars.len();
         let sys = generators(p)?;
+        if self.quadratic.is_some() && values.len() != 1 {
+            return Err(MISSING.into());
+        }
         if values.len() != examples.len()
             || values.len() != self.powers.len()
             || self.positive_factor.len() > 13
@@ -556,6 +570,10 @@ impl Projection {
             let root = number(value)?;
             if last.as_ref().is_some_and(|r| r >= &root) || x.len() != n {
                 return Err(UNKNOWN.into());
+            }
+            if let Some(q) = &self.quadratic {
+                q.verify(p, x, &root, left)?;
+                continue;
             }
             let mut point = p
                 .vars
@@ -703,14 +721,20 @@ impl Projection {
         let mut claim = format!("(({facts} ∧ t - {query} = 0) → {guards}({possible}))");
         let mut proof = String::new();
         for (x, r) in examples.iter().zip(values) {
-            let point = p
-                .vars
-                .iter()
-                .map(|name| format!("({} : K)", x[name]))
-                .collect::<Vec<_>>()
-                .join(", ");
+            let (setup, point) = if let Some(q) = &self.quadratic {
+                q.lean()
+            } else {
+                (
+                    String::new(),
+                    p.vars
+                        .iter()
+                        .map(|name| format!("({} : K)", x[name]))
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                )
+            };
             claim = format!("(∃ {vars} : K, {facts} ∧ {query} = ({r} : K)) ∧ ({claim})");
-            proof = format!("  constructor\n  · refine ⟨{point}, ?_⟩\n    grind\n{proof}");
+            proof = format!("  constructor\n  · {setup}refine ⟨{point}, ?_⟩\n    grind\n{proof}");
         }
         let branch = if !guarded {
             String::new()
@@ -728,13 +752,18 @@ impl Projection {
         };
         let identity = self.identity(&eq, n, values, &extra);
         let proof = format!("by\n{proof}  {identity}\n  rintro ⟨{names}⟩\n  simp only [*] at ident\n{branch}  grind");
-        let order = if !guarded {
+        let order = if !guarded && self.quadratic.is_none() {
             ""
         } else {
             " [LE K] [LT K] [Std.LawfulOrderLT K] [Std.IsLinearOrder K] [Lean.Grind.OrderedRing K]"
         };
+        let squares = if self.quadratic.is_some() {
+            " (squares : ∀ a : K, 0 ≤ a → ∃ z : K, z^2 = a)"
+        } else {
+            ""
+        };
         let params = format!(
-            " {{K : Type}} [Lean.Grind.Field K] [Lean.Grind.IsCharP K 0]{order} ({vars} t : K)"
+            " {{K : Type}} [Lean.Grind.Field K] [Lean.Grind.IsCharP K 0]{order}{squares} ({vars} t : K)"
         );
         let theorem = p.guarded_theorem(a, &params, &claim, &proof)?;
         Ok(format!("{HEADER}{theorem}\n#print axioms certified\n"))
