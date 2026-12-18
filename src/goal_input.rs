@@ -6,6 +6,9 @@ use serde_json::{json, Value};
 
 #[path = "goal_list.rs"]
 mod list;
+#[path = "goal_model.rs"]
+mod model;
+pub(super) use model::Guard;
 #[path = "goal_matrix.rs"]
 mod matrix;
 pub(super) use matrix::Matrix;
@@ -178,6 +181,7 @@ struct Reader<'a> {
     names: &'a mut Vec<String>,
     definitions: &'a [Definition],
     checks: &'a mut Vec<Check>,
+    symbols: Option<&'a model::Symbols>,
     left: u32,
 }
 
@@ -220,6 +224,9 @@ impl Reader<'_> {
             return Ok(binary('/', a, self.group('}')?));
         }
         if c.is_ascii_alphabetic() {
+            if let Some(symbols) = self.symbols {
+                return self.symbol(symbols);
+            }
             let len = self
                 .text
                 .bytes()
@@ -312,7 +319,7 @@ impl Reader<'_> {
                     c
                 }
                 Some('(') if matches!(v, Expr::Variable(_)) => return Err(SYNTAX.into()),
-                Some('(' | 'a'..='z' | 'A'..='Z') if !separated => '*',
+                Some('(' | 'a'..='z' | 'A'..='Z') if !separated && self.symbols.is_none() => '*',
                 _ => break,
             };
             v = binary(op, v, self.signed()?);
@@ -391,6 +398,7 @@ fn definitions(header: &str, checks: &mut Vec<Check>) -> Result<Vec<Definition>>
             names: &mut names,
             definitions: &defs,
             checks,
+            symbols: None,
             left: 48,
         };
         let expr = parser.sum()?;
@@ -443,6 +451,9 @@ fn clause(s: &str) -> Result<(&str, &str)> {
 pub(super) fn parse(text: &str) -> Result<Problem> {
     if text.len() > 1024 {
         return Err(LIMIT.into());
+    }
+    if let Some(body) = text.trim().strip_prefix("Model ") {
+        return model::read(body);
     }
     direct(text).or_else(|reason| request::read(text).ok_or(reason))
 }
@@ -605,6 +616,7 @@ fn direct(text: &str) -> Result<Problem> {
             names: &mut vars,
             definitions: &defs,
             checks: &mut checks,
+            symbols: None,
             left: 48,
         };
         let a = if grouped { p.product()? } else { p.sum()? };
@@ -662,6 +674,7 @@ fn direct(text: &str) -> Result<Problem> {
         None
     };
     Ok(Problem {
+        guards: vec![],
         interpretation: None,
         checks,
         task,

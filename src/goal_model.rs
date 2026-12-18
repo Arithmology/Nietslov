@@ -1,0 +1,673 @@
+//! Declarative observations. Objects and named relations disappear into
+//! simultaneous polynomial constraints. Domains restrict witnesses. A direct
+//! guard may also exclude a factor of a proved covering polynomial.
+use super::{binary, list, scalar, Check, Expr, Goal, Problem, Reader, LIMIT, Q, SYNTAX};
+use crate::{goal::Answer, polynomial::Terms, Int, Result};
+use num_traits::{ToPrimitive, Zero};
+use std::collections::BTreeMap;
+
+const INVALID: &str = "invalid model declaration";
+const DOMAIN: &str = "model domain violation";
+const MAX: usize = 64;
+
+pub(super) enum Object {
+    Scalar(Expr),
+    Point([Expr; 2]),
+    Polynomial(Vec<Expr>),
+    Sequence(usize, usize, Vec<Expr>),
+}
+
+pub(super) type Symbols = BTreeMap<String, Object>;
+
+fn name(s: &str) -> Result<&str> {
+    let s = s.trim();
+    if s.len() > 24
+        || !s.starts_with(|c: char| c.is_ascii_alphabetic())
+        || !s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+        || matches!(
+            s,
+            "sum"
+                | "mean"
+                | "total"
+                | "avg"
+                | "i"
+                | "sqrt"
+                | "abs"
+                | "sumsq"
+                | "product"
+                | "real"
+                | "natural"
+                | "integer"
+                | "positive"
+                | "nonnegative"
+                | "find"
+                | "rel"
+                | "poly"
+                | "let"
+                | "seq"
+                | "point"
+        )
+    {
+        return Err(INVALID.into());
+    }
+    Ok(s)
+}
+
+fn number(n: usize) -> Expr {
+    Expr::Number(Q::from_integer(n.into()))
+}
+
+impl Reader<'_> {
+    fn identifier(&mut self) -> &str {
+        let s = self.text.trim_start();
+        let n = s
+            .bytes()
+            .take_while(|c| c.is_ascii_alphanumeric() || *c == b'_')
+            .count();
+        self.text = &s[n..];
+        &s[..n]
+    }
+
+    pub(super) fn symbol(&mut self, symbols: &Symbols) -> Result<Expr> {
+        let id = self.identifier().to_owned();
+        if matches!(
+            id.as_str(),
+            "mean" | "sum" | "sumsq" | "product" | "sqrt" | "abs"
+        ) && !symbols.contains_key(&id)
+        {
+            return self.reduction(&id);
+        }
+        if matches!(id.as_str(), "total" | "avg") && self.eat('(') {
+            let Some(Object::Sequence(_, len, xs)) = symbols.get(self.identifier()) else {
+                return Err(INVALID.into());
+            };
+            if xs.len() != *len {
+                return Err("unfinished sequence".into());
+            }
+            if !self.eat(')') {
+                return Err(SYNTAX.into());
+            }
+            let sum = xs
+                .iter()
+                .cloned()
+                .reduce(|a, b| binary('+', a, b))
+                .ok_or(INVALID)?;
+            return Ok(if id == "avg" {
+                binary('/', sum, number(xs.len()))
+            } else {
+                sum
+            });
+        }
+        let index = |arg: Expr| -> Result<usize> {
+            let q = scalar::closed(&arg)?;
+            if !q.is_integer() {
+                return Err(INVALID.into());
+            }
+            q.to_integer().to_usize().ok_or_else(|| INVALID.into())
+        };
+        match symbols.get(&id).ok_or("undeclared object")? {
+            Object::Scalar(x) => Ok(x.clone()),
+            Object::Point(xs) if self.eat('.') => match self.identifier() {
+                "x" => Ok(xs[0].clone()),
+                "y" => Ok(xs[1].clone()),
+                _ => Err(INVALID.into()),
+            },
+            Object::Polynomial(cs) if self.eat('(') => {
+                let x = self.group(')')?;
+                x.lower()?;
+                let mut it = cs.iter().rev();
+                let mut p = it.next().ok_or(INVALID)?.clone();
+                for c in it {
+                    p = binary('+', binary('*', p, x.clone()), c.clone());
+                    p.lower()?;
+                }
+                Ok(p)
+            }
+            Object::Polynomial(cs) if self.eat('[') => {
+                let arg = self.group(']')?;
+                let j = index(arg.clone())?;
+                self.checks
+                    .push(Check::evaluation(arg, Q::from_integer(j.into())));
+                cs.get(j).cloned().ok_or_else(|| INVALID.into())
+            }
+            Object::Sequence(series, _, xs) if self.eat('(') => {
+                let arg = self.group(')')?;
+                let j = index(arg.clone())?;
+                let Some(Expr::Number(q)) = j.checked_sub(1).and_then(|k| xs.get(k)) else {
+                    return Err("sequence index out of bounds".into());
+                };
+                self.checks
+                    .push(Check::entry(*series, j, arg, q.clone(), false));
+                Ok(Expr::Number(q.clone()))
+            }
+            _ => Err("invalid object use".into()),
+        }
+    }
+}
+
+fn expression(text: &str, symbols: &Symbols, checks: &mut Vec<Check>) -> Result<Expr> {
+    let mut r = Reader {
+        text,
+        names: &mut vec![],
+        definitions: &[],
+        symbols: Some(symbols),
+        checks,
+        left: 48,
+    };
+    let e = r.sum()?;
+    if r.checks.len() > 256 {
+        return Err(LIMIT.into());
+    }
+    if r.peek().is_some() {
+        return Err(SYNTAX.into());
+    }
+    e.lower()?;
+    Ok(e)
+}
+
+#[derive(Clone, Copy)]
+enum Test {
+    Positive,
+    Nonnegative,
+    Nonzero,
+    Integer,
+}
+
+pub(in crate::goal) struct Guard {
+    expr: Expr,
+    test: Test,
+    terms: Terms,
+    den: Int,
+}
+
+impl Guard {
+    fn holds(&self, q: &Q) -> bool {
+        match self.test {
+            Test::Positive => q > &Q::zero(),
+            Test::Nonnegative => q >= &Q::zero(),
+            Test::Nonzero => !q.is_zero(),
+            Test::Integer => q.is_integer(),
+        }
+    }
+    fn claim(&self) -> String {
+        let e = self.expr.lean_over("Rat");
+        match self.test {
+            Test::Positive => format!("0 < {e}"),
+            Test::Nonnegative => format!("0 ≤ {e}"),
+            Test::Nonzero => format!("{e} ≠ 0"),
+            Test::Integer => format!("({e}).den = 1"),
+        }
+    }
+}
+
+impl Problem {
+    // A domain may refute a root only if its truth can be checked
+    // using that root alone, without any choice of hidden coordinates.
+    fn target_tests(&self) -> impl Iterator<Item = (&Guard, usize)> {
+        let j = match &self.target {
+            Some((Expr::Variable(j), _, _)) => Some(*j),
+            _ => None,
+        };
+        self.guards.iter().filter_map(move |g| {
+            let j = j?;
+            (!matches!(g.test, Test::Integer)
+                && g.terms.iter().all(|(m, _)| {
+                    m.iter()
+                        .enumerate()
+                        .all(|(i, &d)| d == 0 || (i == j && d == 1))
+                }))
+            .then_some((g, j))
+        })
+    }
+
+    pub(in crate::goal) fn excluded(&self, x: &Q) -> bool {
+        self.target_tests().any(|(g, j)| {
+            let v = g
+                .terms
+                .iter()
+                .map(|(m, c)| {
+                    if m[j] == 1 {
+                        x * c
+                    } else {
+                        Q::from_integer(c.clone())
+                    }
+                })
+                .sum::<Q>();
+            !g.holds(&v)
+        })
+    }
+    pub(in crate::goal) fn restrictions(&self) -> String {
+        self.target_tests()
+            .map(|(g, _)| g.claim().replace("Rat", "K"))
+            .collect::<Vec<_>>()
+            .join(" ∧ ")
+    }
+
+    pub(in crate::goal) fn admissible(&self, point: &[Q], left: &mut usize) -> Result<bool> {
+        for g in &self.guards {
+            *left = left
+                .checked_sub(g.terms.len() + 1)
+                .ok_or("budget exhausted")?;
+        }
+        Ok(self.guards.iter().all(|g| {
+            let x = g
+                .terms
+                .iter()
+                .map(|(m, c)| {
+                    m.iter()
+                        .zip(point)
+                        .filter(|(d, _)| **d != 0)
+                        .fold(Q::from_integer(c.clone()), |v, (&d, q)| v * q.pow(d as i32))
+                })
+                .sum::<Q>();
+            g.holds(&(x / &g.den))
+        }))
+    }
+
+    pub(in crate::goal) fn admits_optional(
+        &self,
+        point: &[Option<Q>],
+        left: &mut usize,
+    ) -> Result<bool> {
+        if self.guards.is_empty() {
+            return Ok(true);
+        }
+        let values = point
+            .iter()
+            .take(self.vars.len())
+            .cloned()
+            .collect::<Option<Vec<_>>>()
+            .ok_or(INVALID)?;
+        self.admissible(&values, left)
+    }
+
+    // Prove the unrestricted implication as usual. Also check one closed
+    // instance of the *whole* restricted problem, including the answer.
+    pub(in crate::goal) fn guarded_theorem(
+        &self,
+        answer: &Answer,
+        params: &str,
+        claim: &str,
+        proof: &str,
+    ) -> Result<String> {
+        // Some coordinates occur only in a guard or in the observation.
+        // Their unrestricted existence binders can be intentionally unused.
+        let render = |claim: &str, proof: &str| {
+            let mut s = self.theorem(params, claim, proof);
+            for i in 0..self.vars.len() {
+                if self
+                    .rows
+                    .iter()
+                    .all(|(ts, _)| ts.iter().all(|(m, _)| m[i] == 0))
+                {
+                    for prefix in ["v", "w"] {
+                        let name = format!("{prefix}{i}");
+                        s = s.replace(&name, &format!("_{name}"));
+                    }
+                }
+            }
+            s
+        };
+        if self.guards.is_empty() {
+            return Ok(render(claim, proof));
+        }
+        let mut bind = String::new();
+        let mut facts = self.guards.iter().map(Guard::claim).collect::<Vec<_>>();
+        let (expr, value) = match answer {
+            Answer::Determined { value, example } => {
+                for (i, key) in self.vars.iter().enumerate() {
+                    bind += &format!("let v{i} : Rat := {}; ", example[key]);
+                }
+                facts.extend(
+                    self.original
+                        .iter()
+                        .map(|e| format!("{} = 0", e.lean_over("Rat"))),
+                );
+                (&self.target.as_ref().ok_or(INVALID)?.0, value)
+            }
+            Answer::Value { value } => (&self.original[0], value),
+            _ => return Err(INVALID.into()),
+        };
+        facts.push(format!("{} = ({value} : Rat)", expr.lean_over("Rat")));
+        let (facts, exact) = scalar::conjunction(&facts);
+        let instance = format!("({bind}{facts})");
+        Ok(render(
+            &format!("{instance} ∧ ({claim})"),
+            &format!("And.intro {exact} ({proof})"),
+        ))
+    }
+}
+
+// One definition per relation, regardless of which inputs are observed.
+// Capitals are points. Bodies are conjunctions in the same scalar language
+// as user definitions. No lookup is keyed by a question or answer.
+const LIBRARY:&[&str]=&[
+    "rate(a,t,r)=t>0&a=t*r",
+    "ratio(a,b,c,d)=b!=0&d!=0&a*d=b*c",
+    "midpoint(A,B,M)=2*M.x=A.x+B.x&2*M.y=A.y+B.y",
+    "distance(A,B,d)=d>=0&d^2=(A.x-B.x)^2+(A.y-B.y)^2",
+    "collinear(A,B,C)=(B.x-A.x)*(C.y-A.y)=(B.y-A.y)*(C.x-A.x)",
+    "translate(A,u,v,B)=B.x=A.x+u&B.y=A.y+v",
+    "turn(A,C,B)=B.x-C.x=C.y-A.y&B.y-C.y=A.x-C.x",
+    "reflectX(A,k,B)=A.x+B.x=2*k&B.y=A.y",
+    "reflectY(A,k,B)=A.y+B.y=2*k&B.x=A.x",
+    "parallel(A,B,C,D)=(B.x-A.x)*(D.y-C.y)=(B.y-A.y)*(D.x-C.x)&(A.x-B.x)^2+(A.y-B.y)^2>0&(C.x-D.x)^2+(C.y-D.y)^2>0",
+    "perpendicular(A,B,C,D)=(B.x-A.x)*(D.x-C.x)+(B.y-A.y)*(D.y-C.y)=0&(A.x-B.x)^2+(A.y-B.y)^2>0&(C.x-D.x)^2+(C.y-D.y)^2>0",
+];
+
+fn call(s: &str) -> Result<(&str, &str)> {
+    let (f, tail) = s.trim().split_once('(').ok_or(INVALID)?;
+    Ok((name(f)?, tail.strip_suffix(')').ok_or(INVALID)?))
+}
+
+#[derive(Default)]
+struct Model<'a> {
+    names: Vec<String>,
+    symbols: Symbols,
+    definitions: BTreeMap<&'a str, (&'a str, &'a str, bool)>,
+    constraints: Vec<Expr>,
+    guards: Vec<Guard>,
+    checks: Vec<Check>,
+}
+
+impl<'a> Model<'a> {
+    fn variable(&mut self, key: String) -> Result<Expr> {
+        if self.names.len() >= 8 {
+            return Err(LIMIT.into());
+        }
+        let x = Expr::Variable(self.names.len());
+        self.names.push(key);
+        Ok(x)
+    }
+
+    fn register(&mut self, key: &str, obj: Object) -> Result<()> {
+        if self.definitions.contains_key(key.trim())
+            || self.symbols.insert(name(key)?.to_string(), obj).is_some()
+        {
+            return Err(INVALID.into());
+        }
+        Ok(())
+    }
+
+    fn guard(&mut self, expr: Expr, test: Test) {
+        self.guards.push(Guard {
+            expr,
+            test,
+            terms: vec![],
+            den: 1.into(),
+        });
+    }
+
+    fn domain(&mut self, kind: &str, x: &Expr) -> Result<()> {
+        match kind {
+            "real" => {}
+            "positive" => self.guard(x.clone(), Test::Positive),
+            "natural" | "integer" | "nonnegative" => {
+                if kind != "integer" {
+                    self.guard(x.clone(), Test::Nonnegative)
+                }
+                if kind != "nonnegative" {
+                    self.guard(x.clone(), Test::Integer)
+                }
+            }
+            _ => return Err(INVALID.into()),
+        }
+        Ok(())
+    }
+
+    fn expr(&mut self, s: &str) -> Result<Expr> {
+        expression(s, &self.symbols, &mut self.checks)
+    }
+
+    fn condition(&mut self, s: &str, local: Option<&Symbols>) -> Result<()> {
+        if self.constraints.len() >= 8 && s.contains('=') && !s.contains(['!', '<', '>'])
+            || self.guards.len() >= 256
+        {
+            return Err(LIMIT.into());
+        }
+        let symbols = local.unwrap_or(&self.symbols);
+        for op in ["<=", ">=", "!=", "=", "<", ">"] {
+            if let Some((a, b)) = s.split_once(op) {
+                let a = expression(a, symbols, &mut self.checks)?;
+                let b = expression(b, symbols, &mut self.checks)?;
+                let delta = if op.starts_with('<') {
+                    binary('-', b, a)
+                } else {
+                    binary('-', a, b)
+                };
+                match op {
+                    "=" => self.constraints.push(delta),
+                    "!=" => self.guard(delta, Test::Nonzero),
+                    "<" | ">" => self.guard(delta, Test::Positive),
+                    _ => self.guard(delta, Test::Nonnegative),
+                }
+                return Ok(());
+            }
+        }
+        Err("expected model comparison".into())
+    }
+
+    fn define(&mut self, s: &'a str, required: bool) -> Result<()> {
+        let (head, body) = s.split_once('=').ok_or(INVALID)?;
+        let (id, params) = call(head)?;
+        if self.symbols.contains_key(id)
+            || self
+                .definitions
+                .insert(id, (params, body, required))
+                .is_some()
+        {
+            return Err(INVALID.into());
+        }
+        Ok(())
+    }
+
+    fn apply(&mut self, s: &str) -> Result<()> {
+        let (f, actual) = call(s)?;
+        let entry = self.definitions.get_mut(f).ok_or("undefined relation")?;
+        entry.2 = false;
+        let (params, body, _) = *entry;
+        let mut args = list::fragments(actual);
+        let mut local = Symbols::new();
+        for p in params.split(',') {
+            let k = name(p)?;
+            let v = args.next().ok_or(INVALID)?.trim();
+            let obj = if k.as_bytes()[0].is_ascii_uppercase() {
+                let Some(Object::Point(x)) = self.symbols.get(v) else {
+                    return Err("expected point".into());
+                };
+                Object::Point(x.clone())
+            } else {
+                Object::Scalar(self.expr(v)?)
+            };
+            if local.insert(k.to_owned(), obj).is_some() {
+                return Err(INVALID.into());
+            }
+        }
+        if args.next().is_some() {
+            return Err(INVALID.into());
+        }
+        for fact in body.split('&') {
+            self.condition(fact, Some(&local))?;
+        }
+        Ok(())
+    }
+
+    fn polynomial(&mut self, s: &str) -> Result<()> {
+        let (f, bound) = s.split_once(' ').ok_or(INVALID)?;
+        let bound = bound.trim();
+        let k = bound
+            .strip_prefix("<=")
+            .unwrap_or(bound)
+            .parse::<usize>()
+            .map_err(|_| INVALID)?;
+        if k > 7 {
+            return Err(LIMIT.into());
+        }
+        let mut coeff = vec![];
+        for j in 0..=k {
+            coeff.push(self.variable(format!("{f}[{j}]"))?)
+        }
+        if !bound.starts_with("<=") {
+            self.guard(coeff[k].clone(), Test::Nonzero)
+        }
+        self.register(f, Object::Polynomial(coeff))
+    }
+
+    // Only earlier terms are in scope. Each closed evaluation is factored
+    // out once and retained as a separate exact obligation in the theorem.
+    fn sequence(&mut self, s: &str) -> Result<()> {
+        let (decl, rule) = s.split_once('=').ok_or(INVALID)?;
+        let words = decl.split_whitespace().collect::<Vec<_>>();
+        let [kind, key, n] = words.as_slice() else {
+            return Err(INVALID.into());
+        };
+        let n = n.parse::<usize>().map_err(|_| INVALID)?;
+        if !(1..=MAX).contains(&n) {
+            return Err(LIMIT.into());
+        }
+        let (seeds, step) = rule
+            .split_once('|')
+            .map_or((rule, None), |(a, b)| (a, Some(b)));
+        let init = list::fragments(seeds).collect::<Vec<_>>();
+        if init.is_empty() || init.len() > n || (init.len() == n) != step.is_none() {
+            return Err(INVALID.into());
+        }
+        let series = self.symbols.len();
+        self.register(key, Object::Sequence(series, n, vec![]))?;
+        for j in 1..=n {
+            self.symbols.insert("i".into(), Object::Scalar(number(j)));
+            let rhs = self.expr(init.get(j - 1).copied().or(step).ok_or(INVALID)?)?;
+            let value = scalar::closed(&rhs)?;
+            self.checks
+                .push(Check::entry(series, j, rhs, value.clone(), true));
+            let x = Expr::Number(value);
+            self.domain(kind, &x)?;
+            let Some(Object::Sequence(_, _, xs)) = self.symbols.get_mut(*key) else {
+                return Err(INVALID.into());
+            };
+            xs.push(x);
+        }
+        self.symbols.remove("i");
+        Ok(())
+    }
+
+    fn statement(&mut self, s: &'a str) -> Result<()> {
+        let (head, rest) = s.split_once(' ').unwrap_or((s, ""));
+        match head {
+            "rel" => self.define(rest, true),
+            "poly" => self.polynomial(rest),
+            "seq" => self.sequence(rest),
+            "let" => {
+                let (key, body) = rest.split_once('=').ok_or(INVALID)?;
+                let expr = self.expr(body)?;
+                self.register(key, Object::Scalar(expr))
+            }
+            "point" => {
+                let (key, xy) = if let Some((key, value)) = rest.split_once('=') {
+                    let mut parts = list::fragments(value);
+                    let x = self.expr(parts.next().ok_or(INVALID)?)?;
+                    let y = self.expr(parts.next().ok_or(INVALID)?)?;
+                    if parts.next().is_some() {
+                        return Err(INVALID.into());
+                    }
+                    (key, [x, y])
+                } else {
+                    (
+                        rest,
+                        [
+                            self.variable(format!("{}.x", rest.trim()))?,
+                            self.variable(format!("{}.y", rest.trim()))?,
+                        ],
+                    )
+                };
+                self.register(key, Object::Point(xy))
+            }
+            "real" | "integer" | "positive" | "nonnegative" | "natural" => {
+                for key in rest.split(',') {
+                    let k = name(key)?;
+                    let x = self.variable(k.to_owned())?;
+                    self.domain(head, &x)?;
+                    self.register(k, Object::Scalar(x))?;
+                }
+                Ok(())
+            }
+            _ if s.contains(['=', '<', '>']) => self.condition(s, None),
+            _ => self.apply(s),
+        }
+    }
+
+    fn finish(mut self, request: &str) -> Result<Problem> {
+        if self.definitions.values().any(|entry| entry.2) {
+            return Err("unused relation".into());
+        }
+        let expr = self.expr(request)?;
+        let n = self.names.len();
+        if self.guards.len() > 256
+            || self.constraints.len() > 8
+            || self.checks.len() + self.constraints.len() > 256
+        {
+            return Err(LIMIT.into());
+        }
+        let (task, target) = if n == 0 {
+            // A closed assumption must hold. It cannot certify a vacuous
+            // implication, even if the answer is itself a constant.
+            for c in self.constraints.drain(..) {
+                let q = scalar::closed(&c)?;
+                if !q.is_zero() {
+                    return Err(DOMAIN.into());
+                }
+                self.checks.push(Check::evaluation(c, q));
+            }
+            self.constraints.push(expr);
+            (Goal::Value, None)
+        } else {
+            if self.constraints.is_empty() {
+                self.constraints.push(number(0))
+            }
+            let (terms, den) = expr.compile(n)?;
+            (Goal::Determine, Some((expr, terms, den)))
+        };
+        let rows = self
+            .constraints
+            .iter()
+            .map(|e| e.compile(n))
+            .collect::<Result<_>>()?;
+        for g in &mut self.guards {
+            let (terms, den) = g.expr.compile(n)?;
+            if n == 0 && !g.holds(&scalar::closed(&g.expr)?) {
+                return Err(DOMAIN.into());
+            }
+            g.terms = terms;
+            g.den = den;
+        }
+        Ok(Problem {
+            task,
+            vars: self.names,
+            original: self.constraints,
+            rows,
+            target,
+            checks: self.checks,
+            guards: self.guards,
+            interpretation: None,
+            finite: None,
+            sum: None,
+            matrix: None,
+            calculus: None,
+        })
+    }
+}
+
+pub(super) fn read(body: &str) -> Result<Problem> {
+    if body.contains('@') {
+        return Err(SYNTAX.into());
+    }
+    let mut m = Model::default();
+    for def in LIBRARY {
+        m.define(def, false)?;
+    }
+    let (facts, goal) = body.rsplit_once(';').ok_or(INVALID)?;
+    for s in facts.split(';') {
+        m.statement(s.trim())?;
+    }
+    m.finish(goal.trim().strip_prefix("find ").ok_or("expected find")?)
+}

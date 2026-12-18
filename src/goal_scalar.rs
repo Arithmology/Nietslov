@@ -9,6 +9,9 @@ use num_integer::{binomial, Integer};
 use num_traits::{Signed, ToPrimitive, Zero};
 
 enum Op {
+    Evaluate,
+    Step(usize, usize),
+    Lookup(usize, usize),
     Order(Order),
     Abs,
     Floor,
@@ -119,6 +122,25 @@ impl Reader<'_> {
 }
 
 impl Check {
+    pub(super) fn entry(series: usize, index: usize, arg: Expr, value: Q, step: bool) -> Self {
+        Self {
+            op: if step {
+                Op::Step(series, index)
+            } else {
+                Op::Lookup(series, index)
+            },
+            args: vec![arg],
+            value,
+        }
+    }
+    pub(super) fn evaluation(expr: Expr, value: Q) -> Self {
+        Self {
+            op: Op::Evaluate,
+            args: vec![expr],
+            value,
+        }
+    }
+
     fn claim(&self) -> String {
         use Op::*;
         let v = format!("({} : Rat)", self.value);
@@ -132,6 +154,9 @@ impl Check {
         let a = "a.den = 1 ∧ 0 ≤ a";
         let both = format!("{a} ∧ b.den = 1 ∧ 0 ≤ b");
         let body = match self.op {
+            Step(s, j) => format!("a = entry{s}_{j}"),
+            Lookup(s, j) => format!("a = ({j} : Rat) ∧ entry{s}_{j} = {v}"),
+            Evaluate => format!("a = {v}"),
             Abs => format!("(if a < 0 then -a else a) = {v}"),
             Floor => format!("(a.floor : Rat) = {v}"),
             Ceil => format!("(a.ceil : Rat) = {v}"),
@@ -147,6 +172,19 @@ impl Check {
     }
 }
 
+// Keep typeclass synthesis local to small groups of closed facts, even
+// for a long sequence. All groups are checked by the kernel.
+pub(super) fn conjunction(facts: &[String]) -> (String, String) {
+    let mut parts = facts.chunks(8).rev();
+    let mut claim = parts.next().unwrap().join(" ∧ ");
+    let mut proof = "(by decide +kernel)".to_string();
+    for group in parts {
+        claim = format!("({}) ∧ ({claim})", group.join(" ∧ "));
+        proof = format!("(And.intro (by decide +kernel) {proof})");
+    }
+    (claim, proof)
+}
+
 impl Problem {
     pub(in crate::goal) fn theorem(&self, params: &str, claim: &str, proof: &str) -> String {
         let head = format!("theorem certified{params} :");
@@ -154,6 +192,11 @@ impl Problem {
             return format!("{head} {claim} := {proof}");
         }
         let mut defs = String::new();
+        for c in &self.checks {
+            if let Op::Step(s, j) = c.op {
+                defs += &format!("def entry{s}_{j} : Rat := {}\n", c.value)
+            }
+        }
         if self.checks.iter().any(|c| matches!(c.op, Op::Order(_))) {
             defs.push_str(list::SORT);
         }
@@ -168,8 +211,8 @@ impl Problem {
             .checks
             .iter()
             .map(|c| format!("({})", c.claim()))
-            .collect::<Vec<_>>()
-            .join(" ∧ ");
-        format!("{defs}{head}\n  ({checks}) ∧ ({claim}) := And.intro (by decide +kernel) ({proof})")
+            .collect::<Vec<_>>();
+        let (checks, exact) = conjunction(&checks);
+        format!("{defs}{head}\n  ({checks}) ∧ ({claim}) := And.intro {exact} ({proof})")
     }
 }

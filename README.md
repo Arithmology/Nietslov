@@ -95,6 +95,27 @@ The [experiment](experiments/README.md#when-is-a-list-of-roots-complete)
 also includes a case where one root is found and the solver withholds
 the answer because a quadratic remains.
 
+## Which value follows from the relationships?
+
+```sh
+nietslov construct '{"problem":"Model positive r,t; rate(18,4,r); rate(27,t,r); find t"}'
+nietslov construct '{"problem":"Model real d; point P=2,0; point R=5,4; distance(P,R,d); find d"}'
+nietslov run relational-models --output models
+nietslov verify --verifier lean - < models/certificate24.json
+```
+
+The two observations share a rate. Nietslov recovers a duration of 6.
+The second question gives points and asks for their distance. Eliminating
+the coordinates leaves two candidates, 5 and −5. The meaning of distance
+excludes −5. The certificate accounts for both factors and shows that
+the remaining value is attainable.
+
+A [model](docs/api.md#relational-models) can combine named relations,
+domains, unknown polynomials and finite recurrences. The caller supplies
+the mathematical statement. The solver searches for a representation
+that determines the requested value. The [experiment](experiments/README.md#which-relationships-determine-an-observation)
+varies which quantities are given and which one is requested.
+
 ## Which answers are possible when the hidden state varies?
 
 ```sh

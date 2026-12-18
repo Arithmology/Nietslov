@@ -24,6 +24,9 @@ pub struct Projection {
     pub multipliers: Vec<Sparse>,
     /// Powers in a covering identity, not solution multiplicities.
     pub powers: Vec<usize>,
+    /// Additional factors impossible under a guard on the observation.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub excluded: Vec<(String, usize)>,
 }
 
 fn spend(left: &mut usize, amount: usize) -> Result<()> {
@@ -249,7 +252,7 @@ fn specialize(
     Ok((!cs.is_empty()).then(|| (column.unwrap_or(0), cs)))
 }
 
-fn witness(basis: &[Row], point: &mut [Option<Q>], left: &mut usize) -> Result<bool> {
+fn witness(p: &Problem, basis: &[Row], point: &mut [Option<Q>], left: &mut usize) -> Result<bool> {
     let mut best: Option<(usize, Vec<Q>)> = None;
     for row in basis {
         let Some((j, cs)) = specialize(&row.f, point, left)? else {
@@ -287,14 +290,14 @@ fn witness(basis: &[Row], point: &mut [Option<Q>], left: &mut usize) -> Result<b
         // follows from the separately verified polynomial identity.
         (j, vec![Q::zero(), Q::one(), -Q::one()])
     } else {
-        return Ok(true);
+        return p.admits_optional(point, left);
     };
     for x in values {
         if x.numer().bits() > 128 || x.denom().bits() > 128 {
             continue;
         }
         point[j] = Some(x);
-        if witness(basis, point, left)? {
+        if witness(p, basis, point, left)? {
             return Ok(true);
         }
         point[j] = None;
@@ -320,9 +323,13 @@ fn close(
     } else {
         candidates(&cs, left)?
     };
-    if p.task == super::Goal::Determine && roots.len() != 1 {
+    // An unrestricted determination cannot discard any candidates.
+    // Reject a nonsingleton before spending work on its factors.
+    if p.task == super::Goal::Determine && roots.len() != 1 && p.guards.is_empty() {
         return Err(UNKNOWN.into());
     }
+    let mut excluded = vec![];
+    let mut possible = vec![];
     let mut powers = vec![];
     for x in &roots {
         let mut power = 0;
@@ -334,16 +341,25 @@ fn close(
             residual = d;
             power += 1;
         }
-        powers.push(power);
+        if p.excluded(x) {
+            excluded.push((x.to_string(), power))
+        } else {
+            powers.push(power);
+            possible.push(x.clone())
+        }
     }
     if residual.len() != 1 {
         return Err("unresolved projection factor".into());
+    }
+    let roots = possible;
+    if p.task == super::Goal::Determine && roots.len() != 1 {
+        return Err(UNKNOWN.into());
     }
     let mut examples = vec![];
     for x in &roots {
         let mut point = vec![None; n];
         point.push(Some(x.clone()));
-        if !witness(basis, &mut point, left)? {
+        if !witness(p, basis, &mut point, left)? {
             return Err(MISSING.into());
         }
         examples.push(
@@ -373,6 +389,7 @@ fn close(
     let proof = Projection {
         multipliers,
         powers,
+        excluded,
     };
     proof.check(p, &answer, left)?;
     Ok((answer, proof))
@@ -394,6 +411,15 @@ fn number(s: &str) -> Result<Q> {
 }
 
 impl Projection {
+    fn factors<'a>(
+        &'a self,
+        values: &'a [String],
+    ) -> impl Iterator<Item = (&'a String, &'a usize)> {
+        values
+            .iter()
+            .zip(&self.powers)
+            .chain(self.excluded.iter().map(|(x, k)| (x, k)))
+    }
     fn parts<'a>(&self, p: &Problem, a: &'a Answer) -> Result<(&'a [String], &'a [Point])> {
         use std::slice::from_ref;
         match (p.task, a) {
@@ -415,9 +441,12 @@ impl Projection {
         let sys = generators(p)?;
         if values.len() != examples.len()
             || values.len() != self.powers.len()
-            || values.len() > 12
+            || values.len() + self.excluded.len() > 12
+            || self.excluded.iter().any(|(_, k)| !(1..=12).contains(k))
             || self.powers.iter().any(|k| !(1..=12).contains(k))
-            || self.powers.iter().sum::<usize>() > 12
+            || self.powers.iter().sum::<usize>()
+                + self.excluded.iter().map(|(_, k)| *k).sum::<usize>()
+                > 12
             || self.multipliers.len() != sys.len()
         {
             return Err(LIMIT.into());
@@ -446,7 +475,7 @@ impl Projection {
         let t = super::coordinate(n + 1, n);
         let mut prod = Poly::from([(one.clone(), Q::one())]);
         let mut last = None;
-        for ((value, x), power) in values.iter().zip(examples).zip(&self.powers) {
+        for (value, x) in values.iter().zip(examples) {
             let root = number(value)?;
             if last.as_ref().is_some_and(|r| r >= &root) || x.len() != n {
                 return Err(UNKNOWN.into());
@@ -462,18 +491,32 @@ impl Projection {
                     Ok(Some(q))
                 })
                 .collect::<Result<Vec<_>>>()?;
+            if !p.admits_optional(&point, left)? {
+                return Err("invalid model witness".into());
+            }
             point.push(Some(root.clone()));
+            last = Some(root);
             for f in &sys {
                 if specialize(f, &point, left)?.is_some() {
                     return Err("invalid image witness".into());
                 }
             }
+        }
+        let mut last = None;
+        for (r, _) in &self.excluded {
+            let x = number(r)?;
+            if last.as_ref().is_some_and(|q| q >= &x) || !p.excluded(&x) {
+                return Err("invalid excluded factor".into());
+            }
+            last = Some(x);
+        }
+        for (r, power) in self.factors(values) {
+            let root = number(r)?;
             for _ in 0..*power {
                 let old = std::mem::take(&mut prod);
                 accumulate(&mut prod, &old, &t, &Q::one(), left)?;
                 accumulate(&mut prod, &old, &one, &-&root, left)?;
             }
-            last = Some(root);
         }
         if sum != prod {
             return Err("invalid projection identity".into());
@@ -523,7 +566,7 @@ impl Projection {
             .collect::<Vec<_>>()
             .join(" + ");
         let mut product = String::from("(1 : K)");
-        for (r, k) in values.iter().zip(&self.powers) {
+        for (r, k) in self.factors(values) {
             product += &format!(" * (t - ({r} : K)) ^ {k}");
         }
         let mut possible = values
@@ -534,7 +577,12 @@ impl Projection {
         if possible.is_empty() {
             possible = "False".into();
         }
-        let mut claim = format!("(({facts} ∧ t - {query} = 0) → ({possible}))");
+        let guards = if self.excluded.is_empty() {
+            String::new()
+        } else {
+            format!("({}) → ", p.restrictions())
+        };
+        let mut claim = format!("(({facts} ∧ t - {query} = 0) → {guards}({possible}))");
         let mut proof = String::new();
         for (x, r) in examples.iter().zip(values) {
             let point = p
@@ -546,10 +594,26 @@ impl Projection {
             claim = format!("(∃ {vars} : K, {facts} ∧ {query} = ({r} : K)) ∧ ({claim})");
             proof = format!("  constructor\n  · refine ⟨{point}, ?_⟩\n    grind\n{proof}");
         }
-        let proof=format!("by\n{proof}  have ident : {product} = {sum} := by grind\n  rintro ⟨{names}⟩\n  simp only [*] at ident\n  grind");
-        let params =
-            format!(" {{K : Type}} [Lean.Grind.Field K] [Lean.Grind.IsCharP K 0] ({vars} t : K)");
-        let theorem = p.theorem(&params, &claim, &proof);
+        let branch = if self.excluded.is_empty() {
+            String::new()
+        } else {
+            let cases = self
+                .factors(values)
+                .map(|(r, _)| format!("t = ({r} : K)"))
+                .collect::<Vec<_>>()
+                .join(" ∨ ");
+            format!("  have cases : {cases} := by grind\n  intro guard\n")
+        };
+        let proof=format!("by\n{proof}  have ident : {product} = {sum} := by grind\n  rintro ⟨{names}⟩\n  simp only [*] at ident\n{branch}  grind");
+        let order = if self.excluded.is_empty() {
+            ""
+        } else {
+            " [LE K] [LT K] [Std.LawfulOrderLT K] [Std.IsLinearOrder K] [Lean.Grind.OrderedRing K]"
+        };
+        let params = format!(
+            " {{K : Type}} [Lean.Grind.Field K] [Lean.Grind.IsCharP K 0]{order} ({vars} t : K)"
+        );
+        let theorem = p.guarded_theorem(a, &params, &claim, &proof)?;
         Ok(format!(
             "import Std\nset_option maxHeartbeats 6000000\n{theorem}\n#print axioms certified\n"
         ))

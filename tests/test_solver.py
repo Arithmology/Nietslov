@@ -216,6 +216,12 @@ class InterfaceTests(TestCase):
         self.assertEqual(ns.verify(result["certificate"])["problem"], question)
         self.assertEqual(ns.construct(question, budget=0)["status"], "unknown")
 
+    def test_relational_model(self):
+        question = "Model positive u; rate(35,u,7); find u"
+        result = ns.construct(question)
+        self.assertEqual(result["answer"]["value"], "5")
+        self.assertTrue(ns.verify(result["certificate"])["valid"])
+
     def test_observable_projection(self):
         question = "Image x+y given x^2+y^2=25; x*y=12"
         result = ns.construct(question)
