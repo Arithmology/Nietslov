@@ -1,0 +1,190 @@
+//! Discover on an integer lattice. Certify only by exact polynomial division.
+use super::{Answer, Goal, Problem};
+use crate::{
+    grid,
+    questions::{divide, primitive, Poly},
+    Int, Nat, Rational as Q, Result,
+};
+use num_traits::{One, Signed, ToPrimitive, Zero};
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LinearFactor {
+    pub linear: String,
+    pub constant: String,
+    pub multiplicity: usize,
+}
+
+#[derive(Debug, Serialize)]
+pub struct RootSearch {
+    pub scale: String,
+    pub radius: String,
+    pub states: usize,
+    pub candidates: usize,
+    pub remaining_degree: usize,
+}
+
+const LIMIT: usize = 12;
+const EXHAUSTED: &str = "budget exhausted";
+
+pub(super) fn applies(p: &Problem) -> bool {
+    p.task == Goal::Factor
+        || (p.task == Goal::Solutions
+            && p.finite.is_none()
+            && p.rows.len() == 1
+            && p.vars.len() == 1
+            && p.rows[0].0.last().is_some_and(|(m, _)| m[0] >= 2))
+}
+
+fn coefficients(p: &Problem) -> Result<Poly> {
+    let terms = &p.rows[0].0;
+    if p.vars.len() != 1 || terms.last().is_none_or(|(m, _)| m[0] == 0 || m[0] > LIMIT) {
+        return Err("expected a univariate polynomial of degree 1 through 12".into());
+    }
+    let mut poly = vec![Int::zero(); terms.last().unwrap().0[0] + 1];
+    for (m, c) in terms {
+        poly[m[0]] = c.clone();
+    }
+    Ok(poly)
+}
+
+// Each distinct candidate must divide the input. Preserve the signed content
+// and denominator, even though neither affects the zero set.
+fn complete(
+    p: &Problem,
+    mut poly: Poly,
+    candidates: Vec<Q>,
+    left: &mut usize,
+    degree: &mut usize,
+) -> Result<Answer> {
+    if candidates.windows(2).any(|w| w[0] >= w[1]) {
+        return Err("unordered roots".into());
+    }
+    let mut roots = vec![];
+    let mut factors = vec![];
+    for root in candidates {
+        let divisor = [-root.numer(), root.denom().clone()];
+        let mut multiplicity = 0;
+        while poly.len() > 1 {
+            *left = left.checked_sub(1).ok_or(EXHAUSTED)?;
+            let Some(q) = divide(&poly, &divisor) else {
+                break;
+            };
+            poly = q;
+            *degree = poly.len() - 1;
+            multiplicity += 1;
+        }
+        if multiplicity == 0 {
+            return Err("invalid root".into());
+        }
+        match p.task {
+            Goal::Factor => factors.push(LinearFactor {
+                linear: divisor[1].to_string(),
+                constant: divisor[0].to_string(),
+                multiplicity,
+            }),
+            _ => roots.push((root.to_string(), multiplicity)),
+        }
+    }
+    if poly.len() != 1 {
+        return Err("unresolved factor".into());
+    }
+    let variable = p.vars[0].clone();
+    Ok(if p.task == Goal::Factor {
+        Answer::Factors {
+            variable,
+            scalar: Q::new(poly.remove(0), p.rows[0].1.clone()).to_string(),
+            factors,
+        }
+    } else {
+        Answer::Roots { variable, roots }
+    })
+}
+
+pub(super) fn discover(
+    p: &Problem,
+    left: &mut usize,
+    trace: &mut Option<RootSearch>,
+) -> Result<Answer> {
+    if *left == 0 {
+        return Err(EXHAUSTED.into());
+    }
+    let poly = coefficients(p)?;
+    let mut base = primitive(poly.clone());
+    // If a is the primitive leading coefficient, a*x is integral at
+    // every rational root. Cauchy's bound gives |a*x| <= a + max |c_i|.
+    let a = base.pop().unwrap();
+    let radius = &a + base.iter().map(Signed::abs).max().unwrap();
+    if radius.bits() > 64 {
+        return Err("root lattice limit".into());
+    }
+    let x = json!([
+        "*",
+        ["-", "x0", radius.to_string()],
+        Q::new(Int::one(), a.clone()).to_string()
+    ]);
+    let mut h = json!(a.to_string());
+    for c in base.iter().rev() {
+        h = json!(["+", ["*", h, x], c.to_string()]);
+    }
+    let score = json!(["-", 0, ["*", h, h]]);
+    let index = grid::index(&[radius.magnitude() << 1], &score, None, Some(*left), false)?;
+    let states = index.stats["states"];
+    *left = left.checked_sub(states).ok_or(EXHAUSTED)?;
+    let graph = index.graph.ok_or(EXHAUSTED)?;
+    let n = graph
+        .count()
+        .to_usize()
+        .filter(|&n| n < poly.len())
+        .ok_or("invalid root count")?;
+    *left = left.checked_sub(n).ok_or(EXHAUSTED)?;
+    let mut candidates = Vec::with_capacity(n);
+    for i in 0..n {
+        let u = graph.point(&Nat::from(i))?.remove(0);
+        candidates.push(Q::new(Int::from(u) - &radius, a.clone()));
+    }
+    candidates.sort_unstable();
+    let t = trace.insert(RootSearch {
+        scale: a.to_string(),
+        radius: radius.to_string(),
+        states,
+        candidates: n,
+        remaining_degree: poly.len() - 1,
+    });
+    complete(p, poly, candidates, left, &mut t.remaining_degree)
+}
+
+// No grid, candidate bound or search transcript is trusted on replay.
+pub(super) fn verify(p: &Problem, answer: &Answer) -> bool {
+    let small = |s: &str| (s.len() <= 64).then(|| s.parse::<Int>().ok()).flatten();
+    let candidates: Option<Vec<Q>> = match answer {
+        Answer::Roots { roots, .. } if roots.len() <= LIMIT => roots
+            .iter()
+            .map(|(r, _)| {
+                if r.len() > 128 {
+                    return None;
+                }
+                r.parse().ok()
+            })
+            .collect(),
+        Answer::Factors { factors, .. } if factors.len() <= LIMIT => factors
+            .iter()
+            .map(|f| {
+                let d = small(&f.linear)?;
+                if !d.is_positive() {
+                    return None;
+                }
+                Some(Q::new(-small(&f.constant)?, d))
+            })
+            .collect(),
+        _ => None,
+    };
+    let (Ok(poly), Some(candidates)) = (coefficients(p), candidates) else {
+        return false;
+    };
+    let mut left = 2 * LIMIT;
+    let mut degree = poly.len() - 1;
+    complete(p, poly, candidates, &mut left, &mut degree).as_ref() == Ok(answer)
+}

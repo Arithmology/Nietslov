@@ -11,7 +11,10 @@ use std::collections::BTreeMap;
 mod finite;
 #[path = "goal_input.rs"]
 mod input;
+#[path = "goal_roots.rs"]
+mod roots;
 pub use finite::IndexTrial;
+pub use roots::{LinearFactor, RootSearch};
 
 pub const SCHEMA: &str = "nietslov/goal/v1";
 pub const DEFAULT_BUDGET: usize = 16_384;
@@ -25,6 +28,7 @@ pub enum Goal {
     Solutions,
     Determine,
     Count,
+    Factor,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -50,6 +54,15 @@ pub enum Answer {
     Points {
         variables: Vec<String>,
         points: Vec<Vec<u32>>,
+    },
+    Roots {
+        variable: String,
+        roots: Vec<(String, usize)>,
+    },
+    Factors {
+        variable: String,
+        scalar: String,
+        factors: Vec<LinearFactor>,
     },
     Empty,
     All,
@@ -78,6 +91,8 @@ pub struct Discovery {
     pub goal: Option<Goal>,
     pub work: usize,
     pub trials: Vec<Trial>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub root_search: Option<RootSearch>,
     pub reason: Option<String>,
     pub certificate: Option<Certificate>,
 }
@@ -277,12 +292,14 @@ impl Problem {
 }
 
 /// A strict expression language. The caller supplies neither an encoding nor
-/// an intermediate equation. Work counts matrix entries, or one normalization.
+/// an intermediate equation. Work counts matrix entries, index states,
+/// addressed points, division attempts, or one normalization.
 pub fn discover(problem: &str, budget: usize) -> Discovery {
     let mut result = Discovery {
         goal: None,
         work: 0,
         trials: vec![],
+        root_search: None,
         reason: None,
         certificate: None,
     };
@@ -296,6 +313,22 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
     result.goal = Some(p.task);
     let initial = budget.min(DEFAULT_BUDGET);
     let mut left = initial;
+    if roots::applies(&p) {
+        let attempt = roots::discover(&p, &mut left, &mut result.root_search);
+        result.work = initial - left;
+        match attempt {
+            Ok(answer) => {
+                result.certificate = Some(Certificate {
+                    schema: SCHEMA.into(),
+                    problem: problem.into(),
+                    depth: 0,
+                    answer,
+                })
+            }
+            Err(reason) => result.reason = Some(reason),
+        }
+        return result;
+    }
     for depth in 0..=DEPTH {
         let attempt = p.at(depth, &mut left, &mut result.trials);
         result.work = initial - left;
@@ -335,6 +368,12 @@ impl Certificate {
             return Err("invalid goal witness".into());
         }
         let p = input::parse(&self.problem)?;
+        if roots::applies(&p) {
+            if self.depth != 0 || !roots::verify(&p, &self.answer) {
+                return Err("invalid product".into());
+            }
+            return Ok(p);
+        }
         let mut limit = DEFAULT_BUDGET;
         let answer = p.at(self.depth, &mut limit, &mut vec![])?;
         if answer.as_ref() != Some(&self.answer) {
@@ -369,6 +408,23 @@ impl Certificate {
         };
         let mut proof = "grind".to_string();
         let rhs = match &self.answer {
+            Answer::Roots { roots, .. } => roots
+                .iter()
+                .map(|(r, _)| format!("v0 = ({r} : K)"))
+                .collect::<Vec<_>>()
+                .join(" ∨ "),
+            Answer::Factors {
+                scalar, factors, ..
+            } => {
+                let mut product = format!("({scalar} : K)");
+                for f in factors {
+                    product += &format!(
+                        " * (({} : K) * v0 + ({} : K)) ^ {}",
+                        f.linear, f.constant, f.multiplicity
+                    );
+                }
+                product
+            }
             Answer::Count { .. } | Answer::Points { .. } => {
                 return Err("missing finite domain".into())
             }
@@ -423,6 +479,19 @@ impl Certificate {
                 format!(
                     "(({lhs}) → {} = {rhs}) ∧ (∃ {binders} : K, {instance})",
                     target.lean()
+                )
+            } else if let Answer::Roots { roots, .. } = &self.answer {
+                // The equivalence alone would omit the multiplicities.
+                let (terms, den) = &p.rows[0];
+                let scale = Q::new(terms.last().unwrap().1.clone(), den.clone());
+                let mut product = format!("({scale} : K)");
+                for (root, multiplicity) in roots {
+                    product += &format!(" * (v0 - ({root} : K)) ^ {multiplicity}");
+                }
+                proof = "\n  constructor\n  · grind\n  · grind".into();
+                format!(
+                    "({} = {product}) ∧ (({lhs}) ↔ ({rhs}))",
+                    p.original[0].lean()
                 )
             } else {
                 format!("({lhs}) ↔ ({rhs})")

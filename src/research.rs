@@ -31,6 +31,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::constructions),
     },
     Experiment {
+        name: "complete-roots",
+        title: "Can a finite index certify a complete answer on an unbounded field?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::complete_roots),
+    },
+    Experiment {
         name: "finite-goals",
         title: "Can integer constraints determine a reading when the hidden state varies?",
         requires: &["Lean 4.37.1"],
@@ -335,7 +341,11 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
         fs::create_dir(dir).map_err(|e| e.to_string())?;
         if matches!(
             name,
-            "constructions" | "auxiliary-questions" | "goal-discovery" | "finite-goals"
+            "constructions"
+                | "auxiliary-questions"
+                | "goal-discovery"
+                | "finite-goals"
+                | "complete-roots"
         ) {
             fs::write(dir.join("lean-toolchain"), crate::lean::TOOLCHAIN)
                 .map_err(|e| e.to_string())?;

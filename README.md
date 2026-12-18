@@ -63,6 +63,23 @@ The [experiment](experiments/README.md#when-does-the-domain-determine-the-answer
 compares automatic bound discovery with the same search given explicit
 bounds and a hand-written test.
 
+## How can a finite search find every solution?
+
+```sh
+nietslov construct '{"problem":"Solve 6j^2+j=2"}'
+nietslov construct '{"problem":"Factor -6j^2-j+2 over the integers"}'
+nietslov run complete-roots --output roots
+nietslov verify --verifier lean - < roots/certificate0.json
+```
+
+Nietslov discovers that a rational root must have an integer value of
+6j. It searches a finite interval for that integer, then checks the
+identity 6j² + j − 2 = (3j + 2)(2j − 1). The identity proves that
+−2/3 and 1/2 exhaust the solutions, even over the complex numbers.
+The [experiment](experiments/README.md#when-is-a-list-of-roots-complete)
+also includes a case where one root is found and the solver withholds
+the answer because a quadratic remains.
+
 ## Start with a reading
 
 From a checkout with [Rust](https://rustup.rs/) installed, run

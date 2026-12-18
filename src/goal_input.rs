@@ -206,7 +206,20 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
         "solve" => Goal::Solutions,
         "determine" => Goal::Determine,
         "count" => Goal::Count,
+        "factor" => Goal::Factor,
         _ => return Err("unsupported request".into()),
+    };
+    if body.matches(" over ").count() > 1 {
+        return Err("multiple domains".into());
+    }
+    let integer_factors = task == Goal::Factor && body.ends_with(" over the integers");
+    let body = match task {
+        Goal::Factor => body.strip_suffix(" over the integers").unwrap_or(body),
+        Goal::Solutions => body
+            .strip_suffix(" over the reals")
+            .or_else(|| body.strip_suffix(" over the complex numbers"))
+            .unwrap_or(body),
+        _ => body,
     };
     let (body, finite) = if matches!(task, Goal::Solutions | Goal::Determine | Goal::Count) {
         if let Some(s) = body.strip_suffix(" over nonnegative integers") {
@@ -297,16 +310,19 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
             original.push(expr);
         }
     }
-    if matches!(task, Goal::Polynomial | Goal::Value) && original.len() != 1 {
+    if matches!(task, Goal::Polynomial | Goal::Value | Goal::Factor) && original.len() != 1 {
         return Err(SYNTAX.into());
     }
     if task == Goal::Value && !vars.is_empty() {
         return Err("value needs a closed expression".into());
     }
-    let rows = original
+    let rows: Vec<_> = original
         .iter()
         .map(|e| e.compile(vars.len()))
         .collect::<Result<_>>()?;
+    if integer_factors && rows[0].0.iter().any(|(_, c)| !(c % &rows[0].1).is_zero()) {
+        return Err("integer coefficients required".into());
+    }
     let target = if let Some(expr) = query {
         if vars.is_empty() {
             return Err("expected at least one variable".into());

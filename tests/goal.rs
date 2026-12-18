@@ -81,7 +81,7 @@ fn unsupported_goals_domains_and_ambiguous_expressions_do_not_lose_conditions() 
         "Solve 1/b=7",
         "Solve 1/(t-t)=0",
         "Solve t/t=1",
-        "Solve 3u^2=3",
+        "Solve 3u^2=7",
         "Solve 5x+3y=1",
         "Evaluate 0^0",
         "Evaluate 1/0",

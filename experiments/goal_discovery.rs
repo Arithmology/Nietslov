@@ -30,11 +30,14 @@ pub fn study() -> Result<Value> {
     let mut limits = Vec::new();
     for problem in inputs {
         let d = discover(problem, DEFAULT_BUDGET);
-        // Re-run with precisely the cost of the original coordinates.
-        let first = d
-            .trials
-            .first()
-            .map_or(1, |t| (t.equations * t.coordinates).max(1));
+        // A root index has no lifting rounds. Give it its full first-trial cost.
+        let first = if d.root_search.is_some() {
+            d.work
+        } else {
+            d.trials
+                .first()
+                .map_or(1, |t| (t.equations * t.coordinates).max(1))
+        };
         limits.push(first);
         let direct = discover(problem, first);
         if direct.certificate.as_ref().map(|c| &c.answer)
