@@ -1,5 +1,5 @@
 //! Parse the whole request. An unrecognized qualification is never discarded.
-use super::{finite::Domain, Goal, Problem};
+use super::{finite::Domain, sum::Range, Goal, Problem};
 use crate::{polynomial, Rational as Q, Result};
 use num_traits::{One, Zero};
 use serde_json::{json, Value};
@@ -113,11 +113,17 @@ impl Expr {
     }
 
     pub(super) fn lean(&self) -> String {
+        self.lean_over("K")
+    }
+
+    pub(super) fn lean_over(&self, field: &str) -> String {
         match self {
-            Self::Number(q) => format!("({q} : K)"),
+            Self::Number(q) => format!("({q} : {field})"),
             Self::Variable(i) => format!("v{i}"),
-            Self::Apply(op, x, y) => format!("({} {op} {})", x.lean(), y.lean()),
-            Self::Power(x, n) => format!("({} ^ {n})", x.lean()),
+            Self::Apply(op, x, y) => {
+                format!("({} {op} {})", x.lean_over(field), y.lean_over(field))
+            }
+            Self::Power(x, n) => format!("({} ^ {n})", x.lean_over(field)),
         }
     }
 }
@@ -365,6 +371,7 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
         "determine" => Goal::Determine,
         "count" => Goal::Count,
         "factor" => Goal::Factor,
+        "sum" => Goal::Sum,
         _ => return Err("unsupported request".into()),
     };
     let combined;
@@ -420,7 +427,17 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
         return Err("integer domain required".into());
     }
     let normalized = notation(body)?;
+    let (sum, normalized, grouped) = Range::parse(&mut task, &normalized)?;
     let mut vars = vec![];
+    if let Some(range) = &sum {
+        if defs
+            .iter()
+            .any(|(c, _)| *c == range.index || range.upper == c.to_string())
+        {
+            return Err("conflicting names".into());
+        }
+        vars.push(range.index.to_string());
+    }
     let mut original = vec![];
     let (target, conditions) = if task == Goal::Determine {
         let (expr, conditions) = normalized
@@ -428,7 +445,7 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
             .ok_or("expected conditions")?;
         (Some(expr), conditions)
     } else {
-        (None, normalized.as_str())
+        (None, normalized)
     };
     let conditions = conditions.replace(", and ", ";").replace(" and ", ";");
     let mut query = None;
@@ -446,7 +463,7 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
             definitions: &defs,
             left: 48,
         };
-        let a = p.sum()?;
+        let a = if grouped { p.product()? } else { p.sum()? };
         let expr = if !is_target && matches!(task, Goal::Solutions | Goal::Determine | Goal::Count)
         {
             if !p.eat('=') {
@@ -465,8 +482,15 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
             original.push(expr);
         }
     }
-    if matches!(task, Goal::Polynomial | Goal::Value | Goal::Factor) && original.len() != 1 {
+    if matches!(
+        task,
+        Goal::Polynomial | Goal::Value | Goal::Factor | Goal::Sum
+    ) && original.len() != 1
+    {
         return Err(SYNTAX.into());
+    }
+    if task == Goal::Sum && vars.len() != 1 {
+        return Err("unbound summand variable".into());
     }
     if task == Goal::Value && !vars.is_empty() {
         return Err("value needs a closed expression".into());
@@ -489,6 +513,7 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
     };
     Ok(Problem {
         task,
+        sum,
         finite,
         target,
         vars,

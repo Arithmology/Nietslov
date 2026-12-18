@@ -31,6 +31,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::constructions),
     },
     Experiment {
+        name: "polynomial-sums",
+        title: "Can a solver discover one exact sum for every endpoint?",
+        requires: &["Lean 4.37.1"],
+        native: Some(experiments::polynomial_sums),
+    },
+    Experiment {
         name: "observables",
         title: "Can a polynomial observation be constant on an infinite solution set?",
         requires: &["Lean 4.37.1"],
@@ -353,6 +359,7 @@ pub fn run(name: &str, output: Option<&Path>) -> Result<Value> {
                 | "finite-goals"
                 | "complete-roots"
                 | "observables"
+                | "polynomial-sums"
         ) {
             fs::write(dir.join("lean-toolchain"), crate::lean::TOOLCHAIN)
                 .map_err(|e| e.to_string())?;
