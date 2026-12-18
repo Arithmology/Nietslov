@@ -30,6 +30,7 @@ __all__ = [
     "renewal",
     "transfer",
     "blindspots",
+    "spectrum",
     "necessity",
     "induce",
     "exclusion",
@@ -220,6 +221,14 @@ def affine(seeds, updates, below, *, budget=None):
     """Discover the reachable machine for affine updates and strict comparisons."""
     return _call(
         "affine", seeds=list(seeds), updates=list(updates), below=list(below), budget=budget
+    )
+
+
+def spectrum(system, *, budget=None, answers=None):
+    """Discover local values, shared points and possible zero tests."""
+    return _call(
+        "spectrum", system=[list(row) for row in system], budget=budget,
+        answers=None if answers is None else [list(row) for row in answers],
     )
 
 

@@ -32,6 +32,7 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 | `describe` | Optional `name` | Complete operation catalog or one specification. |
 | `list` | None | Experiment names, questions and requirements. |
 | `run` | `name`, optional `output` | Recomputed report and optional evidence in a new directory. |
+| `spectrum` | `system`, optional `answers`, `budget` | [Discover a common domain](#discovering-a-common-domain), its values and possible zero tests. |
 | `questions` | `polynomials`, optional `budget`, or `certificate` and `answers` | [Discover which zero tests suffice](#discovering-relations-between-questions) or complete partial answers. |
 | `reduce` | `branches`, `through`, `depth`, optional `extra`, `budget`, or `certificate` and `starts` | [Discover or apply reductions](#reducing-whole-progressions) to smaller starts. |
 | `construct` | `problem`, optional `budget` | [Infinite family](#discovering-infinite-families) with a certificate, or `unknown`, plus search evidence. |
@@ -87,6 +88,62 @@ dropped. The default is 65,536. On exhaustion the engine returns
 `finished=false` and a null machine. In Rust, `affine::discover` returns
 `Ok(None)` in this case. Python exposes `nietslov.affine` with the CLI
 argument names. See [the derivation and controls](../experiments/README.md#when-does-unbounded-arithmetic-have-a-finite-description).
+
+## Discovering a common domain
+
+```sh
+nietslov spectrum '{"system":[[0,0,0],[1,0,0],[0,2,0],[1,2,0]],"answers":[[true,null,null],[true,true,null]]}'
+```
+
+Supply a complete finite deterministic system. Rows are states, columns
+are 1 to 64 unnamed actions, and entries are zero-based destination states.
+There is no designated initial state. The indices have no arithmetic
+meaning. The default budget of 67,108,864 work units covers exploration
+and reduction. There can be exponentially many effects. The product table
+alone takes quadratic space in their count. Exhaustion returns
+`finished: false` and a null spectrum.
+
+The `spectrum` lists one shortest word per effect in `words`, starting
+with the empty word. Two words agree if they end at the same state from
+every start. Row i of `next` gives the effects of appending each action
+to word i. Use `next[0]` for the supplied actions.
+
+A context is the set of effects reachable from one effect by appending
+arbitrary words. Each retained context is a `point` at which all the words
+can be evaluated. A word's local value is the transformation it induces
+on that context. The `values` array names each transformation by the first
+effect that realizes it. These names are local to the point.
+
+- `separates` gives two effects with different values here that agree on
+  every strictly smaller context contained here. Discarding contexts
+  without such a pair preserves all differences. Agreement on the retained
+  contexts implies agreement on every context by induction on size. The
+  context of the empty word contains every effect.
+- `absorber` is the local value unchanged by every prefix and suffix,
+  or null. Two such values would both equal their product.
+- `vanishing` lists the values that send the entire context into the union
+  of its strict subcontexts. This removes precisely the possibility of
+  returning to a generator of this context after some prefix, the word
+  and some suffix. Restricted to the part outside those subcontexts,
+  such words all induce the empty partial function, a two-sided zero.
+  They can still have different consequences further down.
+
+Only a nonempty domain with a vanishing value at every point produces
+`questions`. These include a Boolean profile per point and the same
+`rules`, `basis` and `decoders` as [polynomial questions](#discovering-relations-between-questions).
+True means the action vanishes at that point. With optional `answers`,
+each partial row concerns one unknown point shared by all columns.
+The example returns `[[true,false,true],null]`. A null cell is ambiguous,
+a null row is inconsistent. A null top-level `answers` means no batch
+was supplied or no common test was available.
+
+The resulting domain describes observable distinctions in this system.
+It can have nested points and need not recover a unique hidden mechanism,
+numerical labels or a polynomial formula.
+
+Rust exposes `transfer::spectrum::discover` and `Spectrum::apply`.
+The latter requires a discovered question set. Python exposes
+`nietslov.spectrum(system, budget=None, answers=None)`.
 
 ## Discovering relations between questions
 

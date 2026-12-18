@@ -153,7 +153,7 @@ fn refine(input: &[Poly], budget: &mut usize) -> Option<Vec<Poly>> {
     Some(factors)
 }
 
-struct Table {
+pub(crate) struct Table {
     rows: Vec<u64>,
     parts: Vec<Vec<usize>>,
 }
@@ -174,6 +174,20 @@ fn pattern(row: u64, sources: &[usize]) -> Vec<bool> {
 }
 
 impl Table {
+    pub(crate) fn observations(rows: &[Vec<bool>]) -> Self {
+        Self {
+            rows: rows
+                .iter()
+                .map(|row| {
+                    row.iter()
+                        .enumerate()
+                        .fold(0, |mask, (i, &v)| mask | (u64::from(v) << i))
+                })
+                .collect(),
+            parts: vec![],
+        }
+    }
+
     // At most one coprime factor can vanish. Over C each nonconstant
     // factor has a root and a finite union of root sets misses some point.
     fn build(input: &[Poly], factors: &[Poly], budget: &mut usize) -> Option<Self> {
@@ -271,7 +285,11 @@ impl Table {
         }
     }
 
-    fn discover(&self, n: usize, budget: &mut usize) -> Option<(Vec<Rule>, Vec<usize>, Vec<Rule>)> {
+    pub(crate) fn discover(
+        &self,
+        n: usize,
+        budget: &mut usize,
+    ) -> Option<(Vec<Rule>, Vec<usize>, Vec<Rule>)> {
         let basis = self.supports(None, u64::MAX, budget)?.into_iter().next()?;
         let mut rules = vec![];
         let mut decoders = vec![];
@@ -396,12 +414,21 @@ impl Certificate {
     /// the outer result means inconsistency, inside a row it means ambiguity.
     pub fn apply(&self, answers: &[Vec<Option<bool>>]) -> Result<Vec<Option<Vec<Option<bool>>>>> {
         let table = self.replay().ok_or("invalid question certificate")?;
-        let n = self.polynomials.len();
+        table.complete(self.polynomials.len(), answers)
+    }
+}
+
+impl Table {
+    pub(crate) fn complete(
+        &self,
+        n: usize,
+        answers: &[Vec<Option<bool>>],
+    ) -> Result<Vec<Option<Vec<Option<bool>>>>> {
         answers
             .iter()
             .map(|query| {
                 if query.len() != n {
-                    return Err("expected one answer or null per polynomial".into());
+                    return Err("expected one answer or null per question".into());
                 }
                 let (mut yes, mut no) = (0u64, 0u64);
                 for (i, a) in query.iter().enumerate() {
@@ -411,7 +438,7 @@ impl Certificate {
                         None => (),
                     }
                 }
-                let mut possible = table
+                let mut possible = self
                     .rows
                     .iter()
                     .copied()

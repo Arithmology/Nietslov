@@ -35,7 +35,7 @@ fn pairs(n: usize) -> impl Iterator<Item = [usize; 2]> {
 
 // Right multiplication by every possible suffix. A suffix's last
 // step costs one lookup per row, regardless of its length.
-fn products(next: &System, budget: &mut usize) -> Option<(Vec<Vec<usize>>, System)> {
+pub(super) fn products(next: &System, budget: &mut usize) -> Option<(Vec<Vec<usize>>, System)> {
     let n = next.len();
     charge(budget, n.checked_mul(n.checked_add(next[0].len())?)?)?;
     let mut rows: System = (0..n).map(|i| vec![i]).collect();

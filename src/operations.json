@@ -131,6 +131,12 @@
     "returns": "The smallest machine preserving all future comparison vectors, the start for each seed and half-open intervals by state. Null upper endpoint means unbounded. The first seed is the default machine start. Exhaustion returns finished=false and machine=null.",
     "example": {"operation":"affine","seeds":[0],"updates":[[3,0],[3,1]],"below":[1,64]}
   },
+  "spectrum": {
+    "required": ["system"], "optional": ["budget","answers"],
+    "usage": "Give a complete table of states by unnamed actions (1 to 64), with destination state indices. Optionally supply rows of true, false or null answers, one column per action. Work budget defaults to 67108864.",
+    "returns": "Shortest words, effect graph and shared points. Each point gives an irreducible future, a separating pair, all local values, an optional absorber and the values that lose this point on every continuation. Only a nonempty domain with vanishing values at every point yields questions, reductions and optional answer completion. Exhaustion gives finished=false.",
+    "example": {"operation":"spectrum","system":[[0,0,0],[1,0,0],[0,2,0],[1,2,0]]}
+  },
   "necessity": {
     "required": ["system"], "optional": ["budget","proof"],
     "usage": "Give one complete action table. No outputs or protected differences. Budget limits work on effects and pairs (default 1048576). Pass a returned proof to check it.",
