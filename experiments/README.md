@@ -1,5 +1,29 @@
 # Learning from observations
 
+## Can distances determine a configuration without choosing coordinates?
+
+```sh
+nietslov run spherical-distances --output distances
+```
+
+[The study](spherical_distances.rs) uses the installed engine alone.
+In dimensions 2 through 6 it compares the results with centered simplices
+and signed coordinate vectors. A regular hexagon and an icosahedron
+supply two further chord-length controls. Every model has a second
+version with one strict comparison, outside the supported representation.
+Those controls check that the reduction declines incomplete evidence.
+They make no claim about the existence of another optimum.
+
+On 24 requests the release built from `9235c0e` returned no answers.
+The new search certified all 12 supported maxima with native replay and
+abstained on the 12 strict variants. Total work fell from 33,057 to
+24,709 units. Median time was 12.4 ms before and 10.2 ms after across
+five alternating release JSONL runs after warmup. A separate set of
+88 variations of dimension, radius, term order and malformed comparisons
+went from zero to 52 verified answers. Work rose from 0 to 50,136 units
+and median time from 18.3 to 21.5 ms. All 1,870 historical replies were
+unchanged. See the [proof and representation](../docs/api.md#certifying-optimal-separation-on-a-sphere).
+
 ## Can a target lead back to a useful question?
 
 ```sh

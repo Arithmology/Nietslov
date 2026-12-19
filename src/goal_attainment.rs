@@ -8,6 +8,8 @@ use crate::{
 use num_traits::Zero;
 #[path = "goal_actions.rs"]
 mod actions;
+#[path = "goal_packing.rs"]
+mod packing;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn spend(left: &mut usize, n: usize) -> Result<()> {
@@ -244,6 +246,9 @@ impl Graph {
             }
         }
         if p.task == Goal::Maximum {
+            if let Some(a) = self.packing(left, None)? {
+                return Ok(Some(a));
+            }
             if let Some(system) = self.actions(left)? {
                 for width in system.widths() {
                     if let Some(value) = system.bound(width, left)? {

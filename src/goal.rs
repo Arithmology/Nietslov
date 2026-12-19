@@ -114,6 +114,11 @@ pub enum Answer {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         identity: Option<BoundIdentity>,
     },
+    /// Normalized inner products in norm-equation order, up to rotation.
+    GramExtremum {
+        value: String,
+        gram: Vec<Vec<String>>,
+    },
     Image {
         values: Vec<String>,
         examples: Vec<BTreeMap<String, String>>,
@@ -643,21 +648,45 @@ fn automatic(problem: &str, usage: &mut ResourceUsage) -> Discovery {
             }
         }
     }
-    // A dense relaxation can miss an attainable integer minimum. Keep
-    // existing certificates and charge both attempts to the caller.
+    // A dense relaxation can miss a bounded integer search or the geometry
+    // of a distance objective. Keep the work from both attempts.
     if result.certificate.is_none()
         && result.work < budget
-        && parsed
-            .as_ref()
-            .is_ok_and(|p| p.task == Goal::Minimum && p.space.is_none())
         && problem.trim_start().starts_with("Model ")
     {
-        if let Ok(p) = input::sublevel(problem) {
+        let alternative = parsed
+            .as_ref()
+            .ok()
+            .filter(|p| p.space.is_none())
+            .and_then(|p| match p.task {
+                Goal::Minimum => input::sublevel(problem).ok(),
+                Goal::Maximum
+                    if p.real_coordinates
+                        && p.original.len() >= 2
+                        && p.vars.len() > p.original.len()
+                        && p.target
+                            .as_ref()
+                            .is_some_and(|(x, _, _)| matches!(x, input::Expr::Variable(_))) =>
+                {
+                    input::factored_model(problem.trim()).ok()
+                }
+                _ => None,
+            });
+        if let Some(p) = alternative {
+            let minimum = p.task == Goal::Minimum;
             let mut next = direct_search(problem, &mut Ok(p), budget - result.work, usage);
             next.work += result.work;
             result.trials.append(&mut next.trials);
-            next.trials = result.trials;
-            return next;
+            if minimum
+                || next
+                    .certificate
+                    .as_ref()
+                    .is_some_and(|c| matches!(c.answer, Answer::GramExtremum { .. }))
+            {
+                next.trials = result.trials;
+                return next;
+            }
+            result.work = next.work;
         }
     }
     // Constancy plus an example proves both extrema. Only this stronger
@@ -1177,6 +1206,8 @@ impl Certificate {
             }
         ) {
             input::sublevel(&self.problem)?
+        } else if matches!(self.answer, Answer::GramExtremum { .. }) {
+            input::factored_model(self.problem.trim())?
         } else {
             input::parse(&self.problem)?
         };
@@ -1223,6 +1254,15 @@ impl Certificate {
         if let Some(input::Space::Factored(g)) = &p.space {
             if export {
                 return Err("factored search has no Lean export".into());
+            }
+            if matches!(self.answer, Answer::GramExtremum { .. }) {
+                if self.depth != 0
+                    || p.task != Goal::Maximum
+                    || g.packing(&mut limit, Some(&self.answer))?.as_ref() != Some(&self.answer)
+                {
+                    return Err("invalid distance bound".into());
+                }
+                return Ok(p);
             }
             if let Answer::Extremum {
                 identity:
@@ -1349,7 +1389,9 @@ impl Certificate {
             Answer::SquarePreimages {
                 center, squares, ..
             } => return roots::square_proof(&p, center, squares),
-            Answer::Extremum { .. } => return Err("unexpected extremum".into()),
+            Answer::Extremum { .. } | Answer::GramExtremum { .. } => {
+                return Err("unexpected extremum".into())
+            }
             Answer::Derivative { .. } | Answer::Antiderivative { .. } | Answer::Integral { .. } => {
                 return calculus::proof(&p, &self.answer)
             }
