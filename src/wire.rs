@@ -829,6 +829,7 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
     if matches!(op, "verify" | "lean_source")
         && args.get("budget").is_some()
         && args["certificate"]["schema"] != crate::goal::SCHEMA
+        && args["certificate"]["schema"] != crate::goal::BOUND_SCHEMA
     {
         return Err("replay budgets require a goal certificate".into());
     }

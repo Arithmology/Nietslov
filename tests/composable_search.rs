@@ -80,7 +80,7 @@ fn partial_bounds_never_impersonate_answers() {
     let mut b = d.partial.unwrap();
     assert!(b.verify(128).unwrap());
     assert!(b.verify(0).is_err());
-    let request = json!({"operation":"verify","certificate":b});
+    let request = json!({"operation":"verify","certificate":b,"budget":{"work":128}});
     assert_eq!(execute(&request).unwrap()["scope"], "bound");
     b.direction = BoundDirection::Upper;
     assert!(!b.verify(128).unwrap());
@@ -110,4 +110,75 @@ fn asymmetric_terms_and_wrong_attainment_are_rejected() {
         bad["problem"] = json!(format!("{}+1", bad["problem"].as_str().unwrap()));
         assert!(execute(&bad).unwrap()["certificate"].is_null());
     }
+}
+
+#[test]
+fn permutations_must_form_a_group_and_digits_must_distinguish_positions() {
+    let names = "a,b,c,d,e,f,g,h,j";
+    let encode = |s: &str| {
+        s.split(',')
+            .fold("0".to_owned(), |x, y| format!("({x}*5+{y})"))
+    };
+    let p = format!(
+        "Space {names} in 1..5; let w={}; where max({names})=5 & w<={}; count",
+        encode(names),
+        encode("b,a,c,d,e,f,g,h,j")
+    );
+    let mut b = discover(&p, 4096).partial.unwrap();
+    let boundary = |n| 5u64.pow(n) - 4u64.pow(n);
+    assert_eq!(b.value, ((boundary(9) + boundary(8)) / 2).to_string());
+    assert!(b.verify(4096).unwrap());
+    for bad in [
+        p.replace("*5", "*2"),
+        p.replace("1..5", "[1,1,3,4,5]"),
+        p.replace(&encode("b,a,c,d,e,f,g,h,j"), &encode("b,c,a,d,e,f,g,h,j")),
+    ] {
+        b.problem = bad;
+        assert!(!b.verify(4096).unwrap());
+    }
+}
+
+#[test]
+fn a_window_needs_every_required_distinctness_edge() {
+    let n = 7;
+    let vars = (0..n).map(|i| format!("z{i}")).collect::<Vec<_>>();
+    let mut facts = vec![format!("Model natural {}", vars.join(","))];
+    let mut gaps = vec![];
+    for j in 1..n {
+        facts.push(format!("{}<{}", vars[j - 1], vars[j]));
+        for i in 0..j {
+            let d = format!("{}-{}", vars[j], vars[i]);
+            for g in &gaps {
+                facts.push(format!("{d}!={g}"));
+            }
+            gaps.push(d);
+        }
+    }
+    let text = |facts: &[String]| format!("{}; minimum z6", facts.join("; "));
+    let mut b = discover(&text(&facts), 16384).partial.unwrap();
+    assert!(b.verify(16384).unwrap());
+    let bound: u64 = b.value.parse().unwrap();
+    // A concrete feasible tuple gives an independent upper bound.
+    let x = [0u64, 1, 4, 10, 18, 23, 25];
+    let mut distances = std::collections::BTreeSet::new();
+    for (j, &z) in x.iter().enumerate() {
+        for &y in &x[..j] {
+            assert!(distances.insert(z - y));
+        }
+    }
+    assert!(bound >= distances.len() as u64 && bound <= x[n - 1]);
+    facts.pop();
+    b.problem = text(&facts);
+    assert!(!b.verify(16384).unwrap());
+}
+
+#[test]
+fn shared_slots_and_unused_squares_do_not_grant_extra_multiplicity() {
+    let p="Model real a,b,c,d,e,f,g,h,j,k,l,m; a^2+b^2+b^2+c^2+d^2+e^2+e^2+f^2+g^2+h^2+h^2+j^2+k^2+l^2+l^2+m^2=4; let u=a*e+b*f-d*b-e*c; maximum u^2+u^2";
+    let mut c = discover(p, 16384).certificate.unwrap();
+    assert!(c.verify());
+    assert!(matches!(&c.answer,Answer::Extremum{value,..} if value=="8"));
+    c.problem.push_str("+u^2");
+    assert!(!c.verify());
+    assert!(discover(&c.problem, 16384).certificate.is_none());
 }
