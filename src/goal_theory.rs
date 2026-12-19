@@ -339,9 +339,18 @@ pub(super) fn expand(body: &str, axes: &[&str]) -> Result<String> {
     t.compile(query, axes)
 }
 
-pub(super) fn read(body: &str) -> Result<Problem> {
+pub(super) fn read(body: &str, deferred: &mut Option<String>) -> Result<Problem> {
     let body = expand(body, &[])?;
-    let mut p = model::read(&body)?;
-    p.interpretation = Some(format!("Model {body}"));
-    Ok(p)
+    let model = model::declared(&body);
+    let text = format!("Model {body}");
+    match model {
+        Ok(mut p) => {
+            p.interpretation = Some(text);
+            Ok(p)
+        }
+        Err(e) => {
+            *deferred = Some(text);
+            Err(e)
+        }
+    }
 }

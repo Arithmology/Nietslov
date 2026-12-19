@@ -57,10 +57,6 @@ fn lex(text: &str) -> Option<Tokens<'_>> {
         } else if !b"()+-*/^=<>.?,;:".contains(&c) {
             return None;
         }
-        // Parenthesized prose is still prose.
-        if c == b',' && super::grouped_number(bytes, start) {
-            return None;
-        }
         if c == b'(' {
             depth += 1
         }
@@ -127,6 +123,7 @@ fn names(s: Words<'_>) -> Option<Vec<String>> {
 struct Scope {
     rows: Vec<String>,
     group: Vec<String>,
+    declared_real: bool,
     positive: bool,
     nonnegative: bool,
     definitions: Vec<Definition>,
@@ -193,6 +190,9 @@ impl Scope {
                 }
             }
         }
+        // A declared group of numbers has the domain emitted in its
+        // Model clause. Inferred list entries and auxiliaries are not declarations.
+        self.declared_real = kind == "real";
         self.group = xs;
         self.positive = positive;
         self.nonnegative = matches!(domain, "natural" | "nonnegative");
@@ -511,7 +511,7 @@ impl Tokens<'_> {
         }
     }
 
-    fn recover(&self) -> Option<(String, Vec<Clause>)> {
+    fn recover(&self) -> Option<(String, Vec<Clause>, bool)> {
         let n = self.text.len();
         let mut states = vec![(0, Scope::default(), vec![])];
         let mut remaining = 512usize;
@@ -531,14 +531,15 @@ impl Tokens<'_> {
                 }
                 scope.rows.push(format!("find {x}"));
                 let model = scope.rows.join("; ");
-                if let Some((old, _)) = &only {
-                    if old != &model {
+                let real = scope.declared_real && scope.definitions.is_empty();
+                if let Some((old, _, declared)) = &only {
+                    if old != &model || *declared != real {
                         return None;
                     }
                 } else {
                     let mut evidence = clauses;
                     evidence.push(self.clause(i, n, &scope.rows[before..]));
-                    only = Some((model, evidence));
+                    only = Some((model, evidence, real));
                 }
                 continue;
             }
@@ -576,11 +577,12 @@ pub(super) fn read(text: &str) -> Option<Problem> {
             *x = &lower[tokens.starts[i]..tokens.ends[i]]
         }
     }
-    let (body, clauses) = tokens.recover()?;
+    let (body, clauses, declared_real) = tokens.recover()?;
     if body.len() + 6 > 1024 {
         return None;
     }
-    let mut problem = model::read(&body).ok()?;
+    let mut problem = model::declared(&body).ok()?;
+    problem.real_coordinates &= declared_real;
     problem.interpretation = Some(format!("Model {body}"));
     problem.clauses = clauses;
     Some(problem)

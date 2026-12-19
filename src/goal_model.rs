@@ -3,7 +3,7 @@
 //! guard may also exclude a factor of a proved covering polynomial.
 use super::{binary, list, scalar, Check, Expr, Goal, Problem, Reader, LIMIT, Q, SYNTAX};
 use crate::{goal::Answer, polynomial::Terms, Int, Result};
-use num_traits::{ToPrimitive, Zero};
+use num_traits::{Signed, ToPrimitive, Zero};
 use std::collections::BTreeMap;
 
 #[path = "goal_bounds.rs"]
@@ -130,11 +130,22 @@ impl Reader<'_> {
 }
 
 fn expression(text: &str, symbols: &Symbols, checks: &mut Vec<Check>) -> Result<Expr> {
+    let e = read_expr(text, symbols, checks, super::ReadMode::Eager)?;
+    e.lower()?;
+    Ok(e)
+}
+
+fn read_expr(
+    text: &str,
+    symbols: &Symbols,
+    checks: &mut Vec<Check>,
+    mode: super::ReadMode,
+) -> Result<Expr> {
     let mut r = Reader {
         text,
         names: &mut vec![],
         definitions: &[],
-        mode: super::ReadMode::Eager,
+        mode,
         symbols: Some(symbols),
         checks,
         left: 48,
@@ -146,7 +157,6 @@ fn expression(text: &str, symbols: &Symbols, checks: &mut Vec<Check>) -> Result<
     if r.peek().is_some() {
         return Err(SYNTAX.into());
     }
-    e.lower()?;
     Ok(e)
 }
 
@@ -188,40 +198,86 @@ impl Guard {
     }
 }
 
+// Identify the one coordinate in a normalized affine polynomial.
+fn axis(terms: &Terms) -> Option<(usize, &Int, Option<&Int>)> {
+    let mut axis = None;
+    let mut offset = None;
+    for (m, c) in terms {
+        match m.iter().sum::<usize>() {
+            0 => offset = Some(c),
+            1 if axis.is_none() && !c.is_zero() => {
+                axis = Some((m.iter().position(|&d| d == 1)?, c))
+            }
+            _ => return None,
+        }
+    }
+    let (j, scale) = axis?;
+    Some((j, scale, offset))
+}
+
 impl Problem {
-    // The integer index enforces exactly these two guards on each axis.
-    // Keep any other predicate, including a stricter sign, in the model.
+    // Keep track of any additional predicates. An extremum can retain
+    // them, but the integer index can enforce only the domain itself.
+    fn natural_axes(&self) -> (Vec<bool>, bool) {
+        let mut axes = vec![(false, false); self.vars.len()];
+        let mut extra = false;
+        for g in &self.guards {
+            match (&g.expr, g.test) {
+                (Expr::Variable(j), Test::Integer) => axes[*j].0 = true,
+                (_, Test::Nonnegative) => match axis(&g.terms) {
+                    Some((j, scale, None)) if scale.is_positive() => axes[j].1 = true,
+                    _ => extra = true,
+                },
+                _ => extra = true,
+            }
+        }
+        (axes.into_iter().map(|(i, n)| i && n).collect(), extra)
+    }
+
     pub(in crate::goal) fn natural_domain(&self) -> bool {
         if self.guards.is_empty() || self.task != Goal::Determine {
             return false;
         }
-        let mut domains = vec![(false, false); self.vars.len()];
-        for g in &self.guards {
-            match (&g.expr, g.test) {
-                (Expr::Variable(j), Test::Nonnegative) => domains[*j].0 = true,
-                (Expr::Variable(j), Test::Integer) => domains[*j].1 = true,
-                _ => return false,
+        let (natural, extra) = self.natural_axes();
+        !extra && natural.into_iter().all(|n| n)
+    }
+
+    // For a natural coordinate, a*x+b > 0 is equivalent to a*x+b >= 1
+    // after clearing denominators. Round the endpoint toward the feasible set.
+    fn tighten_natural_bounds(&mut self) -> Result<()> {
+        let (natural, _) = self.natural_axes();
+        for g in &mut self.guards {
+            let Some((j, a, b)) = axis(&g.terms) else {
+                continue;
+            };
+            if !natural[j] || !matches!(g.test, Test::Positive | Test::Nonnegative) {
+                continue;
             }
+            let strict = matches!(g.test, Test::Positive);
+            let endpoint = Q::new(
+                Int::from(strict) - b.cloned().unwrap_or_default(),
+                a.clone(),
+            );
+            if !strict && endpoint.is_integer() {
+                continue;
+            }
+            let x = Expr::Variable(j);
+            g.expr = if a.is_positive() {
+                binary('-', x, Expr::Number(endpoint.ceil()))
+            } else {
+                binary('-', Expr::Number(endpoint.floor()), x)
+            };
+            g.test = Test::Nonnegative;
+            (g.terms, g.den) = g.expr.compile(self.vars.len())?;
         }
-        domains.iter().all(|d| *d == (true, true))
+        Ok(())
     }
 
     // Read t = (a*x + b)/den from the normalized polynomial. Only an
     // invertible observation of one axis can transfer its guards to t.
     fn target_axis(&self) -> Option<(usize, &Int, Option<&Int>, &Int)> {
         let (_, terms, den) = self.target.as_ref()?;
-        let mut axis = None;
-        let mut offset = None;
-        for (m, c) in terms {
-            match m.iter().sum::<usize>() {
-                0 => offset = Some(c),
-                1 if axis.is_none() && !c.is_zero() => {
-                    axis = Some((m.iter().position(|&d| d == 1)?, c))
-                }
-                _ => return None,
-            }
-        }
-        let (j, scale) = axis?;
+        let (j, scale, offset) = axis(terms)?;
         Some((j, scale, offset, den))
     }
 
@@ -633,11 +689,11 @@ impl<'a> Model<'a> {
         }
     }
 
-    fn finish(mut self, request: &str) -> Result<Problem> {
+    fn finish(mut self, request: Option<&str>) -> Result<Problem> {
         if self.definitions.values().any(|entry| entry.2) {
             return Err("unused relation".into());
         }
-        let expr = self.expr(request)?;
+        let expr = request.map(|s| self.expr(s)).transpose()?;
         let n = self.names.len();
         if self.guards.len() > 256
             || self.constraints.len() > 8
@@ -655,14 +711,16 @@ impl<'a> Model<'a> {
                 }
                 self.checks.push(Check::evaluation(c, q));
             }
-            self.constraints.push(expr);
+            self.constraints.push(expr.ok_or(INVALID)?);
             (Goal::Value, None)
         } else {
             if self.constraints.is_empty() {
                 self.constraints.push(number(0))
             }
-            let (terms, den) = expr.compile(n)?;
-            (Goal::Determine, Some((expr, terms, den)))
+            let target = expr
+                .map(|e| e.compile(n).map(|(terms, den)| (e, terms, den)))
+                .transpose()?;
+            (Goal::Determine, target)
         };
         let rows = self
             .constraints
@@ -707,7 +765,7 @@ pub(super) fn read(body: &str) -> Result<Problem> {
     Ok(p)
 }
 
-pub(super) fn declared(body: &str) -> Result<Problem> {
+fn statements(body: &str) -> Result<(Model<'_>, &str)> {
     if body.contains('@') {
         return Err(SYNTAX.into());
     }
@@ -719,9 +777,31 @@ pub(super) fn declared(body: &str) -> Result<Problem> {
     for s in facts.split(';') {
         m.statement(s.trim())?;
     }
-    let goal = goal.trim();
+    Ok((m, goal.trim()))
+}
+
+// As in a finite Determine request, postpone only the target. Every
+// constraint must be represented by the inferred integer index.
+pub(super) fn observation(body: &str) -> Result<(Problem, Goal, Expr)> {
+    let (mut m, goal) = statements(body)?;
+    let target = read_expr(
+        goal.strip_prefix("find ").ok_or(INVALID)?,
+        &m.symbols,
+        &mut m.checks,
+        super::ReadMode::Deferred,
+    )?;
+    let mut p = m.finish(None)?;
+    if !p.checks.is_empty() || !p.natural_domain() {
+        return Err(INVALID.into());
+    }
+    p.finite = Some(super::Domain::Inferred);
+    Ok((p, Goal::Determine, target))
+}
+
+pub(super) fn declared(body: &str) -> Result<Problem> {
+    let (m, goal) = statements(body)?;
     if let Some(request) = goal.strip_prefix("find ") {
-        return m.finish(request);
+        return m.finish(Some(request));
     }
     let (task, request) = if let Some(request) = goal.strip_prefix("minimum ") {
         (Goal::Minimum, request)
@@ -730,10 +810,11 @@ pub(super) fn declared(body: &str) -> Result<Problem> {
     } else {
         return Err("expected find".into());
     };
-    let mut p = m.finish(request)?;
+    let mut p = m.finish(Some(request))?;
     if p.target.is_none() {
         return Err(INVALID.into());
     }
     p.task = task;
+    p.tighten_natural_bounds()?;
     Ok(p)
 }

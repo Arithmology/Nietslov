@@ -377,7 +377,7 @@ impl<'a> Frame<'a> {
         if body.len() + 7 > 1024 {
             return Err(super::LIMIT.into());
         }
-        let mut p = theory::read(&body)?;
+        let mut p = theory::read(&body, &mut None)?;
         p.unit = match self.output {
             Some((u, _)) => Some(u.to_string()),
             None if self.observed.physical == Some(true) => {

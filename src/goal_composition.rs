@@ -501,8 +501,10 @@ fn answer(task: Goal, values: Values) -> Result<Answer> {
     }
 }
 
-pub(super) fn discover(text: &str, left: &mut usize) -> Result<(Goal, Answer, Composition)> {
-    let (p, task, target) = input::observation(text)?;
+pub(super) fn discover(
+    (p, task, target): (Problem, Goal, Expr),
+    left: &mut usize,
+) -> Result<(Answer, Composition)> {
     if p.finite.is_none() && p.original.len() == 1 && matches!(target, Expr::Variable(_)) {
         return Err(INVALID.into());
     }
@@ -544,7 +546,7 @@ pub(super) fn discover(text: &str, left: &mut usize) -> Result<(Goal, Answer, Co
             reserve + remaining
         };
         match result {
-            Ok(values) => return Ok((task, answer(task, values)?, proof)),
+            Ok(values) => return Ok((answer(task, values)?, proof)),
             Err(e) if e == "budget exhausted" && reserve == 0 => return Err(e),
             Err(e) => reason = e,
         }

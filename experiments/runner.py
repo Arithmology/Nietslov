@@ -63,6 +63,9 @@ def _regenerate(name, work):
     steps = "reproduce" if name == _NUMERICAL else STEPS[name]
     report = "verification.json" if name == "discovery" else "replay.json"
     env = dict(os.environ, PYTHONHASHSEED="0", PYTHONDONTWRITEBYTECODE="1")
+    # Keep child imports on the same installation checked by the isolated runner.
+    env.pop("PYTHONPATH", None)
+    env["PYTHONNOUSERSITE"] = "1"
     env.pop("PYTHONOPTIMIZE", None)
     env["PATH"] = (
         str(Path(sys.executable).parent) + os.pathsep + env.get("PATH", os.defpath)
@@ -133,8 +136,20 @@ def run_experiment(name, output=None):
         return result
 
 
+def _checked_run(version, revision, name, output=None):
+    from nietslov import _native
+
+    engine = json.loads(_native.invoke("describe", "{}"))
+    if revision == "unknown" or (engine["version"], engine.get("revision")) != (version, revision):
+        raise RuntimeError(
+            f"Research engine {engine['version']} at {engine.get('revision', 'unknown')} "
+            f"does not match CLI {version} at {revision}. Check NIETSLOV_PYTHON."
+        )
+    return run_experiment(name, output)
+
+
 if __name__ == "__main__":
     try:
-        print(json.dumps(run_experiment(*sys.argv[1:])))
+        print(json.dumps(_checked_run(*sys.argv[1:])))
     except (ValueError, RuntimeError, OSError) as exc:
         sys.exit(str(exc))

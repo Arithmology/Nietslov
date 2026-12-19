@@ -450,7 +450,16 @@ fn interpreter() -> PathBuf {
 // Only the historical protocols need the optional research environment.
 fn archived(name: &str, output: Option<&Path>) -> Result<Value> {
     let mut command = Command::new(interpreter());
-    command.args(["-I", "-m", "_nietslov_archive.experiments.runner", name]);
+    // Older runners accept only name and output. Requiring both build
+    // arguments also prevents a legacy installation from running unchecked.
+    command.args([
+        "-I",
+        "-m",
+        "_nietslov_archive.experiments.runner",
+        env!("CARGO_PKG_VERSION"),
+        env!("NIETSLOV_REVISION"),
+        name,
+    ]);
     if let Some(dir) = output {
         command.arg(dir);
     }
@@ -461,6 +470,12 @@ fn archived(name: &str, output: Option<&Path>) -> Result<Value> {
         let detail = String::from_utf8_lossy(&reply.stderr);
         if detail.contains("No module named '_nietslov_archive") {
             return Err(format!("install nietslov[research] to reproduce {name}"));
+        }
+        if detail.contains("TypeError: run_experiment()") {
+            return Err(
+                "incompatible research runner, install the matching nietslov[research] revision"
+                    .into(),
+            );
         }
         return Err(detail.trim().into());
     }

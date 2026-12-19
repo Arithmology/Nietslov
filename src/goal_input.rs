@@ -505,7 +505,7 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
     prepare(text, &mut None)
 }
 
-// A comma in prose could be a thousands separator or a list boundary.
+// An unspaced comma between digits in prose can belong to a number.
 // In an explicit list or function call the grammar already decides.
 fn check_commas(text: &str) -> Result<()> {
     let mut depth = 0usize;
@@ -513,9 +513,10 @@ fn check_commas(text: &str) -> Result<()> {
         match c {
             b'[' | b'(' | b'{' => depth += 1,
             b']' | b')' | b'}' => depth = depth.saturating_sub(1),
-            b',' if depth == 0 && grouped_number(text.as_bytes(), i) => {
+            b',' if depth == 0 && ambiguous_comma(text.as_bytes(), i) => {
                 return Err(
-                    "ambiguous number, omit grouping commas or use an explicit list".into(),
+                    "ambiguous number, use a decimal point, ungrouped digits or an explicit list"
+                        .into(),
                 );
             }
             _ => {}
@@ -524,12 +525,8 @@ fn check_commas(text: &str) -> Result<()> {
     Ok(())
 }
 
-fn grouped_number(bytes: &[u8], i: usize) -> bool {
-    i > 0
-        && bytes[i - 1].is_ascii_digit()
-        && bytes
-            .get(i + 1..i + 4)
-            .is_some_and(|s| s.iter().all(u8::is_ascii_digit))
+fn ambiguous_comma(bytes: &[u8], i: usize) -> bool {
+    i > 0 && bytes[i - 1].is_ascii_digit() && bytes.get(i + 1).is_some_and(u8::is_ascii_digit)
 }
 
 pub(super) fn prepare(text: &str, deferred: &mut Option<String>) -> Result<Problem> {
@@ -556,7 +553,7 @@ fn standard(text: &str, deferred: &mut Option<String>) -> Result<Problem> {
         return space::read(body);
     }
     if let Some(body) = text.trim().strip_prefix("Theory ") {
-        return theory::read(body);
+        return theory::read(body, deferred);
     }
     check_commas(text)?;
     direct(text).or_else(|reason| {
@@ -816,6 +813,9 @@ fn direct(text: &str) -> Result<Problem> {
 pub(super) fn observation(text: &str) -> Result<(Problem, Goal, Expr)> {
     if text.len() > 1024 {
         return Err(LIMIT.into());
+    }
+    if let Some(body) = text.trim().strip_prefix("Model ") {
+        return model::observation(body);
     }
     check_commas(text)?;
     let text = text.trim();

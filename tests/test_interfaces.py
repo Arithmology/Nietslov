@@ -57,6 +57,22 @@ class InterfaceTests(TestCase):
             with self.assertRaises(FileExistsError):
                 run_experiment("observations", target)
 
+    def test_equivalence_rejects_mixed_research_installations(self):
+        from unittest.mock import patch
+        from _nietslov_archive.experiments import runner
+
+        build = agent(operation="describe")["result"]
+        version, revision = build["version"], build["revision"]
+        with TemporaryDirectory() as tmp, patch.object(runner, "run_experiment") as run:
+            output = Path(tmp) / "evidence"
+            for other in [("older", revision), (version, "different"), (version, "unknown")]:
+                with self.assertRaisesRegex(RuntimeError, "NIETSLOV_PYTHON"):
+                    runner._checked_run(*other, "interpretation", output)
+                run.assert_not_called()
+                self.assertFalse(output.exists())
+            runner._checked_run(version, revision, "interpretation", output)
+            run.assert_called_once_with("interpretation", output)
+
     def test_conflicts_round_trip_through_both_interfaces(self):
         tables = [[{i: x, "source": x} for x in (0, 1)] for i in (0, 1)]
         rows = [[0, 0], [1, 0], [1, 0]]
