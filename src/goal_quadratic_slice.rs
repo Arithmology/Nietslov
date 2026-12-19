@@ -60,6 +60,15 @@ pub(super) fn prepare(p: &Problem, domain: Domain) -> Option<Slice> {
 }
 
 impl Slice {
+    pub(super) fn coupled(&self, budget: usize) -> bool {
+        self.size <= budget
+            && (!self.b.is_empty()
+                || self
+                    .c
+                    .iter()
+                    .any(|(m, _)| m.iter().filter(|&&e| e != 0).count() > 1))
+    }
+
     pub(super) fn count(
         &self,
         p: &Problem,

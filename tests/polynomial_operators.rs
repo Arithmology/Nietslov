@@ -122,3 +122,16 @@ fn retain_full_support_but_factor_only_visible_columns() {
     p.find[0].derivative = 10;
     assert!(discover(&p, 1000).unwrap().certificate.is_none());
 }
+
+#[test]
+fn a_zero_observation_still_respects_the_budget() {
+    let p: Problem = serde_json::from_value(json!({
+        "operator":[{"weight":"1","derivative":3}],"rhs":["0"],
+        "find":[{"weight":"1","derivative":3}]
+    }))
+    .unwrap();
+    assert!(discover(&p, 0).unwrap().certificate.is_none());
+    let c = discover(&p, 1).unwrap().certificate.unwrap();
+    assert!(c.verify());
+    assert_eq!(c.answer.value, "0");
+}

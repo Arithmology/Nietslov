@@ -206,7 +206,8 @@ pub fn discover(problem: &Problem, budget: usize) -> Result<Discovery> {
         }
     }
     let m = s.rows.len();
-    let work = n * (m + n + 1);
+    // Even the empty factorization has to establish a zero observation.
+    let work = (n * (m + n + 1)).max(1);
     if work > budget {
         return unknown(0, "budget exhausted");
     }

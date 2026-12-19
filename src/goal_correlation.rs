@@ -13,7 +13,8 @@ use std::collections::BTreeMap;
 // then check the full diagonal of every lag, including the sum of squares.
 fn diagonals(p: &Problem) -> Option<(Vec<usize>, Vec<Q>)> {
     let n = p.vars.len();
-    if !(2..=5).contains(&n) || p.rows.len() != n {
+    // Two coordinates already have a direct projection certificate.
+    if !(3..=5).contains(&n) || p.rows.len() != n {
         return None;
     }
     let mut groups = vec![None; n];

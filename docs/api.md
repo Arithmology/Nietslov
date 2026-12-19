@@ -312,10 +312,12 @@ and the witness without searching. The exported Lean theorem quantifies
 over all finitely supported rational Taylor sequences.
 
 The default budget is 16,384 entries. With g givens and r coordinates used by the
-identity, givens or observation, the factorization costs r·(b + g + r + 1).
-The witness retains all n coefficients, filling unused positions with zeros. The engine declines if no leading order is
-found through 12, r exceeds 12, the budget is insufficient, the conditions
-conflict, the target varies, or any result rational exceeds 4,096 bytes.
+identity, givens or observation, the factorization costs r·(b + g + r + 1)
+with a minimum cost of one. The witness retains all n coefficients,
+filling unused positions with zeros. The engine declines if no leading
+order is found through 12, r exceeds 12, the budget is insufficient, the
+conditions conflict, the target varies, or any result rational exceeds
+4,096 bytes.
 
 ## Asking for a mathematical result
 
@@ -928,7 +930,7 @@ provably nonzero monomial coefficient. A constant remainder still requires
 an admissible witness. A pure cube with a rational root determines its
 coordinate over ordered fields.
 
-For a complete autocorrelation on two to five coordinates, `Image` can
+For a complete autocorrelation on three to five coordinates, `Image` can
 factor the product of the coefficient polynomial and its reversal.
 This path requires distinct rational reciprocal pairs and rational scales.
 It checks both signs for every choice and returns the sorted image.

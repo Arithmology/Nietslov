@@ -138,6 +138,9 @@ pub fn study() -> Result<Value> {
     ];
     let mut cases = Vec::new();
     for (p, expected) in &inputs {
+        if discover(p, 0)?.certificate.is_some() {
+            return Err("an empty budget returned a certificate".into());
+        }
         let r = discover(p, DEFAULT_BUDGET)?;
         if r.certificate.as_ref().map(|c| c.answer.value.as_str()) != *expected {
             return Err("unexpected operator outcome".into());

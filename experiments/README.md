@@ -379,9 +379,10 @@ the conclusion.
 
 An assignment satisfies a finite list of equalities precisely when the
 negative sum of squared residuals is nonnegative. This lets the solver
-reuse its existing counted decision graph. Two additional counts solve quadratic sections and compare with full
-enumeration of both boxes. Eleven of fifteen requests receive
-certificates checked by Lean. The four misses distinguish a missing
+reuse its existing counted decision graph. Two additional counts compare
+a separable form and a coupled form with full enumeration. Lean checks
+both by quadratic sections. Eleven of fifteen requests receive certificates
+checked by Lean. The four misses distinguish a missing
 field conclusion, a varying quantity, a missing bound and inconsistent
 premises. Run `(cd integer-goals && lean Proof1.lean)` to check the
 first integer result separately.
