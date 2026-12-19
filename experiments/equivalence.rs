@@ -125,6 +125,7 @@ pub fn study() -> Result<Value> {
     }
     follow_up(&mut cases)?;
     replay(&mut cases)?;
+    composition(&mut cases)?;
     let proved = cases
         .iter()
         .filter(|case| !case["certificate"].is_null())
@@ -295,6 +296,104 @@ fn replay(cases: &mut Vec<Value>) -> Result<()> {
         check(
             cases,
             &format!("Model natural x,y; x+y=1; x>0; y>0; find {k}*abs(x-y)"),
+            None,
+        )?;
+    }
+    Ok(())
+}
+
+// Vary the form of a premise or target while holding the admissible
+// answers fixed. Include a negative control for each kind of evidence.
+fn composition(cases: &mut Vec<Value>) -> Result<()> {
+    for k in 5_i32..=24 {
+        // Only (k-1, 1) survives. The last condition removes it too.
+        let facts = format!("x+y={k}; x>{}; x!={k}", k - 2);
+        let natural = format!("Model natural x,y; {facts}");
+        for expr in ["x*y", "abs(x*y)", "x", "abs(x)"] {
+            check(
+                cases,
+                &format!("{natural}; find {expr}"),
+                Some((k - 1).to_string()),
+            )?;
+        }
+        for extra in ["", "; x>=0"] {
+            check(
+                cases,
+                &format!("Model integer x,y; {facts}; y>=0{extra}; find abs(x*y)"),
+                Some((k - 1).to_string()),
+            )?;
+        }
+        check(cases, &format!("{natural}; x<1; find abs(x*y)"), None)?;
+
+        // The negative root would make the square root and reciprocal undefined.
+        let square = k * k;
+        let a = square - 1;
+        let roots = format!("Model real z; z^2={}", a * a);
+        for (expr, value) in [
+            ("z+1", square),
+            ("abs(z+1)", square),
+            ("abs(z)+1", square),
+            ("sqrt(z+1)", k),
+            ("sqrt(abs(z)+1)", k),
+        ] {
+            check(
+                cases,
+                &format!("{roots}; z>0; find {expr}"),
+                Some(value.to_string()),
+            )?;
+        }
+        for z in ["z", "abs(z)"] {
+            check(
+                cases,
+                &format!("{roots}; z>0; find 1/({z}+{a})"),
+                Some(format!("1/{}", 2 * a)),
+            )?;
+        }
+        check(cases, &format!("{roots}; find sqrt(z+1)"), None)?;
+
+        // Each closed calculation yields k². Both signs of t have magnitude k.
+        let fourth = square * square;
+        let binomial = format!("choose({k},1)^2");
+        for rhs in [
+            square.to_string(),
+            format!("{k}*{k}"),
+            format!("sqrt({fourth})"),
+            binomial.clone(),
+        ] {
+            check(
+                cases,
+                &format!("Model real t; t^2={rhs}; find abs(t)"),
+                Some(k.to_string()),
+            )?;
+        }
+        check(
+            cases,
+            &format!("Model real t; t^2={binomial}; find t^2"),
+            Some(square.to_string()),
+        )?;
+        check(
+            cases,
+            &format!("Model real t; t^2=sqrt(-{fourth}); find abs(t)"),
+            None,
+        )?;
+
+        // k²+1 lies strictly between consecutive squares.
+        let d = square + 1;
+        for (expr, value) in [
+            ("r^2", d),
+            ("abs(r^2)", d),
+            ("(r^2)/(r^2)", 1),
+            ("floor(r^2)", d),
+        ] {
+            check(
+                cases,
+                &format!("Model real r; r^2={d}; find {expr}"),
+                Some(value.to_string()),
+            )?;
+        }
+        check(
+            cases,
+            &format!("Model integer r; r^2={d}; find abs(r^2)"),
             None,
         )?;
     }

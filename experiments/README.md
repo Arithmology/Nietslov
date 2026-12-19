@@ -1748,3 +1748,50 @@ per sweep of the original 889 changed from 50.23 to 49.96 ms. The added
 200 took 12.08 and 17.99 ms as work increased from 10,200 to 16,676 units.
 The combined sweep rose from 65.49 to 69.95 ms (6.8%). Proof checking
 and serialization are excluded.
+
+### Can the solver use what it has already proved?
+
+Run `nietslov run equivalence --output equivalents` with Lean 4.37.1.
+Version 0.2.4 adds 520 requests to the 1,089 above. For each k from 5
+through 24 the [experiment](equivalence.rs) checks four families.
+
+- Among natural pairs with x+y = k, x > k−2 and x ≠ k, only (k−1, 1)
+  remains. Compare x and xy with their absolute values. Restate the
+  domain with integer bounds, then exclude the last feasible pair.
+- The positive root of z² = (k²−1)² gives z+1 = k². Evaluate a square
+  root and reciprocal with and without a redundant absolute value.
+  Removing the sign condition leaves the square root undefined on one branch.
+- Give t² as k², a product, the square root of k⁴ or the square of a
+  binomial coefficient. Both signs give |t| = k. A negative radicand
+  must prevent an answer.
+- Put r² strictly between two consecutive squares at k²+1. Compare
+  the polynomial, its absolute value, its quotient by itself and its
+  floor. An integer declaration rules out both roots.
+
+| Requests | Count | Correct in 0.2.3 | Correct in 0.2.4 | Abstentions in 0.2.4 |
+| --- | ---: | ---: | ---: | ---: |
+| Earlier controls | 1,089 | 844 | 844 | 245 |
+| Filtered integer pairs | 140 | 60 | 120 | 20 |
+| Positive root | 160 | 80 | 140 | 20 |
+| Calculated premises | 120 | 60 | 100 | 20 |
+| Irrational witnesses | 100 | 20 | 80 | 20 |
+| Total | 1,609 | 1,064 | 1,284 | 325 |
+
+Neither version returned an incorrect answer. All 1,064 previous answers
+retained their certificates and work counts. Of the 1,089 earlier replies,
+1,060 were identical. Only work changed on 29 abstentions. The solver
+declined all 80 new negative controls. These results cover the forms above.
+The new scalar step requires one provably unique rational input, even when
+the assignment that produces it is irrational.
+
+Trying finite enumeration first exhausted the budget for
+`Model integer x,y; x+y=50000; x>0; y>=0; find abs(x+y)`.
+Keeping projection first for this case restored the answer in 57 units
+of work. A regression test checks that budget.
+
+With the alternating release timing method above, the median CPU time
+per sweep of the original 1,089 rose from 71.48 to 73.25 ms (2.5%).
+Work rose from 53,911 to 54,977 units. The new 520 took 114.24 and
+151.75 ms as work rose from 93,326 to 126,884 units. The combined sweep
+rose from 182.08 to 217.22 ms (19.3%). These timings exclude proof
+checking and serialization.

@@ -10,6 +10,7 @@ use num_traits::{Signed, ToPrimitive, Zero};
 
 enum Op {
     Evaluate,
+    Observation,
     Step(usize, usize),
     Lookup(usize, usize),
     Order(Order),
@@ -163,11 +164,30 @@ impl Check {
         }
     }
 
+    // The projected operand is rational even when its witness is not.
+    pub(in crate::goal) fn observation(expr: Expr, input: Q, value: Q) -> Self {
+        Self {
+            op: Op::Observation,
+            args: vec![expr, Expr::Number(input)],
+            value,
+        }
+    }
+
     fn claim(&self) -> String {
         use Op::*;
         let v = format!("({} : Rat)", self.value);
         if let Order(order) = self.op {
             return format!("{} = {v}", order.lean(&self.args));
+        }
+        if let Observation = self.op {
+            let mut facts = vec![];
+            crate::goal::composition::scalar_guards(&self.args[0], &mut facts);
+            facts.push(format!("{} = {v}", self.args[0].lean_over("Rat")));
+            return format!(
+                "let v0 : Rat := {}; {}",
+                self.args[1].lean_over("Rat"),
+                facts.join(" ∧ ")
+            );
         }
         let mut bind = format!("let a : Rat := {}; ", self.args[0].lean_over("Rat"));
         if self.args.len() == 2 {
@@ -188,7 +208,7 @@ impl Check {
             Gcd => format!("{both} ∧ (Nat.gcd a.num.toNat b.num.toNat : Rat) = {v}"),
             Lcm => format!("{both} ∧ (Nat.lcm a.num.toNat b.num.toNat : Rat) = {v}"),
             Mod => format!("{both} ∧ 0 < b ∧ ((a.num.toNat % b.num.toNat : Nat) : Rat) = {v}"),
-            Order(_) => unreachable!(),
+            Order(_) | Observation => unreachable!(),
         };
         format!("{bind}{body}")
     }
@@ -209,25 +229,41 @@ pub(super) fn conjunction(facts: &[String]) -> (String, String) {
 
 impl Problem {
     pub(in crate::goal) fn theorem(&self, params: &str, claim: &str, proof: &str) -> String {
-        let head = format!("theorem certified{params} :");
-        if self.checks.is_empty() {
-            return format!("{head} {claim} := {proof}");
-        }
+        let defs = self.scalar_definitions(false);
+        defs + &self.checked_theorem(params, claim, proof)
+    }
+
+    pub(in crate::goal) fn scalar_definitions(&self, all: bool) -> String {
         let mut defs = String::new();
         for c in &self.checks {
             if let Op::Step(s, j) = c.op {
                 defs += &format!("def entry{s}_{j} : Rat := {}\n", c.value)
             }
         }
-        if self.checks.iter().any(|c| matches!(c.op, Op::Order(_))) {
+        let all = all || self.checks.iter().any(|c| matches!(c.op, Op::Observation));
+        if all || self.checks.iter().any(|c| matches!(c.op, Op::Order(_))) {
             defs.push_str(list::SORT);
         }
-        if self
-            .checks
-            .iter()
-            .any(|c| matches!(c.op, Op::Factorial | Op::Choose))
+        if all
+            || self
+                .checks
+                .iter()
+                .any(|c| matches!(c.op, Op::Factorial | Op::Choose))
         {
-            defs.push_str("def fac (n : Nat) := (List.range' 1 n).prod\ndef choose (n k : Nat) := if k ≤ n then fac n / (fac k * fac (n-k)) else 0\n");
+            defs.push_str(crate::goal::composition::NATURAL_DEFS);
+        }
+        defs
+    }
+
+    pub(in crate::goal) fn checked_theorem(
+        &self,
+        params: &str,
+        claim: &str,
+        proof: &str,
+    ) -> String {
+        let head = format!("theorem certified{params} :");
+        if self.checks.is_empty() {
+            return format!("{head} {claim} := {proof}");
         }
         let checks = self
             .checks
@@ -235,6 +271,6 @@ impl Problem {
             .map(|c| format!("({})", c.claim()))
             .collect::<Vec<_>>();
         let (checks, exact) = conjunction(&checks);
-        format!("{defs}{head}\n  ({checks}) ∧ ({claim}) := And.intro {exact} ({proof})")
+        format!("{head}\n  ({checks}) ∧ ({claim}) := And.intro {exact} ({proof})")
     }
 }

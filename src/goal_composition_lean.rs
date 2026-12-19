@@ -189,10 +189,7 @@ impl Proof {
         let rat = target.symbolic() || finite;
         let field = if rat { "Rat" } else { "K" };
         let mut source = projection::HEADER.to_string();
-        if target.symbolic() {
-            source += input::SORT;
-            source += NATURAL_DEFS;
-        }
+        source += &p.scalar_definitions(target.symbolic());
         source += &self.lemmas;
         let vars = (0..p.vars.len())
             .map(|i| format!("v{i}"))
@@ -336,9 +333,8 @@ impl Proof {
             statement = format!("({}) ∧ ({statement})", goals.join(" ∧ "));
             proof = format!("  refine ⟨{terms}, ?_⟩\n{proof}");
         }
-        Ok(format!(
-            "{source}theorem certified{binders} : {statement} := by\n{proof}{FOOTER}"
-        ))
+        let theorem = p.checked_theorem(&binders, &statement, &format!("by\n{proof}"));
+        Ok(format!("{source}{theorem}{FOOTER}"))
     }
 }
 

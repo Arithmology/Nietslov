@@ -218,37 +218,63 @@ fn axis(terms: &Terms) -> Option<(usize, &Int, Option<&Int>)> {
 impl Problem {
     // Collect the two independent facts about each coordinate. Extrema need
     // integrality alone. A finite index also needs nonnegativity.
-    fn axes(&self) -> (Vec<(bool, bool)>, bool) {
+    fn axes(&self, implied: bool) -> (Vec<(bool, bool)>, bool) {
         let mut axes = vec![(false, false); self.vars.len()];
         let mut extra = false;
         for g in &self.guards {
             match (&g.expr, g.test) {
                 (Expr::Variable(j), Test::Integer) => axes[*j].0 = true,
-                (_, Test::Nonnegative) => match axis(&g.terms) {
-                    Some((j, scale, None)) if scale.is_positive() => axes[j].1 = true,
-                    _ => extra = true,
-                },
+                (_, Test::Nonnegative | Test::Positive) => {
+                    // For an integer x, an increasing affine guard implies x >= 0
+                    // exactly when it excludes -1. Keep stronger guards as filters.
+                    if let Some((j, a, b)) = axis(&g.terms).filter(|(_, a, _)| a.is_positive()) {
+                        let strict = matches!(g.test, Test::Positive);
+                        let explicit = !strict && b.is_none();
+                        axes[j].1 |=
+                            explicit || implied && b.is_none_or(|b| b < a || strict && b == a);
+                        extra |= !explicit;
+                    } else {
+                        extra = true;
+                    }
+                }
                 _ => extra = true,
             }
         }
         (axes, extra)
     }
 
-    fn natural_axes(&self) -> (bool, bool) {
-        let (axes, extra) = self.axes();
+    fn natural_axes(&self, implied: bool) -> (bool, bool) {
+        let (axes, extra) = self.axes(implied);
         (axes.into_iter().all(|(i, n)| i && n), extra)
+    }
+
+    pub(in crate::goal) fn filtered_domain(&self) -> bool {
+        self.task == Goal::Determine
+            && !self.guards.is_empty()
+            && self.natural_axes(true) == (true, true)
+    }
+
+    pub(in crate::goal) fn use_filtered_index(&mut self) -> bool {
+        if self.finite.is_none()
+            && self.filtered_domain()
+            && super::Domain::Inferred.bounds(self).is_ok()
+        {
+            self.finite = Some(super::Domain::Inferred);
+            return true;
+        }
+        false
     }
 
     pub(in crate::goal) fn natural_domain(&self) -> bool {
         !self.guards.is_empty()
             && self.task == Goal::Determine
-            && self.natural_axes() == (true, false)
+            && self.natural_axes(false) == (true, false)
     }
 
     // For an integer coordinate, a*x+b > 0 is equivalent to a*x+b >= 1
     // after clearing denominators. Round the endpoint toward the feasible set.
     fn tighten_integer_bounds(&mut self) -> Result<()> {
-        let (axes, _) = self.axes();
+        let (axes, _) = self.axes(false);
         for g in &mut self.guards {
             let Some((j, a, b)) = axis(&g.terms) else {
                 continue;
@@ -799,12 +825,12 @@ pub(super) fn observation(body: &str) -> Result<(Problem, Goal, Expr)> {
         super::ReadMode::Deferred,
     )?;
     let mut p = m.finish(None)?;
-    let (natural, extra) = p.natural_axes();
-    if !p.checks.is_empty() || !target.symbolic() && (!natural || extra) {
-        return Err(INVALID.into());
-    }
-    if natural && super::Domain::Inferred.bounds(&p).is_ok() {
+    // Keep projection first for integer models previously solved without
+    // enumerating a box. A stronger lower bound enables a later fallback.
+    if p.natural_axes(false).0 && super::Domain::Inferred.bounds(&p).is_ok() {
         p.finite = Some(super::Domain::Inferred);
+    } else if !target.symbolic() && !p.use_filtered_index() {
+        return Err(INVALID.into());
     }
     Ok((p, Goal::Determine, target))
 }

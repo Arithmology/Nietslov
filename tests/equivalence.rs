@@ -295,3 +295,105 @@ fn composed_witnesses_obey_the_original_restrictions() {
         assert!(!c.verify() && c.lean_source().is_err(), "{q}");
     }
 }
+
+#[test]
+fn the_same_restrictions_apply_to_polynomials_and_scalar_targets() {
+    for q in [
+        "Model natural x,y; x+y=5; x>3; x!=5; find x*y",
+        "Theory x,y:natural; x+y=5; x>3; x!=5; find x*y",
+        "Model integer x,y; x+y=5; x>3; x!=5; y>=0; find abs(x*y)",
+        "Model integer x,y; x+y=5; 2*x>=-1; y>=0; x!=5; x>3; find x",
+    ] {
+        let d = discover(q, DEFAULT_BUDGET);
+        let c = d
+            .certificate
+            .unwrap_or_else(|| panic!("{q} {:?}", d.reason));
+        assert_eq!(json!(c.answer)["value"], "4");
+        assert!(c.verify());
+        let replay = d.interpretation.as_deref().unwrap_or(q);
+        assert_eq!(
+            discover(replay, d.work).certificate.unwrap().answer,
+            c.answer
+        );
+        assert!(discover(q, d.work - 1).certificate.is_none());
+    }
+    for q in [
+        // Keeping only natural points would lose (-1, 2).
+        "Model integer x,y; x+y=1; x>=-1; y>=0; x!=1; find abs(x*y)",
+        "Model integer x,y; x+y=1; 2*x> -3; y>=0; x!=1; find x*y",
+        "Model natural x,y; x+y=4; x!=2; find (x-y)^2",
+        "Model natural x,y; x+y=1; x>0; y>0; find x*y",
+    ] {
+        assert!(discover(q, DEFAULT_BUDGET).certificate.is_none(), "{q}");
+    }
+}
+
+#[test]
+fn projections_must_establish_the_operand_before_the_scalar_step() {
+    for (q, v) in [
+        ("Model real z; z^2=576; z>0; find sqrt(z+1)", "5"),
+        ("Model real z; z^2=576; z>0; find 1/(z+24)", "1/48"),
+        ("Model real r; r^2=26; find (r^2)/(r^2)", "1"),
+        ("Model real r; r^2=26; find floor(r^2)", "26"),
+    ] {
+        let d = discover(q, DEFAULT_BUDGET);
+        let c = d.certificate.unwrap();
+        assert_eq!(json!(c.answer)["value"], v);
+        assert!(c.verify());
+        assert_eq!(discover(q, d.work).certificate.unwrap().answer, c.answer);
+        assert!(discover(q, d.work - 1).certificate.is_none());
+        let mut bad = c.clone();
+        bad.composition.as_mut().unwrap().steps[0].values[0] = "0".into();
+        assert!(!bad.verify() && bad.lean_source().is_err());
+        let mut bad = c.clone();
+        bad.composition.as_mut().unwrap().steps.clear();
+        assert!(!bad.verify());
+        let mut bad = c;
+        bad.problem = q.replace("z>0; ", "").replace("real r", "inferred real r");
+        assert!(!bad.verify() && bad.lean_source().is_err());
+    }
+    for q in [
+        "Model real z; z^2=576; find sqrt(z+1)",
+        "Model real z; z^2=576; z<0; find 1/(z+24)",
+        "Model real r; r^2=0; find (r^2)/(r^2)",
+        "Model integer r; r^2=26; find abs(r^2)",
+        "Model inferred real r; r^2=26; find floor(r^2)",
+        "Model real t; t^2=sqrt(-625); find abs(t)",
+    ] {
+        assert!(discover(q, DEFAULT_BUDGET).certificate.is_none(), "{q}");
+    }
+}
+
+#[test]
+#[ignore = "requires Lean 4.37.1"]
+fn closed_premises_and_the_final_calculation_are_checked_together() {
+    for (q, v) in [
+        ("Model real t; t^2=choose(5,1)^2; find abs(t)", "5"),
+        ("Determine abs(t) given t^2=sqrt(625)", "5"),
+        ("Model real r; r^2=sqrt(4); find abs(r^2)", "2"),
+        ("Model real z; z^2=16; z>0; find choose(z+1,2)", "10"),
+        (
+            "Model natural x,y; x+y=choose(3,1); x>1; x!=3; find x*y",
+            "2",
+        ),
+    ] {
+        let mut c = discover(q, DEFAULT_BUDGET).certificate.unwrap();
+        assert_eq!(json!(c.answer)["value"], v);
+        assert!(c.verify() && nietslov::lean::verify_goal(&c).unwrap());
+        c.problem = q
+            .replace("choose(5,1)", "choose(6,1)")
+            .replace("625", "16")
+            .replace("sqrt(4)", "sqrt(9)")
+            .replace("z>0", "z<0")
+            .replace("choose(3,1)", "choose(2,1)");
+        assert!(!c.verify() && c.lean_source().is_err());
+    }
+}
+
+#[test]
+fn an_implied_integer_bound_does_not_displace_a_short_proof() {
+    let q = "Model integer x,y; x+y=50000; x>0; y>=0; find abs(x+y)";
+    let c = discover(q, 57).certificate.unwrap();
+    assert_eq!(json!(c.answer)["value"], "50000");
+    assert!(c.verify());
+}
