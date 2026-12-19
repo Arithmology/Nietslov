@@ -219,6 +219,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::simplex_bounds),
     },
     Experiment {
+        name: "backward-questions",
+        title: "Can the prover work backwards from a target to useful observations and bounds?",
+        requires: LEAN,
+        native: Some(experiments::backward_questions),
+    },
+    Experiment {
         name: "target-reductions",
         title: "Can proven intermediate observations determine an open target?",
         requires: LEAN,

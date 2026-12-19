@@ -4,7 +4,7 @@ use super::{binary, feasible::charge, Expr, Goal, Int, Problem, Terms, Test, Q};
 use crate::{
     goal::{
         projection::{self, UNKNOWN},
-        Answer, Counterexample, Projection, Reduction, ReductionSearch, Trial,
+        Answer, BoundIdentity, Counterexample, Projection, Reduction, ReductionSearch, Trial,
     },
     Result,
 };
@@ -36,7 +36,7 @@ fn form((_, ts, den): &Feature) -> Form {
 
 impl Problem {
     fn eligible(&self) -> Result<()> {
-        if self.task != Goal::Determine
+        if !matches!(self.task, Goal::Determine | Goal::Minimum | Goal::Maximum)
             || self.quotient.is_some()
             || self.finite.is_some()
             || self.space.is_some()
@@ -49,17 +49,31 @@ impl Problem {
         Ok(())
     }
     fn questions(&self, points: &[Vec<Q>], left: &mut usize) -> Result<Vec<Feature>> {
-        let (target, terms, _) = self.target.as_ref().ok_or(UNKNOWN)?;
+        let (target, terms, den) = self.target.as_ref().ok_or(UNKNOWN)?;
         let support = target.variables();
+        // Work backwards through the premises before choosing which guards to
+        // ask about. Keep the larger feature dictionary local to the target.
+        let relevant = if support.count_ones() as usize == self.vars.len() {
+            support
+        } else {
+            charge(left, self.original.len() + self.guards.len())?;
+            let links = self
+                .original
+                .iter()
+                .chain(self.guards.iter().map(|g| &g.expr))
+                .map(Expr::variables)
+                .collect::<Vec<_>>();
+            crate::goal::composition::closure(support, &links)
+        };
         let axes = (0..self.vars.len())
             .filter(|i| support & (1 << i) != 0)
             .collect::<Vec<_>>();
         let learned = hypotheses(points, &axes, left)?;
         let mut seen = std::collections::BTreeSet::from([direction(terms)]);
         let mut out = vec![];
-        let mut offer = |expr: &Expr| -> Result<()> {
+        let mut offer = |expr: &Expr, left: &mut usize| -> Result<()> {
             let mask = expr.variables();
-            if mask & support == 0 {
+            if mask & relevant == 0 {
                 return Ok(());
             }
             charge(left, 1)?;
@@ -88,26 +102,49 @@ impl Problem {
         for g in &self.guards {
             if let Expr::Apply('-', a, b) = &g.expr {
                 if a.variables() == 0 || b.variables() == 0 {
-                    offer(a)?;
-                    offer(b)?;
+                    offer(a, left)?;
+                    offer(b, left)?;
                     continue;
                 }
             }
-            offer(&g.expr)?;
+            offer(&g.expr, left)?;
+        }
+        // For T bounded by a multiple of G ≥ 0, ask whether T - λG is
+        // constant. Cancel a shared monomial to suggest λ. Neither the
+        // cancellation nor the observed points establish the bound.
+        if matches!(self.task, Goal::Minimum | Goal::Maximum) {
+            for g in &self.guards {
+                if !matches!(g.test, Test::Nonnegative) {
+                    continue;
+                }
+                charge(left, g.terms.len())?;
+                for (powers, c) in &g.terms {
+                    if powers.iter().all(|&d| d == 0) {
+                        continue;
+                    }
+                    if let Ok(i) = terms.binary_search_by_key(&powers, |(m, _)| m) {
+                        let scale = Q::new(&terms[i].1 * &g.den, c * den);
+                        if scale.is_positive() == (self.task == Goal::Minimum) {
+                            let part = binary('*', Expr::Number(scale), g.expr.clone());
+                            offer(&binary('-', target.clone(), part), left)?;
+                        }
+                    }
+                }
+            }
         }
         // A shared coordinate need not have been written in the input.
         for expr in learned {
-            offer(&expr)?;
+            offer(&expr, left)?;
         }
         for (k, &i) in axes.iter().enumerate() {
             for &j in &axes[k + 1..] {
                 for op in ['+', '-', '*'] {
-                    offer(&binary(op, Expr::Variable(i), Expr::Variable(j)))?;
+                    offer(&binary(op, Expr::Variable(i), Expr::Variable(j)), left)?;
                 }
             }
         }
         for i in axes {
-            offer(&Expr::Variable(i))?;
+            offer(&Expr::Variable(i), left)?;
         }
         Ok(out)
     }
@@ -225,7 +262,9 @@ impl Problem {
                     values: indices.map(|i| values[i].to_string()),
                     same_on,
                 });
-                return Err(UNKNOWN.into());
+                if self.task == Goal::Determine {
+                    return Err(UNKNOWN.into());
+                }
             }
         }
         // Never feed an existing premise straight back into the projection.
@@ -403,27 +442,26 @@ impl Problem {
         left: &mut usize,
         trace: &mut Vec<Trial>,
         report: &mut Option<ReductionSearch>,
-    ) -> Result<(Answer, Projection, Vec<Reduction>)> {
+    ) -> Result<(Answer, Option<Projection>, Vec<Reduction>)> {
         self.eligible()?;
         let points = projection::probes(self, left)?;
         let mut questions = self.questions(&points, left)?;
-        self.challenge(
-            &mut questions,
-            &points,
-            left,
-            report.insert(ReductionSearch::default()),
-        )?;
+        let report = report.insert(ReductionSearch::default());
+        self.challenge(&mut questions, &points, left, report)?;
+        let goal = self.task;
+        self.task = Goal::Determine;
         let mut chain = vec![];
         let guards = self.guards.len();
         self.signs(left, false)?;
-        if guards != self.guards.len()
+        if report.counterexample.is_none()
+            && guards != self.guards.len()
             && self
                 .target
                 .as_ref()
                 .is_some_and(|(_, ts, _)| super::bounds::affine(ts))
         {
             match projection::discover(self, left) {
-                Ok((a, proof)) if supported(&proof) => return Ok((a, proof, chain)),
+                Ok((a, proof)) if supported(&proof) => return Ok((a, Some(proof), chain)),
                 Err(e) if e == "budget exhausted" => return Err(e),
                 _ => (),
             }
@@ -455,10 +493,22 @@ impl Problem {
                 value,
                 projection: proof,
             });
-            match projection::discover(self, left) {
-                Ok((a, proof)) if supported(&proof) => return Ok((a, proof, chain)),
-                Err(e) if e == "budget exhausted" => return Err(e),
-                _ => (),
+            if report.counterexample.is_none() {
+                match projection::discover(self, left) {
+                    Ok((a, proof)) if supported(&proof) => return Ok((a, Some(proof), chain)),
+                    Err(e) if e == "budget exhausted" => return Err(e),
+                    _ => (),
+                }
+            }
+            if matches!(goal, Goal::Minimum | Goal::Maximum) {
+                self.task = goal;
+                let bound = self.extremum(left, trace);
+                self.task = Goal::Determine;
+                match bound {
+                    Ok(a @ Answer::Extremum { identity: None, .. }) => return Ok((a, None, chain)),
+                    Err(e) if e == "budget exhausted" => return Err(e),
+                    _ => (),
+                }
             }
         }
         Err(UNKNOWN.into())
@@ -485,17 +535,48 @@ impl Problem {
         &mut self,
         chain: &[Reduction],
         answer: &Answer,
-        final_proof: &Projection,
+        final_proof: Option<&Projection>,
         mut left: usize,
         emit: bool,
     ) -> Result<String> {
-        let Answer::Determined { value, example } = answer else {
-            return Err(INVALID.into());
-        };
-        if !supported(final_proof) {
-            return Err(INVALID.into());
-        }
+        let goal = self.task;
         self.eligible()?;
+        // A projected constant proves the stronger equality. A varying
+        // objective instead needs weights and an attained endpoint.
+        let constant;
+        let (answer, value, example) = match (goal, answer, final_proof) {
+            (Goal::Determine, Answer::Determined { value, example }, Some(p)) if supported(p) => {
+                (answer, value, example)
+            }
+            (
+                Goal::Minimum | Goal::Maximum,
+                Answer::Extremum {
+                    identity: Some(BoundIdentity::Constant),
+                    value,
+                    example,
+                    weights,
+                },
+                Some(p),
+            ) if supported(p) && weights.is_empty() => {
+                constant = Answer::Determined {
+                    value: value.clone(),
+                    example: example.clone(),
+                };
+                (&constant, value, example)
+            }
+            (
+                Goal::Minimum | Goal::Maximum,
+                Answer::Extremum {
+                    identity: None,
+                    value,
+                    example,
+                    ..
+                },
+                None,
+            ) if !chain.is_empty() => (answer, value, example),
+            _ => return Err(INVALID.into()),
+        };
+        self.task = Goal::Determine;
         let target = self.target.as_ref().ok_or(INVALID)?;
         let mut seen = std::collections::BTreeSet::from([direction(&target.1)]);
         let base = self.rows.len();
@@ -542,17 +623,29 @@ impl Problem {
             }
             steps += &self.signs(&mut left, emit)?;
         }
-        final_proof.check(self, answer, &mut left)?;
-        if !emit {
-            return Ok(String::new());
-        }
-        steps += &self.local_identity(final_proof, value)?;
+        let conclusion = if let Some(proof) = final_proof {
+            proof.check(self, answer, &mut left)?;
+            if !emit {
+                return Ok(String::new());
+            }
+            steps += &self.local_identity(proof, value)?;
+            let target = self.target.as_ref().ok_or(INVALID)?.0.lean();
+            format!("{target} = ({value} : K)")
+        } else {
+            self.task = goal;
+            self.check_bound(answer, &mut left)?;
+            if !emit {
+                return Ok(String::new());
+            }
+            let (diff, end) = self.bound_steps(answer, left)?;
+            steps += &end;
+            format!("0 ≤ {diff}")
+        };
         self.guards.truncate(guards);
         self.rows.truncate(base);
         self.original.truncate(base);
         let (params, claim, intro) = self.bound_context();
-        let target = self.target.as_ref().ok_or(INVALID)?.0.lean();
-        let claim = format!("{claim} → {target} = ({value} : K)");
+        let claim = format!("{claim} → {conclusion}");
         let proof = format!("by\n  intro guard{intro}\n{steps}");
         let theorem = self.guarded_theorem(answer, &params, &claim, &proof)?;
         Ok(format!(
