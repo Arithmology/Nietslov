@@ -51,6 +51,8 @@ pub enum Plan {
     Relations,
     /// Both attained bounds coincide on the original constrained model.
     Bounds,
+    /// Eliminate dependent coordinates using the proven affine hull.
+    Observables,
 }
 
 /// Entries are ordered by component, field and preceding values. The verifier

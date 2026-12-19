@@ -55,7 +55,7 @@ struct Frame<'a> {
     query: Vec<Q>,
 }
 
-fn affine(ts: &Terms) -> bool {
+pub(super) fn affine(ts: &Terms) -> bool {
     ts.iter().all(|(m, _)| m.iter().sum::<usize>() <= 1)
 }
 
@@ -508,7 +508,7 @@ impl Problem {
     }
 
     pub(in crate::goal) fn determine_by_bounds(
-        mut self,
+        &mut self,
         left: &mut usize,
         trace: &mut Vec<Trial>,
         emit: bool,
@@ -524,6 +524,17 @@ impl Problem {
         {
             return Err(MISSING.into());
         }
+        let result = self.match_bounds(left, trace, emit);
+        self.task = Goal::Determine;
+        result
+    }
+
+    fn match_bounds(
+        &mut self,
+        left: &mut usize,
+        trace: &mut Vec<Trial>,
+        emit: bool,
+    ) -> Result<(Answer, String)> {
         self.task = Goal::Minimum;
         let mut opposite = vec![];
         let lower = self.endpoint(left, trace, Some(&mut opposite))?;
@@ -628,7 +639,7 @@ impl Problem {
         ))
     }
 
-    fn bound_context(&self) -> (String, String, String) {
+    pub(super) fn bound_context(&self) -> (String, String, String) {
         let vars = (0..self.vars.len())
             .map(|i| format!("v{i}"))
             .collect::<Vec<_>>()
@@ -643,7 +654,7 @@ impl Problem {
         (params, claim, intro)
     }
 
-    fn bound_steps(&self, a: &Answer) -> Result<(String, String)> {
+    pub(super) fn bound_steps(&self, a: &Answer) -> Result<(String, String)> {
         let Answer::Extremum {
             value,
             weights,
