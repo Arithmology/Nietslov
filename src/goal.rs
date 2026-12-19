@@ -499,7 +499,8 @@ impl Problem {
 /// addressed points, division attempts, or one normalization.
 pub fn discover(problem: &str, budget: usize) -> Discovery {
     let budget = budget.min(DEFAULT_BUDGET);
-    let (parsed, reading) = prepare_observation(problem);
+    let mut deferred = input::Deferred::default();
+    let (parsed, reading) = prepare_observation(problem, &mut deferred);
     let Some(reading) = reading else {
         return direct_search(problem, parsed, budget);
     };
@@ -525,6 +526,7 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
     result.goal = Some(observation.1);
     if let std::borrow::Cow::Owned(text) = reading {
         result.interpretation = Some(text);
+        result.clauses = deferred.clauses;
     }
     if budget == 0 {
         result.reason = Some("budget exhausted".into());
@@ -693,11 +695,13 @@ fn explicit_observation(text: &str) -> bool {
 // Recovery may leave a fully specified target that is not polynomial.
 // Prefer a successfully decoded model. Never weaken a domain to obtain
 // a solvable alternative. Discovery and certificate replay use one rule.
-fn prepare_observation(text: &str) -> (Result<Problem>, Option<std::borrow::Cow<'_, str>>) {
-    let mut deferred = None;
-    let parsed = input::prepare(text, &mut deferred);
-    let reading = if parsed.is_err() && deferred.as_deref().is_some_and(|s| s != text) {
-        deferred.map(std::borrow::Cow::Owned)
+fn prepare_observation<'a>(
+    text: &'a str,
+    deferred: &mut input::Deferred,
+) -> (Result<Problem>, Option<std::borrow::Cow<'a, str>>) {
+    let parsed = input::prepare(text, deferred);
+    let reading = if parsed.is_err() && deferred.text.as_deref().is_some_and(|s| s != text) {
+        deferred.text.take().map(std::borrow::Cow::Owned)
     } else if text.len() <= 1024
         && (explicit_observation(text) || parsed.is_err() && text.trim().starts_with("Model "))
     {
@@ -713,7 +717,7 @@ impl Certificate {
         if self.schema != SCHEMA || self.depth != 0 || self.projection.is_some() {
             return Err("invalid composition header".into());
         }
-        let reading = prepare_observation(&self.problem)
+        let reading = prepare_observation(&self.problem, &mut input::Deferred::default())
             .1
             .ok_or("missing conditional reading")?;
         proof.check(&reading, &self.answer, emit)

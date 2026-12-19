@@ -179,7 +179,7 @@ The square's side is **3/10 m**. The second question gives a distance
 and a duration. Their dimensions identify the fields and the requested
 unit identifies speed. Nietslov recovers **5/2 m/s** from the motion
 definition. The [measurement interface](docs/api.md#measured-objects)
-exposes the observations and the converted equations. The
+returns a replayable `Measure` request with the original units. The
 [experiment](experiments/README.md#which-measurements-determine-the-requested-quantity)
 includes ambiguous fields, incompatible units and inconsistent data.
 

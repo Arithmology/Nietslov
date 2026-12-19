@@ -502,7 +502,7 @@ fn clause(s: &str) -> Result<(&str, &str)> {
 }
 
 pub(super) fn parse(text: &str) -> Result<Problem> {
-    prepare(text, &mut None)
+    prepare(text, &mut Deferred::default())
 }
 
 // An unspaced comma between digits in prose can belong to a number.
@@ -529,7 +529,13 @@ fn ambiguous_comma(bytes: &[u8], i: usize) -> bool {
     i > 0 && bytes[i - 1].is_ascii_digit() && bytes.get(i + 1).is_some_and(u8::is_ascii_digit)
 }
 
-pub(super) fn prepare(text: &str, deferred: &mut Option<String>) -> Result<Problem> {
+#[derive(Default)]
+pub(super) struct Deferred {
+    pub text: Option<String>,
+    pub clauses: Vec<super::Clause>,
+}
+
+pub(super) fn prepare(text: &str, deferred: &mut Deferred) -> Result<Problem> {
     if text.len() > 1024 {
         return Err(LIMIT.into());
     }
@@ -542,7 +548,7 @@ pub(super) fn prepare(text: &str, deferred: &mut Option<String>) -> Result<Probl
     ordinary
 }
 
-fn standard(text: &str, deferred: &mut Option<String>) -> Result<Problem> {
+fn standard(text: &str, deferred: &mut Deferred) -> Result<Problem> {
     if let Some(body) = text.trim().strip_prefix("Measure ") {
         return measure::read(text, body);
     }
@@ -553,12 +559,12 @@ fn standard(text: &str, deferred: &mut Option<String>) -> Result<Problem> {
         return space::read(body);
     }
     if let Some(body) = text.trim().strip_prefix("Theory ") {
-        return theory::read(body, deferred);
+        return theory::read(body, &mut deferred.text);
     }
     check_commas(text)?;
     direct(text).or_else(|reason| {
-        request::read(text, deferred)
-            .or_else(|| reading::read(text))
+        request::read(text, &mut deferred.text)
+            .or_else(|| reading::read(text, deferred))
             .or_else(|| measure::english(text))
             .ok_or(reason)
     })

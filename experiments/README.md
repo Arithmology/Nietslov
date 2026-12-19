@@ -419,10 +419,10 @@ the product bound to 40 gives a lower bound that cannot be attained.
 No answer is issued for that case.
 
 On the same 22 requests the preceding release at `b45ab42` answered two.
-The new solver preserves both and adds twelve. Native and Lean checks
-cover all fourteen answers. Eight controls stay open, including a strict
-endpoint, a fractional optimizer for an integer variable and an unbounded
-objective. A second check varies the slopes and sizes of triangles with
+The original study preserved both and added twelve. From 0.2.3, the
+integer bound `x<=5/2` also gives the attained maximum 2. Native and
+Lean checks cover all fifteen answers. Seven controls stay open,
+including a strict real endpoint and an unbounded objective. A second check varies the slopes and sizes of triangles with
 integral vertices. All 150 optima agree with independent enumeration of
 the integer lattice, including constant objectives and optimal edges.
 
@@ -1707,3 +1707,44 @@ With a 0.2.1 CLI the 0.2.0 interpreter ran the study and left only the
 CLI revision in the evidence. The 0.2.2 CLI rejected both 0.2.0 and
 0.2.1 interpreters before writing anything. The installed binding test
 also varies the version and revision independently.
+
+### Can the same evidence support the same answer after translation?
+
+Run `nietslov run equivalence --output equivalents` with Lean 4.37.1.
+Version 0.2.3 appends 200 requests to the 889 above. The study checks
+the result against an independent value and unit, inspects the request
+with zero work and compares the answer and unit on replay. The native
+and Lean verifiers check the original certificates.
+
+For each k from 3 to 10 the [experiment](equivalence.rs) uses four groups of controls.
+
+- With x+y = 2k and xy = k²−d, the pair is k ± √d. Compare the inferred
+  and explicit declarations for d = 4, 2 and −2. The sum of squares is
+  2(k²+d) when the roots are real. Inferred slots require a rational
+  witness even on replay.
+- Two cubes have the same numerical volume in different units. Two
+  journeys test explicit and inferred speed units.
+- The two roots of x² = k² have the same magnitude. Both nonnegative
+  integer pairs summing to one have the same gap. For a sum of two,
+  excluding (1,1) leaves a gap of two. Removing every feasible point
+  must prevent an answer.
+- Equivalent strict and scaled inequalities have the same integer
+  maximum. A negative endpoint checks the direction of rounding.
+
+| Same 1,089 requests | Correct | Incorrect | Abstentions | Changed answer or unit on replay |
+| --- | ---: | ---: | ---: | ---: |
+| 0.2.2 | 740 | 0 | 349 | 40 |
+| 0.2.3 | 844 | 0 | 245 | 0 |
+
+All 889 earlier replies were identical, including 37,235 units of work.
+The extra 104 answers cover 40 absolute values, 32 integer maxima and
+32 constrained gaps. Replay previously dropped 32 measurement units and
+turned eight abstentions into answers. Of the 40 new abstentions, 32 have
+no admissible assignment and eight require irrational witnesses in inferred
+slots. These targeted inputs do not estimate general accuracy.
+
+Using the alternating release timing method above, the median CPU time
+per sweep of the original 889 changed from 50.23 to 49.96 ms. The added
+200 took 12.08 and 17.99 ms as work increased from 10,200 to 16,676 units.
+The combined sweep rose from 65.49 to 69.95 ms (6.8%). Proof checking
+and serialization are excluded.

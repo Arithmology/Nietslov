@@ -123,7 +123,6 @@ fn names(s: Words<'_>) -> Option<Vec<String>> {
 struct Scope {
     rows: Vec<String>,
     group: Vec<String>,
-    declared_real: bool,
     positive: bool,
     nonnegative: bool,
     definitions: Vec<Definition>,
@@ -190,9 +189,6 @@ impl Scope {
                 }
             }
         }
-        // A declared group of numbers has the domain emitted in its
-        // Model clause. Inferred list entries and auxiliaries are not declarations.
-        self.declared_real = kind == "real";
         self.group = xs;
         self.positive = positive;
         self.nonnegative = matches!(domain, "natural" | "nonnegative");
@@ -302,6 +298,9 @@ impl Scope {
                 if self.group.len() == 1 && self.group[0] == "u0" =>
             {
                 Some("u0".into())
+            }
+            ["absolute", "value", "of", rest @ ..] => {
+                Some(format!("abs({})", self.quantity(rest)?))
             }
             ["square" | "cube", "of", rest @ ..] | ["twice", rest @ ..] => {
                 // Decline uncertain scope, e.g. "twice x+y".
@@ -511,7 +510,7 @@ impl Tokens<'_> {
         }
     }
 
-    fn recover(&self) -> Option<(String, Vec<Clause>, bool)> {
+    fn recover(&self) -> Option<(String, Vec<Clause>)> {
         let n = self.text.len();
         let mut states = vec![(0, Scope::default(), vec![])];
         let mut remaining = 512usize;
@@ -531,15 +530,14 @@ impl Tokens<'_> {
                 }
                 scope.rows.push(format!("find {x}"));
                 let model = scope.rows.join("; ");
-                let real = scope.declared_real && scope.definitions.is_empty();
-                if let Some((old, _, declared)) = &only {
-                    if old != &model || *declared != real {
+                if let Some((old, _)) = &only {
+                    if old != &model {
                         return None;
                     }
                 } else {
                     let mut evidence = clauses;
                     evidence.push(self.clause(i, n, &scope.rows[before..]));
-                    only = Some((model, evidence, real));
+                    only = Some((model, evidence));
                 }
                 continue;
             }
@@ -568,7 +566,7 @@ impl Tokens<'_> {
     }
 }
 
-pub(super) fn read(text: &str) -> Option<Problem> {
+pub(super) fn read(text: &str, deferred: &mut super::Deferred) -> Option<Problem> {
     let s = text.trim_end();
     let mut tokens = lex(s.strip_suffix(['.', '?']).unwrap_or(s))?;
     let lower = text.to_ascii_lowercase();
@@ -577,13 +575,14 @@ pub(super) fn read(text: &str) -> Option<Problem> {
             *x = &lower[tokens.starts[i]..tokens.ends[i]]
         }
     }
-    let (body, clauses, declared_real) = tokens.recover()?;
+    let (body, clauses) = tokens.recover()?;
     if body.len() + 6 > 1024 {
         return None;
     }
-    let mut problem = model::declared(&body).ok()?;
-    problem.real_coordinates &= declared_real;
-    problem.interpretation = Some(format!("Model {body}"));
+    let Ok(mut problem) = model::interpreted(body, &mut deferred.text) else {
+        deferred.clauses = clauses;
+        return None;
+    };
     problem.clauses = clauses;
     Some(problem)
 }

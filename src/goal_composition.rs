@@ -20,7 +20,9 @@ const INVALID: &str = "invalid composition";
 const MAX_STEPS: usize = 128;
 const MAX_ROWS: usize = 256;
 type Point = BTreeMap<String, String>;
-type Values = BTreeMap<Q, Point>;
+// Cover every value of the equations, even when its first example fails
+// a guard. A value can be reported only with an admissible witness.
+type Values = BTreeMap<Q, Option<Point>>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -387,8 +389,20 @@ impl Run<'_> {
             let n = graph.count().to_usize().ok_or(LIMIT)?;
             self.spend(n)?;
             let mut values = Values::new();
+            let check = !p.guards.is_empty() && !p.natural_domain();
             for address in 0..n {
                 let point = graph.point(&address.into())?;
+                // The index covers the equations. Test the remaining
+                // conditions before evaluating a possibly partial target.
+                if check {
+                    let coords = point
+                        .iter()
+                        .map(|n| Q::from_integer(n.clone().into()))
+                        .collect::<Vec<_>>();
+                    if !p.admissible(&coords, self.left)? {
+                        continue;
+                    }
+                }
                 let facts = point
                     .iter()
                     .enumerate()
@@ -396,11 +410,13 @@ impl Run<'_> {
                     .collect::<Vec<_>>();
                 let v = target.evaluate(&facts)?;
                 values.entry(v).or_insert_with(|| {
-                    p.vars
-                        .iter()
-                        .cloned()
-                        .zip(point.iter().map(ToString::to_string))
-                        .collect()
+                    Some(
+                        p.vars
+                            .iter()
+                            .cloned()
+                            .zip(point.iter().map(ToString::to_string))
+                            .collect(),
+                    )
                 });
                 if values.len() > MAX_ROWS {
                     return Err(LIMIT.into());
@@ -461,7 +477,8 @@ impl Run<'_> {
         for row in product {
             self.spend(1)?;
             let v = target.evaluate(&row.facts)?;
-            if values.contains_key(&v) {
+            let example = values.entry(v.clone()).or_default();
+            if example.is_some() {
                 continue;
             }
             let point = p
@@ -478,7 +495,9 @@ impl Run<'_> {
             if !p.satisfies(&point) || target.evaluate(&facts)? != v {
                 return Err(INVALID.into());
             }
-            values.insert(v, row.point);
+            if p.admissible(&point, self.left)? {
+                *example = Some(row.point);
+            }
         }
         Ok(values)
     }
@@ -490,11 +509,15 @@ fn answer(task: Goal, values: Values) -> Result<Answer> {
             let (v, example) = values.into_iter().next().unwrap();
             Ok(Answer::Determined {
                 value: v.to_string(),
-                example,
+                example: example.ok_or("missing admissible witness")?,
             })
         }
         Goal::Image => {
-            let (values, examples) = values.into_iter().map(|(v, x)| (v.to_string(), x)).unzip();
+            let (values, examples) = values
+                .into_iter()
+                .map(|(v, x)| Some((v.to_string(), x?)))
+                .collect::<Option<(_, _)>>()
+                .ok_or(INVALID)?;
             Ok(Answer::Image { values, examples })
         }
         _ => Err("unresolved observation".into()),
