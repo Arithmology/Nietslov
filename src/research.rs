@@ -165,6 +165,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::observable_images),
     },
     Experiment {
+        name: "matching-bounds",
+        title: "Can two attained extrema determine an unresolved observation?",
+        requires: LEAN,
+        native: Some(experiments::matching_bounds),
+    },
+    Experiment {
         name: "matrix-observations",
         title: "Which matrix observations share a representation?",
         requires: LEAN,

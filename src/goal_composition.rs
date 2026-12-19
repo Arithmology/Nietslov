@@ -49,6 +49,8 @@ pub enum Plan {
     Products,
     /// Eliminate among the premises before reducing the observation.
     Relations,
+    /// Both attained bounds coincide on the original constrained model.
+    Bounds,
 }
 
 /// Entries are ordered by component, field and preceding values. The verifier

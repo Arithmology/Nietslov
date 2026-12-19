@@ -2205,3 +2205,24 @@ a global bound on its own.
 * For affine problems with many inequalities an active basis can supply the
   same weighted identity as direct elimination. Strict inequalities and every
   other domain restriction still hold at the returned point.
+
+### Determining a value from matching bounds
+
+```sh
+nietslov construct '{"problem":"Model real x,y; x+y=10; x>=5; y>=5; find x"}'
+nietslov run matching-bounds --output matching
+nietslov verify --verifier lean - < matching/certificate0.json
+```
+
+Here the equations alone leave x free. The first inequality gives x ≥ 5.
+The sum and the second inequality give x ≤ 5. The assignment (5, 5)
+satisfies the full model. The answer has kind `determined` and value 5.
+
+After an unresolved projection, a polynomial observation with a non-strict
+inequality can use the remaining search budget to prove both bounds.
+Weighted identities, tangent, discriminant and sum-of-squares proofs can
+participate. The two values must agree exactly and be attained. A missing
+bound, unequal values or an infeasible witness leaves the request open.
+The `bounds` composition plan has empty `steps`. Native replay reconstructs
+both bounds from the original question. Lean proves equality and checks
+an admissible assignment. Use `strategy: "direct"` to skip this fallback.

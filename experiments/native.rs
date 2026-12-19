@@ -216,6 +216,8 @@ mod interactions;
 mod inverse_images;
 #[path = "joints.rs"]
 mod joints;
+#[path = "matching_bounds.rs"]
+mod matching_bounds;
 #[path = "matrix_observations.rs"]
 mod matrix_observations;
 #[path = "measured_objects.rs"]
@@ -291,6 +293,7 @@ pub use induction::induction;
 pub use interactions::interactions;
 pub use inverse_images::study as inverse_images;
 pub use joints::joints;
+pub use matching_bounds::study as matching_bounds;
 pub use matrix_observations::study as matrix_observations;
 pub use measured_objects::study as measured_objects;
 pub use necessity::study as necessity;

@@ -21,7 +21,7 @@ type Point = BTreeMap<String, String>;
 type Sparse = Vec<(Powers, String)>;
 const LIMIT: &str = "projection limit";
 const MISSING: &str = "missing projection witness";
-const UNKNOWN: &str = "unresolved observation";
+pub(super) const UNKNOWN: &str = "unresolved observation";
 const MAX_DEGREE: usize = 64;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
