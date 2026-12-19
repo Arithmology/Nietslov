@@ -389,3 +389,11 @@ fn closed_premises_and_the_final_calculation_are_checked_together() {
         assert!(!c.verify() && c.lean_source().is_err());
     }
 }
+
+#[test]
+fn an_implied_integer_bound_does_not_displace_a_short_proof() {
+    let q = "Model integer x,y; x+y=50000; x>0; y>=0; find abs(x+y)";
+    let c = discover(q, 57).certificate.unwrap();
+    assert_eq!(json!(c.answer)["value"], "50000");
+    assert!(c.verify());
+}

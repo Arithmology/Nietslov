@@ -581,13 +581,12 @@ impl Split {
     }
 }
 
-pub(super) fn discover(
-    (mut p, task, target): (Problem, Goal, Expr),
+fn search(
+    p: &Problem,
+    task: Goal,
+    target: &Expr,
     left: &mut usize,
 ) -> Result<(Answer, Composition)> {
-    if p.finite.is_none() && p.original.len() == 1 && matches!(target, Expr::Variable(_)) {
-        return Err(INVALID.into());
-    }
     let plans: &[_] = if p.finite.is_some() {
         &[Plan::Finite]
     } else {
@@ -619,23 +618,35 @@ pub(super) fn discover(
             steps: Evidence::Record(&mut proof.steps),
             lean: None,
         };
-        let result = run.compose(&p, &target);
+        let result = run.compose(p, target);
         *left = if result.as_ref().err().map(String::as_str) == Some("budget exhausted") {
             reserve
         } else {
             reserve + remaining
         };
         match result {
-            Ok(values) => match answer(task, values) {
-                Ok(a) => return Ok((a, proof)),
-                Err(e) => {
-                    reason = e;
-                    break;
-                }
-            },
+            Ok(values) => return Ok((answer(task, values)?, proof)),
             Err(e) if e == "budget exhausted" && reserve == 0 => return Err(e),
             Err(e) => reason = e,
         }
+    }
+    Err(reason)
+}
+
+pub(super) fn discover(
+    (mut p, task, target): (Problem, Goal, Expr),
+    left: &mut usize,
+) -> Result<(Answer, Composition)> {
+    if p.finite.is_none() && p.original.len() == 1 && matches!(target, Expr::Variable(_)) {
+        return Err(INVALID.into());
+    }
+    let reason = match search(&p, task, &target, left) {
+        Ok(found) => return Ok(found),
+        Err(e) if e == "budget exhausted" || p.finite.is_some() => return Err(e),
+        Err(e) => e,
+    };
+    if p.use_filtered_index() {
+        return search(&p, task, &target, left);
     }
     if task == Goal::Determine && (p.real_coordinates || !p.guards.is_empty()) {
         if let Ok(expr) = operand(&mut p, target) {
@@ -697,6 +708,9 @@ impl Composition {
                     example: step.examples[0].clone(),
                 },
             );
+        }
+        if self.plan == Plan::Finite && p.finite.is_none() && !p.use_filtered_index() {
+            return Err(INVALID.into());
         }
         let mut lean = lean::Proof::default();
         let mut run = Run {
