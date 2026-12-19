@@ -273,21 +273,21 @@ impl Graph {
         Some(product.sqrt() >> if border { n } else { 0 })
     }
 
-    fn face(&self, row: usize, orbits: bool, left: &mut usize) -> Result<Option<Nat>> {
+    pub(super) fn maximum(&self, row: usize) -> Option<(&[i32], i128)> {
         let Some(&(a, "=", b)) = self.rows.get(row) else {
-            return Ok(None);
+            return None;
         };
         let (root, bound) = match (&self.nodes[a], &self.nodes[b]) {
             (Node::Num(t), _) => (b, *t),
             (_, Node::Num(t)) => (a, *t),
-            _ => return Ok(None),
+            _ => return None,
         };
         let n = self.domains.len();
         let Domain::Finite(d) = &self.domains[0] else {
-            return Ok(None);
+            return None;
         };
         if !self.domains.iter().all(|v| v == &self.domains[0]) {
-            return Ok(None);
+            return None;
         }
         let mut todo = vec![root];
         let mut seen = BTreeSet::new();
@@ -301,12 +301,20 @@ impl Graph {
                 Node::Var(j) => {
                     axes.insert(j);
                 }
-                _ => return Ok(None),
+                _ => return None,
             }
         }
         if axes.len() != n {
-            return Ok(None);
+            return None;
         }
+        Some((d, bound))
+    }
+
+    fn face(&self, row: usize, orbits: bool, left: &mut usize) -> Result<Option<Nat>> {
+        let Some((d, bound)) = self.maximum(row) else {
+            return Ok(None);
+        };
+        let n = self.domains.len();
         let hi = Nat::from(d.iter().filter(|&&x| x as i128 <= bound).count());
         let lo = Nat::from(d.iter().filter(|&&x| (x as i128) < bound).count());
         let fixed = |cycles: usize| hi.pow(cycles as u32) - lo.pow(cycles as u32);
@@ -368,7 +376,7 @@ impl Graph {
         Ok(Some(sum / group.len()))
     }
 
-    fn digits(&self, mut id: Id, radix: i128) -> Option<Vec<usize>> {
+    pub(super) fn digits(&self, mut id: Id, radix: i128) -> Option<Vec<usize>> {
         let mut ids = vec![];
         for _ in 0..self.domains.len() {
             let Node::Binary('+', a, b) = self.nodes[id] else {

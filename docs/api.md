@@ -1086,9 +1086,45 @@ multiplication, positive integral powers up to 32, `max` and square
 determinants of order at most 12. Each independent axis has up to 4,096
 signed 32-bit entries with multiplicity. Finite graphs require a computed
 expression or complete distinctness group. Counts keep the 16,384-byte
-and 512-comparison limits. Finite enumeration must fit
-the remaining budget. Integer evaluation uses checked signed 128-bit
-arithmetic. The dense and specialized readers keep their existing limits.
+and 512-comparison limits. The dense and specialized readers keep
+their existing limits. When the full product fits the work allowance,
+the graph enumerates it using checked integer arithmetic.
+
+### Counting by symmetry and interval length
+
+For larger products, a finite count can use a different order of
+representatives. The axes must share the domain `1..m`, have maximum
+`m`, and be ordered by a common base-`m` word compared with its images
+under a complete transitive permutation group. The solver checks closure
+and the action on the remaining axes. Exactly two strict polynomial
+inequalities must remain.
+
+The solver looks for an invariant inequality `F = -K Z² + L Z + M > 0`,
+where `Z` is a label or its square and `K` is a positive multiple of
+another coordinate in the same representation. It verifies that
+`L² + 4 K M` is a positive multiple of two images of the other guard.
+On `F > 0` their signs agree. A connected graph of these identities
+proves that changing the orbit representative preserves the entire
+predicate. The coefficients must also separate into two interchangeable
+blocks with at most one product interaction.
+
+Placing a maximum first leaves one interval of possible final labels
+per surviving block pair. Integer squares check its endpoints. Lexical
+comparisons clip this interval, using the remaining positions to decide
+equality at a tie. A completed scan sums the lengths. Native verification
+reconstructs the reduction and repeats the count. There is no Lean
+export for this path.
+
+Work covers graph setup, group composition, block construction and
+candidate block pairs. The table allowance covers retained block rows
+and labels. If the proof obligations fail, the ordinary product limit
+still applies. A stopped scan supplies no count. An independently
+verified bound may still be available.
+
+```sh
+nietslov describe construct | jq '.orbit_interval_example' | nietslov agent
+nietslov run orbit-intervals --output bracelets
+```
 
 ### Attained bounds
 

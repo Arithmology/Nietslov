@@ -2255,6 +2255,22 @@ size, evaluation starts and intentionally exceeds signed 128-bit arithmetic
 on the first tuple. Both requests must abstain. On 64-bit hosts the former
 32-bit ceiling prevented admission at 10 billion and 100 billion.
 
+## Can a change of orbit order turn a finite count into interval lengths?
+
+Run `nietslov run orbit-intervals --output bracelets`. The
+[study](orbit_intervals.rs) counts four-position bracelets subject to
+two strict polynomial inequalities. The input compares a word with all
+rotations and reflections. An independent control visits every tuple,
+applies the original inequalities and stores one array per orbit.
+The two methods agree on 35, 3, 812, 35, 0 and 6 orbits. Among these,
+137 have repeated maximum labels. The previous reader declined all six
+short requests. The interval scan completes each within 4,096 units
+and replays each result natively.
+
+With one unit less than needed, each count stays open. With no table
+space, five stay open and one still proves zero because every block
+fails its guard before storage. The experiment needs no external tools.
+
 ## Can modular constraints keep a minimum search within a small table?
 
 Run `nietslov run power-windows --output windows`. The [study](power_windows.rs)
