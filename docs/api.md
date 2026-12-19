@@ -311,9 +311,10 @@ identity rows followed by the givens. Verification checks that identity
 and the witness without searching. The exported Lean theorem quantifies
 over all finitely supported rational Taylor sequences.
 
-The default budget is 16,384 entries. With g givens the factorization
-costs n·(b + g + n + 1). The engine declines if no leading order is
-found through 12, n exceeds 12, the budget is insufficient, the conditions
+The default budget is 16,384 entries. With g givens and r coordinates used by the
+identity, givens or observation, the factorization costs r·(b + g + r + 1).
+The witness retains all n coefficients, filling unused positions with zeros. The engine declines if no leading order is
+found through 12, r exceeds 12, the budget is insufficient, the conditions
 conflict, the target varies, or any result rational exceeds 4,096 bytes.
 
 ## Asking for a mathematical result

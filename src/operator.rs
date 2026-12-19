@@ -121,12 +121,20 @@ struct System {
     query: Vec<Q>,
 }
 
+impl System {
+    fn live(&self) -> Vec<usize> {
+        (0..self.query.len())
+            .filter(|&j| !self.query[j].is_zero() || self.rows.iter().any(|r| !r[j].is_zero()))
+            .collect()
+    }
+}
+
 impl Problem {
     fn compile(&self) -> Result<Option<System>> {
         if self.given.len() > LIMIT || !(1..=WIDTH).contains(&self.rhs.len()) {
             return Err("expected 1 to 12 coefficients and at most 8 conditions".into());
         }
-        let m = moments(&self.operator, WIDTH + 1)?;
+        let mut m = moments(&self.operator, WIDTH + 1)?;
         let mut values = self
             .rhs
             .iter()
@@ -145,8 +153,10 @@ impl Problem {
             values.push(Q::zero());
         }
         let width = order + values.len();
-        if width > WIDTH {
-            return Ok(None);
+        // The order and right side bound the full support independently.
+        // Only coordinates seen by a row or the observation need a pivot.
+        if width > m.len() {
+            m = moments(&self.operator, width)?;
         }
         let mut rows = Vec::new();
         for j in 0..values.len() {
@@ -158,12 +168,17 @@ impl Problem {
             rows.push(moments(&g.terms, width)?);
             values.push(input(&g.value)?);
         }
-        Ok(Some(System {
+        let query = moments(&self.find, width)?;
+        let system = System {
             order,
             rows,
             values,
-            query: moments(&self.find, width)?,
-        }))
+            query,
+        };
+        if width > WIDTH && system.live().len() > WIDTH {
+            return Ok(None);
+        }
+        Ok(Some(system))
     }
 }
 
@@ -179,7 +194,17 @@ pub fn discover(problem: &Problem, budget: usize) -> Result<Discovery> {
     let Some(mut s) = problem.compile()? else {
         return unknown(0, "no degree bound within the coordinate limit");
     };
-    let n = s.query.len();
+    let width = s.query.len();
+    let live = s.live();
+    let n = live.len();
+    if n < width {
+        for row in s.rows.iter_mut().chain([&mut s.query]) {
+            for (i, &j) in live.iter().enumerate() {
+                row[i] = std::mem::take(&mut row[j]);
+            }
+            row.truncate(n);
+        }
+    }
     let m = s.rows.len();
     let work = n * (m + n + 1);
     if work > budget {
@@ -217,11 +242,11 @@ pub fn discover(problem: &Problem, budget: usize) -> Result<Discovery> {
             return unknown(work, "observation varies across solutions");
         }
     }
-    let coefficients = factor.weights[m..]
-        .iter()
-        .zip(factorials())
-        .map(|(r, f)| (linear::project(r, &ports) / f).to_string())
-        .collect::<Vec<_>>();
+    let mut coefficients = vec!["0".to_string(); width];
+    let factorials: Vec<_> = factorials().take(width).collect();
+    for (&j, row) in live.iter().zip(&factor.weights[m..]) {
+        coefficients[j] = (linear::project(row, &ports) / &factorials[j]).to_string();
+    }
     let value = linear::project(&weights, &s.values).to_string();
     let weights = weights.iter().map(ToString::to_string).collect::<Vec<_>>();
     if coefficients

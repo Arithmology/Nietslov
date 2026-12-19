@@ -592,21 +592,142 @@ impl Space {
 
     // Lean enumerates input positions independently. In particular it never
     // sees a native cache key, transition, multiplicity or feasible count.
+    // A total natural expression needs no partial-operation guard. Keep
+    // subtraction at the comparison, never inside truncated Nat arithmetic.
+    fn natural(&self, e: &Expr) -> Option<String> {
+        match e {
+            Expr::Number(q) if q.is_integer() && q >= &Q::zero() => Some(format!("({q}:Nat)")),
+            Expr::Variable(j)
+                if self
+                    .axes
+                    .iter()
+                    .any(|a| a.coordinate == *j && a.values.iter().all(|v| *v >= 0)) =>
+            {
+                Some(format!("v{j}"))
+            }
+            Expr::Apply(op @ ('+' | '*'), x, y) => {
+                Some(format!("({} {op} {})", self.natural(x)?, self.natural(y)?))
+            }
+            Expr::Power(x, k) => Some(format!("({}^{k})", self.natural(x)?)),
+            Expr::Scalar(name, xs)
+                if name == "mod"
+                    && xs.len() == 2
+                    && matches!(&xs[1],Expr::Number(q) if q>&Q::zero()) =>
+            {
+                Some(format!(
+                    "({} % {})",
+                    self.natural(&xs[0])?,
+                    self.natural(&xs[1])?
+                ))
+            }
+            _ => None,
+        }
+    }
+
+    // Place each conjunct at the first depth where all its operands
+    // are bound. Count visited prefixes before emitting the nested fold.
+    fn prefix_proof(&self, a: &Answer) -> Option<String> {
+        let fields = self.deferred.as_ref()?;
+        if self
+            .axes
+            .iter()
+            .any(|a| a.choice != Choice::Independent || a.values.iter().any(|v| *v < 0))
+        {
+            return None;
+        }
+        let mut stages = vec![vec![]; self.axes.len()];
+        let mut stack = self.filters.iter().collect::<Vec<_>>();
+        while let Some(filter) = stack.pop() {
+            match filter {
+                Predicate::All(children) => stack.extend(children),
+                Predicate::Any(_) => return None,
+                Predicate::Atom(i, _) => {
+                    let e = fields.tests.get(*i)?;
+                    let Expr::Apply('-', x, y) = e else {
+                        return None;
+                    };
+                    let (u, v) = (self.natural(x)?, self.natural(y)?);
+                    let mask = e.variables();
+                    let at = self
+                        .axes
+                        .iter()
+                        .rposition(|a| mask & (1 << a.coordinate) != 0)
+                        .unwrap_or(0);
+                    stages[at].push((filter, e, filter.render(&|_, op| format!("({u} {op} {v})"))));
+                }
+            }
+        }
+        let (mut body, claim) = match (&self.fold, a) {
+            (Fold::Sum, Answer::Value { value }) => (
+                format!("[{}]", self.natural(&fields.target)?),
+                format!("output.sum = {value}"),
+            ),
+            (Fold::Count, Answer::Count { count }) => {
+                ("[1]".to_string(), format!("output.length = {count}"))
+            }
+            _ => return None,
+        };
+        let mut room = crate::goal::DEFAULT_BUDGET;
+        let mut frontier = vec![vec![]];
+        for (axis, tests) in self.axes.iter().zip(&stages) {
+            let mut next = vec![];
+            for row in frontier {
+                for &v in &axis.values {
+                    room = room.checked_sub(1)?;
+                    let mut values = row.clone();
+                    values.push((Expr::Variable(axis.coordinate), Q::from_integer(v.into())));
+                    let mut keep = true;
+                    for (f, e, _) in tests {
+                        let x = e.evaluate(&values).ok()?;
+                        if !f.test(&|_| x.cmp(&Q::zero())) {
+                            keep = false;
+                            break;
+                        }
+                    }
+                    if keep {
+                        next.push(values)
+                    }
+                }
+            }
+            frontier = next;
+        }
+        for (axis, tests) in self.axes.iter().zip(stages).rev() {
+            if !tests.is_empty() {
+                let test = tests
+                    .into_iter()
+                    .map(|(_, _, s)| s)
+                    .collect::<Vec<_>>()
+                    .join(" ∧ ");
+                body = format!("if {test} then ({body}) else []");
+            }
+            let name = format!("v{}", axis.coordinate);
+            let name = if body.contains(&name) { &name } else { "_" };
+            body = format!(
+                "({:?} : List Nat).flatMap fun {name} => {body}",
+                axis.values
+            );
+        }
+        Some(format!("import Std\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 8192\ndef output : List Nat := {body}\ntheorem certified : {claim} := by decide +kernel\n#print axioms certified\n"))
+    }
+
     pub(in crate::goal) fn proof(&self, p: &Problem, a: &Answer) -> Result<String> {
         // Each prefix of k picked positions occurs exactly once in
         // increasing order. Count C(n,k) incrementally, per pick group.
         let (mut width, mut cost) = (1usize, 0usize);
-        for a in &self.axes {
-            if a.choice == Choice::Pick {
-                width = width * a.values.len().saturating_sub(a.preceding) / (a.preceding + 1);
-            } else if a.choice == Choice::Draw {
-                width *= a.values.len().saturating_sub(a.preceding);
+        for axis in &self.axes {
+            if axis.choice == Choice::Pick {
+                width =
+                    width * axis.values.len().saturating_sub(axis.preceding) / (axis.preceding + 1);
+            } else if axis.choice == Choice::Draw {
+                width *= axis.values.len().saturating_sub(axis.preceding);
             } else {
-                width *= a.values.len();
+                width *= axis.values.len();
             }
             cost += width;
             if cost > 16384 {
-                return Err("Lean enumeration limit".into());
+                return self
+                    .prefix_proof(a)
+                    .ok_or_else(|| "Lean enumeration limit".into());
             }
         }
         let (fixed, tests, target) = if let Some(fields) = &self.deferred {

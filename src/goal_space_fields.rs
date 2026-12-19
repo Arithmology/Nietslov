@@ -18,20 +18,27 @@ impl Fields {
     // Only prune when every expression is total. A filter must never
     // hide an invalid division, square root or natural-number operation.
     fn filters<'a>(&self, space: &'a Space) -> Vec<Vec<(&'a Predicate, usize)>> {
-        fn total(e: &Expr) -> bool {
+        fn total(e: &Expr, space: &Space) -> bool {
             match e {
                 Expr::Number(_) | Expr::Variable(_) => true,
-                Expr::Power(x, _) => total(x),
-                Expr::Apply('+' | '-' | '*', a, b) => total(a) && total(b),
+                Expr::Power(x, _) => total(x, space),
+                Expr::Apply('+' | '-' | '*', a, b) => total(a, space) && total(b, space),
+                Expr::Scalar(s, _) if s == "mod" => space.natural(e).is_some(),
                 Expr::Scalar(s, xs)
                     if matches!(s.as_str(), "abs" | "min" | "max" | "range" | "median") =>
                 {
-                    xs.iter().all(total)
+                    xs.iter().all(|e| total(e, space))
                 }
                 _ => false,
             }
         }
-        if space.filters.is_empty() || !self.tests.iter().chain([&self.target]).all(total) {
+        if space.filters.is_empty()
+            || !self
+                .tests
+                .iter()
+                .chain([&self.target])
+                .all(|e| total(e, space))
+        {
             return vec![];
         }
         let mut out = vec![vec![]; space.axes.len()];

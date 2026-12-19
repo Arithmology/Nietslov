@@ -102,3 +102,15 @@ fn lean_rechecks_positions_and_domain_conditions() {
         assert!(lean::verify_goal(&solved(q, v)).unwrap(), "{q}");
     }
 }
+
+#[test]
+fn congruences_prune_only_with_total_operands() {
+    let c=solved("Space a,b,c,d,e in 0..7; where a<b & b<c & c<d & d<e & mod(a+b+c+d+e,2)=1; sum a+2*b+3*c+4*d+5*e","1908");
+    assert!(c.lean_source().is_ok());
+    assert!(discover(
+        "Space a,b in 0..5; where a>b & mod(a-b,2)=1; count",
+        DEFAULT_BUDGET
+    )
+    .certificate
+    .is_none());
+}

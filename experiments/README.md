@@ -379,7 +379,8 @@ the conclusion.
 
 An assignment satisfies a finite list of equalities precisely when the
 negative sum of squared residuals is nonnegative. This lets the solver
-reuse its existing counted decision graph. Nine of thirteen requests receive
+reuse its existing counted decision graph. Two additional counts solve quadratic sections and compare with full
+enumeration of both boxes. Eleven of fifteen requests receive
 certificates checked by Lean. The four misses distinguish a missing
 field conclusion, a varying quantity, a missing bound and inconsistent
 premises. Run `(cd integer-goals && lean Proof1.lean)` to check the
@@ -422,7 +423,10 @@ Of 16 pairs, five survive. Their maxima sum to ten. The answer is
 **2**. The engine can also group differences before taking their
 absolute value. Lean enumerates original positions independently.
 
-The installed release answers 12 of 18 controls, up from two on
+Two further controls test early filtering of total congruences in a
+32,768-point product and rejection of a partial modulus operand.
+
+The original release answered 12 of 18 controls, up from two on
 4e0e8a1. The existing answers are unchanged. All 12 pass native replay
 and Lean. Six controls exercise invalid domains, empty conditioning and
 nonconstant targets. Another 140 generated cases check sums against
@@ -789,9 +793,10 @@ bound from the first nonzero operator weight. It factors the identity
 and constraint rows together with coordinate rows. Extra independent
 coordinates can vary freely. An answer must be independent of all of them.
 
-Six of ten cases return a value. Lean verifies all six, including two
-observations that stay fixed across infinitely many solutions. The four
-abstentions cover a varying observation, inconsistent data, a vanishing
+Seven of twelve cases return a value. Lean verifies all seven, including two
+observations that stay fixed across infinitely many solutions. A tenth derivative tests a 15-coordinate witness with only six
+visible coordinates. Lowering the derivative of the observation makes it
+undetermined. The five abstentions cover a varying observation, inconsistent data, a vanishing
 operator and a representation exceeding the coordinate limit. Direct
 evaluation agrees on 90 independently generated polynomial identities.
 

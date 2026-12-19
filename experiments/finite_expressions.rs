@@ -33,7 +33,9 @@ const CASES: &[(&str, Option<&str>)] = &[
     ("Space x in 1..4; sum x^2", Some("30")),
     ("Space a,b in 1..3; where a<b; probability b=3", Some("2/3")),
     ("Space x,y in 0..2; sum choose(x+y,2)", Some("15")),
-    ("Space x,y in 0..2; sum range(x,y)", Some("8")),
+    ("Space x,y in 0..2; sum range(x,y)", Some("8")), 
+    ("Space a,b,c,d,e in 0..7; where a<b & b<c & c<d & d<e & mod(a+b+c+d+e,2)=1; sum a+2*b+3*c+4*d+5*e",Some("1908")),
+    ("Space a,b in 0..5; where a>b & mod(a-b,2)=1; count",None),
 ];
 
 fn check(problem: &str, expected: Option<&str>, prove: bool) -> Result<Discovery> {

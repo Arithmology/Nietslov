@@ -21,6 +21,8 @@ pub fn study() -> Result<Value> {
         "Count 3*a+b=21; c=2*a+1; d=c-b over 0..16",
         "Count 2*x+y=8; z=x+y; 2*w+v=12 over 0..10",
         "Count x+y=4; y-z=8; w=x+y over 0..12",
+        "Count x^2+y^2+2*z^2=53 over 0..26",
+        "Count 2*x^2-y*x+z=0 over 0..26",
     ];
     let mut cases = Vec::new();
     for problem in requests {
@@ -39,6 +41,21 @@ pub fn study() -> Result<Value> {
     for (case, expected) in cases[10..].iter().zip(["4", "30", "0"]) {
         if case["certificate"]["answer"]["count"] != expected {
             return Err("wrong count after eliminating determined coordinates".into());
+        }
+    }
+    // Exhaust both boxes independently, including a double root.
+    let mut totals = [0usize; 2];
+    for x in 0..=26 {
+        for y in 0..=26 {
+            for z in 0..=26 {
+                totals[0] += usize::from(x * x + y * y + 2 * z * z == 53);
+                totals[1] += usize::from(2 * x * x + z == y * x);
+            }
+        }
+    }
+    for (case, expected) in cases[13..].iter().zip(totals) {
+        if case["certificate"]["answer"]["count"] != expected.to_string().as_str() {
+            return Err("quadratic sections disagree with full enumeration".into());
         }
     }
     // Same exact counting task for all three paths. The old interface
