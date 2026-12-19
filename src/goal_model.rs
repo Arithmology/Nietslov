@@ -12,6 +12,8 @@ mod bounds;
 mod feasible;
 #[path = "goal_observables.rs"]
 mod observables;
+#[path = "goal_reductions.rs"]
+mod reductions;
 
 const INVALID: &str = "invalid model declaration";
 const DOMAIN: &str = "model domain violation";

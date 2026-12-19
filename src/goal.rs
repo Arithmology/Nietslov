@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 mod calculus;
 #[path = "goal_composition.rs"]
 mod composition;
-pub use composition::{Composition, Plan as CompositionPlan, Split as CompositionSplit};
+pub use composition::{Composition, Plan as CompositionPlan, Reduction, Split as CompositionSplit};
 #[path = "goal_finite.rs"]
 mod finite;
 #[path = "goal_input.rs"]
@@ -640,6 +640,18 @@ fn automatic(problem: &str, usage: &mut ResourceUsage) -> Discovery {
         plan = CompositionPlan::Observables;
         attempt = p.observables(&mut left, &mut result.trials, false);
     }
+    let mut reductions = vec![];
+    let mut projection = None;
+    if attempt.as_ref().is_err_and(|e| e != "budget exhausted") && left > 0 {
+        plan = CompositionPlan::Reductions;
+        attempt = p
+            .reduce_target(&mut left, &mut result.trials)
+            .map(|(answer, proof, chain)| {
+                projection = Some(proof);
+                reductions = chain;
+                (answer, String::new())
+            });
+    }
     match attempt {
         Ok((answer, _)) => {
             result.reason = None;
@@ -648,8 +660,9 @@ fn automatic(problem: &str, usage: &mut ResourceUsage) -> Discovery {
                 problem: problem.into(),
                 depth: 0,
                 answer,
-                projection: None,
+                projection,
                 composition: Some(Composition {
+                    reductions,
                     plan,
                     steps: vec![],
                 }),
@@ -799,6 +812,7 @@ fn direct_search(
                 result.certificate = Some(Certificate {
                     schema: SCHEMA.into(),
                     composition: (p.task == Goal::Observables).then_some(Composition {
+                        reductions: vec![],
                         plan: CompositionPlan::Observables,
                         steps: vec![],
                     }),
@@ -894,6 +908,7 @@ fn direct_search(
                 answer,
                 projection: None,
                 composition: Some(Composition {
+                    reductions: vec![],
                     plan,
                     steps: vec![],
                 }),
@@ -1038,7 +1053,22 @@ fn affine_identity(p: &Problem, value: &str, example: &BTreeMap<String, String>)
 
 impl Certificate {
     fn composed(&self, proof: &Composition, emit: bool, work: usize) -> Result<String> {
-        if self.schema != SCHEMA || self.depth != 0 || self.projection.is_some() {
+        if self.schema != SCHEMA || self.depth != 0 {
+            return Err("invalid composition header".into());
+        }
+        if proof.plan == CompositionPlan::Reductions && proof.steps.is_empty() {
+            return input::parse(&self.problem)?.check_reductions(
+                &proof.reductions,
+                &self.answer,
+                self.projection.as_ref().ok_or("missing final projection")?,
+                work,
+                emit,
+            );
+        }
+        if self.projection.is_some()
+            || !proof.reductions.is_empty()
+            || proof.plan == CompositionPlan::Reductions
+        {
             return Err("invalid composition header".into());
         }
         if matches!(

@@ -53,6 +53,8 @@ pub enum Plan {
     Bounds,
     /// Eliminate dependent coordinates using the proven affine hull.
     Observables,
+    /// Reuse proven intermediate equalities in a final projection.
+    Reductions,
 }
 
 /// Entries are ordered by component, field and preceding values. The verifier
@@ -62,6 +64,19 @@ pub enum Plan {
 pub struct Composition {
     pub plan: Plan,
     pub steps: Vec<Split>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reductions: Vec<Reduction>,
+}
+
+/// A polynomial question in declaration order. An absent projection
+/// requires replay of matching attained bounds for this exact question.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Reduction {
+    pub terms: Vec<(Vec<usize>, String)>,
+    pub value: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub projection: Option<Projection>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -616,6 +631,7 @@ fn search(
     let mut reason = INVALID.to_string();
     for &plan in plans {
         let mut proof = Composition {
+            reductions: vec![],
             plan,
             steps: vec![],
         };
@@ -681,6 +697,7 @@ pub(super) fn discover(
         return Ok((
             answer,
             Composition {
+                reductions: vec![],
                 plan: Plan::Moments,
                 steps: vec![],
             },
@@ -715,6 +732,7 @@ pub(super) fn discover(
                     return Ok((
                         step.apply(&expr)?,
                         Composition {
+                            reductions: vec![],
                             plan: Plan::Determined,
                             steps: vec![step],
                         },
