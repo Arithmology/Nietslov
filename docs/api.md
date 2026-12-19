@@ -311,10 +311,13 @@ identity rows followed by the givens. Verification checks that identity
 and the witness without searching. The exported Lean theorem quantifies
 over all finitely supported rational Taylor sequences.
 
-The default budget is 16,384 entries. With g givens the factorization
-costs n·(b + g + n + 1). The engine declines if no leading order is
-found through 12, n exceeds 12, the budget is insufficient, the conditions
-conflict, the target varies, or any result rational exceeds 4,096 bytes.
+The default budget is 16,384 entries. With g givens and r coordinates used by the
+identity, givens or observation, the factorization costs r·(b + g + r + 1)
+with a minimum cost of one. The witness retains all n coefficients,
+filling unused positions with zeros. The engine declines if no leading
+order is found through 12, r exceeds 12, the budget is insufficient, the
+conditions conflict, the target varies, or any result rational exceeds
+4,096 bytes.
 
 ## Asking for a mathematical result
 
@@ -920,6 +923,19 @@ assignments. For the first request above the product is either −2 or 1,
 with infinitely many choices of x and y for either product.
 
 `Determine` still requires one common value and a nonempty solution set.
+A `relations` composition derives consequences from polynomial premises
+before introducing the observation. It can cancel factors with explicit
+nonzero guards and eliminate a coordinate from a single equation with a
+provably nonzero monomial coefficient. A constant remainder still requires
+an admissible witness. A pure cube with a rational root determines its
+coordinate over ordered fields.
+
+For a complete autocorrelation on three to five coordinates, `Image` can
+factor the product of the coefficient polynomial and its reversal.
+This path requires distinct rational reciprocal pairs and rational scales.
+It checks both signs for every choice and returns the sorted image.
+`nietslov run hidden-relations --output relations` exercises both paths.
+
 For unrestricted nonlinear equations, it first tries the original
 unlifted representation. If that does not settle the observation,
 it asks the same projection question as `Image` and accepts a singleton.
@@ -2170,3 +2186,22 @@ it explicitly. Before starting an archived study the runner checks
 the installed Rust binding against the CLI version and revision. A
 mismatch, a legacy runner or an unknown revision stops the run before
 it creates an evidence directory. Use matching builds from one revision.
+
+### Further extremum certificates
+
+`construct` uses the ordinary model grammar for all bounds. Inspect
+`separation_example`, `sum_of_squares_example` and `polar_example` through
+`nietslov describe construct`. The extremum gives an exact value and an
+attaining assignment. Native replay reconstructs the reduction. Lean checks
+the original bound and existence. A finite search for a point never proves
+a global bound on its own.
+
+* `separation` treats the scaled squared Vandermonde of four real variables
+  with fixed sum and squared norm. The assignment can contain nested radicals.
+* `sum_of_squares` certifies homogeneous quartics on diagonal ellipsoids
+  when a rational trial point and an exact low-rank square decomposition agree.
+* `tangent` also handles linear observations on two equal-length orthogonal
+  vectors with a nonsingular rational polar factor.
+* For affine problems with many inequalities an active basis can supply the
+  same weighted identity as direct elimination. Strict inequalities and every
+  other domain restriction still hold at the returned point.

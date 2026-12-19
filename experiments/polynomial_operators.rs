@@ -117,9 +117,30 @@ pub fn study() -> Result<Value> {
             question(vec![term("1", "0", 12)], &["1"], vec![], vec![point("1")]),
             None,
         ),
+        (
+            question(
+                vec![term("1", "0", 10)],
+                &["3", "1", "7", "-4", "2"],
+                vec![at_zero("9")],
+                vec![term("1", "2", 10)],
+            ),
+            Some("33"),
+        ),
+        (
+            question(
+                vec![term("1", "0", 10)],
+                &["3", "1", "7", "-4", "2"],
+                vec![at_zero("9")],
+                vec![term("1", "2", 8)],
+            ),
+            None,
+        ),
     ];
     let mut cases = Vec::new();
     for (p, expected) in &inputs {
+        if discover(p, 0)?.certificate.is_some() {
+            return Err("an empty budget returned a certificate".into());
+        }
         let r = discover(p, DEFAULT_BUDGET)?;
         if r.certificate.as_ref().map(|c| c.answer.value.as_str()) != *expected {
             return Err("unexpected operator outcome".into());

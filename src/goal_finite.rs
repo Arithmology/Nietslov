@@ -10,6 +10,8 @@ use serde::Serialize;
 use serde_json::{json, Value};
 #[path = "goal_unit_fractions.rs"]
 mod fractions;
+#[path = "goal_quadratic_slice.rs"]
+mod slice;
 
 #[derive(Clone, Copy)]
 pub(super) enum Domain {
@@ -257,6 +259,11 @@ pub(super) fn solve(
     left: &mut usize,
     trials: &mut Vec<Trial>,
 ) -> Result<Answer> {
+    // Independent powers share many residuals in the original graph.
+    // Use quadratic sections for coupled coordinates when they fit.
+    if let Some(f) = slice::prepare(p, domain).filter(|f| f.coupled(*left)) {
+        return f.count(p, left, trials);
+    }
     if let Some((m, n)) = fractions::parameters(p) {
         return fractions::count(m, n, left);
     }
@@ -484,6 +491,9 @@ fn forced_axes(p: &Problem, bound: u32, leaf: &str) -> Option<String> {
 // Independently filter the original predicates. When the domain was not
 // bounded in the question, prove containment before using the enumeration.
 pub(super) fn proof(p: &Problem, domain: Domain, answer: &Answer) -> Result<String> {
+    if let (Some(f), Answer::Count { count }) = (slice::prepare(p, domain), answer) {
+        return Ok(f.proof(p, count));
+    }
     if let (Some((m, n)), Answer::Count { count }) = (fractions::parameters(p), answer) {
         return Ok(fractions::proof(p, m, n, count));
     }

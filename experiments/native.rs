@@ -200,6 +200,8 @@ mod finite_goals;
 mod finite_observations;
 #[path = "goal_discovery.rs"]
 mod goal_discovery;
+#[path = "hidden_relations.rs"]
+mod hidden_relations;
 #[path = "histories.rs"]
 mod histories;
 #[path = "implications.rs"]
@@ -252,6 +254,8 @@ mod reductions;
 mod relational_models;
 #[path = "renewal.rs"]
 mod renewal;
+#[path = "sharp_bounds.rs"]
+mod sharp_bounds;
 #[path = "spectrum.rs"]
 mod spectrum;
 #[path = "statement_recovery.rs"]
@@ -279,6 +283,7 @@ pub use finite_expressions::study as finite_expressions;
 pub use finite_goals::study as finite_goals;
 pub use finite_observations::study as finite_observations;
 pub use goal_discovery::study as goal_discovery;
+pub use hidden_relations::study as hidden_relations;
 pub use histories::histories;
 pub use implications::implications;
 pub use implicit_quantities::study as implicit_quantities;
@@ -305,6 +310,7 @@ pub use questions::study as questions;
 pub use reductions::study as reductions;
 pub use relational_models::study as relational_models;
 pub use renewal::renewal;
+pub use sharp_bounds::study as sharp_bounds;
 pub use spectrum::study as spectrum;
 pub use statement_recovery::study as statement_recovery;
 pub use transfer::transfer;

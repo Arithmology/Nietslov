@@ -120,3 +120,21 @@ fn lean_rechecks_bounds_and_original_constraints() {
         assert!(lean::verify_goal(&c).unwrap());
     }
 }
+
+#[test]
+fn quadratic_sections_count_distinct_in_range_roots_on_any_axis() {
+    for q in [
+        "Count 2*x^2-y*x+z=0 over 0..26",
+        "Count 0=2*x^2-y*x+z over 0..26",
+    ] {
+        let d = discover(q, DEFAULT_BUDGET);
+        assert!(discover(q, d.work - 1).certificate.is_none());
+        let mut c = d.certificate.unwrap();
+        assert_eq!(json!(c.answer)["count"], "114");
+        assert!(c.verify());
+        c.answer = Answer::Count {
+            count: "115".to_owned(),
+        };
+        assert!(!c.verify());
+    }
+}

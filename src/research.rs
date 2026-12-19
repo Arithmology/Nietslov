@@ -81,6 +81,18 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::inverse_images),
     },
     Experiment {
+        name: "hidden-relations",
+        title: "Can the premises determine an observation before it enters elimination?",
+        requires: LEAN,
+        native: Some(experiments::hidden_relations),
+    },
+    Experiment {
+        name: "sharp-bounds",
+        title: "Can a global inequality and an attaining point be discovered together?",
+        requires: LEAN,
+        native: Some(experiments::sharp_bounds),
+    },
+    Experiment {
         name: "attained-optima",
         title: "Can the solver prove a bound and construct a point attaining it?",
         requires: LEAN,

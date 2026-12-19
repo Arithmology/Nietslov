@@ -59,6 +59,8 @@ pub enum BoundIdentity {
     Tangent,
     Discriminant,
     SymmetricVertex,
+    SumOfSquares,
+    Separation,
     BalancedProduct,
     FiniteImage,
 }
@@ -707,33 +709,46 @@ fn direct_search(problem: &str, parsed: Result<Problem>, budget: usize) -> Disco
     }
 
     if project {
-        // A high-degree observation need not enter elimination when
-        // the quadratic givens already determine finitely many points.
-        if p.target
-            .as_ref()
-            .is_some_and(|(_, ts, _)| ts.iter().any(|(m, _)| m.iter().sum::<usize>() > 2))
+        // A factor that is nonzero on the domain can be cancelled before
+        // projection. Likewise a full autocorrelation can split an image
+        // without ever introducing the target as another variable.
+        let mut plan = None;
+        if p.task == Goal::Image
+            || (p.rows.len() >= 2
+                && p.guards.iter().any(|g| g.cancellable().is_some())
+                && !p.affine())
         {
-            let plan = square_forms::reduce(&p, &mut left, false)
+            plan = projection::relations::reduce(&p, &mut left, false)
+                .ok()
+                .map(|(a, _)| (a, CompositionPlan::Relations));
+        }
+        if plan.is_none()
+            && p.target
+                .as_ref()
+                .is_some_and(|(_, ts, _)| ts.iter().any(|(m, _)| m.iter().sum::<usize>() > 2))
+        {
+            plan = square_forms::reduce(&p, &mut left, false)
                 .map(|(a, _)| (a, CompositionPlan::SquareForms))
                 .or_else(|_| {
                     square_forms::products::reduce(&p, &mut left, false)
                         .map(|(a, _)| (a, CompositionPlan::Products))
-                });
-            if let Ok((answer, plan)) = plan {
-                result.work = initial - left;
-                result.certificate = Some(Certificate {
-                    schema: SCHEMA.into(),
-                    problem: problem.into(),
-                    depth: 0,
-                    answer,
-                    projection: None,
-                    composition: Some(Composition {
-                        plan,
-                        steps: vec![],
-                    }),
-                });
-                return result;
-            }
+                })
+                .ok();
+        }
+        if let Some((answer, plan)) = plan {
+            result.work = initial - left;
+            result.certificate = Some(Certificate {
+                schema: SCHEMA.into(),
+                problem: problem.into(),
+                depth: 0,
+                answer,
+                projection: None,
+                composition: Some(Composition {
+                    plan,
+                    steps: vec![],
+                }),
+            });
+            return result;
         }
         // Preserve the work budget of every existing projection. Only a
         // remaining, fully natural model may use the inferred integer box.
@@ -878,17 +893,19 @@ impl Certificate {
         }
         if matches!(
             proof.plan,
-            CompositionPlan::SquareForms | CompositionPlan::Products
+            CompositionPlan::SquareForms | CompositionPlan::Products | CompositionPlan::Relations
         ) {
             let p = input::parse(&self.problem)?;
             let mut left = DEFAULT_BUDGET;
-            let (answer, source) = if proof.plan == CompositionPlan::Products {
+            let (answer, source) = if proof.plan == CompositionPlan::Relations {
+                projection::relations::reduce(&p, &mut left, emit)?
+            } else if proof.plan == CompositionPlan::Products {
                 square_forms::products::reduce(&p, &mut left, emit)?
             } else {
                 square_forms::reduce(&p, &mut left, emit)?
             };
             if answer != self.answer || !proof.steps.is_empty() {
-                return Err("invalid square decomposition".into());
+                return Err("invalid algebraic decomposition".into());
             }
             return Ok(source);
         }

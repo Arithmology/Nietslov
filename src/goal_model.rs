@@ -176,6 +176,10 @@ pub(in crate::goal) struct Guard {
 }
 
 impl Guard {
+    pub(in crate::goal) fn cancellable(&self) -> Option<&Terms> {
+        matches!(self.test, Test::Nonzero | Test::Positive).then_some(&self.terms)
+    }
+
     pub(in crate::goal) fn fixed_guard(&self, origin: &[Q], direction: &[Q]) -> bool {
         !matches!(self.test, Test::Integer)
             && self

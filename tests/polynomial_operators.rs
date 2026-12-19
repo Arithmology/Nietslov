@@ -103,3 +103,35 @@ fn lean_proves_finite_support_bound_and_observation() {
         assert!(lean::verify_operator(&c).unwrap());
     }
 }
+
+#[test]
+fn retain_full_support_but_factor_only_visible_columns() {
+    let mut p: Problem = serde_json::from_value(json!({
+        "operator":[{"weight":"1","derivative":11}],"rhs":["2","4","5"],
+        "find":[{"weight":"1","derivative":11,"shift":"2"}]
+    }))
+    .unwrap();
+    let d = discover(&p, 1000).unwrap();
+    let mut c = d.certificate.unwrap();
+    assert_eq!(c.answer.value, "30");
+    assert_eq!(c.answer.coefficients.len(), 14);
+    assert!(c.verify());
+    assert!(discover(&p, d.work - 1).unwrap().certificate.is_none());
+    c.answer.coefficients[13] = "0".into();
+    assert!(!c.verify());
+    p.find[0].derivative = 10;
+    assert!(discover(&p, 1000).unwrap().certificate.is_none());
+}
+
+#[test]
+fn a_zero_observation_still_respects_the_budget() {
+    let p: Problem = serde_json::from_value(json!({
+        "operator":[{"weight":"1","derivative":3}],"rhs":["0"],
+        "find":[{"weight":"1","derivative":3}]
+    }))
+    .unwrap();
+    assert!(discover(&p, 0).unwrap().certificate.is_none());
+    let c = discover(&p, 1).unwrap().certificate.unwrap();
+    assert!(c.verify());
+    assert_eq!(c.answer.value, "0");
+}
