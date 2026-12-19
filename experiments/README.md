@@ -433,9 +433,10 @@ a nonzero product of two shifted factors. It passes those bounds to the
 existing integer index. Lean checks the factorization, containment of
 all solutions and the count by independent enumeration.
 
-At f18a1b5 the engine answered two of 17 fixed requests. It now answers
-12, retaining both previous counts. The five abstentions cover zero
-products and terms outside the supported form. All 12 certificates pass
+At f18a1b5 the engine answered two of 17 fixed requests. Product bounds
+raised this to 12. Version 0.2.5 proves an additional empty count because
+(u + 1)(v + 1) cannot vanish for nonnegative integers. Four requests
+remain open, including uv = 0 with a free axis. All 13 certificates pass
 native replay and Lean. The study also checks 150 generated cases against
 independent enumeration of signed divisors. Both signs matter because
 nonnegative coordinates can yield negative shifted factors.
@@ -485,14 +486,16 @@ possible. In another case the solver constructs the identity
 3a² + 3b² + 1 − 205 = 3(a + b + 10)(a + b − 10) + 6(16 − ab)
 ```
 
-when a + b = 10 and ab ≤ 16. The witness (8, 2) attains 205. Relaxing
-the product bound to 40 gives a lower bound that cannot be attained.
-No answer is issued for that case.
+when a + b = 10 and ab ≤ 16. The witness (8, 2) attains 205.
+For the related minimum of a² + b² with ab ≤ 40, the projected bound
+is loose. Version 0.2.5 uses (a − b)² ≥ 0 and a + b = 10 to prove
+the minimum 50, attained at (5, 5).
 
 On the same 22 requests the preceding release at `b45ab42` answered two.
 The original study preserved both and added twelve. From 0.2.3, the
-integer bound `x<=5/2` also gives the attained maximum 2. Native and
-Lean checks cover all fifteen answers. Seven controls stay open,
+integer bound `x<=5/2` also gives the attained maximum 2. With the new
+quadratic minimum, native and Lean checks cover all sixteen answers.
+Six controls stay open,
 including a strict real endpoint and an unbounded objective. A second check varies the slopes and sizes of triangles with
 integral vertices. All 150 optima agree with independent enumeration of
 the integer lattice, including constant objectives and optimal edges.

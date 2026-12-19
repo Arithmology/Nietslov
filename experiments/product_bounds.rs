@@ -15,7 +15,7 @@ const CASES: &[(&str, Option<usize>)] = &[
     ("Count u*v=12; v*w=8 over nonnegative integers", Some(3)),
     ("Count 3*u*v=5 over nonnegative integers", Some(0)),
     ("Count u*v=0 over nonnegative integers", None),
-    ("Count u*v+u+v= -1 over nonnegative integers", None),
+    ("Count u*v+u+v= -1 over nonnegative integers", Some(0)),
     ("Count u*v+w=1 over nonnegative integers", None),
     ("Count x^2+x*y=11 over nonnegative integers", None),
     ("Count x*y+x*z=10 over nonnegative integers", None),
