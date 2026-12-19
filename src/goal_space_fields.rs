@@ -1,7 +1,9 @@
 //! Recover the polynomial operands of a finite observation before applying
 //! its scalar operations. Assignments giving the same operands need only
 //! one evaluation, even when the observation is nonlinear or piecewise.
-use super::{model, Answer, Expr, Fold, Int, Result, Space, Terms, Trial, BAD, LIMIT, Q};
+use super::{
+    model, Answer, Expr, Fold, Int, Predicate, Result, Space, Terms, Trial, BAD, LIMIT, Q,
+};
 use crate::goal::input::{ReadMode, Reader};
 use num_traits::Zero;
 
@@ -13,6 +15,49 @@ pub(super) struct Fields {
 }
 
 impl Fields {
+    // Only prune when every expression is total. A filter must never
+    // hide an invalid division, square root or natural-number operation.
+    fn filters<'a>(&self, space: &'a Space) -> Vec<Vec<(&'a Predicate, usize)>> {
+        fn total(e: &Expr) -> bool {
+            match e {
+                Expr::Number(_) | Expr::Variable(_) => true,
+                Expr::Power(x, _) => total(x),
+                Expr::Apply('+' | '-' | '*', a, b) => total(a) && total(b),
+                Expr::Scalar(s, xs)
+                    if matches!(s.as_str(), "abs" | "min" | "max" | "range" | "median") =>
+                {
+                    xs.iter().all(total)
+                }
+                _ => false,
+            }
+        }
+        if space.filters.is_empty() || !self.tests.iter().chain([&self.target]).all(total) {
+            return vec![];
+        }
+        let mut out = vec![vec![]; space.axes.len()];
+        let mut pending = space.filters.iter().collect::<Vec<_>>();
+        while let Some(p) = pending.pop() {
+            match p {
+                Predicate::All(ps) => pending.extend(ps),
+                Predicate::Any(_) => (),
+                Predicate::Atom(i, _) => {
+                    let e = &self.tests[*i];
+                    if let Some(k) = self.inputs.iter().position(|x| x == e) {
+                        let mask = e.variables();
+                        if let Some(j) = space
+                            .axes
+                            .iter()
+                            .rposition(|a| mask & (1 << a.coordinate) != 0)
+                        {
+                            out[j].push((p, k))
+                        }
+                    }
+                }
+            }
+        }
+        out
+    }
+
     pub(super) fn prepare(names: &[&str], tests: &[String], query: &str) -> Result<Self> {
         let mut symbols = model::Symbols::new();
         for (i, name) in names.iter().enumerate() {
@@ -46,7 +91,9 @@ impl Fields {
             .map(|s| parse(s.strip_suffix("=0").ok_or(BAD)?))
             .collect::<Result<Vec<_>>>()?;
         let expressions = tests.iter().chain([&target]);
-        if !expressions.clone().any(Expr::symbolic) {
+        // Larger conjunctions also need the factored representation.
+        // The simultaneous polynomial model has eight equation slots.
+        if tests.len() <= 8 && !expressions.clone().any(Expr::symbolic) {
             return Err(BAD.into());
         }
         let mut inputs = vec![];
@@ -79,7 +126,7 @@ impl Fields {
             .iter()
             .map(|(terms, _)| terms)
             .collect::<Vec<_>>();
-        let distribution = space.distribution(&polys, left)?;
+        let distribution = space.distribution(&polys, left, &self.filters(space))?;
         // Charge the complete set of classes before evaluating any partial
         // operation so the budget never depends on hash iteration order.
         *left = left

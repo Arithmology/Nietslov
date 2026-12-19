@@ -44,7 +44,7 @@ pub(super) enum Expr {
     Scalar(String, Vec<Expr>),
 }
 
-fn binary(op: char, a: Expr, b: Expr) -> Expr {
+pub(super) fn binary(op: char, a: Expr, b: Expr) -> Expr {
     Expr::Apply(op, Box::new(a), Box::new(b))
 }
 
@@ -52,6 +52,64 @@ const LIMIT: &str = "expression limit";
 const SYNTAX: &str = "unsupported expression";
 
 impl Expr {
+    // Return f(t) only for a complete sum f(x₁)+...+f(xₙ), with one
+    // term per coordinate. Preserve division and every original pole.
+    pub(super) fn separable_sum(&self, n: usize) -> Option<Expr> {
+        fn split<'a>(e: &'a Expr, out: &mut Vec<&'a Expr>) {
+            if let Expr::Apply('+', a, b) = e {
+                split(a, out);
+                split(b, out)
+            } else {
+                out.push(e)
+            }
+        }
+        let mut parts = vec![];
+        split(self, &mut parts);
+        if parts.len() != n {
+            return None;
+        }
+        let mut axes = vec![None; n];
+        for e in parts {
+            let mask = e.variables();
+            if mask.count_ones() != 1 {
+                return None;
+            }
+            let i = mask.trailing_zeros() as usize;
+            if i >= n {
+                return None;
+            }
+            if axes[i].is_some() {
+                return None;
+            }
+            let mut vars = (0..n).map(Expr::Variable).collect::<Vec<_>>();
+            vars.swap(0, i);
+            axes[i] = Some(e.substitute(&vars, &mut 512).ok()?);
+        }
+        if axes.windows(2).any(|p| p[0] != p[1]) {
+            return None;
+        }
+        axes.into_iter().next()?
+    }
+
+    pub(super) fn constant(&self) -> Option<Q> {
+        (!self.depends_on_variables())
+            .then(|| scalar::closed(self).ok())
+            .flatten()
+    }
+
+    pub(super) fn abs_pair(&self) -> Option<(&Expr, &Expr)> {
+        fn operand(e: &Expr) -> Option<&Expr> {
+            match e {
+                Expr::Scalar(name, xs) if name == "abs" && xs.len() == 1 => Some(&xs[0]),
+                _ => None,
+            }
+        }
+        match self {
+            Expr::Apply('-', a, b) => Some((operand(a)?, operand(b)?)),
+            _ => None,
+        }
+    }
+
     fn depends_on_variables(&self) -> bool {
         match self {
             Self::Number(_) => false,
@@ -218,6 +276,7 @@ pub(super) struct Definition {
 #[derive(Clone, Copy, PartialEq)]
 enum ReadMode {
     Eager,
+    RealEquation,
     Deferred,
     Modular,
 }
@@ -553,7 +612,13 @@ fn standard(text: &str, deferred: &mut Deferred) -> Result<Problem> {
         return measure::read(text, body);
     }
     if let Some(body) = text.trim().strip_prefix("Model ") {
-        return model::declared(body);
+        return model::declared(body).or_else(|err| {
+            if body.contains("trace(") {
+                matrix::trace_model(body).map_err(|_| err)
+            } else {
+                Err(err)
+            }
+        });
     }
     if let Some(body) = text.trim().strip_prefix("Space ") {
         return space::read(body);
@@ -658,7 +723,14 @@ fn direct(text: &str) -> Result<Problem> {
         return Err("multiple domains".into());
     }
     let integer_factors = task == Goal::Factor && body.ends_with(" over the integers");
+    let real_coordinates = task == Goal::Determine && body.ends_with(" over the reals");
+    let real_equation = task == Goal::Solutions && body.ends_with(" over the reals");
+    let solve_for = (task == Goal::Solutions && !defs.is_empty())
+        .then(|| body.rsplit_once(" for "))
+        .flatten();
+    let body = solve_for.map_or(body, |(equation, _)| equation);
     let body = match task {
+        Goal::Determine => body.strip_suffix(" over the reals").unwrap_or(body),
         Goal::Factor => body.strip_suffix(" over the integers").unwrap_or(body),
         Goal::Solutions => body
             .strip_suffix(" over the reals")
@@ -666,8 +738,13 @@ fn direct(text: &str) -> Result<Problem> {
             .unwrap_or(body),
         _ => body,
     };
+    let positive = body
+        .strip_suffix(" over positive integers")
+        .filter(|_| task == Goal::Count);
     let (body, finite) = if matches!(task, Goal::Solutions | Goal::Determine | Goal::Count) {
-        if let Some(s) = body.strip_suffix(" over nonnegative integers") {
+        if let Some(s) = positive {
+            (s, Some(Domain::Inferred))
+        } else if let Some(s) = body.strip_suffix(" over nonnegative integers") {
             (s, Some(Domain::Inferred))
         } else if let Some((s, upper)) = body.rsplit_once(" over 0..") {
             (
@@ -735,7 +812,11 @@ fn direct(text: &str) -> Result<Problem> {
             names: &mut vars,
             definitions: &defs,
             checks: &mut checks,
-            mode: ReadMode::Eager,
+            mode: if real_equation {
+                ReadMode::RealEquation
+            } else {
+                ReadMode::Eager
+            },
             symbols: None,
             left: 48,
         };
@@ -768,6 +849,11 @@ fn direct(text: &str) -> Result<Problem> {
     {
         return Err(SYNTAX.into());
     }
+    if let Some((_, name)) = solve_for {
+        if vars.len() != 1 || vars[0] != name || name.len() != 1 {
+            return Err("expected the declared solve variable".into());
+        }
+    }
     if calculation.is_some() && (vars.len() != 1 || original.len() != 1) {
         return Err("expected one polynomial in the indicated variable".into());
     }
@@ -777,10 +863,58 @@ fn direct(text: &str) -> Result<Problem> {
     if task == Goal::Value && !vars.is_empty() {
         return Err("value needs a closed expression".into());
     }
-    let rows: Vec<_> = original
-        .iter()
-        .map(|e| e.compile(vars.len()))
-        .collect::<Result<_>>()?;
+    let quotient = if real_coordinates && original.iter().chain(&query).any(Expr::variable_division)
+    {
+        let source = std::mem::take(&mut original);
+        let mut guards = vec![];
+        for e in &source {
+            original.push(e.fraction(&mut guards)?.0);
+        }
+        let raw = query.take().ok_or(SYNTAX)?;
+        let (num, den) = raw.fraction(&mut guards)?;
+        let guard = guards
+            .iter()
+            .cloned()
+            .reduce(|a, b| binary('*', a, b))
+            .ok_or(SYNTAX)?;
+        let scale = binary('*', guard.clone(), den);
+        let coefficients = scale.compile(vars.len())?;
+        query = Some(binary('*', guard, num));
+        Some(Box::new(Quotient {
+            scale,
+            coefficients,
+            source,
+            query: raw,
+            guards,
+        }))
+    } else {
+        None
+    };
+    let positive_rows = positive
+        .map(|_| {
+            original
+                .iter()
+                .map(super::finite::positive_row)
+                .collect::<Result<Box<[_]>>>()
+        })
+        .transpose()?;
+    let pair = original.first().and_then(Expr::abs_pair);
+    let rows: Vec<_> = if let Some((a, b)) = pair {
+        if !real_equation || vars.len() != 1 || original.len() != 1 {
+            return Err(SYNTAX.into());
+        }
+        ['-', '+']
+            .into_iter()
+            .map(|op| binary(op, a.clone(), b.clone()).compile(1))
+            .collect::<Result<_>>()?
+    } else {
+        positive_rows
+            .as_deref()
+            .unwrap_or(&original)
+            .iter()
+            .map(|e| e.compile(vars.len()))
+            .collect::<Result<_>>()?
+    };
     if integer_factors && rows[0].0.iter().any(|(_, c)| !(c % &rows[0].1).is_zero()) {
         return Err("integer coefficients required".into());
     }
@@ -799,7 +933,7 @@ fn direct(text: &str) -> Result<Problem> {
         clauses: vec![],
         unit: None,
         space: None,
-        real_coordinates: false,
+        real_coordinates,
         periodic: None,
         checks,
         task,
@@ -807,6 +941,8 @@ fn direct(text: &str) -> Result<Problem> {
         matrix: None,
         calculus: calculation.map(|c| c.op),
         finite,
+        positive_rows,
+        quotient,
         target,
         vars,
         original,
@@ -855,4 +991,78 @@ pub(super) fn observation(text: &str) -> Result<(Problem, Goal, Expr)> {
         return Err(SYNTAX.into());
     }
     Ok((p, task, e))
+}
+
+// Guarded graph of a rational function. Keep all divisors, even ones
+// that disappear when fractions are collected. A pole makes every t
+// satisfy this graph, so no finite covering identity can certify it.
+pub(super) struct Quotient {
+    pub(super) scale: Expr,
+    pub(super) coefficients: (polynomial::Terms, crate::Int),
+    pub(super) source: Vec<Expr>,
+    pub(super) query: Expr,
+    pub(super) guards: Vec<Expr>,
+}
+impl Expr {
+    fn variable_division(&self) -> bool {
+        match self {
+            Self::Apply(op, a, b) => {
+                (*op == '/' && b.depends_on_variables())
+                    || a.variable_division()
+                    || b.variable_division()
+            }
+            Self::Power(x, _) => x.variable_division(),
+            _ => false,
+        }
+    }
+
+    fn fraction(&self, guards: &mut Vec<Expr>) -> Result<(Expr, Expr)> {
+        let one = || Self::Number(Q::one());
+        let mul = |a, b| {
+            if a == one() {
+                b
+            } else if b == one() {
+                a
+            } else {
+                binary('*', a, b)
+            }
+        };
+        if !self.variable_division() {
+            return Ok((self.clone(), one()));
+        }
+        let pair = match self {
+            Self::Apply(op, a, b) => {
+                let (x, s) = a.fraction(guards)?;
+                let (y, t) = b.fraction(guards)?;
+                match op {
+                    '/' => {
+                        y.nonzero_factors(guards);
+                        (mul(x, t), mul(s, y))
+                    }
+                    '*' => (mul(x, y), mul(s, t)),
+                    _ => (binary(*op, mul(x, t.clone()), mul(y, s.clone())), mul(s, t)),
+                }
+            }
+            Self::Power(x, k) => {
+                let (n, d) = x.fraction(guards)?;
+                (Self::Power(Box::new(n), *k), Self::Power(Box::new(d), *k))
+            }
+            _ => return Err(SYNTAX.into()),
+        };
+        pair.0.lower()?;
+        pair.1.lower()?;
+        Ok(pair)
+    }
+
+    fn nonzero_factors(&self, guards: &mut Vec<Expr>) {
+        match self {
+            Self::Apply('*', a, b) => {
+                a.nonzero_factors(guards);
+                b.nonzero_factors(guards)
+            }
+            Self::Power(x, k) if *k > 0 => x.nonzero_factors(guards),
+            _ if !guards.contains(self) => guards.push(self.clone()),
+            _ => {}
+        }
+    }
 }

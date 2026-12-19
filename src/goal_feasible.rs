@@ -129,8 +129,19 @@ pub(super) fn extend(
             upper.push(c);
         }
     }
-    for a in &lower {
-        for b in &upper {
+    // Opposite copies of an equation normalize to the same bound,
+    // including the proof columns. Substitute it once per inequality.
+    let equality = lower.iter().enumerate().find_map(|(i, a)| {
+        upper
+            .iter()
+            .position(|b| !a.strict && !b.strict && a.row == b.row)
+            .map(|k| (i, k))
+    });
+    for (i, a) in lower.iter().enumerate() {
+        for (k, b) in upper.iter().enumerate() {
+            if equality.is_some_and(|(x, y)| (i == x) == (k == y)) {
+                continue;
+            }
             reduced.push(Constraint {
                 row: b.row.iter().zip(&a.row).map(|(x, y)| x - y).collect(),
                 strict: a.strict || b.strict,

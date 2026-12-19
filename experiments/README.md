@@ -268,13 +268,84 @@ and checks the exact answers against the roots used to generate them.
 On (x − 13)(x² + 2) = 0 the index finds 13. After exact division the
 residual degree is two. The solver withholds the list. The other three
 misses are a multivariate polynomial, the zero polynomial and an equation
-with irrational roots. Inspect `roots/result.json` or run
+with irrational roots. The latter is now solved by the square preimage
+extension below. Inspect `roots/result.json` or run
 `(cd roots && lean Proof2.lean)` to check the repeated root case separately.
 
 The median release time per ten requests through `agent --jsonl` rose
 from 207 µs to 833 µs in seven samples of 100 batches. These times include
 the process and serialization, excluding Lean. The former engine only
 reported unknowns. The new search took 665 µs per batch inside Rust.
+
+## Which changes of coordinates preserve every solution?
+
+Run `nietslov run inverse-images --output inverse` with Lean 4.37.1 on PATH.
+The [experiment](inverse_images.rs) asks 20 questions, including eight
+controls that must remain unanswered. It checks every answer natively
+and in Lean. Run `nietslov verify --verifier lean - < inverse/certificate0.json`
+to verify the first independently. For a square preimage the experiment
+records the expected center followed by the positive squared distances.
+
+The first request gives only a polynomial definition and a composition.
+The solver recovers (w+2)² and proves both signs for each of 4 and 10.
+An independent control generates 63 expanded quartics from seven centers
+and nine pairs of squared distances. It submits only coefficients and
+checks the exact center, both branches and their multiplicities.
+The other cases test positive denominators, constrained real witnesses,
+matrix powers and rejection of missing or conflicting domains.
+
+## Can the solver prove a bound and construct a point attaining it?
+
+Run `nietslov run attained-optima --output optima` with Lean 4.37.1
+on PATH. The [study](attained_optima.rs) uses 17 independent inputs.
+It checks each answer against an exact control and verifies its
+certificate natively and in Lean. Replay a proof with
+`nietslov verify --verifier lean - < optima/certificate0.json`.
+The timing covers discovery alone.
+
+The previous build at `fd5f06d` answered two. The new build answers nine,
+including a simplex bound, a quadratic minimum, a weighted product,
+a polynomial chain, a conic, a product matrix and an ordered draw.
+The eight unresolved controls include an open endpoint, an indefinite
+objective, inconsistent equations and a pole outside a filter. One
+is a genuine miss. The five-strategy cyclic game has value 3 by uniform
+mixing and averaging its constraints, but projection exceeds its limit.
+An unresolved case makes no assertion about feasibility.
+
+## Which reductions preserve the observation and its domain?
+
+Run `nietslov run certified-reductions --output reductions` with Lean
+4.37.1 on PATH. Replay an exported proof with
+`nietslov verify --verifier lean - < reductions/certificate0.json`.
+The [experiment](certified_reductions.rs) asks 20 independent questions
+through the public solver. It compares exact results and checks every
+answer natively and in Lean. The study tests power sums with repeated
+roots, signed quadratic forms, interpolation, rational systems, symmetric
+extrema, ellipsoid sections, radical sets, integer counts and matrix traces.
+The preceding build at `c2ceb5a` answered two. The new build answers eleven.
+Nine controls remain unresolved, including a pole, a sign ambiguity, an
+impossible sign condition and an unbounded integer axis. An unanswered
+control makes no claim about whether its solution set is empty.
+The reported time covers discovery only.
+
+## Which exact observations survive a change of representation?
+
+Run `nietslov run exact-observations --output exact` with Lean 4.37.1
+on PATH. [The study](exact_observations.rs) supplies 21 requests through
+the public solver. It checks every answer natively and with Lean, then
+exports each certificate and proof. For example, run
+`nietslov verify --verifier lean - < exact/certificate0.json` to replay
+the reciprocal sum. The prior build answered two requests. The new
+build answers twelve, including two extrema, two sets of roots, a
+subset count and the seventh power trace of an unknown matrix.
+
+Nine controls remain unanswered, including a removable pole, an
+unattained infimum, a negative discriminant and inconsistent matrix
+layouts. A separate control generates 40 power traces from four
+diagonal matrices, gives only the three invariants to the engine and
+checks the results against direct sums of powers. These generated
+checks use native verification. Timing in `result.json` covers discovery
+on the 21 requests and excludes verification.
 
 ## When does the domain determine the answer?
 
@@ -362,9 +433,10 @@ a nonzero product of two shifted factors. It passes those bounds to the
 existing integer index. Lean checks the factorization, containment of
 all solutions and the count by independent enumeration.
 
-At f18a1b5 the engine answered two of 17 fixed requests. It now answers
-12, retaining both previous counts. The five abstentions cover zero
-products and terms outside the supported form. All 12 certificates pass
+At f18a1b5 the engine answered two of 17 fixed requests. Product bounds
+raised this to 12. Version 0.2.5 proves an additional empty count because
+(u + 1)(v + 1) cannot vanish for nonnegative integers. Four requests
+remain open, including uv = 0 with a free axis. All 13 certificates pass
 native replay and Lean. The study also checks 150 generated cases against
 independent enumeration of signed divisors. Both signs matter because
 nonnegative coordinates can yield negative shifted factors.
@@ -414,14 +486,16 @@ possible. In another case the solver constructs the identity
 3a² + 3b² + 1 − 205 = 3(a + b + 10)(a + b − 10) + 6(16 − ab)
 ```
 
-when a + b = 10 and ab ≤ 16. The witness (8, 2) attains 205. Relaxing
-the product bound to 40 gives a lower bound that cannot be attained.
-No answer is issued for that case.
+when a + b = 10 and ab ≤ 16. The witness (8, 2) attains 205.
+For the related minimum of a² + b² with ab ≤ 40, the projected bound
+is loose. Version 0.2.5 uses (a − b)² ≥ 0 and a + b = 10 to prove
+the minimum 50, attained at (5, 5).
 
 On the same 22 requests the preceding release at `b45ab42` answered two.
 The original study preserved both and added twelve. From 0.2.3, the
-integer bound `x<=5/2` also gives the attained maximum 2. Native and
-Lean checks cover all fifteen answers. Seven controls stay open,
+integer bound `x<=5/2` also gives the attained maximum 2. With the new
+quadratic minimum, native and Lean checks cover all sixteen answers.
+Six controls stay open,
 including a strict real endpoint and an unbounded objective. A second check varies the slopes and sizes of triangles with
 integral vertices. All 150 optima agree with independent enumeration of
 the integer lattice, including constant objectives and optimal edges.

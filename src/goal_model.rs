@@ -129,7 +129,7 @@ impl Reader<'_> {
     }
 }
 
-fn expression(text: &str, symbols: &Symbols, checks: &mut Vec<Check>) -> Result<Expr> {
+pub(super) fn expression(text: &str, symbols: &Symbols, checks: &mut Vec<Check>) -> Result<Expr> {
     let e = read_expr(text, symbols, checks, super::ReadMode::Eager)?;
     e.lower()?;
     Ok(e)
@@ -176,6 +176,29 @@ pub(in crate::goal) struct Guard {
 }
 
 impl Guard {
+    pub(in crate::goal) fn fixed_guard(&self, origin: &[Q], direction: &[Q]) -> bool {
+        !matches!(self.test, Test::Integer)
+            && self
+                .terms
+                .iter()
+                .all(|(m, _)| m.iter().zip(direction).all(|(&k, b)| k == 0 || b.is_zero()))
+            && self.holds(&(Problem::evaluate_terms(&self.terms, origin) / &self.den))
+    }
+
+    // A coordinate sign restriction, including forms such as d - 0 ≥ 0.
+    pub(in crate::goal) fn nonnegative_axis(&self) -> Option<usize> {
+        let [(powers, c)] = self.terms.as_slice() else {
+            return None;
+        };
+        if !matches!(self.test, Test::Nonnegative)
+            || c <= &Int::zero()
+            || self.den <= Int::zero()
+            || powers.iter().sum::<usize>() != 1
+        {
+            return None;
+        }
+        powers.iter().position(|k| *k == 1)
+    }
     pub(super) fn finite(&self) -> (&Terms, &Int) {
         (&self.terms, &self.den)
     }
@@ -697,6 +720,7 @@ impl<'a> Model<'a> {
                     }
                     (key, [x, y])
                 } else {
+                    self.reals += 2;
                     (
                         rest,
                         [
@@ -713,7 +737,8 @@ impl<'a> Model<'a> {
                     let x = self.variable(k.to_owned())?;
                     // Inferred slots are real but require a rational witness.
                     self.domain(head, &x)?;
-                    self.reals += usize::from(head == "real" && inferred.is_none());
+                    self.reals +=
+                        usize::from(matches!(head, "real" | "nonnegative") && inferred.is_none());
                     self.register(k, Object::Scalar(x))?;
                 }
                 Ok(())
@@ -784,6 +809,8 @@ impl<'a> Model<'a> {
             space: None,
             periodic: None,
             finite: None,
+            positive_rows: None,
+            quotient: None,
             sum: None,
             matrix: None,
             calculus: None,

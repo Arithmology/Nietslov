@@ -112,6 +112,23 @@ The [experiment](experiments/README.md#when-is-a-list-of-roots-complete)
 also includes a case where one root is found and the solver withholds
 the answer because a quadratic remains.
 
+A polynomial can also become simpler in a different coordinate. For
+`Let g(z)=(z+2)^2-9. Solve g(g(w))=0 for w`, Nietslov recovers the
+coordinate (w+2)² and finds 4 and 10. The four solutions are −2 ± 2
+and −2 ± √10. The [inverse images experiment](experiments/README.md#which-changes-of-coordinates-preserve-every-solution)
+checks both signs and the identity in the original variable.
+
+For a system of real quadratics, the engine can discover linear
+combinations whose squares are fixed. It checks every possible sign
+and reports a value only when all feasible branches agree.
+The [certified reductions experiment](experiments/README.md#which-reductions-preserve-the-observation-and-its-domain)
+includes examples and their Lean proofs.
+
+```sh
+nietslov construct '{"problem":"Model real x,y,z; x^2+y^2+z^2=14; x*y+y*z=8; x*z=3; find x^4+y^4+z^4"}'
+nietslov run certified-reductions --output reductions
+```
+
 ## Which value follows from the relationships?
 
 ```sh

@@ -16,11 +16,7 @@ pub struct QuadraticWitness {
 }
 
 fn applicable(p: &Problem) -> Result<()> {
-    if !p.real_coordinates
-        || p.task != Goal::Determine
-        || !p.guards.is_empty()
-        || p.finite.is_some()
-    {
+    if !p.real_coordinates || p.task != Goal::Determine || p.finite.is_some() {
         return Err(MISSING.into());
     }
     Ok(())
@@ -41,14 +37,63 @@ impl QuadraticWitness {
                 return Err(MISSING.into());
             }
         }
-        let mut rows = vec![];
-        for (terms, _) in &p.rows {
-            if terms.iter().any(|(m, _)| m.iter().sum::<usize>() > 1) {
+        // A combination of the original equations can be affine even
+        // when no individual row is. Cancel all nonlinear columns together.
+        // Include coordinate multiples of linear constraints so that,
+        // for instance, a fixed parameter can cancel mixed terms.
+        let mut sources = vec![];
+        for (row, _) in &p.rows {
+            sources.push((row, None));
+            if row.iter().all(|(m, _)| m.iter().sum::<usize>() <= 1) {
+                sources.extend((0..n).map(|j| (row, Some(j))));
+            }
+        }
+        let count = sources.len();
+        spend(left, count * (n + 1))?;
+        let mut nonlinear = std::collections::BTreeMap::new();
+        let mut affine = vec![vec![Q::zero(); n + 1]; count];
+        for (i, (terms, shift)) in sources.into_iter().enumerate() {
+            for (powers, c) in terms {
+                let mut m = powers.clone();
+                if let Some(j) = shift {
+                    m[j] += 1
+                }
+                if m.iter().sum::<usize>() <= 1 {
+                    affine[i][m.iter().position(|k| *k != 0).unwrap_or(n)] =
+                        Q::from_integer(c.clone());
+                } else {
+                    nonlinear.entry(m).or_insert_with(|| vec![Q::zero(); count])[i] =
+                        Q::from_integer(c.clone());
+                }
+            }
+        }
+        let mut rows = if nonlinear.is_empty() {
+            affine
+        } else {
+            spend(left, nonlinear.len() * count)?;
+            linear::nullspace(&nonlinear.into_values().collect::<Vec<_>>())?
+                .basis
+                .into_iter()
+                .map(|w| {
+                    (0..=n)
+                        .map(|j| w.iter().zip(&affine).map(|(a, r)| a * &r[j]).sum())
+                        .collect()
+                })
+                .collect()
+        };
+        // Elimination can cancel a shared nonlinear term, revealing
+        // additional affine constraints. Ignore terms in the observation.
+        for eq in basis {
+            if eq
+                .f
+                .keys()
+                .any(|m| m[n] != 0 || m.iter().sum::<usize>() > 1)
+            {
                 continue;
             }
             let mut row = vec![Q::zero(); n + 1];
-            for (m, c) in terms {
-                row[m.iter().position(|k| *k != 0).unwrap_or(n)] = Q::from_integer(c.clone());
+            for (m, c) in &eq.f {
+                row[m.iter().position(|k| *k != 0).unwrap_or(n)] = c.clone();
             }
             rows.push(row);
         }
@@ -142,12 +187,58 @@ impl QuadraticWitness {
         if direction.iter().all(Zero::is_zero) || self.example(p) != *example {
             return Err(MISSING.into());
         }
+        // Choose the nonnegative square root. Require a direct proof of
+        // every sign constraint on this same branch.
+        for g in &p.guards {
+            if g.fixed_guard(&origin, &direction) {
+                continue;
+            }
+            let j = g.nonnegative_axis().ok_or(MISSING)?;
+            if origin[j].is_negative() || direction[j].is_negative() {
+                return Err(MISSING.into());
+            }
+        }
 
         // Reduce the original equations and the requested observation modulo
         // z²-d. Both coefficients must vanish for either choice of sign.
-        let query = &p.target.as_ref().ok_or(MISSING)?.0;
+        let (query, terms, den) = p.target.as_ref().ok_or(MISSING)?;
+        if let Some(q) = &p.quotient {
+            // Stay in the quadratic algebra for high powers. Expanding
+            // (a + b z)^k into 2^k products would lose the work bound.
+            let mut eval = |terms: &crate::polynomial::Terms, den: &Int| -> Result<(Q, Q)> {
+                let (mut u, mut v) = (Q::zero(), Q::zero());
+                for (powers, c) in terms {
+                    let (mut x, mut y) = (Q::new(c.clone(), den.clone()), Q::zero());
+                    for (i, &k) in powers.iter().enumerate() {
+                        spend(left, k + 1)?;
+                        if k > 64 {
+                            return Err(LIMIT.into());
+                        }
+                        for _ in 0..k {
+                            (x, y) = (
+                                &x * &origin[i] + &y * &direction[i] * &d,
+                                &y * &origin[i] + &x * &direction[i],
+                            );
+                        }
+                    }
+                    u += x;
+                    v += y;
+                }
+                Ok((u, v))
+            };
+            let (ts, k) = &q.coefficients;
+            let (u, v) = eval(ts, k)?;
+            if eval(terms, den)? != (root * u, root * v) {
+                return Err(MISSING.into());
+            }
+        }
         let dirs = [direction];
-        for (i, e) in p.original.iter().chain([query]).enumerate() {
+        for (i, e) in p
+            .original
+            .iter()
+            .chain(p.quotient.is_none().then_some(query))
+            .enumerate()
+        {
             let (terms, den) = e.restrict(&origin, &dirs)?;
             spend(left, terms.len() + 1)?;
             let mut rem = [Int::zero(), Int::zero()];
@@ -169,8 +260,12 @@ impl QuadraticWitness {
         Ok(())
     }
 
-    pub(super) fn lean(&self) -> (String, String) {
-        let start = format!("obtain ⟨s, hs⟩ := squares {} (by grind)\n    ", self.square);
+    pub(super) fn lean(&self, guarded: bool) -> (String, String) {
+        let start = if guarded {
+            format!("have root : ∃ s : K, s^2 = {} ∧ 0 ≤ s := by\n      obtain ⟨z, hz⟩ := squares {} (by grind)\n      by_cases h : 0 ≤ z\n      · exact ⟨z, hz, h⟩\n      · exact ⟨-z, by grind⟩\n    obtain ⟨s, hs, hp⟩ := root\n    ",self.square,self.square)
+        } else {
+            format!("obtain ⟨s, hs⟩ := squares {} (by grind)\n    ", self.square)
+        };
         let point = self
             .coordinates
             .iter()
