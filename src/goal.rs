@@ -500,7 +500,7 @@ impl Problem {
 pub fn discover(problem: &str, budget: usize) -> Discovery {
     let budget = budget.min(DEFAULT_BUDGET);
     let (parsed, reading) = prepare_observation(problem);
-    let Some(reading) = reading.filter(|_| budget > 0) else {
+    let Some(reading) = reading else {
         return direct_search(problem, parsed, budget);
     };
     // Reserve room for component projections on larger polynomial systems.
@@ -516,7 +516,18 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
     });
     let first = if wide { budget.min(3072) } else { budget };
     let mut result = direct_search(problem, parsed, first);
-    if result.certificate.is_some() {
+    if result.certificate.is_some() || budget == 0 && result.goal.is_some() {
+        return result;
+    }
+    let Ok(observation) = input::observation(&reading) else {
+        return result;
+    };
+    result.goal = Some(observation.1);
+    if let std::borrow::Cow::Owned(text) = reading {
+        result.interpretation = Some(text);
+    }
+    if budget == 0 {
+        result.reason = Some("budget exhausted".into());
         return result;
     }
     let spent = if result.reason.as_deref() == Some("budget exhausted") {
@@ -528,12 +539,8 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
     if left == 0 {
         return result;
     }
-    match composition::discover(&reading, &mut left) {
-        Ok((task, answer, proof)) => {
-            if let std::borrow::Cow::Owned(text) = reading {
-                result.interpretation = Some(text);
-            }
-            result.goal = Some(task);
+    match composition::discover(observation, &mut left) {
+        Ok((answer, proof)) => {
             result.reason = None;
             result.certificate = Some(Certificate {
                 schema: SCHEMA.into(),
@@ -689,10 +696,12 @@ fn explicit_observation(text: &str) -> bool {
 fn prepare_observation(text: &str) -> (Result<Problem>, Option<std::borrow::Cow<'_, str>>) {
     let mut deferred = None;
     let parsed = input::prepare(text, &mut deferred);
-    let reading = if text.len() <= 1024 && explicit_observation(text) {
-        Some(std::borrow::Cow::Borrowed(text))
-    } else if parsed.is_err() {
+    let reading = if parsed.is_err() && deferred.as_deref().is_some_and(|s| s != text) {
         deferred.map(std::borrow::Cow::Owned)
+    } else if text.len() <= 1024
+        && (explicit_observation(text) || parsed.is_err() && text.trim().starts_with("Model "))
+    {
+        Some(std::borrow::Cow::Borrowed(text))
     } else {
         None
     };
@@ -703,9 +712,6 @@ impl Certificate {
     fn composed(&self, proof: &Composition, emit: bool) -> Result<String> {
         if self.schema != SCHEMA || self.depth != 0 || self.projection.is_some() {
             return Err("invalid composition header".into());
-        }
-        if explicit_observation(&self.problem) {
-            return proof.check(&self.problem, &self.answer, emit);
         }
         let reading = prepare_observation(&self.problem)
             .1

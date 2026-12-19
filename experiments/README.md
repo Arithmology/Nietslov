@@ -1640,3 +1640,70 @@ Waiting for a leading power on every hidden coordinate restores replay in
 and work counts. Using the same release timing method, median CPU time
 for those controls rose from 20.79 to 21.08 ms per sweep. The prose and
 its translation together took 0.194 ms, down from 0.202 ms.
+
+### Do inspection, discovery and replay retain the same question?
+
+The 0.2.2 run extends `equivalence` in place. The first 329 requests stay
+in order. The next 560 compare explicit real declarations on the 20
+nonsquares from 2 to 24, equivalent nonnegative integer domains, scalar
+targets, absolute values, decimal punctuation and four forms of each
+natural upper bound from 1 to 20. The controls use exact arithmetic and
+the two admissible assignments of x+y=1. The study also compares the
+zero-work reading and replays every interpretation, including abstentions.
+
+| Same 889 requests | Correct answers | Incorrect under intended reading | Abstentions |
+| --- | ---: | ---: | ---: |
+| 0.2.1 | 504 | 60 | 325 |
+| 0.2.2 | 684 | 0 | 205 |
+
+For the 60 shorthand decimals the intended operands are consecutive
+half-integers. The older reader interpreted them as four list entries.
+The new reader declines ambiguous prose and answers each decimal-point
+control. All 504 earlier correct answers remain. The 180 new answers
+comprise 40 real declarations, 40 equivalent domain constraints, 40
+finite scalar targets, 20 changes of verb and 40 integer extrema.
+
+The 205 abstentions include the original 65, the 60 shorthand decimals
+and four groups of 20. Three groups lack a fixed value or an admissible
+point. For the fourth, positive irrational inputs, the value is fixed
+but the quadratic witness method does not handle sign restrictions.
+These are limits of the method. The controls do not estimate accuracy
+on unrelated questions.
+
+Use the same timing method as above with seven alternating process pairs
+and five batches per process, repeating each group floor(3200 / group size)
+times per batch. These are median CPU milliseconds per sweep on Apple
+Silicon with Rust 1.100.0. Groups were timed separately.
+
+| Requests | 0.2.1 | 0.2.2 |
+| --- | ---: | ---: |
+| Original 329 | 23.44 | 23.27 |
+| Additional 560 | 24.03 | 30.41 |
+| 240 previously correct follow-up cases | 13.44 | 13.37 |
+| 180 newly answered cases | 5.55 | 11.54 |
+| 60 ambiguous decimals | 0.53 | 0.02 |
+| All 889 | 47.11 | 52.69 |
+
+The full sweep took 11.9% longer. Work increased from 5,876 to 9,678
+units on the 180 newly answered cases. The original 329 kept all 14,667
+work units and the 240 previously correct follow-up responses were
+identical. Ambiguous decimals now stop at zero work.
+
+#### Mixed-installation control
+
+This part uses the optional research environment. From outside the
+checkout, set `older` and `matching` to the Python interpreters for the
+two installations. Use fresh output paths. The old runner must fail
+before it creates evidence. The matching run must record the CLI revision.
+
+```sh
+if NIETSLOV_PYTHON="$older" nietslov run interpretation --output mixed; then exit 1; fi
+test ! -e mixed
+NIETSLOV_PYTHON="$matching" nietslov run interpretation --output matched
+nietslov describe | "$matching" -c 'import json,sys; assert json.load(sys.stdin)["revision"] == open("matched/revision.txt").read().strip()'
+```
+
+With a 0.2.1 CLI the 0.2.0 interpreter ran the study and left only the
+CLI revision in the evidence. The 0.2.2 CLI rejected both 0.2.0 and
+0.2.1 interpreters before writing anything. The installed binding test
+also varies the version and revision independently.

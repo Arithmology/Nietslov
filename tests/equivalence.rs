@@ -135,3 +135,92 @@ fn the_index_never_displaces_an_existing_projection() {
         assert_eq!(json!(cert.answer)["value"], value);
     }
 }
+
+#[test]
+fn ambiguity_stops_at_explicit_operands() {
+    for s in ["1,5 and 2,5", "1,25 and 2,50", "1,000 and 2,000"] {
+        let d = discover(&format!("Find the sum of {s}."), DEFAULT_BUDGET);
+        assert!(d.reason.unwrap().contains("ambiguous number"));
+        assert_eq!(d.work, 0);
+        assert!(d.interpretation.is_none() && d.certificate.is_none());
+    }
+    for (q, v) in [
+        ("Find the sum of 1.5 and 2.5.", "4"),
+        ("Find the sum of [1,5,2,5].", "13"),
+        ("Compute sum(1,5)", "6"),
+        ("Let A=(2,3). Find the x-coordinate of A.", "2"),
+    ] {
+        let c = discover(q, DEFAULT_BUDGET).certificate.unwrap();
+        assert_eq!(json!(c.answer)["value"], v);
+        assert!(c.verify());
+    }
+}
+
+#[test]
+fn inspect_and_replay_bind_the_same_domain() {
+    for (q, v) in [
+        ("Theory x:real; x^2=7; find x^4", "49"),
+        ("Let x be a real number. If x^2=7, find x^4.", "49"),
+        ("Let x be a number. If x^2=7, find x^4.", "49"),
+        ("Determine the absolute value of x given x^2=9", "3"),
+        ("Find the absolute value of x given x^2=9", "3"),
+        ("Theory x,y:natural; x+y=1; find 3*abs(x-y)", "3"),
+    ] {
+        let d = discover(q, DEFAULT_BUDGET);
+        let preview = discover(q, 0);
+        assert_eq!(preview.interpretation, d.interpretation);
+        assert_eq!(preview.work, 0);
+        assert_eq!(preview.reason.as_deref(), Some("budget exhausted"));
+        let target = discover(d.interpretation.as_deref().unwrap(), d.work);
+        let c = d.certificate.unwrap();
+        assert!(c.verify());
+        assert_eq!(c.answer, target.certificate.unwrap().answer);
+        assert_eq!(json!(c.answer)["value"], v);
+        assert!(discover(q, d.work - 1).certificate.is_none());
+    }
+    let mut c = discover("Theory x:real; x^2=7; find x^4", DEFAULT_BUDGET)
+        .certificate
+        .unwrap();
+    for q in [
+        "Theory x:integer; x^2=7; find x^4",
+        "Determine x^4 given x^2=7",
+    ] {
+        c.problem = q.into();
+        assert!(!c.verify() && c.lean_source().is_err());
+        assert!(discover(q, DEFAULT_BUDGET).certificate.is_none());
+    }
+}
+
+#[test]
+fn equivalent_integer_conditions_keep_their_witnesses() {
+    for (q, v) in [
+        ("Model natural n; 2*n<=11; maximum n", "5"),
+        ("Model integer n; n>=0; n<6; maximum n", "5"),
+        ("Model natural n; -2*n>=-11; maximum n", "5"),
+        ("Model natural n; 2*n>10; minimum n", "6"),
+        ("Model natural n; n/3<2; maximum n", "5"),
+        ("Model real n; 2*n<=11; maximum n", "11/2"),
+        ("Model natural x,y; x+y=1; 0<=2*x; find x*y", "0"),
+    ] {
+        let c = discover(q, DEFAULT_BUDGET)
+            .certificate
+            .unwrap_or_else(|| panic!("{q}"));
+        assert!(c.verify());
+        assert_eq!(json!(c.answer)["value"], v);
+    }
+    let mut c = discover("Model natural x,y; x+y=1; find abs(x-y)", DEFAULT_BUDGET)
+        .certificate
+        .unwrap();
+    for q in [
+        "Model natural x,y; x+y=1; x>0; y>0; find abs(x-y)",
+        "Model natural x,y; x+y=1; x!=0; y!=0; find abs(x-y)",
+        "Model integer x,y; x+y=1; x>=-1; y>=0; find abs(x-y)",
+        "Model natural x,y; x+y=2; find abs(x-y)",
+        "Model natural x,y; x+y=1; find 1/x",
+        "Model natural x,y; x+y=1; find abs(z-y)",
+    ] {
+        c.problem = q.into();
+        assert!(!c.verify() && c.lean_source().is_err(), "{q}");
+        assert!(discover(q, DEFAULT_BUDGET).certificate.is_none(), "{q}");
+    }
+}

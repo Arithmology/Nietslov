@@ -393,15 +393,24 @@ reconstructs the translation. Lean proves the interpreted claim.
 
 Use `budget: 0` to inspect a translation before search. For example,
 `Find the sum of 1000 and 2000.` becomes `Find sum(1000,2000)`.
-The reader abstains on ambiguous prose such as `1,000 and 2,000`.
-In explicit calls and lists, commas separate entries. Write `[1,000]`
-only when you mean the two entries 1 and 0.
+The reader abstains on unspaced commas between digits in prose, including
+`1,000 and 2,000` and `1,5 and 2,5`. Use ungrouped digits and a decimal
+point. In explicit calls, lists and point coordinates, commas separate
+entries. Write `[1,000]` only when you mean the two entries 1 and 0.
+
+Inspection also exposes conditional targets. For example, both
+`Find the absolute value of x given x^2=9` and the same request beginning
+with `Determine` yield `Determine abs(x) given x^2=9` before search.
+An inspected request can still be inconclusive at the full budget.
 
 A single-coordinate affine target such as `2*x+1` can use the sign
 conditions on `x` to exclude impossible roots. For a natural-number
 model, the integer index can take over when all variables are nonnegative
 integers, the equations prove finite bounds, and the index preserves
-every condition. Extra inequalities stay with the model solver.
+every condition. A repeated condition such as `x>=0` preserves this
+domain. Further restrictions stay with the model solver. The same
+finite domain supports conditional scalar targets such as
+`Model natural x,y; x+y=1; find abs(x-y)` and its `Theory` equivalent.
 
 | Role | Examples |
 |---|---|
@@ -462,8 +471,8 @@ The reader requires nonnegative inputs for a geometric mean and positive
 inputs for a harmonic mean or a list of reciprocals. It can establish
 these signs from a group declaration or decimal literals. The geometric
 mean of squares is also allowed. A required root is nonnegative.
-The recovered [model](#relational-models) still needs an exact rational
-witness. With no witness the solver can decline even a unique answer.
+Inferred slots and auxiliary quantities still require a rational
+witness. Without a witness the solver can decline even a unique answer.
 
 ### Recovering a model
 
@@ -826,8 +835,11 @@ identity and evaluates every premise and the objective at the witness.
 Lean proves the inequality over an ordered field and checks an exact
 rational assignment including any integer or disequality conditions.
 
-The search treats distinct monomials as independent coordinates when
-deriving bounds. A relaxed endpoint must be attainable in the original
+For extrema on natural coordinates the reader rounds a one-variable
+affine inequality inward to its equivalent closed integer bound. For
+example, `n<6` and `2*n<=11` both yield `n<=5`. This step precedes the
+weighted proof. The search treats distinct monomials as independent
+coordinates when deriving bounds. A relaxed endpoint must be attainable in the original
 model. Open endpoints, loose bounds, missing rational witnesses, unbounded
 objectives and exhausted resources can all give `unknown`. At most 128
 monomial coordinates and 256 bound pairs per elimination step are used
@@ -888,7 +900,11 @@ solver cannot give one set with rational witnesses for every field.
 nietslov construct '{"problem":"Model real a,b; a+b=7; a*b=11; find a^4+b^4"}'
 ```
 
-An explicit `Model real` declaration allows irrational coordinates.
+A real declaration in `Model`, `Theory` or a recovered number group
+allows irrational coordinates. For example, `Theory x:real; x^2=7; find x^4`
+and `Let x be a real number. If x^2=7, find x^4.` both replay as
+`Model real x; x^2=7; find x^4` and give 49. A bare `Determine` request
+supplies no such domain.
 If a projection fixes a rational value but rational witness search
 fails, Nietslov can restrict the equations to an affine line. A quadratic
 on that line may supply a common square root. In this example the
@@ -1945,4 +1961,7 @@ For the archived research, install the
 [research package](../README.md#reproduce-an-experiment). The native CLI
 looks for the Python interpreter next to it, then `python3` on PATH.
 Set `NIETSLOV_PYTHON` to the research environment's interpreter to select
-it explicitly. The research protocols invoke Rust through the bindings.
+it explicitly. Before starting an archived study the runner checks
+the installed Rust binding against the CLI version and revision. A
+mismatch, a legacy runner or an unknown revision stops the run before
+it creates an evidence directory. Use matching builds from one revision.

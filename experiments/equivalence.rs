@@ -16,6 +16,14 @@ fn check(cases: &mut Vec<Value>, problem: &str, expected: Option<String>) -> Res
         (None, None) => {}
         _ => return Err(format!("failed equivalence control for {problem}")),
     }
+    let preview = goal::discover(problem, 0);
+    if preview.work != 0
+        || preview.certificate.is_some()
+        || preview.interpretation != d.interpretation
+        || d.certificate.is_some() && preview.reason.as_deref() != Some("budget exhausted")
+    {
+        return Err(format!("inspection changed the reading for {problem}"));
+    }
     if let Some(reading) = &d.interpretation {
         let replay = goal::discover(reading, goal::DEFAULT_BUDGET);
         if replay.certificate.map(|c| c.answer) != d.certificate.as_ref().map(|c| c.answer.clone())
@@ -99,9 +107,92 @@ pub fn study() -> Result<Value> {
     ] {
         check(&mut cases, problem, expected.map(str::to_owned))?;
     }
+    follow_up(&mut cases)?;
     let proved = cases
         .iter()
         .filter(|case| !case["certificate"].is_null())
         .count();
     Ok(json!({"proved":proved,"abstained":cases.len()-proved,"cases":cases}))
+}
+
+// Keep the original controls in order for evidence comparisons.
+fn follow_up(cases: &mut Vec<Value>) -> Result<()> {
+    for d in (2..=24).filter(|d| !(2..=4).any(|x| x * x == *d)) {
+        for problem in [
+            format!("Model real x; x^2={d}; find x^4"),
+            format!("Theory x:real; x^2={d}; find x^4"),
+            format!("Let x be a real number. If x^2={d}, find x^4."),
+        ] {
+            check(cases, &problem, Some((d * d).to_string()))?;
+        }
+        // No integer witness. Ordered irrational witnesses remain unsupported.
+        for kind in ["integer", "positive"] {
+            check(cases, &format!("Model {kind} x; x^2={d}; find x^4"), None)?;
+        }
+    }
+
+    for i in 1..=20 {
+        // Both feasible points (0,1) and (1,0) give i for either target.
+        let product = format!("{i}*x*y+{i}");
+        for facts in [
+            "natural x,y; x+y=1",
+            "natural x,y; x+y=1; x>=0",
+            "integer x,y; x+y=1; x>=0; y>=0",
+        ] {
+            check(
+                cases,
+                &format!("Model {facts}; find {product}"),
+                Some(i.to_string()),
+            )?;
+        }
+        for facts in ["integer x,y; x+y=1", "natural x,y; x+y=1; x>0; y>0"] {
+            check(cases, &format!("Model {facts}; find {product}"), None)?;
+        }
+        let gap = format!("{i}*abs(x-y)");
+        let square = i * i;
+        for problem in [
+            format!("Determine {gap} given x+y=1 over nonnegative integers"),
+            format!("Model natural x,y; x+y=1; find {gap}"),
+            format!("Theory x,y:natural; x+y=1; find {gap}"),
+            format!("Space x,y in 0..1; where x+y=1; find {gap}"),
+            format!("Find the absolute value of x given x^2={square}"),
+            format!("Determine the absolute value of x given x^2={square}"),
+            format!("Determine abs(x) given x^2={square}"),
+            format!("What is the absolute value of x if x^2={square}?"),
+        ] {
+            check(cases, &problem, Some(i.to_string()))?;
+        }
+
+        let j = i + 1;
+        for (op, value) in [
+            ("sum", (2 * j).to_string()),
+            ("average", j.to_string()),
+            (
+                "product",
+                Rational::new(((2 * i + 1) * (2 * j + 1)).into(), 4.into()).to_string(),
+            ),
+        ] {
+            check(cases, &format!("Find the {op} of {i},5 and {j},5."), None)?;
+            check(
+                cases,
+                &format!("Find the {op} of {i}.5 and {j}.5."),
+                Some(value),
+            )?;
+        }
+    }
+    for i in 1..=20 {
+        for bound in [
+            format!("n<={i}"),
+            format!("n<{}", i + 1),
+            format!("2*n<={}", 2 * i + 1),
+            format!("n<{}; mod(n,1)=0", i + 1),
+        ] {
+            check(
+                cases,
+                &format!("Model natural n; {bound}; maximum n"),
+                Some(i.to_string()),
+            )?;
+        }
+    }
+    Ok(())
 }
