@@ -195,6 +195,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::resource_budgets),
     },
     Experiment {
+        name: "composable-search",
+        title: "Can exact reductions, one-sided bounds and attainment survive independent replay?",
+        requires: &[],
+        native: Some(experiments::composable_search),
+    },
+    Experiment {
         name: "ordered-representations",
         title: "Can ordering the values or the coordinates prove an exact extremum?",
         requires: &[],

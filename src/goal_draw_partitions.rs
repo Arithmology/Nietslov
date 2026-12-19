@@ -1,64 +1,9 @@
 //! Search disjoint covers. Build an index local to each first partition
 //! so repeated tests of intersection need only a few machine words.
-use super::{charge, points, relative, Draw, Result, Set, Shape, EXHAUSTED, MAX_POINTS, WIDTH};
+use super::{charge, points, relative, Draw, Result, Set, Shape, MAX_POINTS, WIDTH};
+use crate::goal::resources::{Credit, Pool};
 use crate::goal::ResourceUsage;
-use std::sync::{
-    atomic::{AtomicUsize, Ordering::Relaxed},
-    Condvar, Mutex,
-};
-
-// Reserve work in batches. A worker waiting for the last few units must
-// let its peers return unused credit before concluding that search failed.
-struct Pool {
-    // Unallocated units and workers with an outstanding allocation.
-    state: Mutex<(usize, usize)>,
-    changed: Condvar,
-}
-struct Credit<'a> {
-    pool: &'a Pool,
-    units: usize,
-    active: bool,
-}
-impl Credit<'_> {
-    #[inline]
-    fn spend(&mut self, n: usize) -> Result<()> {
-        if self.units < n {
-            self.refill(n)?;
-        }
-        self.units -= n;
-        Ok(())
-    }
-    #[cold]
-    fn refill(&mut self, n: usize) -> Result<()> {
-        let mut state = self.pool.state.lock().unwrap();
-        state.0 += self.units;
-        self.units = 0;
-        if self.active {
-            state.1 -= 1;
-            self.active = false;
-        }
-        self.pool.changed.notify_all();
-        if n == 0 {
-            return Ok(());
-        }
-        while state.0 < n {
-            if state.1 == 0 {
-                return Err(EXHAUSTED.into());
-            }
-            state = self.pool.changed.wait(state).unwrap();
-        }
-        self.units = state.0.min(n.max(65536));
-        state.0 -= self.units;
-        state.1 += 1;
-        self.active = true;
-        Ok(())
-    }
-}
-impl Drop for Credit<'_> {
-    fn drop(&mut self) {
-        let _ = self.refill(0);
-    }
-}
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
 // A leaf of the partition search with both covers held in their
 // specified roles. The full search also counts their transposes.
@@ -135,62 +80,23 @@ impl<'a> Catalog<'a> {
             .map(|(i, _)| i)
             .collect();
         let cursor = AtomicUsize::new(0);
-        let pool = Pool {
-            state: Mutex::new((*left, 0)),
-            changed: Condvar::new(),
-        };
-        let worker = || -> Result<u128> {
+        let worker = |_: usize, credit: &mut Credit| -> Result<u128> {
             let mut total = 0;
-            let mut credit = Credit {
-                pool: &pool,
-                active: false,
-                units: 0,
-            };
             let mut chosen = Vec::with_capacity(self.draw.xs.len() / self.draw.width);
             while let Some(&j) = jobs.get(cursor.fetch_add(1, Relaxed)) {
                 chosen.push(j);
-                total += self.first::<false>(&mut chosen, self.masks[j], &mut credit, &mut None)?;
+                total += self.first::<false>(&mut chosen, self.masks[j], credit, &mut None)?;
                 chosen.pop();
             }
             Ok(total)
         };
-        let workers = if usage.limits.workers.is_none() && *left < 1_000_000 {
-            1
-        } else {
-            std::thread::available_parallelism()
-                .map_or(1, |v| v.get())
-                .min(usage.limits.workers.map_or(usize::MAX, |v| v.get()))
-                .min(jobs.len().max(1))
-        };
-        usage.workers_used = workers;
-        let result = if workers == 1 {
-            worker()
-        } else {
-            std::thread::scope(|scope| {
-                let jobs: Vec<_> = (0..workers).map(|_| scope.spawn(worker)).collect();
-                jobs.into_iter()
-                    .map(|j| j.join().unwrap())
-                    .sum::<Result<u128>>()
-            })
-        };
-        *left = if result.as_ref().err().map(String::as_str) == Some(EXHAUSTED) {
-            0
-        } else {
-            pool.state.into_inner().unwrap().0
-        };
-        result
+        usage.workers_used = usage.limits.parallelism(*left).min(jobs.len().max(1));
+        Pool::run(usage.workers_used, left, worker)
     }
 
     pub(super) fn first_pair(&self, budget: usize) -> Result<Pair> {
-        let pool = Pool {
-            state: Mutex::new((budget, 0)),
-            changed: Condvar::new(),
-        };
-        let mut credit = Credit {
-            pool: &pool,
-            units: 0,
-            active: false,
-        };
+        let pool = Pool::new(budget);
+        let mut credit = pool.credit();
         let mut sample = None;
         self.first::<true>(&mut Vec::new(), 0, &mut credit, &mut sample)?;
         sample.ok_or_else(|| "no contributing pair".into())

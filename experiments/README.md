@@ -2263,3 +2263,19 @@ rose from 108,264 to 117,094. All 332 previously answered requests among
 479 distinct literal requests in earlier Rust studies were unchanged.
 One abstention, the product of two nonnegative variables summing to one,
 used 629 work units instead of 606. These cases measure affine models only.
+
+### Composable search
+
+```sh
+nietslov run composable-search --output search
+```
+
+The [experiment](composable_search.rs) uses the installed engine without
+external dependencies. It compares symmetric reciprocal counts to direct
+ordered multiplicity calculations, tests the same constant through a
+minimum, and checks rectangular selections and partial matrix objectives
+against explicit attaining values. One-sided deductions have separate
+replay and tamper checks. The remaining controls exercise variation and
+objectives with extra terms. A partial bound never counts as an answer.
+The [API guide](../docs/api.md#composing-exact-searches-and-one-sided-deductions)
+gives the deductions and their verification requirements.

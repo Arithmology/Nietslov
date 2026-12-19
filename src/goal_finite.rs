@@ -10,6 +10,8 @@ use serde::Serialize;
 use serde_json::{json, Value};
 #[path = "goal_unit_fractions.rs"]
 mod fractions;
+#[path = "goal_reciprocals.rs"]
+mod reciprocals;
 #[path = "goal_quadratic_slice.rs"]
 mod slice;
 
@@ -253,11 +255,18 @@ pub(super) fn constrained(
     Ok((bounds, score, graph))
 }
 
+pub(super) fn unexported_sum(p: &Problem) -> bool {
+    matches!(p.finite, Some(Domain::Inferred))
+        && p.vars.len() != 3
+        && fractions::parameters(p).is_some()
+}
+
 pub(super) fn solve(
     p: &Problem,
     domain: Domain,
     left: &mut usize,
     trials: &mut Vec<Trial>,
+    usage: &mut super::ResourceUsage,
 ) -> Result<Answer> {
     // Independent powers share many residuals in the original graph.
     // Use quadratic sections for coupled coordinates when they fit.
@@ -265,7 +274,12 @@ pub(super) fn solve(
         return f.count(p, left, trials);
     }
     if let Some((m, n)) = fractions::parameters(p) {
-        return fractions::count(m, n, left);
+        if p.vars.len() == 3 {
+            return fractions::count(m, n, left);
+        }
+        if matches!(domain, Domain::Inferred) {
+            return reciprocals::count(p.vars.len(), m as u64, n as u64, left, usage);
+        }
     }
     let n = p.original.len();
     let (bounds, score, graph) = constrained(p, domain, left, trials)?;
@@ -495,7 +509,12 @@ pub(super) fn proof(p: &Problem, domain: Domain, answer: &Answer) -> Result<Stri
         return Ok(f.proof(p, count));
     }
     if let (Some((m, n)), Answer::Count { count }) = (fractions::parameters(p), answer) {
-        return Ok(fractions::proof(p, m, n, count));
+        if p.vars.len() == 3 {
+            return Ok(fractions::proof(p, m, n, count));
+        }
+        if matches!(domain, Domain::Inferred) {
+            return Err("no Lean export for the reciprocal partition".into());
+        }
     }
     let bounds = domain.bounds(p)?;
     let vars: Vec<_> = (0..bounds.len()).map(|i| format!("v{i}")).collect();

@@ -22,7 +22,7 @@ type Sparse = Vec<(Powers, String)>;
 const LIMIT: &str = "projection limit";
 const MISSING: &str = "missing projection witness";
 pub(super) const UNKNOWN: &str = "unresolved observation";
-const MAX_DEGREE: usize = 64;
+pub(super) const MAX_DEGREE: usize = 64;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -413,21 +413,25 @@ pub(super) fn probes(p: &Problem, left: &mut usize) -> Result<Vec<Vec<Q>>> {
         .map(|f| Row { f, weights: vec![] })
         .collect::<Vec<_>>();
     let mut points = vec![];
-    let allowance = (*left).min(1536);
+    let mut seen = std::collections::BTreeSet::new();
+    // Reserve work for proving hypotheses. Expand the integer radius with
+    // the remaining work, sharing it between slice count and witness cost.
+    let allowance = *left / 2;
+    let radius = allowance.isqrt() as i64;
     let mut probes = allowance;
-    'slices: for seed in std::iter::once(0).chain((1..=16).flat_map(|x| [x, -x])) {
+    'slices: for seed in std::iter::once(0).chain((1..=radius).flat_map(|x| [x, -x])) {
         for j in 0..n {
+            if spend(&mut probes, 1).is_err() {
+                break 'slices;
+            }
             let mut point = vec![None; n];
             point[j] = Some(Q::from_integer(seed.into()));
             point.push(Some(Q::zero()));
             match witness(p, &basis, &mut point, &mut probes) {
                 Ok(true) => {
                     let x = point.into_iter().take(n).flatten().collect::<Vec<_>>();
-                    if !points.contains(&x) {
+                    if seen.insert(x.clone()) {
                         points.push(x)
-                    }
-                    if points.len() == 8 {
-                        break 'slices;
                     }
                 }
                 Ok(false) => (),

@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 #[path = "goal_factored.rs"]
 mod factored;
 pub(super) use factored::sublevel;
-pub use factored::Factorization;
+pub use factored::{BoundDirection, BoundStep, Factorization, PartialBound, BOUND_SCHEMA};
 #[path = "goal_list.rs"]
 mod list;
 #[path = "goal_measure.rs"]
@@ -57,6 +57,7 @@ pub(super) fn binary(op: char, a: Expr, b: Expr) -> Expr {
 }
 
 const LIMIT: &str = "expression limit";
+pub(in crate::goal) const EXPR_SIZE: usize = 512;
 const SYNTAX: &str = "unsupported expression";
 
 impl Expr {
@@ -203,7 +204,7 @@ impl Expr {
         let join =
             |op: char, (a, na, ta): (Value, usize, usize), (b, nb, tb): (Value, usize, usize)| {
                 let mut terms = if op == '*' { ta * tb } else { ta + tb };
-                if na + nb > 512 || (op == '*' && terms > 4096) {
+                if na + nb > EXPR_SIZE || (op == '*' && terms > 4096) {
                     return Err(LIMIT.to_string());
                 }
                 let expr = json!([op, a, b]);

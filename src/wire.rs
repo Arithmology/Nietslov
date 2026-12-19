@@ -829,6 +829,7 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
     if matches!(op, "verify" | "lean_source")
         && args.get("budget").is_some()
         && args["certificate"]["schema"] != crate::goal::SCHEMA
+        && args["certificate"]["schema"] != crate::goal::BOUND_SCHEMA
     {
         return Err("replay budgets require a goal certificate".into());
     }
@@ -988,6 +989,14 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
             let sys = crate::exclusion::System::new(&seeds, &actions)?;
             let budget = optional(args, "budget", size)?.unwrap_or(4096);
             certificate(&sys.certify(&rational(&args["target"])?, budget)?)
+        }
+        "verify" | "lean_source" if args["certificate"]["schema"] == crate::goal::BOUND_SCHEMA => {
+            if op == "lean_source" || args.get("verifier").is_some_and(|v| v != "native") {
+                return Err("only native replay is available for partial bounds".into());
+            }
+            let b: crate::goal::PartialBound = parse(&args["certificate"])?;
+            let limits = optional(args, "budget", goal_resources)?.unwrap_or_default();
+            json!({"valid":b.verify(limits.work)?,"verifier":"native","direction":b.direction,"value":b.value,"scope":"bound"})
         }
         "verify" | "lean_source" if args["certificate"]["schema"] == crate::goal::SCHEMA => {
             let raw = &args["certificate"];

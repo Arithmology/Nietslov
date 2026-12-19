@@ -496,7 +496,10 @@ impl Problem {
             return Frame::new(self, left)?.check(a, left);
         };
         let expected = match id {
-            BoundIdentity::Sublevel => return Err(INVALID.into()),
+            BoundIdentity::Constant
+            | BoundIdentity::Sublevel
+            | BoundIdentity::Capacity { .. }
+            | BoundIdentity::Spectral { .. } => return Err(INVALID.into()),
             BoundIdentity::OrderedGaps | BoundIdentity::PrincipalMinors => {
                 ordered::derive(self, left, Some(a))?.ok_or(INVALID)?
             }

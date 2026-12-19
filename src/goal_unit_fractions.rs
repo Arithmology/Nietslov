@@ -1,11 +1,11 @@
-//! Enumerate a fundamental region for three positive unit fractions.
+//! Recognize symmetric reciprocal sums. The three-term case has a Lean proof.
 //! With a ≤ b ≤ c the first two denominators have sharp finite bounds
 //! and the final one is forced. Count the distinct orders of each triple.
 use super::{Answer, Expr, Goal, Problem, Result};
 use num_traits::{One, Signed, ToPrimitive};
 
 pub(super) fn parameters(p: &Problem) -> Option<(u128, u128)> {
-    if p.task != Goal::Count || p.positive_rows.is_none() || p.vars.len() != 3 {
+    if p.task != Goal::Count || p.positive_rows.is_none() || p.vars.len() < 3 {
         return None;
     }
     let [Expr::Apply('-', a, b)] = p.original.as_slice() else {
@@ -16,7 +16,7 @@ pub(super) fn parameters(p: &Problem) -> Option<(u128, u128)> {
     } else {
         (b, a.constant()?)
     };
-    let Expr::Apply('/', one, x) = sum.separable_sum(3)? else {
+    let Expr::Apply('/', one, x) = sum.separable_sum(p.vars.len())? else {
         return None;
     };
     if !q.is_positive() || !one.constant()?.is_one() || *x != Expr::Variable(0) {
