@@ -189,6 +189,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::factored_search),
     },
     Experiment {
+        name: "power-windows",
+        title: "Can modular constraints keep a minimum search within a small table?",
+        requires: &[],
+        native: Some(experiments::power_windows),
+    },
+    Experiment {
         name: "resource-budgets",
         title: "Can explicit work, storage and worker limits preserve exact answers?",
         requires: &[],

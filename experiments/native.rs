@@ -260,6 +260,8 @@ mod polynomial_calculus;
 mod polynomial_operators;
 #[path = "polynomial_sums.rs"]
 mod polynomial_sums;
+#[path = "power_windows.rs"]
+mod power_windows;
 #[path = "product_bounds.rs"]
 mod product_bounds;
 #[path = "quadratic_witnesses.rs"]
@@ -341,6 +343,7 @@ pub use periodic_observations::study as periodic_observations;
 pub use polynomial_calculus::study as polynomial_calculus;
 pub use polynomial_operators::study as polynomial_operators;
 pub use polynomial_sums::study as polynomial_sums;
+pub use power_windows::study as power_windows;
 pub use product_bounds::study as product_bounds;
 pub use quadratic_witnesses::study as quadratic_witnesses;
 pub use quarter::quarter;

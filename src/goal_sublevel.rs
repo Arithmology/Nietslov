@@ -392,6 +392,9 @@ fn sums(
     Ok(false)
 }
 
+#[path = "goal_power_windows.rs"]
+mod windows;
+
 impl Search {
     fn meet(
         &self,
@@ -399,46 +402,71 @@ impl Search {
         left: &mut usize,
         usage: &mut crate::goal::ResourceUsage,
     ) -> Result<Answer> {
-        let (target, inputs) = self.terms.split_first().unwrap();
-        let (a, b) = inputs.split_at(inputs.len().div_ceil(2));
+        let split = windows::Split::new(&self.terms, &self.lower);
         let mut first = *self.lower.iter().max().unwrap();
         let mut cap = first.max(1);
-        let mut x = self.lower.clone();
         loop {
-            let mut table = HashMap::new();
-            let mut tables = usage.tables();
-            // The product order uniquely identifies a prefix. Keep one ordinal
-            // per distinct sum and reconstruct its coordinates only on a hit.
-            let mut ordinal = 0usize;
-            sums(a, &self.lower, cap, &mut x, 0, left, &mut |sum, _| {
-                if let std::collections::hash_map::Entry::Vacant(slot) = table.entry(sum) {
-                    tables.reserve(size_of::<(i128, usize)>())?;
-                    slot.insert(ordinal);
-                }
-                ordinal += 1;
-                Ok(false)
-            })?;
-            for t in first..=cap {
-                let rhs = term(t, *target)?;
-                x[self.target] = t;
-                if sums(b, &self.lower, t, &mut x, 0, left, &mut |s, row| {
-                    let Some(&index) = table.get(&(rhs - s)) else {
-                        return Ok(false);
-                    };
-                    let mut k = index as u128;
-                    for &(j, _, _) in a.iter().rev() {
-                        let width = (cap - self.lower[j]) as u128 + 1;
-                        row[j] = self.lower[j] + (k % width) as i128;
-                        k /= width;
+            let hit = if let Some(plan) = &split {
+                plan.search(first, cap, left, usage)?.map(|row| {
+                    let mut x = self.lower.clone();
+                    for (&(i, _, _), v) in self.terms.iter().zip(row) {
+                        x[i] = v;
                     }
-                    Ok(true)
-                })? {
-                    return Ok(extremum(p, t, &x));
-                }
+                    x
+                })
+            } else {
+                self.direct_box(first, cap, left, usage)?
+            };
+            if let Some(x) = hit {
+                return Ok(extremum(p, x[self.target], &x));
             }
             first = cap.checked_add(1).ok_or(OVERFLOW)?;
             usage.excluded_through = Some(cap.to_string());
             cap = cap.checked_mul(2).ok_or(OVERFLOW)?;
         }
+    }
+
+    fn direct_box(
+        &self,
+        first: i128,
+        cap: i128,
+        left: &mut usize,
+        usage: &mut crate::goal::ResourceUsage,
+    ) -> Result<Option<Vec<i128>>> {
+        let (target, inputs) = self.terms.split_first().unwrap();
+        let (a, b) = inputs.split_at(inputs.len().div_ceil(2));
+        let mut x = self.lower.clone();
+        let mut table = HashMap::new();
+        let mut tables = usage.tables();
+        // The product order uniquely identifies a prefix. Keep one ordinal
+        // per distinct sum and reconstruct its coordinates only on a hit.
+        let mut ordinal = 0usize;
+        sums(a, &self.lower, cap, &mut x, 0, left, &mut |sum, _| {
+            if let std::collections::hash_map::Entry::Vacant(slot) = table.entry(sum) {
+                tables.reserve(size_of::<(i128, usize)>())?;
+                slot.insert(ordinal);
+            }
+            ordinal += 1;
+            Ok(false)
+        })?;
+        for t in first..=cap {
+            let rhs = term(t, *target)?;
+            x[self.target] = t;
+            if sums(b, &self.lower, t, &mut x, 0, left, &mut |s, row| {
+                let Some(&index) = table.get(&(rhs - s)) else {
+                    return Ok(false);
+                };
+                let mut k = index as u128;
+                for &(j, _, _) in a.iter().rev() {
+                    let width = (cap - self.lower[j]) as u128 + 1;
+                    row[j] = self.lower[j] + (k % width) as i128;
+                    k /= width;
+                }
+                Ok(true)
+            })? {
+                return Ok(Some(x));
+            }
+        }
+        Ok(None)
     }
 }
