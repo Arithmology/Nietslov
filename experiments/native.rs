@@ -240,6 +240,8 @@ mod observables;
 mod observation_bounds;
 #[path = "observations.rs"]
 mod observations;
+#[path = "ordered_representations.rs"]
+mod ordered_representations;
 #[path = "partial_sums.rs"]
 mod partial_sums;
 #[path = "partition_proofs.rs"]
@@ -321,6 +323,7 @@ pub use observable_images::study as observable_images;
 pub use observables::study as observables;
 pub use observation_bounds::study as observation_bounds;
 pub use observations::observations;
+pub use ordered_representations::study as ordered_representations;
 pub use partial_sums::study as partial_sums;
 pub use partition_proofs::study as partition_proofs;
 pub use periodic_observations::study as periodic_observations;

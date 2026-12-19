@@ -74,6 +74,8 @@ pub enum BoundIdentity {
     BalancedProduct,
     FiniteImage,
     Sublevel,
+    OrderedGaps,
+    PrincipalMinors,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]

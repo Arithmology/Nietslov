@@ -18,6 +18,8 @@ mod balance;
 mod curved;
 #[path = "goal_fibre.rs"]
 mod fibre;
+#[path = "goal_ordered.rs"]
+mod ordered;
 #[path = "goal_separation.rs"]
 mod separation;
 #[path = "goal_simplex.rs"]
@@ -362,7 +364,10 @@ impl Problem {
         if let Some(bound) = simplex::derive(self, left)? {
             return Ok(bound.answer(self));
         }
-        self.endpoint(left, trace, None)
+        match self.endpoint(left, trace, None) {
+            Err(e) if e != "budget exhausted" => ordered::derive(self, left, None)?.ok_or(e),
+            result => result,
+        }
     }
 
     // A projected interval can give both identities in one elimination.
@@ -492,6 +497,9 @@ impl Problem {
         };
         let expected = match id {
             BoundIdentity::Sublevel => return Err(INVALID.into()),
+            BoundIdentity::OrderedGaps | BoundIdentity::PrincipalMinors => {
+                ordered::derive(self, left, Some(a))?.ok_or(INVALID)?
+            }
             BoundIdentity::Separation => {
                 separation::derive(self, left)?.ok_or(INVALID)?.answer(self)
             }
@@ -618,6 +626,12 @@ impl Problem {
         let Answer::Extremum { identity, .. } = a else {
             return Err(INVALID.into());
         };
+        if matches!(
+            identity,
+            Some(BoundIdentity::OrderedGaps | BoundIdentity::PrincipalMinors)
+        ) {
+            return Err("ordered polynomial bound has no Lean export".into());
+        }
         if matches!(identity, Some(BoundIdentity::Separation)) {
             return Ok(separation::derive(self, &mut left)?
                 .ok_or(INVALID)?

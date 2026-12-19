@@ -22,7 +22,7 @@ pub(super) struct Rule {
 }
 
 impl Graph {
-    fn var(&self, id: Id) -> Option<usize> {
+    pub(super) fn var(&self, id: Id) -> Option<usize> {
         if let Node::Var(j) = self.nodes[id] {
             Some(j)
         } else {
@@ -30,7 +30,7 @@ impl Graph {
         }
     }
 
-    fn monomial(&self, id: Id) -> Option<(usize, i128, u32)> {
+    pub(super) fn monomial(&self, id: Id) -> Option<(usize, i128, u32)> {
         let (x, c) = match self.nodes[id] {
             Node::Binary('*', a, b) => match (&self.nodes[a], &self.nodes[b]) {
                 (Node::Num(c), _) if *c > 0 => (b, *c),
