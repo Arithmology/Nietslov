@@ -10,6 +10,13 @@ use num_traits::ToPrimitive;
 use serde::Serialize;
 use std::collections::HashSet;
 
+#[path = "goal_attainment.rs"]
+mod attainment;
+#[path = "goal_consequence.rs"]
+mod consequence;
+pub use consequence::{
+    Bound as PartialBound, Direction as BoundDirection, Step as BoundStep, SCHEMA as BOUND_SCHEMA,
+};
 #[path = "goal_images.rs"]
 mod images;
 #[path = "goal_sublevel.rs"]
@@ -160,6 +167,9 @@ impl Graph {
         }
         if matches!(self.domains[0], Domain::Finite(_)) {
             return self.finite(p, left, usage);
+        }
+        if let Some(a) = self.search_sharp(p, left)? {
+            return Ok(a);
         }
         Err(if self.domains.iter().all(|d| *d == Domain::Natural) {
             "no bounded integer factorization"

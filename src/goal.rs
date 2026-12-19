@@ -30,8 +30,9 @@ mod roots;
 mod sum;
 pub use finite::IndexTrial;
 pub use input::{
-    draw_reduction, partition_proof, partition_proof_with_resources, DrawReduction, Factorization,
-    PartitionProof, PartitionScope, MEASURE_TYPES, MEASURE_UNITS, OBJECT_TYPES, THEORY_TYPES,
+    draw_reduction, partition_proof, partition_proof_with_resources, BoundDirection, BoundStep,
+    DrawReduction, Factorization, PartialBound, PartitionProof, PartitionScope, BOUND_SCHEMA,
+    MEASURE_TYPES, MEASURE_UNITS, OBJECT_TYPES, THEORY_TYPES,
 };
 pub use roots::{LinearFactor, RootSearch};
 
@@ -76,6 +77,9 @@ pub enum BoundIdentity {
     Sublevel,
     OrderedGaps,
     PrincipalMinors,
+    Constant,
+    Capacity { first: usize },
+    Spectral { width: usize },
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -254,6 +258,9 @@ pub struct ReductionSearch {
 
 #[derive(Debug, Serialize)]
 pub struct Discovery {
+    /// A one-sided deduction when the original question remains open.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub partial: Option<PartialBound>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reduction_search: Option<ReductionSearch>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -574,7 +581,7 @@ impl Problem {
             if depth != 0 {
                 return Ok(None);
             }
-            return finite::solve(self, domain, left, trace).map(Some);
+            return finite::solve(self, domain, left, trace, usage).map(Some);
         }
         if matches!(self.task, Goal::Solutions | Goal::Determine) {
             return self.trial(depth, left, trace);
@@ -627,6 +634,15 @@ fn automatic(problem: &str, usage: &mut ResourceUsage) -> Discovery {
     let mut deferred = input::Deferred::default();
     let (mut parsed, reading) = prepare_observation(problem, &mut deferred);
     let mut result = search(problem, &mut parsed, reading, deferred, usage);
+    if result.certificate.is_none() && result.work < budget {
+        if let Ok(p) = &parsed {
+            if let Some(input::Space::Factored(g)) = &p.space {
+                let mut left = budget - result.work;
+                result.partial = g.consequence(problem, p.task, &mut left);
+                result.work = budget - left;
+            }
+        }
+    }
     // A dense relaxation can miss an attainable integer minimum. Keep
     // existing certificates and charge both attempts to the caller.
     if result.certificate.is_none()
@@ -644,19 +660,30 @@ fn automatic(problem: &str, usage: &mut ResourceUsage) -> Discovery {
             return next;
         }
     }
-    // Only an open projection warrants another representation. A missing
-    // witness, a proved variation or a spent budget keeps its original result.
+    // Constancy plus an example proves both extrema. Only this stronger
+    // conclusion transfers. Two differing values never rule out a bound.
+    let constant = parsed.as_ref().is_ok_and(|p| {
+        matches!(p.task, Goal::Minimum | Goal::Maximum) && p.space.is_none() && !p.guards.is_empty()
+    });
     if result.certificate.is_some()
         || result.work >= budget
-        || result.reason.as_deref() != Some(projection::UNKNOWN)
+        || (!constant && result.reason.as_deref() != Some(projection::UNKNOWN))
     {
         return result;
     }
     let Ok(mut p) = parsed else { return result };
     let mut left = budget - result.work;
     let mut plan = CompositionPlan::Bounds;
-    let mut attempt = p.determine_by_bounds(&mut left, &mut result.trials, false);
-    if attempt.as_ref().is_err_and(|e| e != "budget exhausted") && left > 0 && p.needs_observables()
+    let mut attempt = if constant {
+        p.task = Goal::Determine;
+        Err(projection::UNKNOWN.to_owned())
+    } else {
+        p.determine_by_bounds(&mut left, &mut result.trials, false)
+    };
+    if attempt.as_ref().is_err_and(|e| e != "budget exhausted")
+        && left > 0
+        && !constant
+        && p.needs_observables()
     {
         plan = CompositionPlan::Observables;
         attempt = p.observables(&mut left, &mut result.trials, false);
@@ -675,6 +702,15 @@ fn automatic(problem: &str, usage: &mut ResourceUsage) -> Discovery {
     }
     match attempt {
         Ok((answer, _)) => {
+            let answer = match answer {
+                Answer::Determined { value, example } if constant => Answer::Extremum {
+                    value,
+                    example,
+                    weights: vec![],
+                    identity: Some(BoundIdentity::Constant),
+                },
+                other => other,
+            };
             result.reason = None;
             result.certificate = Some(Certificate {
                 schema: SCHEMA.into(),
@@ -793,6 +829,7 @@ fn direct_search(
     usage: &mut ResourceUsage,
 ) -> Discovery {
     let mut result = Discovery {
+        partial: None,
         reduction_search: None,
         resources: None,
         factorization: None,
@@ -941,10 +978,14 @@ fn direct_search(
         // remaining, fully natural model may use the inferred integer box.
         let projected = match projection::discover(p, &mut left) {
             Ok((answer, proof)) => Ok((answer, Some(proof))),
-            Err(reason) if reason != "budget exhausted" && p.natural_domain() => {
-                finite::solve(p, finite::Domain::Inferred, &mut left, &mut result.trials)
-                    .map(|answer| (answer, None))
-            }
+            Err(reason) if reason != "budget exhausted" && p.natural_domain() => finite::solve(
+                p,
+                finite::Domain::Inferred,
+                &mut left,
+                &mut result.trials,
+                usage,
+            )
+            .map(|answer| (answer, None)),
             Err(reason) => Err(reason),
         };
         result.work = initial - left;
@@ -1079,9 +1120,33 @@ impl Certificate {
             return Err("invalid composition header".into());
         }
         if proof.plan == CompositionPlan::Reductions && proof.steps.is_empty() {
-            return input::parse(&self.problem)?.check_reductions(
+            let mut p = input::parse(&self.problem)?;
+            let conclusion;
+            let answer = if matches!(p.task, Goal::Minimum | Goal::Maximum) {
+                let Answer::Extremum {
+                    identity: Some(BoundIdentity::Constant),
+                    value,
+                    example,
+                    weights,
+                } = &self.answer
+                else {
+                    return Err("missing constant identity".into());
+                };
+                if !weights.is_empty() {
+                    return Err("unexpected constant weights".into());
+                }
+                p.task = Goal::Determine;
+                conclusion = Answer::Determined {
+                    value: value.clone(),
+                    example: example.clone(),
+                };
+                &conclusion
+            } else {
+                &self.answer
+            };
+            return p.check_reductions(
                 &proof.reductions,
-                &self.answer,
+                answer,
                 self.projection.as_ref().ok_or("missing final projection")?,
                 work,
                 emit,
@@ -1184,7 +1249,22 @@ impl Certificate {
             if export {
                 return Err("factored search has no Lean export".into());
             }
+            if let Answer::Extremum {
+                identity:
+                    Some(id @ (BoundIdentity::Capacity { .. } | BoundIdentity::Spectral { .. })),
+                ..
+            } = &self.answer
+            {
+                if self.depth != 0 {
+                    return Err("invalid sharp bound depth".into());
+                }
+                g.check_sharp(&p, &self.answer, *id, &mut limit)?;
+                return Ok(p);
+            }
             g.check_example(&p, &self.answer)?;
+        }
+        if export && finite::unexported_sum(&p) {
+            return Err("no Lean export for the reciprocal partition".into());
         }
         // Avoid replaying an expensive enumeration that cannot be exported.
         if export {

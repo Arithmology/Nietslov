@@ -207,6 +207,10 @@ struct Block {
     fields: Vec<Expr>,
 }
 
+fn all_axes(p: &Problem) -> u16 {
+    ((1u32 << p.vars.len()) - 1) as u16
+}
+
 fn closure(mut mask: u16, sets: &[u16]) -> u16 {
     loop {
         let old = mask;
@@ -227,7 +231,7 @@ fn partition(p: &Problem, target: &Expr, plan: Plan) -> Result<(Vec<Block>, Vec<
     let masks = p.original.iter().map(Expr::variables).collect::<Vec<_>>();
     let mut groups = masks.clone();
     if plan == Plan::Whole {
-        groups.fill((1 << p.vars.len()) - 1);
+        groups.fill(all_axes(p));
     } else if plan != Plan::Connected {
         for s in &mut groups {
             if s.count_ones() > 2 {
@@ -249,7 +253,7 @@ fn partition(p: &Problem, target: &Expr, plan: Plan) -> Result<(Vec<Block>, Vec<
     }
     let links: Vec<_> = (0..masks.len()).filter(|&i| groups[i] == 0).collect();
     let mut blocks = Vec::new();
-    let mut remaining = (1u16 << p.vars.len()) - 1;
+    let mut remaining = all_axes(p);
     while remaining != 0 {
         let mask = closure(1 << remaining.trailing_zeros(), &groups);
         remaining &= !mask;
@@ -588,7 +592,7 @@ fn operand(p: &mut Problem, mut target: Expr) -> Result<Expr> {
         return Err(INVALID.into());
     }
     let mut fields = vec![];
-    target.collect_fields((1 << p.vars.len()) - 1, &mut fields);
+    target.collect_fields(all_axes(p), &mut fields);
     if fields.len() != 1 {
         return Err(INVALID.into());
     }

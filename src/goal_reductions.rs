@@ -42,7 +42,6 @@ impl Problem {
             || self.space.is_some()
             || self.guards.is_empty()
             || self.guards.iter().any(|g| matches!(g.test, Test::Integer))
-            || self.vars.len() > 8
             || self.original.len() != self.rows.len()
         {
             return Err(UNKNOWN.into());
@@ -60,7 +59,7 @@ impl Problem {
         let mut out = vec![];
         let mut offer = |expr: &Expr| -> Result<()> {
             let mask = expr.variables();
-            if mask & support == 0 || out.len() >= 16 {
+            if mask & support == 0 {
                 return Ok(());
             }
             charge(left, 1)?;
@@ -68,12 +67,16 @@ impl Problem {
                 return Ok(());
             };
             charge(left, ts.len())?;
+            // Replaying the canonical polynomial must fit the shared compiler too.
+            let size: usize = ts.iter().map(|(m, _)| 1 + m.iter().sum::<usize>()).sum();
+            if size > super::super::EXPR_SIZE {
+                return Ok(());
+            }
             let key = direction(&ts);
             if !key.is_empty()
-                && ts.len() <= 16
-                && ts
-                    .iter()
-                    .all(|(m, c)| m.iter().sum::<usize>() <= 12 && c.bits() <= 1024)
+                && ts.iter().all(|(m, c)| {
+                    m.iter().sum::<usize>() <= projection::MAX_DEGREE && c.bits() <= 1024
+                })
                 && d.bits() <= 1024
                 && seen.insert(key)
             {
@@ -113,7 +116,7 @@ impl Problem {
 // Build candidate coordinates from the kernel of observed feature differences.
 // Only the exact projection or the two bounds can certify a surviving form.
 fn hypotheses(points: &[Vec<Q>], axes: &[usize], left: &mut usize) -> Result<Vec<Expr>> {
-    if points.len() < 2 || axes.len() > 4 {
+    if points.len() < 2 {
         return Ok(vec![]);
     }
     let mut out = vec![];
@@ -196,12 +199,14 @@ impl Problem {
             let mut same_on = None;
             questions.retain(|q| {
                 let readings = points.iter().map(|x| evaluate(q, x)).collect::<Vec<_>>();
-                for j in 1..values.len() {
-                    for i in 0..j {
-                        if same_on.is_none() && values[i] != values[j] && readings[i] == readings[j]
-                        {
+                if same_on.is_none() && pair.is_some() {
+                    let mut first = std::collections::BTreeMap::new();
+                    for (j, v) in readings.iter().enumerate() {
+                        let i = *first.entry(v).or_insert(j);
+                        if values[i] != values[j] {
                             pair = Some([i, j]);
                             same_on = Some(form(q));
+                            break;
                         }
                     }
                 }
@@ -237,16 +242,18 @@ impl Problem {
 // Replay the recorded question without rediscovering it or relying on any
 // sampled point. Compile only a bounded, canonical sparse polynomial.
 fn recorded(r: &Reduction, n: usize, left: &mut usize) -> Result<Feature> {
-    if r.terms.is_empty() || r.terms.len() > 16 {
+    if r.terms.is_empty() || r.terms.len() > super::super::EXPR_SIZE {
         return Err(INVALID.into());
     }
-    let mut sum = None;
+    let mut terms = Vec::new();
     for (powers, c) in &r.terms {
-        if powers.len() != n || powers.iter().any(|&d| d > 12) || powers.iter().sum::<usize>() > 12
+        if powers.len() != n
+            || powers.iter().any(|&d| d > projection::MAX_DEGREE)
+            || powers.iter().sum::<usize>() > projection::MAX_DEGREE
         {
             return Err(INVALID.into());
         }
-        charge(left, n + 1)?;
+        charge(left, n + 1 + powers.iter().sum::<usize>())?;
         let mut term = Expr::Number(projection::number(c)?);
         for (i, &d) in powers.iter().enumerate().filter(|(_, d)| **d != 0) {
             let x = Expr::Variable(i);
@@ -261,12 +268,17 @@ fn recorded(r: &Reduction, n: usize, left: &mut usize) -> Result<Feature> {
                 binary('*', term, factor)
             };
         }
-        sum = Some(match sum {
-            None => term,
-            Some(s) => binary('+', s, term),
-        });
+        terms.push(term);
     }
-    let expr = sum.ok_or(INVALID)?;
+    // Bound stack depth even for a long untrusted certificate.
+    fn sum(xs: &mut [Expr]) -> Expr {
+        if xs.len() == 1 {
+            return std::mem::replace(&mut xs[0], Expr::Variable(0));
+        }
+        let (a, b) = xs.split_at_mut(xs.len() / 2);
+        binary('+', sum(a), sum(b))
+    }
+    let expr = sum(&mut terms);
     let (ts, d) = expr.compile(n)?;
     let q = (expr, ts, d);
     if form(&q) != r.terms {
@@ -356,7 +368,6 @@ impl Problem {
     }
 }
 
-const MAX_STEPS: usize = 4;
 const INVALID: &str = "invalid reduction chain";
 
 fn supported(proof: &Projection) -> bool {
@@ -419,7 +430,7 @@ impl Problem {
         }
         // Newly proved rows can settle a question that was previously open.
         // Consume each successful direction once, always retrying the goal first.
-        while chain.len() < MAX_STEPS {
+        while !questions.is_empty() {
             let mut next = None;
             for (i, q) in questions.iter().enumerate() {
                 let target = self.target.replace(q.clone());
@@ -481,7 +492,7 @@ impl Problem {
         let Answer::Determined { value, example } = answer else {
             return Err(INVALID.into());
         };
-        if chain.len() > MAX_STEPS || !supported(final_proof) {
+        if !supported(final_proof) {
             return Err(INVALID.into());
         }
         self.eligible()?;

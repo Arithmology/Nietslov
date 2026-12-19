@@ -511,6 +511,7 @@ fn call(s: &str) -> Result<(&str, &str)> {
 
 #[derive(Default)]
 struct Model<'a> {
+    wide_projection: bool,
     reals: usize,
     names: Vec<String>,
     symbols: Symbols,
@@ -522,7 +523,13 @@ struct Model<'a> {
 
 impl<'a> Model<'a> {
     fn variable(&mut self, key: String) -> Result<Expr> {
-        if self.names.len() >= 8 {
+        if self.names.len()
+            >= if self.wide_projection {
+                u16::BITS as usize
+            } else {
+                8
+            }
+        {
             return Err(LIMIT.into());
         }
         let x = Expr::Variable(self.names.len());
@@ -847,6 +854,7 @@ fn statements(body: &str) -> Result<(Model<'_>, &str)> {
         m.define(def, false)?;
     }
     let (facts, goal) = body.rsplit_once(';').ok_or(INVALID)?;
+    m.wide_projection = goal.trim().starts_with("find ");
     for s in facts.split(';') {
         m.statement(s.trim())?;
     }

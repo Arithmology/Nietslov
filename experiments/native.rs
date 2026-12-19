@@ -176,6 +176,8 @@ mod blindspots;
 mod certified_reductions;
 #[path = "complete_roots.rs"]
 mod complete_roots;
+#[path = "composable_search.rs"]
+mod composable_search;
 #[path = "composed_observations.rs"]
 mod composed_observations;
 #[path = "conditional_access.rs"]
@@ -295,6 +297,7 @@ pub use balanced_draws::study as balanced_draws;
 pub use blindspots::blindspots;
 pub use certified_reductions::study as certified_reductions;
 pub use complete_roots::study as complete_roots;
+pub use composable_search::study as composable_search;
 pub use composed_observations::study as composed_observations;
 pub use conditional_access::study as conditional_access;
 pub use conditioned_spaces::study as conditioned_spaces;

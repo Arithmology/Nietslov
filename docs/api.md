@@ -1684,6 +1684,21 @@ The count restores distinct orders, including repeated denominators.
 Lean proves membership in the resulting list equivalent to the original
 predicate and checks its length and absence of duplicates.
 
+For four or more interchangeable unit fractions, each sorted section
+with k remaining terms of sum m/n has n/m < x ≤ kn/m for its least
+denominator. Cancel common factors after each subtraction. For the last
+pair x ≤ y, v = mx−n divides n² and lies in [1,n]. The complementary
+factor is my−n. Since gcd(m,n)=1, v ≡ −n modulo m forces the corresponding
+congruence for its complement. With n = PQ and coprime blocks, write
+v = ab for divisors a of P² and b of Q². Join Qa and −P(Q²/b) modulo m,
+then check the original interval including the previous denominator.
+Short intervals and low storage use direct enumeration. A run of length
+r divides the number of labelings by r!. Checked overflow and budget
+exhaustion leave the question open. Workers share the same work allowance.
+Work includes attempted denominators, trial divisions, stored or probed
+divisors and examined join entries. These counts have native replay only.
+The two- and three-coordinate paths keep their existing Lean proofs.
+
 For other counts, `over positive integers` shifts each coordinate by one before
 inferring bounds. For example `Count 1/u+1/v=1/4 over positive integers`
 returns 5. Arithmetic can include division by a variable or a positive
@@ -2525,8 +2540,8 @@ Its square is 49. Since xy = 6 and x > 0, the other factor is positive.
 Only 7 survives, and the original cubic sum is 91.
 
 After the existing methods leave a guarded polynomial target unresolved,
-`goal::discover` can ask up to 16 different questions and use up to four
-proved equalities. It starts with expressions from comparisons, combinations
+`goal::discover` can ask intermediate questions and use proved equalities
+until no further progress is possible within the caller's work allowance. It starts with expressions from comparisons, combinations
 of linear or quadratic monomials suggested by exact feasible differences,
 and simple pairs of target coordinates. It skips shifts and rescalings of
 the same question. A constant nonzero product can transfer a sign between
@@ -2549,13 +2564,111 @@ earlier equalities. It derives signs from the model and checks the final
 in which case the list is omitted. Lean proves the answer under the original
 hypotheses and checks the example. Neither verifier uses sampled points.
 
-This bounded search covers guarded models with at most eight coordinates,
-without integer restrictions, finite indexing or variable denominators.
-It probes up to eight feasible points on small integer slices, considers
-learned combinations on at most four target coordinates, and limits
-intermediate polynomials to 16 terms and degree 12. It makes no claim of
-a minimal basis or completeness. Equation order can affect how much work
-remains for a reduction.
+Guarded real `find` requests can use all 16 positions of the dense
+coordinate mask. The bounded integer and rational-function paths keep
+their own semantics. The search reserves half the remaining work for
+proofs and uses an integer slice radius equal to the integer square root
+of the sampling allowance. Candidate directions use all target axes.
+Each successful direction leaves the queue permanently. The engine
+stops on proof, disagreement, exhaustion or a pass without a new fact.
+The shared compiler and projection verifier still enforce their arithmetic
+and encoding limits. Equation order can affect how much work remains.
+
+For a guarded minimum or maximum left unresolved by the usual bounds,
+a proof that the expression is constant, together with a feasible point,
+proves either extremum. Both native and Lean replay the stronger equality.
+
+### Composing exact searches and one-sided deductions
+
+```sh
+nietslov run composable-search --output search
+nietslov describe construct
+nietslov construct '{"problem":"Count 1/a+1/b+1/c+1/d=1 over positive integers"}'
+nietslov construct '{"problem":"Space a,b,c,d,e,f,g,h,j in [-1,1]; minimum (a*b+c*d+e*f)^2+(g*h+j)^2","budget":128}' > open.json
+jq '{certificate:.partial}' open.json | nietslov verify -
+```
+
+The Rust entry points are `goal::discover_with_resources`,
+`Certificate::verify_with_resources` and `PartialBound::verify`. A partial
+bound has schema `nietslov/bound/v1`. Its native replay checks the steps
+against the original model and returns `scope: "bound"`. An unknown has
+no answer and no completed certificate. The optional `partial` field
+can hold a rigorous inequality without establishing attainment. The CLI
+and agent accept the same JSON requests.
+
+- For ordered natural coordinates with distinct differences, the engine
+  tries windows of consecutive lags. The sum of t distinct positive
+  integers is at least t(t+1)/2. At lag j the sum telescopes to j times
+  the span less the distances of the first and last j points to their
+  respective endpoints. The 2(j−1) nonzero omitted distances are distinct
+  too. Replay checks the indicated window and all required comparisons.
+- Parity propagates through the expression graph. An even power of an odd
+  integer is at least one. Lower bounds add even when summands share axes.
+- Hadamard's inequality bounds a determinant by the product of row norms.
+  The alternative bordering places −1 in a new first row and column and
+  replaces every old entry x by 2x−1. Subtraction of the first row from
+  all others recovers 2A. Divide the resulting bound by 2 to the order of A.
+- A fixed maximum gives a difference of two Cartesian counts. When the
+  guards compare an injective positional encoding against a complete
+  permutation group, at most one assignment per orbit survives. Replay
+  checks closure and averages the fixed counts using the cycle counts.
+  Other constraints can still exclude entire orbits.
+
+### Attaining a polynomial bound
+
+A `capacity` identity records the first equality of a partition. From the
+nonnegative coordinates, recover two crossing partitions with one variable
+in every intersection. Suppose n row sums equal s and column j sums to
+dⱼs, with dⱼ positive integers summing to n. Check that the objective
+selects one variable from every row and exactly dⱼ from column j.
+Distinctness and the multinomial count establish that every selection
+appears exactly once.
+
+Replace column j by dⱼ copies divided by dⱼs. The resulting square array
+has all margins one. The product of its row linear forms is stable since
+each form has positive real part on the open right half-plane. Weighted
+AM–GM gives capacity at least one, attained at the all-ones vector.
+[Gurvits' coefficient inequality](https://arxiv.org/abs/0711.3496)
+gives the product of ((k−1)/k)^(k−1) for k from n down to 2 as a lower
+bound on the multilinear coefficient. Undoing the copies multiplies this
+by sⁿ times the product of dⱼ^dⱼ/dⱼ!. The candidate xᵢⱼ = sdⱼ/n
+must attain that bound under the original constraints.
+
+A `spectral` identity records a block width. The verifier reshapes the
+slots of squared norms into square blocks and expands their alternating
+products AB−BA. It matches the target's bilinear squares, including signs,
+cancellations and multiplicities, against a submultiset of these entries.
+Extra squares in the dominating form are nonnegative.
+
+For two blocks with individual squared norms r and s the bound is 2rs.
+For fixed A the linear operator B ↦ (AB−BA)ᵀ is skew-adjoint for the
+Frobenius inner product. A nonzero top singular value thus has at least
+two singular directions. With A = UΣVᵀ, write C = VᵀBV and D = UᵀBU.
+Choose a maximizing direction with C₁₁−D₁₁ = 0. For every other pair
+(i,j), (σᵢCᵢⱼ−σⱼDᵢⱼ)² ≤ r(Cᵢⱼ²+Dᵢⱼ²), since the two selected squared
+singular values sum to at most r, including when i=j>1. Summing proves
+the bound. See [Lu and Wenzel](https://lu.math.uci.edu/pdfs/publications/2016-2020/52.pdf).
+
+For symmetric blocks of total squared norm R, the bound is R²/2.
+Orthogonal mixing preserves the sum of squared alternating products and
+diagonalizes the blocks' Gram matrix. Drop zero blocks and normalize the
+rest to orthonormal directions with weights tᵢ summing to one after
+dividing by R. Maximize the weighted pair sum F over that simplex.
+Every positive coordinate has derivative 2F at a maximum. Diagonalize
+the direction of largest weight t, with eigenvalues λ of squared norm one.
+The sum of positive excesses of (λᵢ−λⱼ)² over one, i<j, is at most one.
+Indeed, for e pairs above one, each connected component has at most e+1
+vertices. Completing each component to a clique bounds its sum of squared
+differences by its size times the sum of squares there. Summing gives
+at most e+1. Subtract e. By orthonormality the other directions contribute
+at most t times that excess in total, so 2F ≤ (1−t)+t. Rescale by R².
+See [Lu's symmetric matrix inequality](https://lu.math.uci.edu/pdfs/publications/other-papers/0711.3510.pdf).
+
+The search tries supports of single terms and pairs of terms. Both
+identities require exact substitution into the original expression graph.
+The native verifier checks the selected orientation or width without
+repeating the choice search. These identities and partial bounds have
+no Lean exporter.
 
 ### Quadratic extrema on a weighted simplex
 
