@@ -4,7 +4,7 @@ version = "0.2.6"
 edition = "2021"
 rust-version = "1.85"
 description = "Exact representations of observations and finite relations"
-repository = "https://github.com/mikkokotila/nietslov"
+repository = "https://github.com/Arithmology/Nietslov"
 include = [
     "/build.rs", "/AGENTS.md", "docs/api.md", "experiments/*.md",
     "src/*.rs", "src/operations.json", "/README.md", "/Cargo.lock", "tests/*.rs",

@@ -137,7 +137,7 @@ pub(super) fn expression(text: &str, symbols: &Symbols, checks: &mut Vec<Check>)
     Ok(e)
 }
 
-fn read_expr(
+pub(super) fn read_expr(
     text: &str,
     symbols: &Symbols,
     checks: &mut Vec<Check>,
@@ -150,7 +150,11 @@ fn read_expr(
         mode,
         symbols: Some(symbols),
         checks,
-        left: 48,
+        left: if mode == super::ReadMode::Shared {
+            160
+        } else {
+            48
+        },
     };
     let e = r.sum()?;
     if r.checks.len() > 256 {

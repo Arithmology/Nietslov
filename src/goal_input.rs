@@ -4,6 +4,10 @@ use crate::{polynomial, Rational as Q, Result};
 use num_traits::{One, Zero};
 use serde_json::{json, Value};
 
+#[path = "goal_factored.rs"]
+mod factored;
+pub(super) use factored::sublevel;
+pub use factored::Factorization;
 #[path = "goal_list.rs"]
 mod list;
 #[path = "goal_measure.rs"]
@@ -290,6 +294,7 @@ enum ReadMode {
     RealEquation,
     Deferred,
     Modular,
+    Shared,
 }
 
 struct Reader<'a> {
@@ -606,6 +611,16 @@ pub(super) struct Deferred {
 }
 
 pub(super) fn prepare(text: &str, deferred: &mut Deferred) -> Result<Problem> {
+    let result = ordinary(text, deferred);
+    if result.as_ref().is_err_and(|e| e == LIMIT) {
+        if let Ok(p) = factored::read(text.trim()) {
+            return Ok(p);
+        }
+    }
+    result
+}
+
+fn ordinary(text: &str, deferred: &mut Deferred) -> Result<Problem> {
     if text.len() > 1024 {
         if text.len() <= 16384 {
             if let Some(body) = text.trim().strip_prefix("Space ") {

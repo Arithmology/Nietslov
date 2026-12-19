@@ -953,6 +953,51 @@ restrictions. A search limit gives `unknown`.
 A local relation introduces hypotheses. Supplying an inferred theorem or
 a reduction as a hypothesis changes the question.
 
+### Factored search
+
+```sh
+nietslov construct '{"problem":"Model natural u,v,w,t; u>0; v>0; w>0; u^2+2*v^2+3*w^2=t^2; minimum t"}'
+nietslov run factored-search --output factored
+```
+
+When a scalar `Model` extremum or an independent `Space` count or
+extremum exceeds the dense expression limit, `goal::discover` can
+keep a shared graph. Each `let` references its defining node. The
+optional `Discovery.factorization` reports variables, nodes, constraints
+after compression, the size of one complete pairwise `all_different`
+group, forced coordinates and the number of additive input terms.
+A graph can accompany `unknown`. Only a certificate supplies an answer.
+
+For a natural minimum, discovery also tries the graph after a dense
+attempt fails. It derives finite sublevel sets in two cases.
+
+- A target bounds the input coordinates from above. Each remaining
+  coordinate is fixed by an equation `f(inputs) = c*y^k` with positive
+  integral `c,k`. The search joins compatible tuples on their shared
+  inputs. It exhausts the first successful box before returning a minimum.
+- A sum of independent positive multiples of coordinate powers equals
+  a positive multiple of a target power. Each input coefficient and
+  exponent must be at least the corresponding target coefficient and
+  exponent. Nonnegativity then bounds each input by the target.
+  The solver indexes partial sums, looking for exact complements in
+  ascending target order.
+
+Both accept individual integral lower bounds. A `sublevel` certificate
+contains an attaining assignment. Native verification checks the original
+equations and inequalities and repeats the search. There is no Lean
+export for these graphs. Work charges each tuple evaluation and join
+visit, including the first dense attempt. The default budget is 16,384.
+An explicit budget can reach 4,294,967,295. Incomplete searches, table
+limits and arithmetic overflow leave the answer open.
+
+The graph accepts up to 2 MiB of input, 128 scalars, 65,536 comparisons
+and conjunctions. It supports integer constants, addition, subtraction,
+multiplication, positive integral powers up to 32, `max` and square
+determinants of order at most 12. Each independent axis has up to 4,096
+signed 32-bit entries with multiplicity. Finite enumeration must fit
+the remaining budget. Integer evaluation uses checked signed 128-bit
+arithmetic. The dense and specialized readers keep their existing limits.
+
 ### Attained bounds
 
 ```sh

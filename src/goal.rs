@@ -27,8 +27,8 @@ mod roots;
 mod sum;
 pub use finite::IndexTrial;
 pub use input::{
-    draw_reduction, partition_proof, DrawReduction, PartitionProof, PartitionScope, MEASURE_TYPES,
-    MEASURE_UNITS, OBJECT_TYPES, THEORY_TYPES,
+    draw_reduction, partition_proof, DrawReduction, Factorization, PartitionProof, PartitionScope,
+    MEASURE_TYPES, MEASURE_UNITS, OBJECT_TYPES, THEORY_TYPES,
 };
 pub use roots::{LinearFactor, RootSearch};
 
@@ -68,6 +68,7 @@ pub enum BoundIdentity {
     Separation,
     BalancedProduct,
     FiniteImage,
+    Sublevel,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -227,6 +228,9 @@ pub struct Clause {
 
 #[derive(Debug, Serialize)]
 pub struct Discovery {
+    /// Structural reductions of a model beyond dense expansion limits.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub factorization: Option<Factorization>,
     pub goal: Option<Goal>,
     /// Equivalent request when the reader identified roles in prose.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -571,8 +575,26 @@ impl Problem {
 pub fn discover(problem: &str, budget: usize) -> Discovery {
     let mut deferred = input::Deferred::default();
     let (mut parsed, reading) = prepare_observation(problem, &mut deferred);
+    let requested = budget.min(u32::MAX as usize);
     let budget = budget.min(parsed.as_ref().map_or(DEFAULT_BUDGET, Problem::ceiling));
     let mut result = search(problem, &mut parsed, reading, deferred, budget);
+    // A dense relaxation can miss an attainable integer minimum. Keep
+    // existing certificates and charge both attempts to the caller.
+    if result.certificate.is_none()
+        && result.work < requested
+        && parsed
+            .as_ref()
+            .is_ok_and(|p| p.task == Goal::Minimum && p.space.is_none())
+        && problem.trim_start().starts_with("Model ")
+    {
+        if let Ok(p) = input::sublevel(problem) {
+            let mut next = direct_search(problem, &mut Ok(p), requested - result.work);
+            next.work += result.work;
+            result.trials.append(&mut next.trials);
+            next.trials = result.trials;
+            return next;
+        }
+    }
     // Only an open projection warrants another representation. A missing
     // witness, a proved variation or a spent budget keeps its original result.
     if result.certificate.is_some()
@@ -687,6 +709,7 @@ pub fn discover_direct(problem: &str, budget: usize) -> Discovery {
 
 fn direct_search(problem: &str, parsed: &mut Result<Problem>, budget: usize) -> Discovery {
     let mut result = Discovery {
+        factorization: None,
         goal: None,
         interpretation: None,
         clauses: vec![],
@@ -705,6 +728,9 @@ fn direct_search(problem: &str, parsed: &mut Result<Problem>, budget: usize) -> 
         }
     };
     result.goal = Some(p.task);
+    if let Some(input::Space::Factored(g)) = &p.space {
+        result.factorization = Some(g.summary());
+    }
     result.interpretation = p.interpretation.take();
     result.unit = p.unit.take();
     result.clauses = std::mem::take(&mut p.clauses);
@@ -1001,7 +1027,17 @@ impl Certificate {
         if self.schema != SCHEMA || self.depth > DEPTH {
             return Err("invalid goal witness".into());
         }
-        let mut p = input::parse(&self.problem)?;
+        let mut p = if matches!(
+            self.answer,
+            Answer::Extremum {
+                identity: Some(BoundIdentity::Sublevel),
+                ..
+            }
+        ) {
+            input::sublevel(&self.problem)?
+        } else {
+            input::parse(&self.problem)?
+        };
         if p.task == Goal::Observables {
             return Err("missing observable basis".into());
         }
@@ -1016,7 +1052,7 @@ impl Certificate {
         if p.quotient.is_some() || p.task == Goal::Image {
             return Err("missing image identity".into());
         }
-        if matches!(p.task, Goal::Minimum | Goal::Maximum) {
+        if p.space.is_none() && matches!(p.task, Goal::Minimum | Goal::Maximum) {
             if self.depth != 0 {
                 return Err("invalid bound depth".into());
             }
@@ -1041,6 +1077,12 @@ impl Certificate {
                 return Err("invalid product".into());
             }
             return Ok(p);
+        }
+        if let Some(input::Space::Factored(g)) = &p.space {
+            if export {
+                return Err("factored search has no Lean export".into());
+            }
+            g.check_example(&p, &self.answer)?;
         }
         // Avoid replaying an expensive enumeration that cannot be exported.
         if export {
@@ -1080,7 +1122,7 @@ impl Certificate {
         if let Some(proof) = &self.projection {
             return proof.lean(&p, &self.answer);
         }
-        if matches!(p.task, Goal::Minimum | Goal::Maximum) {
+        if p.space.is_none() && matches!(p.task, Goal::Minimum | Goal::Maximum) {
             return p.bound_lean(&self.answer);
         }
         if let Some(periodic) = &p.periodic {

@@ -568,7 +568,7 @@ The library and binary run without Python, a service or a research checkout.
 Add the library to a Rust application with access to this repository.
 
 ```sh
-cargo add nietslov --git https://github.com/mikkokotila/nietslov
+cargo add nietslov --git https://github.com/Arithmology/Nietslov
 ```
 
 ```rust

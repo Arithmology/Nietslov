@@ -183,6 +183,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::partition_proofs),
     },
     Experiment {
+        name: "factored-search",
+        title: "Can shared expressions and local constraints recover an exact minimum or count?",
+        requires: &[],
+        native: Some(experiments::factored_search),
+    },
+    Experiment {
         name: "partial-sums",
         title: "Can overlapping sum constraints share exact counts of continuations?",
         requires: LEAN,
