@@ -119,7 +119,7 @@ impl Problem {
                     return Ok(false);
                 }
                 if emit {
-                    let (diff, steps) = self.bound_steps(&a)?;
+                    let (diff, steps) = self.bound_steps(&a, *left)?;
                     let steps = steps.replace('\n', "\n  ");
                     let expr = self.guards[i].expr.lean();
                     let mut lo = "guard".to_owned() + &".2".repeat(i);

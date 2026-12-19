@@ -187,9 +187,14 @@ impl Search {
         })
     }
 
-    pub(super) fn solve(&self, p: &Problem, left: &mut usize) -> Result<Answer> {
+    pub(super) fn solve(
+        &self,
+        p: &Problem,
+        left: &mut usize,
+        usage: &mut crate::goal::ResourceUsage,
+    ) -> Result<Answer> {
         if !self.terms.is_empty() {
-            return self.meet(p, left);
+            return self.meet(p, left, usage);
         }
         let mut cap = self.lower[self.target].max(1);
         for &j in &self.axes {
@@ -211,18 +216,18 @@ impl Search {
                 });
             }
             let mut best = None;
-            let mut slots = 2_000_000;
             self.join(
                 &mut levels,
                 &mut self.lower.clone(),
                 cap,
                 left,
                 &mut best,
-                &mut slots,
+                &mut usage.tables(),
             )?;
             if let Some((value, x)) = best {
                 return Ok(extremum(p, value, &x));
             }
+            usage.excluded_through = Some(cap.to_string());
             cap = cap.checked_mul(2).ok_or(OVERFLOW)?;
         }
     }
@@ -234,7 +239,7 @@ impl Search {
         cap: i128,
         left: &mut usize,
         best: &mut Option<(i128, Vec<i128>)>,
-        slots: &mut usize,
+        tables: &mut crate::goal::resources::Tables<'_>,
     ) -> Result<()> {
         let Some((level, tail)) = levels.split_first_mut() else {
             // The target occurs only as a common upper bound. This is
@@ -253,23 +258,22 @@ impl Search {
         if level.fresh.is_empty() {
             if let Some(value) = level.test(x, self.lower[y], left)? {
                 x[y] = value;
-                self.join(tail, x, cap, left, best, slots)?;
+                self.join(tail, x, cap, left, best, tables)?;
             }
             return Ok(());
         }
         let key: Vec<_> = level.fixed.iter().map(|&j| x[j]).collect();
         if !level.table.contains_key(&key) {
+            tables.reserve(size_of::<(Vec<i128>, Vec<i128>)>() + size_of_val(key.as_slice()))?;
             let mut rows = vec![];
             for &j in &level.fresh {
                 x[j] = self.lower[j]
             }
             loop {
                 if let Some(value) = level.test(x, self.lower[y], left)? {
+                    tables.reserve((level.fresh.len() + 1) * size_of::<i128>())?;
                     rows.extend(level.fresh.iter().map(|&j| x[j]));
                     rows.push(value);
-                    if rows.len() > *slots {
-                        return Err("join table limit".into());
-                    }
                 }
                 let mut carry = true;
                 for &j in &level.fresh {
@@ -284,9 +288,6 @@ impl Search {
                     break;
                 }
             }
-            *slots = slots
-                .checked_sub(rows.len() + key.len() + 6)
-                .ok_or("join table limit")?;
             level.table.insert(key.clone(), rows);
         }
         for row in level.table[&key].chunks_exact(level.fresh.len() + 1) {
@@ -295,7 +296,7 @@ impl Search {
                 x[j] = value
             }
             x[y] = row[level.fresh.len()];
-            self.join(tail, x, cap, left, best, slots)?;
+            self.join(tail, x, cap, left, best, tables)?;
         }
         Ok(())
     }
@@ -392,7 +393,12 @@ fn sums(
 }
 
 impl Search {
-    fn meet(&self, p: &Problem, left: &mut usize) -> Result<Answer> {
+    fn meet(
+        &self,
+        p: &Problem,
+        left: &mut usize,
+        usage: &mut crate::goal::ResourceUsage,
+    ) -> Result<Answer> {
         let (target, inputs) = self.terms.split_first().unwrap();
         let (a, b) = inputs.split_at(inputs.len().div_ceil(2));
         let mut first = *self.lower.iter().max().unwrap();
@@ -400,24 +406,30 @@ impl Search {
         let mut x = self.lower.clone();
         loop {
             let mut table = HashMap::new();
-            sums(a, &self.lower, cap, &mut x, 0, left, &mut |sum, row| {
-                if table.len() >= 1_000_000 {
-                    return Err("sum index limit".into());
+            let mut tables = usage.tables();
+            // The product order uniquely identifies a prefix. Keep one ordinal
+            // per distinct sum and reconstruct its coordinates only on a hit.
+            let mut ordinal = 0usize;
+            sums(a, &self.lower, cap, &mut x, 0, left, &mut |sum, _| {
+                if let std::collections::hash_map::Entry::Vacant(slot) = table.entry(sum) {
+                    tables.reserve(size_of::<(i128, usize)>())?;
+                    slot.insert(ordinal);
                 }
-                table
-                    .entry(sum)
-                    .or_insert_with(|| a.iter().map(|t| row[t.0]).collect::<Vec<_>>());
+                ordinal += 1;
                 Ok(false)
             })?;
             for t in first..=cap {
                 let rhs = term(t, *target)?;
                 x[self.target] = t;
                 if sums(b, &self.lower, t, &mut x, 0, left, &mut |s, row| {
-                    let Some(prefix) = table.get(&(rhs - s)) else {
+                    let Some(&index) = table.get(&(rhs - s)) else {
                         return Ok(false);
                     };
-                    for (item, &v) in a.iter().zip(prefix) {
-                        row[item.0] = v
+                    let mut k = index as u128;
+                    for &(j, _, _) in a.iter().rev() {
+                        let width = (cap - self.lower[j]) as u128 + 1;
+                        row[j] = self.lower[j] + (k % width) as i128;
+                        k /= width;
                     }
                     Ok(true)
                 })? {
@@ -425,6 +437,7 @@ impl Search {
                 }
             }
             first = cap.checked_add(1).ok_or(OVERFLOW)?;
+            usage.excluded_through = Some(cap.to_string());
             cap = cap.checked_mul(2).ok_or(OVERFLOW)?;
         }
     }

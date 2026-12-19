@@ -365,9 +365,8 @@ the original equations. For a requested quantity it also checks that
 every free direction leaves its value unchanged. An inconsistent system
 cannot justify an arbitrary value.
 
-The budget counts matrix entries across trials, up to 16,384 by default
-and at most, or one normalization for a scalar or polynomial. Only
-[balanced draws](#balanced-draws) permit an explicitly larger search. Parsing and
+The [search budget](#search-resources) counts matrix entries across trials
+or one normalization for a scalar or polynomial. Parsing and
 expansion have separate limits including 1,024 input bytes, eight variables,
 eight equations, 128 nonconstant coordinates and 4,096 uncollected terms
 per expression. Exceeding a limit, an unsupported request or an insufficient
@@ -381,6 +380,54 @@ Lean proves the parsed identity, solution equivalence or forced value with
 existence directly. The translation from text to mathematics is outside the
 Lean proof. Inspect it using `lean_source`. An external proof that fails
 to compile is a verification error.
+
+### Search resources
+
+```sh
+nietslov describe construct
+nietslov construct '{"problem":"Space a,b,c,d in 0..11; maximum 1728*a+144*b+12*c+d","budget":{"work":25000,"table_bytes":4194304,"workers":1}}'
+nietslov run resource-budgets --output limits
+```
+
+Text goals accept a numeric `budget` or an object. Each field is optional.
+
+| Field | Default | Scope |
+| --- | --- | --- |
+| `work` | 16,384 | Total search units across attempts and workers, up to the host's maximum `usize` |
+| `table_bytes` | 33,554,432 | Retained sum and join entries, finite-space frontiers and prefix caches, draw masks and incidence tables |
+| `workers` | automatic | Positive upper bound on parallel draw workers, also limited by available CPUs and jobs |
+
+The numeric form sets work alone and preserves the existing response shape.
+An object adds `resources` with the effective limits, `peak_table_bytes` and
+`workers_used`. The top-level `work` gives the charged units. A limit is an
+allowance. Completed searches and unsupported representations can stop early.
+Automatic draw scheduling stays serial below one million remaining units.
+An explicit worker limit also enables parallel scheduling on smaller draws.
+
+Storage accounts for entry sizes, retained row data and integer magnitudes.
+Successive minimum search boxes reuse the allowance. Process RSS also
+includes allocator overhead, spare capacity, worker scratch space and other
+memory outside these indexes. Use an OS limit for a hard RSS boundary.
+
+An incomplete search returns `unknown`. After a full unsuccessful minimum
+search box, `excluded_through` records its upper endpoint. On storage
+exhaustion `required_table_bytes` gives the size with the next entry included.
+A rejected finite product reports its exact `required_work` as a decimal
+string even when it exceeds the host integer range. Neither figure estimates
+the total cost of finding an answer.
+
+Rust callers use `goal::Resources`, `discover_with_resources`,
+`discover_direct_with_resources` and `partition_proof_with_resources`.
+The corresponding `verify_with_resources`, `lean_source_with_resources`
+and `lean::verify_goal_with_resources` let the verifier choose its own
+limits. In the CLI and agent, pass `budget` alongside a goal certificate
+in `verify` or `lean_source`. With no replay request the original defaults
+apply, 16,384 units for ordinary goals and up to 100 billion for balanced
+draws and factored graphs. Explicit limits override both defaults. An
+insufficient native replay budget returns an error. For larger results
+supply the same or greater resources when checking. Certificates contain
+no resource grants. Lean kernel, input shape and arithmetic limits remain
+independent of native work.
 
 ### Reading the question
 
@@ -642,11 +689,11 @@ exponents are limited to 64. Exhaustion gives `unknown`.
 
 Native verification repeats the finite fold. Lean evaluates the
 original expressions independently over positions, checking replacement
-and order by their indices. The Lean exporter rejects requests exceeding
-16,384 cumulative prefixes before filtering. A draw counts prefixes of
+and order by their indices. The Lean exporter uses the replay work allowance for cumulative prefixes,
+trying early filters when the full product exceeds it. A draw counts prefixes of
 distinct positions. A pick counts only increasing position tuples.
-Equal entries at different positions remain distinct. This is separate from the solver budget.
-A native result can exceed this verification limit.
+Equal entries at different positions remain distinct. A compressed native
+result can require a larger replay allowance for positional export.
 
 #### Counts with overlapping sums
 
@@ -701,18 +748,13 @@ of groups fixes the common sum. A nonintegral quotient gives count zero.
 
 The count includes all labelings. Two extra sums induce a relative
 permutation. Its cycle lengths determine which pairings are compatible
-and how many labelings each admits. The solver limits its index to
-2,048 eligible subsets and 256 simultaneous transversals per partition.
+and how many labelings each admits. The [table budget](#search-resources) limits the incidence index.
+Intersections larger than 256 candidates use a wider worker buffer.
 
-The default budget remains 16,384. For balanced draws and factored
-searches, `goal::MAX_EXTENDED_BUDGET` is 100,000,000,000 on 64-bit
-hosts and 4,294,967,295 on 32-bit hosts. Larger representable requests
-are capped. The same limit applies to native partition search and replay.
 Work charges the total
 check, candidate subsets, ordered pairs in the incidence index, first
 partition nodes, local transversal sets, second partition extensions and
-candidate transversal pairs. Exhaustion returns `unknown`. Native replay
-can spend the full ceiling. The trace gives the number of eligible sets
+candidate transversal pairs. Exhaustion returns `unknown`. The trace gives the number of eligible sets
 in `parameters` when indexed, and cumulative work in `index.states`.
 Lean independently sums over individual unused positions for up to nine
 positions. Larger counts return `Lean draw limit` on export.
@@ -768,7 +810,7 @@ values. The proof checks the complete transversal list and the subtotal
 for those partitions. The search order is outside the theorem.
 
 The default native budget is 16,384. Numerical requests accept the same
-higher ceiling as balanced draws. A generated numerical claim is unverified
+[resource settings](#search-resources) as balanced draws. A generated numerical claim is unverified
 until `PartitionProof::verify()` succeeds. Set `check` to true to run the
 kernel through JSON. The budget limits native work only. Numerical proofs
 can use substantial memory. The ordinary 5 × 5 full count exceeded 16 GiB.
@@ -990,8 +1032,7 @@ contains an attaining assignment. Native verification checks the original
 equations and inequalities and repeats the search. There is no Lean
 export for these graphs. Work charges each tuple evaluation and join
 visit, including the first dense attempt. The default budget is 16,384.
-An explicit budget can reach 100,000,000,000 on 64-bit hosts or
-4,294,967,295 on 32-bit hosts. Native replay may spend the full ceiling.
+[Explicit limits](#search-resources) control discovery and native replay.
 Incomplete searches, table limits and arithmetic overflow leave the
 answer open.
 

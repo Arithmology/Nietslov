@@ -21,26 +21,24 @@ mod projection;
 #[path = "goal_square_forms.rs"]
 mod square_forms;
 pub use projection::{Projection, QuadraticWitness};
+#[path = "goal_resources.rs"]
+mod resources;
+pub use resources::{ResourceUsage, Resources};
 #[path = "goal_roots.rs"]
 mod roots;
 #[path = "goal_sum.rs"]
 mod sum;
 pub use finite::IndexTrial;
 pub use input::{
-    draw_reduction, partition_proof, DrawReduction, Factorization, PartitionProof, PartitionScope,
-    MEASURE_TYPES, MEASURE_UNITS, OBJECT_TYPES, THEORY_TYPES,
+    draw_reduction, partition_proof, partition_proof_with_resources, DrawReduction, Factorization,
+    PartitionProof, PartitionScope, MEASURE_TYPES, MEASURE_UNITS, OBJECT_TYPES, THEORY_TYPES,
 };
 pub use roots::{LinearFactor, RootSearch};
 
 pub const SCHEMA: &str = "nietslov/goal/v1";
 pub const DEFAULT_BUDGET: usize = 16_384;
-/// Explicit work limit shared by balanced draws, factored searches and
-/// their native replay. Other representations retain their own ceilings.
-pub const MAX_EXTENDED_BUDGET: usize = if usize::BITS >= 64 {
-    100_000_000_000u64 as usize
-} else {
-    usize::MAX
-};
+/// Largest representable explicit work request.
+pub const MAX_EXTENDED_BUDGET: usize = usize::MAX;
 const DEPTH: usize = 2;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
@@ -235,6 +233,8 @@ pub struct Clause {
 
 #[derive(Debug, Serialize)]
 pub struct Discovery {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub resources: Option<ResourceUsage>,
     /// Structural reductions of a model beyond dense expansion limits.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub factorization: Option<Factorization>,
@@ -534,13 +534,19 @@ impl Problem {
         }))
     }
 
-    fn ceiling(&self) -> usize {
+    fn replay_budget(&self) -> usize {
         self.space
             .as_ref()
-            .map_or(DEFAULT_BUDGET, input::Space::ceiling)
+            .map_or(DEFAULT_BUDGET, input::Space::replay_budget)
     }
 
-    fn at(&self, depth: usize, left: &mut usize, trace: &mut Vec<Trial>) -> Result<Option<Answer>> {
+    fn at(
+        &self,
+        depth: usize,
+        left: &mut usize,
+        trace: &mut Vec<Trial>,
+        usage: &mut ResourceUsage,
+    ) -> Result<Option<Answer>> {
         if let Some(domain) = self.finite {
             if depth != 0 {
                 return Ok(None);
@@ -557,7 +563,7 @@ impl Problem {
             return periodic.solve(left, trace).map(Some);
         }
         if let Some(space) = &self.space {
-            return space.solve(self, left, trace).map(Some);
+            return space.solve(self, left, trace, usage).map(Some);
         }
         if matches!(self.task, Goal::Minimum | Goal::Maximum) {
             return self.extremum(left, trace).map(Some);
@@ -580,22 +586,35 @@ impl Problem {
 /// an intermediate equation. Work counts matrix entries, index states,
 /// addressed points, division attempts, or one normalization.
 pub fn discover(problem: &str, budget: usize) -> Discovery {
+    automatic(
+        problem,
+        &mut ResourceUsage::new(Resources::with_work(budget)),
+    )
+}
+
+pub fn discover_with_resources(problem: &str, limits: Resources) -> Discovery {
+    let mut usage = ResourceUsage::new(limits);
+    let mut result = automatic(problem, &mut usage);
+    result.resources = Some(usage);
+    result
+}
+
+fn automatic(problem: &str, usage: &mut ResourceUsage) -> Discovery {
+    let budget = usage.limits.work;
     let mut deferred = input::Deferred::default();
     let (mut parsed, reading) = prepare_observation(problem, &mut deferred);
-    let requested = budget.min(MAX_EXTENDED_BUDGET);
-    let budget = budget.min(parsed.as_ref().map_or(DEFAULT_BUDGET, Problem::ceiling));
-    let mut result = search(problem, &mut parsed, reading, deferred, budget);
+    let mut result = search(problem, &mut parsed, reading, deferred, usage);
     // A dense relaxation can miss an attainable integer minimum. Keep
     // existing certificates and charge both attempts to the caller.
     if result.certificate.is_none()
-        && result.work < requested
+        && result.work < budget
         && parsed
             .as_ref()
             .is_ok_and(|p| p.task == Goal::Minimum && p.space.is_none())
         && problem.trim_start().starts_with("Model ")
     {
         if let Ok(p) = input::sublevel(problem) {
-            let mut next = direct_search(problem, &mut Ok(p), requested - result.work);
+            let mut next = direct_search(problem, &mut Ok(p), budget - result.work, usage);
             next.work += result.work;
             result.trials.append(&mut next.trials);
             next.trials = result.trials;
@@ -646,10 +665,11 @@ fn search(
     parsed: &mut Result<Problem>,
     reading: Option<std::borrow::Cow<'_, str>>,
     deferred: input::Deferred,
-    budget: usize,
+    usage: &mut ResourceUsage,
 ) -> Discovery {
+    let budget = usage.limits.work;
     let Some(reading) = reading else {
-        return direct_search(problem, parsed, budget);
+        return direct_search(problem, parsed, budget, usage);
     };
     // Reserve room for component projections on larger polynomial systems.
     // The integer index and single-equation searches retain the full budget.
@@ -662,8 +682,12 @@ fn search(
                 _ => false,
             }
     });
-    let first = if wide { budget.min(3072) } else { budget };
-    let mut result = direct_search(problem, parsed, first);
+    let first = if wide {
+        budget.min(3 * (budget.max(DEFAULT_BUDGET) / 16))
+    } else {
+        budget
+    };
+    let mut result = direct_search(problem, parsed, first, usage);
     if result.certificate.is_some() || budget == 0 && result.goal.is_some() {
         return result;
     }
@@ -711,11 +735,29 @@ fn search(
 
 /// Run the original solver without searching for intermediate observations.
 pub fn discover_direct(problem: &str, budget: usize) -> Discovery {
-    direct_search(problem, &mut input::parse(problem), budget)
+    direct_search(
+        problem,
+        &mut input::parse(problem),
+        budget,
+        &mut ResourceUsage::new(Resources::with_work(budget)),
+    )
 }
 
-fn direct_search(problem: &str, parsed: &mut Result<Problem>, budget: usize) -> Discovery {
+pub fn discover_direct_with_resources(problem: &str, limits: Resources) -> Discovery {
+    let mut usage = ResourceUsage::new(limits);
+    let mut result = direct_search(problem, &mut input::parse(problem), limits.work, &mut usage);
+    result.resources = Some(usage);
+    result
+}
+
+fn direct_search(
+    problem: &str,
+    parsed: &mut Result<Problem>,
+    initial: usize,
+    usage: &mut ResourceUsage,
+) -> Discovery {
     let mut result = Discovery {
+        resources: None,
         factorization: None,
         goal: None,
         interpretation: None,
@@ -741,7 +783,6 @@ fn direct_search(problem: &str, parsed: &mut Result<Problem>, budget: usize) -> 
     result.interpretation = p.interpretation.take();
     result.unit = p.unit.take();
     result.clauses = std::mem::take(&mut p.clauses);
-    let initial = budget.min(p.ceiling());
     let mut left = initial;
     if p.task == Goal::Observables || roots::applies(p) {
         let attempt = if p.task == Goal::Observables {
@@ -785,7 +826,7 @@ fn direct_search(problem: &str, parsed: &mut Result<Problem>, budget: usize) -> 
         DEPTH + 1
     };
     for depth in 0..rounds {
-        let attempt = p.at(depth, &mut left, &mut result.trials);
+        let attempt = p.at(depth, &mut left, &mut result.trials, usage);
         result.work = initial - left;
         match attempt {
             Ok(Some(answer)) => {
@@ -994,7 +1035,7 @@ fn affine_identity(p: &Problem, value: &str, example: &BTreeMap<String, String>)
 }
 
 impl Certificate {
-    fn composed(&self, proof: &Composition, emit: bool) -> Result<String> {
+    fn composed(&self, proof: &Composition, emit: bool, work: usize) -> Result<String> {
         if self.schema != SCHEMA || self.depth != 0 || self.projection.is_some() {
             return Err("invalid composition header".into());
         }
@@ -1007,7 +1048,7 @@ impl Certificate {
                 | CompositionPlan::Observables
         ) {
             let mut p = input::parse(&self.problem)?;
-            let mut left = DEFAULT_BUDGET;
+            let mut left = work;
             let (answer, source) = if proof.plan == CompositionPlan::Bounds {
                 p.determine_by_bounds(&mut left, &mut vec![], emit)?
             } else if proof.plan == CompositionPlan::Observables {
@@ -1027,10 +1068,10 @@ impl Certificate {
         let reading = prepare_observation(&self.problem, &mut input::Deferred::default())
             .1
             .ok_or("missing conditional reading")?;
-        proof.check(&reading, &self.answer, emit)
+        proof.check(&reading, &self.answer, emit, work)
     }
 
-    fn checked(&self, export: bool) -> Result<Problem> {
+    fn checked(&self, export: bool, limits: Option<Resources>) -> Result<Problem> {
         if self.schema != SCHEMA || self.depth > DEPTH {
             return Err("invalid goal witness".into());
         }
@@ -1045,6 +1086,8 @@ impl Certificate {
         } else {
             input::parse(&self.problem)?
         };
+        let limits = limits.unwrap_or_else(|| Resources::with_work(p.replay_budget()));
+        let mut limit = limits.work;
         if p.task == Goal::Observables {
             return Err("missing observable basis".into());
         }
@@ -1052,7 +1095,6 @@ impl Certificate {
             if self.depth != 0 || p.space.is_some() || p.periodic.is_some() {
                 return Err("invalid projection depth".into());
             }
-            let mut limit = DEFAULT_BUDGET;
             proof.check(&p, &self.answer, &mut limit)?;
             return Ok(p);
         }
@@ -1063,7 +1105,6 @@ impl Certificate {
             if self.depth != 0 {
                 return Err("invalid bound depth".into());
             }
-            let mut limit = DEFAULT_BUDGET;
             p.check_bound(&self.answer, &mut limit)?;
             return Ok(p);
         }
@@ -1080,7 +1121,7 @@ impl Certificate {
             return Ok(p);
         }
         if roots::applies(&p) {
-            if self.depth != 0 || !roots::verify(&p, &self.answer) {
+            if self.depth != 0 || !roots::verify(&p, &self.answer, limit)? {
                 return Err("invalid product".into());
             }
             return Ok(p);
@@ -1097,13 +1138,13 @@ impl Certificate {
                 draw.check_export()?;
             }
         }
-        let mut limit = p.ceiling();
-        let mut answer = p.at(self.depth, &mut limit, &mut vec![]);
+        let mut usage = ResourceUsage::new(limits);
+        let mut answer = p.at(self.depth, &mut limit, &mut vec![], &mut usage);
         // Projection certificates were handled above. A direct witness
         // takes precedence over the integer fallback here as in discovery.
         if self.depth == 0 && !matches!(answer, Ok(Some(_))) && p.natural_domain() {
             p.finite = Some(finite::Domain::Inferred);
-            answer = p.at(0, &mut limit, &mut vec![]);
+            answer = p.at(0, &mut limit, &mut vec![], &mut usage);
         }
         if answer?.as_ref() != Some(&self.answer) {
             return Err("answer does not follow".into());
@@ -1113,30 +1154,65 @@ impl Certificate {
 
     /// Rebuild just the certified representation, with no search over depths.
     pub fn verify(&self) -> bool {
+        self.replay(None).is_ok()
+    }
+
+    fn replay(&self, limits: Option<Resources>) -> Result<()> {
         if let Some(proof) = &self.composition {
-            return self.composed(proof, false).is_ok();
+            return self
+                .composed(proof, false, limits.unwrap_or_default().work)
+                .map(drop);
         }
-        self.checked(false).is_ok()
+        self.checked(false, limits).map(drop)
+    }
+
+    /// An insufficient replay budget is inconclusive, not a refutation.
+    pub fn verify_with_resources(&self, limits: Resources) -> Result<bool> {
+        self.verify_native(Some(limits))
+    }
+
+    pub(crate) fn verify_native(&self, limits: Option<Resources>) -> Result<bool> {
+        match self.replay(limits) {
+            Ok(()) => Ok(true),
+            Err(e)
+                if matches!(
+                    e.as_str(),
+                    "budget exhausted" | "table budget exhausted" | "finite product exceeds budget"
+                ) =>
+            {
+                Err(e)
+            }
+            Err(_) => Ok(false),
+        }
     }
 
     /// Re-prove the conclusion about the original expressions, independently
     /// of both the discovered feature space and the native elimination.
     pub fn lean_source(&self) -> Result<String> {
+        self.export(None)
+    }
+
+    pub fn lean_source_with_resources(&self, limits: Resources) -> Result<String> {
+        self.export(Some(limits))
+    }
+
+    fn export(&self, limits: Option<Resources>) -> Result<String> {
+        let work = limits.unwrap_or_default().work;
         if let Some(proof) = &self.composition {
-            return self.composed(proof, true);
+            return self.composed(proof, true, work);
         }
-        let p = self.checked(true)?;
+        let p = self.checked(true, limits)?;
         if let Some(proof) = &self.projection {
             return proof.lean(&p, &self.answer);
         }
         if p.space.is_none() && matches!(p.task, Goal::Minimum | Goal::Maximum) {
-            return p.bound_lean(&self.answer);
+            return p.bound_lean(&self.answer, work);
         }
         if let Some(periodic) = &p.periodic {
             return periodic.proof(&self.answer);
         }
         if let Some(space) = &p.space {
-            return space.proof(&p, &self.answer);
+            return space.proof(&p, &self.answer, work);
         }
         if let Some(domain) = p.finite {
             return finite::proof(&p, domain, &self.answer);

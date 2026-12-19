@@ -3,7 +3,10 @@ use super::{
     reduction::{parse_draw, rows},
     Answer, Catalog, Set, Shape, BAD,
 };
-use crate::Result;
+use crate::{
+    goal::{ResourceUsage, Resources},
+    Result,
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -34,7 +37,13 @@ pub struct PartitionProof {
 impl PartitionProof {
     /// Regenerate the theorem before checking it. A proof only covers its scope.
     pub fn verify(&self) -> Result<bool> {
-        let expected = partition_proof(&self.problem, self.scope, self.budget)?;
+        self.verify_with_resources(Resources::with_work(self.budget))
+    }
+
+    pub fn verify_with_resources(&self, limits: Resources) -> Result<bool> {
+        let mut expected = partition_proof_with_resources(&self.problem, self.scope, limits)?;
+        // The recorded construction budget is metadata, not replay authority.
+        expected.budget = self.budget;
         if *self != expected {
             return Ok(false);
         }
@@ -49,10 +58,20 @@ pub fn partition_proof(
     scope: PartitionScope,
     budget: usize,
 ) -> Result<PartitionProof> {
+    partition_proof_with_resources(problem, scope, Resources::with_work(budget))
+}
+
+pub fn partition_proof_with_resources(
+    problem: &str,
+    scope: PartitionScope,
+    limits: Resources,
+) -> Result<PartitionProof> {
+    let budget = limits.work;
+    let mut usage = ResourceUsage::new(limits);
     let draw = parse_draw(problem)?;
     let total = draw.target().ok_or("nonintegral common sum")?;
     let width = draw.width;
-    let mut left = budget.min(crate::goal::MAX_EXTENDED_BUDGET);
+    let mut left = budget;
     let first = draw.cover(&draw.blocks)?;
     let mut rest: Vec<_> = draw
         .blocks
@@ -98,7 +117,7 @@ theorem exact_result : Exactly (Solution weights blocks) result :=
                 "theorem certified : Exactly (Solution weights blocks) result := exact_result\n"
         }
         PartitionScope::Count => {
-            let Answer::Count { count: n } = draw.solve(&mut left, &mut vec![])? else {
+            let Answer::Count { count: n } = draw.solve(&mut left, &mut vec![], &mut usage)? else {
                 return Err(BAD.into());
             };
             source += &format!(
@@ -114,8 +133,8 @@ theorem exact_result : Exactly (Solution weights blocks) result :=
             if matches!(draw.shape, Shape::OneCover) {
                 return Err("two partitions required".into());
             }
-            let sets = draw.groups(&mut left)?;
-            let pair = Catalog::new(&draw, &sets, &mut left)?.first_pair(left)?;
+            let sets = draw.groups(&mut left, &mut usage)?;
+            let pair = Catalog::new(&draw, &sets, &mut left, &mut usage)?.first_pair(left)?;
             let rs = rows(&pair.rows);
             let cols = rows(&pair.cols);
             let hits = transversals(&sets, &pair.rows, &pair.cols);

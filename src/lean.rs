@@ -108,6 +108,14 @@ pub fn verify_goal(c: &crate::goal::Certificate) -> Result<bool> {
     verify_generated(&c.lean_source()?, "goal")
 }
 
+pub fn verify_goal_with_resources(
+    c: &crate::goal::Certificate,
+    limits: crate::goal::Resources,
+) -> Result<bool> {
+    require_toolchain()?;
+    verify_generated(&c.lean_source_with_resources(limits)?, "goal")
+}
+
 pub fn verify_reduction(c: &crate::reduction::Certificate) -> Result<bool> {
     require_toolchain()?;
     verify_generated(&c.lean_source()?, "reduction")

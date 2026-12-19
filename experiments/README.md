@@ -2100,6 +2100,23 @@ size, evaluation starts and intentionally exceeds signed 128-bit arithmetic
 on the first tuple. Both requests must abstain. On 64-bit hosts the former
 32-bit ceiling prevented admission at 10 billion and 100 billion.
 
+## Can search limits change independently?
+
+Run `nietslov run resource-budgets --output limits`. The
+[study](resource_budgets.rs) uses only the installed engine. Each control
+is computed independently and successful results undergo native replay.
+
+| Resource varied | Control | Observation on a 64-bit host |
+| --- | --- | --- |
+| Work | Maximum four-digit base-12 number | Default and 22,619 units abstain. Exactly 22,620 prefix visits give 20,735. |
+| Table bytes | Enumerate positive triples of cubes through the first cube sum | 1,151 bytes abstain. At 1,152 bytes the minimum is 6. |
+| Workers | Enumerate two disjoint ordered triples of sum 15 among 1 through 9 and permute within triples | One and up to two workers both count 2,592 orderings in 155 units. |
+
+The storage threshold is measured again on each platform. In the previous
+release a request for 25,000 units stopped at 16,384 on the first problem.
+The two other controls retain the original answers. The experiment also
+records the excluded range and the first table entry that did not fit.
+
 ## Can overlapping sums share counts of continuations?
 
 Run `nietslov run partial-sums --output totals` with Lean 4.37.1.

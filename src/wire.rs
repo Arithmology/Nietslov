@@ -796,7 +796,21 @@ pub fn parse_reduction(v: &V) -> Result<crate::reduction::Certificate> {
     Ok(c)
 }
 
+fn goal_resources(value: &V) -> Result<crate::goal::Resources> {
+    if value.is_object() {
+        parse(value)
+    } else {
+        Ok(crate::goal::Resources::with_work(size(value)?))
+    }
+}
+
 pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
+    if matches!(op, "verify" | "lean_source")
+        && args.get("budget").is_some()
+        && args["certificate"]["schema"] != crate::goal::SCHEMA
+    {
+        return Err("replay budgets require a goal certificate".into());
+    }
     let rows = &args["rows"];
     Ok(match op {
         "questions" => questions(args)?,
@@ -857,9 +871,9 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
             let problem = args["problem"].as_str().ok_or("expected a text problem")?;
             let scope =
                 optional(args, "scope", parse)?.unwrap_or(crate::goal::PartitionScope::Algorithm);
-            let budget = optional(args, "budget", size)?.unwrap_or(crate::goal::DEFAULT_BUDGET);
+            let budget = optional(args, "budget", goal_resources)?.unwrap_or_default();
             let check: bool = optional(args, "check", parse)?.unwrap_or(false);
-            let proof = crate::goal::partition_proof(problem, scope, budget)?;
+            let proof = crate::goal::partition_proof_with_resources(problem, scope, budget)?;
             let mut out = json!(proof);
             if check {
                 let key = match scope {
@@ -867,7 +881,7 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
                     crate::goal::PartitionScope::FirstPair => "subtotal_verified",
                     crate::goal::PartitionScope::Count => "count_verified",
                 };
-                out[key] = json!(proof.verify()?);
+                out[key] = json!(proof.verify_with_resources(budget)?);
             }
             out
         }
@@ -882,11 +896,17 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
             out
         }
         "construct" if args["problem"].is_string() => {
-            let budget = optional(args, "budget", size)?.unwrap_or(crate::goal::DEFAULT_BUDGET);
+            let limits = optional(args, "budget", goal_resources)?.unwrap_or_default();
             let problem = args["problem"].as_str().unwrap();
-            let d = match args.get("strategy") {
-                None => crate::goal::discover(problem, budget),
-                Some(s) if s == "direct" => crate::goal::discover_direct(problem, budget),
+            let d = match (args.get("strategy"), args["budget"].is_object()) {
+                (None, false) => crate::goal::discover(problem, limits.work),
+                (None, true) => crate::goal::discover_with_resources(problem, limits),
+                (Some(s), false) if s == "direct" => {
+                    crate::goal::discover_direct(problem, limits.work)
+                }
+                (Some(s), true) if s == "direct" => {
+                    crate::goal::discover_direct_with_resources(problem, limits)
+                }
                 _ => return Err("only the direct control is available for text requests".into()),
             };
             let mut answer = json!(d);
@@ -988,13 +1008,20 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
             }
             let c: crate::goal::Certificate = serde::Deserialize::deserialize(raw)
                 .map_err(|e: serde_json::Error| e.to_string())?;
+            let limits = optional(args, "budget", goal_resources)?;
             if op == "lean_source" {
-                return Ok(V::String(c.lean_source()?));
+                return Ok(V::String(match limits {
+                    Some(limits) => c.lean_source_with_resources(limits)?,
+                    None => c.lean_source()?,
+                }));
             }
             let verifier = args.get("verifier").map_or(Some("native"), V::as_str);
-            let valid = match verifier {
-                Some("native") => c.verify(),
-                Some("lean") => crate::lean::verify_goal(&c)?,
+            let valid = match (verifier, limits) {
+                (Some("native"), limits) => c.verify_native(limits)?,
+                (Some("lean"), None) => crate::lean::verify_goal(&c)?,
+                (Some("lean"), Some(limits)) => {
+                    crate::lean::verify_goal_with_resources(&c, limits)?
+                }
                 _ => return Err("expected verifier native or lean".into()),
             };
             json!({"problem":c.problem,"answer":c.answer,"verifier":verifier,"valid":valid})

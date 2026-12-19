@@ -189,6 +189,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::factored_search),
     },
     Experiment {
+        name: "resource-budgets",
+        title: "Can explicit work, storage and worker limits preserve exact answers?",
+        requires: &[],
+        native: Some(experiments::resource_budgets),
+    },
+    Experiment {
         name: "partial-sums",
         title: "Can overlapping sum constraints share exact counts of continuations?",
         requires: LEAN,

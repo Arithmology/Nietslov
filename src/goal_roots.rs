@@ -196,11 +196,14 @@ pub(super) fn candidates(
 }
 
 // No grid, candidate bound or search transcript is trusted on replay.
-pub(super) fn verify(p: &Problem, answer: &Answer) -> bool {
+pub(super) fn verify(p: &Problem, answer: &Answer, mut left: usize) -> Result<bool> {
     if branches::absolute(p) {
-        let mut left = super::DEFAULT_BUDGET;
-        return branches::quadratics(p, &mut left).as_ref() == Ok(answer);
+        return Ok(&branches::quadratics(p, &mut left)? == answer);
     }
+    Ok(verify_product(p, answer))
+}
+
+fn verify_product(p: &Problem, answer: &Answer) -> bool {
     if let Answer::RadicalPairs {
         variable,
         center,

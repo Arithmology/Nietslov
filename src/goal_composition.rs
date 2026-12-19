@@ -622,7 +622,7 @@ fn search(
         // Preserve room for a different representation if a nonlinear
         // intermediate is more expensive to project than its coordinates.
         let allowance = if plan == Plan::Shared && p.vars.len() > 2 {
-            (*left).min(DEFAULT_BUDGET / 4)
+            (*left).min((*left).max(DEFAULT_BUDGET) / 4)
         } else {
             *left
         };
@@ -729,7 +729,13 @@ pub(super) fn discover(
 }
 
 impl Composition {
-    pub(super) fn check(&self, text: &str, claimed: &Answer, emit: bool) -> Result<String> {
+    pub(super) fn check(
+        &self,
+        text: &str,
+        claimed: &Answer,
+        emit: bool,
+        mut left: usize,
+    ) -> Result<String> {
         let observation = read(text)?;
         if observation.moments != (self.plan == Plan::Moments) {
             return Err(INVALID.into());
@@ -738,7 +744,6 @@ impl Composition {
             if !self.steps.is_empty() {
                 return Err(INVALID.into());
             }
-            let mut left = DEFAULT_BUDGET;
             let (answer, proof) = moments::reduce(observation, &mut left, Some(claimed), emit)?;
             return if &answer == claimed {
                 Ok(proof)
@@ -755,7 +760,6 @@ impl Composition {
             target,
             ..
         } = observation;
-        let mut left = DEFAULT_BUDGET;
         if self.plan == Plan::Determined {
             let [step] = self.steps.as_slice() else {
                 return Err(INVALID.into());

@@ -21,7 +21,7 @@ pub(super) fn prepare(p: &Problem, domain: Domain) -> Option<Slice> {
     let width = end as usize + 1;
     let size = width.checked_pow((p.vars.len() - 1) as u32)?;
     let limit = crate::goal::DEFAULT_BUDGET;
-    if size > limit || size.saturating_mul(width) <= limit || p.rows[0].0.len() > 64 {
+    if size.saturating_mul(width) <= limit || p.rows[0].0.len() > 64 {
         return None;
     }
     integer_expr(&p.original[0]).ok()?;
