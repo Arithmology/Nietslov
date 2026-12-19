@@ -2628,6 +2628,66 @@ A weighted endpoint after reductions has no final `projection`. Its
 equalities have been added. Replay checks each equality before adding it.
 Lean derives these steps locally from the original assumptions.
 
+### Certifying optimal separation on a sphere
+
+```sh
+nietslov describe construct
+nietslov construct '{"problem":"Model real a,b,c,d,t; a^2+b^2=1; c^2+d^2=1; (a-c)^2+(b-d)^2>=t; maximum t"}'
+nietslov run spherical-distances --output distances
+```
+
+The example puts two points on a unit circle. The largest possible squared
+separation is 4. A `gram_extremum` answer contains the exact `value` and
+the normalized matrix `gram` of inner products in norm-equation order.
+For squared radius R and normalized inner product u, squared distance is
+2R(1 − u). This representation determines the configuration up to an
+orthogonal transformation. It also covers witnesses requiring radicals.
+
+The model must have n disjoint groups of d real coordinates with the same
+positive integer squared radius. Every pair must supply a sum of squared
+differences bounding the same target from above. Terms can be reordered
+and subtractions reversed. Edges to the first point label each axis.
+Other edges must agree and use each coordinate exactly once. A missing
+pair, an extra restriction or a mismatched axis invalidates this reduction.
+The target can be positive, nonnegative or real and can have a zero
+lower bound. Small dense models can fall back to the factored search
+after an unsuccessful direct attempt.
+
+For n ≤ d + 1 the squared norm of the sum of the unit vectors shows
+that some inner product is at least −1/(n−1). The centered simplex
+attains equality. For d + 1 < n ≤ 2d an affine dependence splits into
+equal convex combinations on disjoint supports. Taking their inner
+product shows that some pair has nonnegative inner product. Signed
+coordinate vectors attain zero as the largest off-diagonal entry.
+
+For n = d(d + 1) the search tries a fourth-degree bound. Write
+s = 1/√(d + 2), F(u) = (u + 1)(u + s)²(u − s), and let Mₖ sum
+the k-th powers of all ordered unit inner products, including the
+diagonal. Mₖ is the squared norm of the sum of the k-fold tensor powers.
+Cauchy–Schwarz against the identity gives M₂ ≥ n²/d. Contracting two
+indices of the cubic tensor gives M₃ ≥ M₁/d. The sum of the three
+pairings of four indices has squared norm 3d(d + 2) and inner product
+3n with the fourth tensor sum, so M₄ ≥ 3n²/(d(d + 2)). Consequently
+
+    Σ F(u) = M₄ + (1+s)(M₃ − s²M₁) + (s−s²)M₂ − s³n²
+           ≥ 2(1+s)n²/(d(d+2)) = n F(1).
+
+If every off-diagonal u were below s, all those terms would be
+nonpositive. Equality would force every such u to be −1 or −s,
+contradicting the affine-dependence argument. This is a special case
+of [polynomial bounds on spheres](https://arxiv.org/abs/math/0607446).
+
+To attain the bound, the engine searches for m = n/2 lines. It tries
+symmetric sign matrices S with zero diagonal and first row positive
+off the diagonal. It checks S² = (m−1)I + (m/d−2)√(d+2) S exactly.
+Then H = I + sS satisfies H² = (m/d)H. Symmetry and trace m give a
+positive semidefinite matrix of rank d. Taking both signs of each vector
+gives the full Gram matrix with largest off-diagonal entry s. The answer
+uses the positive root in strings such as `1/sqrt(5)`. Native replay
+checks the recorded signs, the full matrix and the exact value without
+enumerating alternatives. An exhausted search or missing construction
+leaves the maximum open. Factored certificates currently lack Lean export.
+
 ### Composing exact searches and one-sided deductions
 
 ```sh

@@ -225,6 +225,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::simplex_bounds),
     },
     Experiment {
+        name: "spherical-distances",
+        title: "Can a Gram matrix certify an optimal separation without prescribing coordinates?",
+        requires: &[],
+        native: Some(experiments::spherical_distances),
+    },
+    Experiment {
         name: "backward-questions",
         title: "Can the prover work backwards from a target to useful observations and bounds?",
         requires: LEAN,

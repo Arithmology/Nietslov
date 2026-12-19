@@ -190,7 +190,7 @@ pub(in crate::goal) fn sublevel(s: &str) -> Result<Problem> {
     }
 }
 
-pub(super) fn read(s: &str) -> Result<Problem> {
+pub(in crate::goal) fn read(s: &str) -> Result<Problem> {
     if s.len() > 2_097_152 || s.contains(['|', '@']) {
         return Err(LIMIT.into());
     }
