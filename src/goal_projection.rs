@@ -174,6 +174,16 @@ pub(super) fn discover(p: &Problem, left: &mut usize) -> Result<(Answer, Project
             spend(left, p.len() + 1)?;
             row.f = p;
             row.weights[i].insert(vec![0; n + 1], Q::one());
+            // Once two reducers can compete, prefer cancellation without
+            // multiplication on the original givens. Substituting a linear
+            // row first can expand a shared nonlinear term unnecessarily.
+            if basis.len() >= 2 && i + 1 < size && !row.f.is_empty() {
+                if let Some(b) = basis.iter().find(|b| b.lead() == row.lead()) {
+                    spend(left, 1)?;
+                    let scale = -row.f.last_key_value().unwrap().1;
+                    row.update(b, &vec![0; n + 1], &scale, left)?;
+                }
+            }
         } else if let Some((i, j)) = pending.pop_front() {
             spend(left, 1)?;
             let a: &Row = &basis[i];
@@ -710,10 +720,14 @@ pub(super) const FIELD: &str = concat!(
 pub(super) const HEADER: &str =
     "import Std\nset_option maxHeartbeats 16000000\nset_option maxRecDepth 8192\n";
 
-fn render(poly: &Sparse, n: usize) -> String {
+fn render(poly: &Sparse, n: usize, scale: &Int) -> Result<String> {
     let mut s = String::from("0");
     for (m, c) in poly {
-        s += &format!(" + ({c} : K)");
+        if scale.is_one() {
+            s += &format!(" + ({c} : K)");
+        } else {
+            s += &format!(" + ({} : K)", number(c)? * scale);
+        }
         for (i, d) in m.iter().enumerate() {
             if *d != 0 {
                 let x = if i == n { "t".into() } else { format!("v{i}") };
@@ -721,7 +735,7 @@ fn render(poly: &Sparse, n: usize) -> String {
             }
         }
     }
-    s
+    Ok(s)
 }
 
 impl Projection {
@@ -731,20 +745,34 @@ impl Projection {
         n: usize,
         values: &[String],
         extra: &str,
-    ) -> String {
+    ) -> Result<String> {
+        // Clear multiplier denominators once, before Lean expands the
+        // identity. Keep the rational form if the common scale is too wide.
+        let mut scale = Int::one();
+        for (_, c) in self.multipliers.iter().flatten() {
+            if c.contains('/') {
+                scale = scale.lcm(number(c)?.denom());
+                if scale.bits() > 1024 {
+                    scale = Int::one();
+                    break;
+                }
+            }
+        }
         let sum = eq
             .iter()
             .zip(&self.multipliers)
-            .map(|(f, w)| format!("({}) * ({f})", render(w, n)))
-            .collect::<Vec<_>>()
+            .map(|(f, w)| Ok(format!("({}) * ({f})", render(w, n, &scale)?)))
+            .collect::<Result<Vec<_>>>()?
             .join(" + ");
-        let mut product = String::from("(1 : K)");
+        let mut product = format!("({scale} : K)");
         for (r, k) in self.factors(values) {
             product += &format!(" * (t - ({r} : K)) ^ {k}");
         }
         // Long multiplier sums can exhaust grind's default ring limit even
         // when the identity itself was cheap to discover.
-        format!("have ident : {product}{extra} = {sum} := by grind (ringSteps := 500000)")
+        Ok(format!(
+            "have ident : {product}{extra} = {sum} := by grind (ringSteps := 500000)"
+        ))
     }
 
     pub(super) fn lean(&self, p: &Problem, a: &Answer) -> Result<String> {
@@ -766,7 +794,7 @@ impl Projection {
             let scale = q.scale.lean();
             let graph = format!("(t * {scale} - {query})");
             eq.push(graph.clone());
-            let identity = self.identity(&eq, n, values, "");
+            let identity = self.identity(&eq, n, values, "")?;
             let split = if eq.len() == 2 {
                 String::new()
             } else {
@@ -906,7 +934,7 @@ impl Projection {
                 format!("  intro guard\n{positivity}  have cases : {cases} := by grind\n")
             }
         };
-        let identity = self.identity(&eq, n, values, &extra);
+        let identity = self.identity(&eq, n, values, &extra)?;
         let proof = format!("by\n{proof}  {identity}\n  rintro ⟨{names}⟩\n  simp only [*] at ident\n{branch}  grind");
         let order = if !guarded && self.quadratic.is_none() {
             ""

@@ -927,6 +927,10 @@ For a quadratic in two unknowns, discriminant endpoints can suggest
 integer slices to search for a witness. Failure to find a point supplies
 no evidence against a value.
 
+When several given equations have the same leading monomial, direct
+cancellation can expose a lower-degree equation before substitution.
+The solver tracks the linear combination in the original coordinates.
+
 The optional `projection` field of a goal certificate supplies a polynomial
 identity. Let fᵢ be the left side minus the right side of each given
 equality, followed by t minus the requested expression. Each entry
@@ -1387,6 +1391,11 @@ echo '{"operation":"construct","problem":"Determine r*s given r+s=1 over nonnega
 ```
 
 Append `over 0..N` for one inclusive range applying to every variable.
+For large affine counts with this range, a row whose last variable has
+coefficient ±1 fixes that variable from earlier choices. Lean proves the
+shorter enumeration gives exactly the original list, including when a
+forced value falls outside the range. This affects proof cost only.
+
 For a sum of three positive unit fractions equal to a positive rational,
 `Count` sorts the denominators a ≤ b ≤ c. For a right side m/n the bounds
 are ma ≤ 3n and (ma − n)b ≤ 2na. The remaining fraction forces c.
