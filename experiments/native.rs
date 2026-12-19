@@ -200,6 +200,8 @@ mod finite_goals;
 mod finite_observations;
 #[path = "goal_discovery.rs"]
 mod goal_discovery;
+#[path = "hidden_relations.rs"]
+mod hidden_relations;
 #[path = "histories.rs"]
 mod histories;
 #[path = "implications.rs"]
@@ -281,6 +283,7 @@ pub use finite_expressions::study as finite_expressions;
 pub use finite_goals::study as finite_goals;
 pub use finite_observations::study as finite_observations;
 pub use goal_discovery::study as goal_discovery;
+pub use hidden_relations::study as hidden_relations;
 pub use histories::histories;
 pub use implications::implications;
 pub use implicit_quantities::study as implicit_quantities;

@@ -8,8 +8,12 @@ use num_traits::{One, Zero};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
 
+#[path = "goal_correlation.rs"]
+mod correlation;
 #[path = "goal_quadratic.rs"]
 mod quadratic;
+#[path = "goal_relations.rs"]
+pub(super) mod relations;
 pub use quadratic::QuadraticWitness;
 type Powers = Vec<usize>;
 type Poly = BTreeMap<Powers, Q>;

@@ -1925,3 +1925,15 @@ member to vanish and xy = S²/6. Inverting the contrasts constructs the
 attaining coordinates. The other controls test polynomial square identities,
 linear objectives on orthogonal frames and dual weights for a dense system
 of inequalities. Every answer requires equality at an admissible point.
+
+## Can hidden relations determine an observation?
+
+Run `nietslov run hidden-relations --output relations` with Lean 4.37.1
+on PATH. The [study](hidden_relations.rs) compares twelve requests.
+The original 0.2.6 release answers one. Eight now have native and Lean
+certificates. Two weighted sums change the declaration order. Two cubics
+reverse the sign of a root. Two complete correlations ask for different
+observations and require all signs and scales. Removing the guard from
+either cancellation, inconsistent data and an incomplete correlation
+give four abstentions. Replay the first result with
+`nietslov verify --verifier lean - < relations/certificate0.json`.

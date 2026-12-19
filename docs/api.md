@@ -921,6 +921,19 @@ assignments. For the first request above the product is either −2 or 1,
 with infinitely many choices of x and y for either product.
 
 `Determine` still requires one common value and a nonempty solution set.
+A `relations` composition derives consequences from polynomial premises
+before introducing the observation. It can cancel factors with explicit
+nonzero guards and eliminate a coordinate from a single equation with a
+provably nonzero monomial coefficient. A constant remainder still requires
+an admissible witness. A pure cube with a rational root determines its
+coordinate over ordered fields.
+
+For a complete autocorrelation on two to five coordinates, `Image` can
+factor the product of the coefficient polynomial and its reversal.
+This path requires distinct rational reciprocal pairs and rational scales.
+It checks both signs for every choice and returns the sorted image.
+`nietslov run hidden-relations --output relations` exercises both paths.
+
 For unrestricted nonlinear equations, it first tries the original
 unlifted representation. If that does not settle the observation,
 it asks the same projection question as `Image` and accepts a singleton.
