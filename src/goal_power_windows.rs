@@ -53,10 +53,7 @@ impl Split {
         let base = size
             .checked_mul(size_of::<i128>() + 2 * size_of::<u32>())
             .ok_or(OVERFLOW)?;
-        let heads = (self.modulus.min(cap) as usize)
-            .checked_mul(size_of::<(i128, u32)>())
-            .ok_or(OVERFLOW)?;
-        usage.table(base.checked_add(heads).ok_or(OVERFLOW)?)?;
+        usage.table(base)?;
         charge(left, n)?;
         cap.checked_pow(self.exponent)
             .and_then(|v| v.checked_mul(*self.weights.iter().max().unwrap()))
@@ -81,6 +78,8 @@ impl Split {
             charge(left, n)?;
             let mut prev = vec![0u32; size];
             let mut cursor = vec![0u32; size];
+            let mut tables = usage.tables();
+            tables.reserve(base)?;
             let mut last = HashMap::new();
             for i in 1..=n {
                 if i % self.prime == 0 {
@@ -90,7 +89,11 @@ impl Split {
                 if i >= first as usize && (!odd || i % 2 == 1) {
                     cursor[i] = last.get(&(d * v % self.modulus)).copied().unwrap_or(0);
                 }
-                prev[i] = last.insert(c * v % self.modulus, i as u32).unwrap_or(0);
+                let head = last.entry(c * v % self.modulus);
+                if matches!(head, std::collections::hash_map::Entry::Vacant(_)) {
+                    tables.reserve(size_of::<(i128, u32)>())?;
+                }
+                prev[i] = std::mem::replace(head.or_default(), i as u32);
             }
             drop(last);
             let m = n / self.prime;
@@ -245,12 +248,9 @@ impl Index {
         let width = size_of::<[u32; 5]>();
         usage.table(base.checked_add(width).ok_or(OVERFLOW)?)?;
         let room = (usage.limits.table_bytes - base) / width;
-        let limit = 1usize
-            << room
-                .max(1)
-                .min(n.saturating_mul(2))
-                .min(u32::MAX as usize)
-                .ilog2();
+        // Keep the index linear in the box width. More intervals absorb
+        // small allowances, including an index with just one slot.
+        let limit = 1usize << room.min(n.saturating_mul(2)).min(u32::MAX as usize).ilog2();
         usage.table(base.checked_add(width * limit).ok_or(OVERFLOW)?)?;
         Ok(Self {
             bits: vec![0; limit],
