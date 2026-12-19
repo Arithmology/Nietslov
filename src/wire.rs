@@ -853,6 +853,16 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
             };
             json!({"problem":args["certificate"]["problem"],"verifier":verifier,"valid":valid})
         }
+        "draw_reduction" => {
+            let problem = args["problem"].as_str().ok_or("expected a text problem")?;
+            let reduction = crate::goal::draw_reduction(problem)?;
+            let check: bool = optional(args, "check", parse)?.unwrap_or(false);
+            let mut out = json!(reduction);
+            if check {
+                out["reduction_verified"] = json!(reduction.verify()?);
+            }
+            out
+        }
         "construct" if args["problem"].is_string() => {
             let budget = optional(args, "budget", size)?.unwrap_or(crate::goal::DEFAULT_BUDGET);
             let problem = args["problem"].as_str().unwrap();

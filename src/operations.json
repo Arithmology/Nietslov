@@ -29,6 +29,12 @@
     "returns": "Status found with a certificate proving whole progressions meet smaller progressions, or unknown. Through is the last fully processed start. Includes finished, work, drops, reduced and unresolved starts. No claim of global convergence. Application returns [rule index, smaller start] or null for each input.",
     "example": {"operation":"reduce","branches":[[1,0],[3,2]],"through":100,"depth":24,"extra":24}
   },
+  "draw_reduction": {
+    "required": ["problem"], "optional": ["check"],
+    "usage": "Supply a balanced full draw with one common sum. Set check to true to check the reduction theorem with Lean. This does not certify the number of representatives.",
+    "returns": "The original problem, forced total, number of eligible subsets, symmetry multiplicity and self-contained Lean source. With check, reduction_verified concerns only the reduction.",
+    "example": {"operation":"draw_reduction","problem":"Space draw a,b,c,d,e,f,g,h,j from 1..9; let t=a+b+c; where d+e+f=t & g+h+j=t & a+d+g=t & b+e+h=t & c+f+j=t & a+e+j=t & c+e+g=t; count"}
+  },
   "construct": {
     "reading": "Use budget 0 to inspect a translation before search. Omit grouping commas in prose. Commas in explicit lists separate entries.",
     "required": ["problem"], "optional": ["budget","strategy"],

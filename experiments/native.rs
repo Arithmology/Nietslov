@@ -184,6 +184,8 @@ mod conditioned_spaces;
 mod constructions;
 #[path = "definition_closure.rs"]
 mod definition_closure;
+#[path = "draw_reductions.rs"]
+mod draw_reductions;
 #[path = "equivalence.rs"]
 mod equivalence;
 #[path = "exact_observations.rs"]
@@ -285,6 +287,7 @@ pub use composed_observations::study as composed_observations;
 pub use conditioned_spaces::study as conditioned_spaces;
 pub use constructions::study as constructions;
 pub use definition_closure::study as definition_closure;
+pub use draw_reductions::study as draw_reductions;
 pub use equivalence::study as equivalence;
 pub use exact_observations::study as exact_observations;
 pub use exact_scalars::study as exact_scalars;

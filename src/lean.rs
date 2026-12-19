@@ -98,6 +98,11 @@ pub fn verify_operator(c: &crate::operator::Certificate) -> Result<bool> {
     verify_generated(&c.lean_source()?, "polynomial operator")
 }
 
+pub(crate) fn verify_draw_reduction(source: &str) -> Result<bool> {
+    require_toolchain()?;
+    verify_generated(source, "draw reduction")
+}
+
 pub fn verify_goal(c: &crate::goal::Certificate) -> Result<bool> {
     require_toolchain()?;
     verify_generated(&c.lean_source()?, "goal")

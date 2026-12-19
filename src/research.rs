@@ -171,6 +171,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::balanced_draws),
     },
     Experiment {
+        name: "draw-reductions",
+        title: "Can a reduction be certified before its residual count is known?",
+        requires: LEAN,
+        native: Some(experiments::draw_reductions),
+    },
+    Experiment {
         name: "partial-sums",
         title: "Can overlapping sum constraints share exact counts of continuations?",
         requires: LEAN,
@@ -572,6 +578,11 @@ fn proofs(dir: &Path, result: &Value) -> Result<()> {
     for (i, case) in cases.iter().enumerate() {
         if let Some(cert) = case.get("certificate").filter(|c| !c.is_null()) {
             export(dir, &i.to_string(), cert)?;
+        } else if let Some(reduction) = case.get("reduction") {
+            let source = reduction["source"]
+                .as_str()
+                .ok_or("missing reduction proof")?;
+            fs::write(dir.join(format!("Reduction{i}.lean")), source).map_err(|e| e.to_string())?;
         }
     }
     Ok(())

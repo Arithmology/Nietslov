@@ -32,6 +32,7 @@ mod space;
 pub(super) use list::{Order, SORT};
 pub(super) use scalar::{scalar_value, Check};
 pub(super) use space::Plan as Space;
+pub use space::{draw_reduction, DrawReduction};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(super) enum Expr {
