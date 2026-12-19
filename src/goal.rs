@@ -233,8 +233,29 @@ pub struct Clause {
     pub statements: Vec<String>,
 }
 
+/// Diagnostic evidence only. Both assignments satisfy the original model.
+#[derive(Debug, Serialize)]
+pub struct Counterexample {
+    pub points: [BTreeMap<String, String>; 2],
+    pub values: [String; 2],
+    /// A proposed feature on which the assignments agree, when found.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub same_on: Option<Vec<(Vec<usize>, String)>>,
+}
+
+#[derive(Debug, Default, Serialize)]
+pub struct ReductionSearch {
+    pub samples: usize,
+    pub candidates: usize,
+    pub refuted: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub counterexample: Option<Counterexample>,
+}
+
 #[derive(Debug, Serialize)]
 pub struct Discovery {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reduction_search: Option<ReductionSearch>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub resources: Option<ResourceUsage>,
     /// Structural reductions of a model beyond dense expansion limits.
@@ -645,7 +666,7 @@ fn automatic(problem: &str, usage: &mut ResourceUsage) -> Discovery {
     if attempt.as_ref().is_err_and(|e| e != "budget exhausted") && left > 0 {
         plan = CompositionPlan::Reductions;
         attempt = p
-            .reduce_target(&mut left, &mut result.trials)
+            .reduce_target(&mut left, &mut result.trials, &mut result.reduction_search)
             .map(|(answer, proof, chain)| {
                 projection = Some(proof);
                 reductions = chain;
@@ -772,6 +793,7 @@ fn direct_search(
     usage: &mut ResourceUsage,
 ) -> Discovery {
     let mut result = Discovery {
+        reduction_search: None,
         resources: None,
         factorization: None,
         goal: None,
