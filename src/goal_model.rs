@@ -10,6 +10,8 @@ use std::collections::BTreeMap;
 mod bounds;
 #[path = "goal_feasible.rs"]
 mod feasible;
+#[path = "goal_observables.rs"]
+mod observables;
 
 const INVALID: &str = "invalid model declaration";
 const DOMAIN: &str = "model domain violation";
@@ -868,6 +870,11 @@ pub(super) fn observation(body: &str) -> Result<(Problem, Goal, Expr)> {
 
 pub(super) fn declared(body: &str) -> Result<Problem> {
     let (m, goal) = statements(body)?;
+    if goal == "observables" {
+        let mut p = m.finish(None)?;
+        p.task = Goal::Observables;
+        return Ok(p);
+    }
     if let Some(request) = goal.strip_prefix("find ") {
         return m.finish(Some(request));
     }

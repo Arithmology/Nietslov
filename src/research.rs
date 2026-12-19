@@ -165,6 +165,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::observable_images),
     },
     Experiment {
+        name: "observable-basis",
+        title: "Which observations are fixed before a target is named?",
+        requires: LEAN,
+        native: Some(experiments::observable_basis),
+    },
+    Experiment {
         name: "matching-bounds",
         title: "Can two attained extrema determine an unresolved observation?",
         requires: LEAN,

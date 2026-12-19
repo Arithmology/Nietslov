@@ -41,6 +41,7 @@ pub enum Goal {
     Polynomial,
     Solutions,
     Determine,
+    Observables,
     Minimum,
     Maximum,
     Image,
@@ -77,6 +78,14 @@ pub enum Answer {
     },
     Unique {
         values: BTreeMap<String, String>,
+    },
+    /// Each (coefficients, value) is a constant linear observation.
+    /// The base point and one displacement per free column witness completeness.
+    Observables {
+        variables: Vec<String>,
+        basis: Vec<(Vec<String>, String)>,
+        free_columns: Vec<usize>,
+        points: Vec<Vec<String>>,
     },
     Determined {
         value: String,
@@ -562,9 +571,16 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
     {
         return result;
     }
-    let Ok(p) = parsed else { return result };
+    let Ok(mut p) = parsed else { return result };
     let mut left = budget - result.work;
-    match p.determine_by_bounds(&mut left, &mut result.trials, false) {
+    let mut plan = CompositionPlan::Bounds;
+    let mut attempt = p.determine_by_bounds(&mut left, &mut result.trials, false);
+    if attempt.as_ref().is_err_and(|e| e != "budget exhausted") && left > 0 && p.needs_observables()
+    {
+        plan = CompositionPlan::Observables;
+        attempt = p.observables(&mut left, &mut result.trials, false);
+    }
+    match attempt {
         Ok((answer, _)) => {
             result.reason = None;
             result.certificate = Some(Certificate {
@@ -574,7 +590,7 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
                 answer,
                 projection: None,
                 composition: Some(Composition {
-                    plan: CompositionPlan::Bounds,
+                    plan,
                     steps: vec![],
                 }),
             });
@@ -684,14 +700,22 @@ fn direct_search(problem: &str, parsed: &mut Result<Problem>, budget: usize) -> 
     result.clauses = std::mem::take(&mut p.clauses);
     let initial = budget.min(DEFAULT_BUDGET);
     let mut left = initial;
-    if roots::applies(p) {
-        let attempt = roots::discover(p, &mut left, &mut result.root_search);
+    if p.task == Goal::Observables || roots::applies(p) {
+        let attempt = if p.task == Goal::Observables {
+            p.observables(&mut left, &mut result.trials, false)
+                .map(|(answer, _)| answer)
+        } else {
+            roots::discover(p, &mut left, &mut result.root_search)
+        };
         result.work = initial - left;
         match attempt {
             Ok(answer) => {
                 result.certificate = Some(Certificate {
                     schema: SCHEMA.into(),
-                    composition: None,
+                    composition: (p.task == Goal::Observables).then_some(Composition {
+                        plan: CompositionPlan::Observables,
+                        steps: vec![],
+                    }),
                     projection: None,
                     problem: problem.into(),
                     depth: 0,
@@ -937,11 +961,14 @@ impl Certificate {
                 | CompositionPlan::Products
                 | CompositionPlan::Relations
                 | CompositionPlan::Bounds
+                | CompositionPlan::Observables
         ) {
-            let p = input::parse(&self.problem)?;
+            let mut p = input::parse(&self.problem)?;
             let mut left = DEFAULT_BUDGET;
             let (answer, source) = if proof.plan == CompositionPlan::Bounds {
                 p.determine_by_bounds(&mut left, &mut vec![], emit)?
+            } else if proof.plan == CompositionPlan::Observables {
+                p.observables(&mut left, &mut vec![], emit)?
             } else if proof.plan == CompositionPlan::Relations {
                 projection::relations::reduce(&p, &mut left, emit)?
             } else if proof.plan == CompositionPlan::Products {
@@ -965,6 +992,9 @@ impl Certificate {
             return Err("invalid goal witness".into());
         }
         let mut p = input::parse(&self.problem)?;
+        if p.task == Goal::Observables {
+            return Err("missing observable basis".into());
+        }
         if let Some(proof) = &self.projection {
             if self.depth != 0 || p.space.is_some() || p.periodic.is_some() {
                 return Err("invalid projection depth".into());
@@ -1099,6 +1129,7 @@ impl Certificate {
             | Answer::Nullspace { .. }
             | Answer::Inverse { .. }
             | Answer::Singular { .. } => return Err("missing matrix".into()),
+            Answer::Observables { .. } => return Err("missing observable basis".into()),
             Answer::Image { .. } => return Err("missing projection".into()),
             Answer::Count { .. } | Answer::Points { .. } => {
                 return Err("missing finite domain".into())
