@@ -774,8 +774,9 @@ multiplication explicitly. Division requires a nonzero constant divisor.
 Use powers from 1 to 32. Model, Theory and Space share the same scalar
 operations as Evaluate. Variance, dot products, determinants and traces
 accept polynomial entries. Order statistics, rounding, absolute value,
-square roots and natural-number operations require closed arguments
-except for [periodic observations](#periodic-observations).
+square roots and natural-number operations normally require known arguments.
+[Composed targets](#composed-observations), [finite spaces](#finite-spaces)
+and [periodic observations](#periodic-observations) can also use bound variables.
 For example, `Space x,y in 1..3; probability det([[x,1],[y,1]])=0`
 returns 1/3. An unsupported operation on a bound variable stays unresolved.
 
@@ -952,11 +953,28 @@ can project operands, condition later projections
 on earlier values and reject combinations that violate a linking equation.
 
 A `Model`, `Theory` or prose declaration can use the same scalar operations.
-For example, `Model integer x; x^2=9; find abs(x)` returns 3. The equations
-must force one value before additional restrictions are applied when
-using projection. The finite plan can also use those restrictions to
-exclude points. In either plan, an attaining example must satisfy every
-original condition, including integrality.
+For example, `Model integer x; x^2=9; find abs(x)` returns 3. For a bounded
+natural domain, the finite plan filters the points by every condition
+before evaluating a polynomial or scalar target. With integer coordinates,
+an affine lower bound that excludes −1 and every smaller integer also
+establishes nonnegativity. The original bound still applies.
+
+A projection can cover several possible inputs giving the same output.
+If that fails, a model can instead determine a single rational operand
+under its original restrictions. For example,
+`Model real z; z^2=576; z>0; find sqrt(z+1)` gives 5. The restriction
+excludes the negative root before taking the square root. Omitting
+`z>0` leaves the request unresolved. Rejecting one example alone cannot
+exclude a whole branch.
+
+The `determined` plan has one step. Its projection proves the operand
+has exactly one value and supplies an admissible assignment. The final
+calculation may use that value repeatedly. For example,
+`Model real r; r^2=26; find (r^2)/(r^2)` returns 1. Its quadratic
+witness establishes existence over the reals. The scalar calculation
+only uses 26. The same witness restrictions apply on replay. Native and
+Lean verification also check closed calculations in the premises, such
+as `Model real t; t^2=sqrt(625); find abs(t)`.
 
 A nonempty image requires a solution even for a component that
 contributes no operand.
@@ -967,7 +985,7 @@ Even `0*(1/x)` requires a proof that x cannot vanish.
 
 A depth-zero goal certificate may carry `composition` in place of
 `projection`. Its `plan` selects shared expressions, coordinates, a whole
-system, connected components or a finite integer index. Within each
+system, connected components, a finite integer index or a determined operand. Within each
 component coordinates follow their order of appearance in the givens.
 The `steps` list contains the ordered local images, examples and
 projection identities.

@@ -525,8 +525,10 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
     };
     result.goal = Some(observation.1);
     if let std::borrow::Cow::Owned(text) = reading {
-        result.interpretation = Some(text);
-        result.clauses = deferred.clauses;
+        if result.interpretation.is_none() {
+            result.interpretation = Some(text);
+            result.clauses = deferred.clauses;
+        }
     }
     if budget == 0 {
         result.reason = Some("budget exhausted".into());
@@ -702,6 +704,12 @@ fn prepare_observation<'a>(
     let parsed = input::prepare(text, deferred);
     let reading = if parsed.is_err() && deferred.text.as_deref().is_some_and(|s| s != text) {
         deferred.text.take().map(std::borrow::Cow::Owned)
+    } else if let Some(p) = parsed.as_ref().ok().filter(|p| p.filtered_domain()) {
+        Some(
+            p.interpretation
+                .clone()
+                .map_or(std::borrow::Cow::Borrowed(text), std::borrow::Cow::Owned),
+        )
     } else if text.len() <= 1024
         && (explicit_observation(text) || parsed.is_err() && text.trim().starts_with("Model "))
     {

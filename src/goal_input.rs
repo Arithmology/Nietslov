@@ -835,7 +835,6 @@ pub(super) fn observation(text: &str) -> Result<(Problem, Goal, Expr)> {
     let mut p = direct(&format!("Solve {givens}"))?;
     if p.task != Goal::Solutions
         || p.vars.is_empty()
-        || !p.checks.is_empty()
         || givens.contains(" over ") && p.finite.is_none()
     {
         return Err(SYNTAX.into());
@@ -852,7 +851,7 @@ pub(super) fn observation(text: &str) -> Result<(Problem, Goal, Expr)> {
         left: 48,
     };
     let e = r.sum()?;
-    if r.peek().is_some() || p.vars.len() != n || !p.checks.is_empty() {
+    if r.peek().is_some() || p.vars.len() != n {
         return Err(SYNTAX.into());
     }
     Ok((p, task, e))

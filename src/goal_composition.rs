@@ -37,6 +37,8 @@ pub enum Plan {
     Connected,
     /// Replay the bounded integer index instead of projection identities.
     Finite,
+    /// Prove a single rational operand under the original declarations.
+    Determined,
 }
 
 /// Entries are ordered by component, field and preceding values. The verifier
@@ -127,6 +129,25 @@ impl Expr {
             return Err(LIMIT.into());
         }
         Ok(q)
+    }
+
+    // Abstract every occurrence of the same polynomial operand. No other
+    // unknown may enter the scalar calculation, even in a cancelled term.
+    fn bind_operand(&mut self, field: &Expr) -> Result<()> {
+        if self == field {
+            *self = Self::Variable(0);
+            return Ok(());
+        }
+        match self {
+            Self::Number(_) => Ok(()),
+            Self::Power(x, _) => x.bind_operand(field),
+            Self::Apply(_, x, y) => {
+                x.bind_operand(field)?;
+                y.bind_operand(field)
+            }
+            Self::Scalar(_, xs) => xs.iter_mut().try_for_each(|x| x.bind_operand(field)),
+            _ => Err(INVALID.into()),
+        }
     }
 
     fn covered(&self, fields: &[Expr]) -> bool {
@@ -524,8 +545,44 @@ fn answer(task: Goal, values: Values) -> Result<Answer> {
     }
 }
 
+// An unrestricted image may include an excluded root, or lack a rational
+// example. Ask the original model for the operand itself in that case.
+// The projection must prove both uniqueness and attainment.
+fn operand(p: &mut Problem, mut target: Expr) -> Result<Expr> {
+    if p.task != Goal::Determine
+        || p.finite.is_some()
+        || !target.symbolic()
+        || !target.valid_observation()
+    {
+        return Err(INVALID.into());
+    }
+    let mut fields = vec![];
+    target.collect_fields((1 << p.vars.len()) - 1, &mut fields);
+    if fields.len() != 1 {
+        return Err(INVALID.into());
+    }
+    let field = fields.remove(0);
+    target.bind_operand(&field)?;
+    let (terms, den) = field.compile(p.vars.len())?;
+    p.target = Some((field, terms, den));
+    Ok(target)
+}
+
+impl Split {
+    fn apply(&self, expr: &Expr) -> Result<Answer> {
+        let ([value], [example]) = (self.values.as_slice(), self.examples.as_slice()) else {
+            return Err(INVALID.into());
+        };
+        let result = expr.evaluate(&[(Expr::Variable(0), projection::number(value)?)])?;
+        Ok(Answer::Determined {
+            value: result.to_string(),
+            example: example.clone(),
+        })
+    }
+}
+
 pub(super) fn discover(
-    (p, task, target): (Problem, Goal, Expr),
+    (mut p, task, target): (Problem, Goal, Expr),
     left: &mut usize,
 ) -> Result<(Answer, Composition)> {
     if p.finite.is_none() && p.original.len() == 1 && matches!(target, Expr::Variable(_)) {
@@ -569,9 +626,37 @@ pub(super) fn discover(
             reserve + remaining
         };
         match result {
-            Ok(values) => return Ok((answer(task, values)?, proof)),
+            Ok(values) => match answer(task, values) {
+                Ok(a) => return Ok((a, proof)),
+                Err(e) => {
+                    reason = e;
+                    break;
+                }
+            },
             Err(e) if e == "budget exhausted" && reserve == 0 => return Err(e),
             Err(e) => reason = e,
+        }
+    }
+    if task == Goal::Determine && (p.real_coordinates || !p.guards.is_empty()) {
+        if let Ok(expr) = operand(&mut p, target) {
+            match projection::discover(&p, left) {
+                Ok((Answer::Determined { value, example }, projection)) => {
+                    let step = Split {
+                        values: vec![value],
+                        examples: vec![example],
+                        projection,
+                    };
+                    return Ok((
+                        step.apply(&expr)?,
+                        Composition {
+                            plan: Plan::Determined,
+                            steps: vec![step],
+                        },
+                    ));
+                }
+                Err(e) if e == "budget exhausted" => return Err(e),
+                _ => (),
+            }
         }
     }
     Err(reason)
@@ -582,8 +667,37 @@ impl Composition {
         if self.steps.len() > MAX_STEPS {
             return Err(LIMIT.into());
         }
-        let (p, task, target) = input::observation(text)?;
+        let (mut p, task, target) = input::observation(text)?;
         let mut left = DEFAULT_BUDGET;
+        if self.plan == Plan::Determined {
+            let [step] = self.steps.as_slice() else {
+                return Err(INVALID.into());
+            };
+            let expr = operand(&mut p, target)?;
+            step.projection
+                .check_cover(&p, &step.values, &step.examples, &mut left)?;
+            let Answer::Determined { value, .. } = claimed else {
+                return Err(INVALID.into());
+            };
+            if &step.apply(&expr)? != claimed {
+                return Err(INVALID.into());
+            }
+            if !emit {
+                return Ok(String::new());
+            }
+            p.checks.push(input::Check::observation(
+                expr,
+                projection::number(&step.values[0])?,
+                projection::number(value)?,
+            ));
+            return step.projection.lean(
+                &p,
+                &Answer::Determined {
+                    value: step.values[0].clone(),
+                    example: step.examples[0].clone(),
+                },
+            );
+        }
         let mut lean = lean::Proof::default();
         let mut run = Run {
             plan: self.plan,

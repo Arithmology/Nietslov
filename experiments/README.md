@@ -1748,3 +1748,22 @@ per sweep of the original 889 changed from 50.23 to 49.96 ms. The added
 200 took 12.08 and 17.99 ms as work increased from 10,200 to 16,676 units.
 The combined sweep rose from 65.49 to 69.95 ms (6.8%). Proof checking
 and serialization are excluded.
+
+### Can the solver use what it has already proved?
+
+Run `nietslov run equivalence --output equivalents` with Lean 4.37.1.
+Version 0.2.4 adds 520 requests to the 1,089 above. For each k from 5
+through 24 the [experiment](equivalence.rs) checks four families.
+
+- Among natural pairs with x+y = k, x > k−2 and x ≠ k, only (k−1, 1)
+  remains. Compare x and xy with their absolute values. Restate the
+  domain with integer bounds, then exclude the last feasible pair.
+- The positive root of z² = (k²−1)² gives z+1 = k². Evaluate a square
+  root and reciprocal with and without a redundant absolute value.
+  Removing the sign condition leaves the square root undefined on one branch.
+- Give t² as k², a product, the square root of k⁴ or the square of a
+  binomial coefficient. Both signs give |t| = k. A negative radicand
+  must prevent an answer.
+- Put r² strictly between two consecutive squares at k²+1. Compare
+  the polynomial, its absolute value, its quotient by itself and its
+  floor. An integer declaration rules out both roots.

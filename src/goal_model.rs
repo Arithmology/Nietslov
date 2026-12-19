@@ -224,10 +224,17 @@ impl Problem {
         for g in &self.guards {
             match (&g.expr, g.test) {
                 (Expr::Variable(j), Test::Integer) => axes[*j].0 = true,
-                (_, Test::Nonnegative) => match axis(&g.terms) {
-                    Some((j, scale, None)) if scale.is_positive() => axes[j].1 = true,
-                    _ => extra = true,
-                },
+                (_, Test::Nonnegative | Test::Positive) => {
+                    // For an integer x, an increasing affine guard implies x >= 0
+                    // exactly when it excludes -1. Keep stronger guards as filters.
+                    if let Some((j, a, b)) = axis(&g.terms).filter(|(_, a, _)| a.is_positive()) {
+                        let strict = matches!(g.test, Test::Positive);
+                        axes[j].1 |= b.is_none_or(|b| b < a || strict && b == a);
+                        extra |= strict || b.is_some();
+                    } else {
+                        extra = true;
+                    }
+                }
                 _ => extra = true,
             }
         }
@@ -237,6 +244,12 @@ impl Problem {
     fn natural_axes(&self) -> (bool, bool) {
         let (axes, extra) = self.axes();
         (axes.into_iter().all(|(i, n)| i && n), extra)
+    }
+
+    pub(in crate::goal) fn filtered_domain(&self) -> bool {
+        self.task == Goal::Determine
+            && !self.guards.is_empty()
+            && self.natural_axes() == (true, true)
     }
 
     pub(in crate::goal) fn natural_domain(&self) -> bool {
@@ -799,12 +812,10 @@ pub(super) fn observation(body: &str) -> Result<(Problem, Goal, Expr)> {
         super::ReadMode::Deferred,
     )?;
     let mut p = m.finish(None)?;
-    let (natural, extra) = p.natural_axes();
-    if !p.checks.is_empty() || !target.symbolic() && (!natural || extra) {
-        return Err(INVALID.into());
-    }
-    if natural && super::Domain::Inferred.bounds(&p).is_ok() {
+    if p.natural_axes().0 && super::Domain::Inferred.bounds(&p).is_ok() {
         p.finite = Some(super::Domain::Inferred);
+    } else if !target.symbolic() {
+        return Err(INVALID.into());
     }
     Ok((p, Goal::Determine, target))
 }
