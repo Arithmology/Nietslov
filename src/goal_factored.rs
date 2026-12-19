@@ -266,7 +266,24 @@ pub(super) fn read(s: &str) -> Result<Problem> {
             _ => return Err(SYNTAX.into()),
         }
     };
+    // Plain axis counts and partial sums keep their own resource limits.
+    // Only use the graph when a computed input or a complete distinctness
+    // group actually contributes to the requested result.
+    if task == Goal::Count && (s.len() > 16384 || g.rows.len() > 512) {
+        return Err(LIMIT.into());
+    }
     g.compress();
+    if finite
+        && g.distinct.is_empty()
+        && !g
+            .rows
+            .iter()
+            .flat_map(|&(a, _, b)| [a, b])
+            .chain((task != Goal::Count).then_some(g.target))
+            .any(|id| !matches!(g.nodes[id], Node::Var(_) | Node::Num(_)))
+    {
+        return Err(LIMIT.into());
+    }
     if task == Goal::Minimum && g.domains.iter().all(|d| *d == Domain::Natural) {
         g.search = sublevel::Search::compile(&g);
     }

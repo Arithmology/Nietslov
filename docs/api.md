@@ -994,7 +994,9 @@ The graph accepts up to 2 MiB of input, 128 scalars, 65,536 comparisons
 and conjunctions. It supports integer constants, addition, subtraction,
 multiplication, positive integral powers up to 32, `max` and square
 determinants of order at most 12. Each independent axis has up to 4,096
-signed 32-bit entries with multiplicity. Finite enumeration must fit
+signed 32-bit entries with multiplicity. Finite graphs require a computed
+expression or complete distinctness group. Counts keep the 16,384-byte
+and 512-comparison limits. Finite enumeration must fit
 the remaining budget. Integer evaluation uses checked signed 128-bit
 arithmetic. The dense and specialized readers keep their existing limits.
 
