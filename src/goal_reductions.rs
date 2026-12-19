@@ -4,7 +4,7 @@ use super::{binary, feasible::charge, Expr, Goal, Int, Problem, Terms, Test, Q};
 use crate::goal::{projection, Answer, Projection, Reduction, Trial};
 use crate::goal::{Counterexample, ReductionSearch};
 use crate::{goal::projection::UNKNOWN, Result};
-use num_traits::{One, Zero};
+use num_traits::{One, Signed, Zero};
 
 type Feature = (Expr, Terms, Int);
 type Form = Vec<(Vec<usize>, String)>;
@@ -272,6 +272,87 @@ fn recorded(r: &Reduction, n: usize, left: &mut usize) -> Result<Feature> {
     Ok(q)
 }
 
+// A nonzero constant product transfers a known weak sign to a strict
+// sign on the other factor. Propagate along the product graph to closure.
+// Keep the derivations local, including when a new row exposes a product.
+impl Problem {
+    fn signs(&mut self, left: &mut usize, emit: bool) -> Result<String> {
+        let n = self.vars.len();
+        let mut edges = vec![vec![]; n];
+        for (ts, _) in &self.rows {
+            charge(left, 1)?;
+            let [(m, c), (powers, a)] = ts.as_slice() else {
+                continue;
+            };
+            if m.iter().any(|&d| d != 0)
+                || c.is_zero()
+                || a.is_zero()
+                || powers.iter().sum::<usize>() != 2
+            {
+                continue;
+            }
+            let mut vars = powers
+                .iter()
+                .enumerate()
+                .filter(|(_, d)| **d == 1)
+                .map(|(i, _)| i);
+            let (Some(i), Some(j)) = (vars.next(), vars.next()) else {
+                continue;
+            };
+            let same = a.is_positive() != c.is_positive();
+            edges[i].push((j, same));
+            edges[j].push((i, same));
+        }
+        let mut queue = std::collections::VecDeque::new();
+        let mut seen = vec![false; n];
+        for g in &self.guards {
+            charge(left, 1)?;
+            if !matches!(g.test, Test::Nonnegative | Test::Positive) || !g.den.is_positive() {
+                continue;
+            }
+            if let Some((i, a, b)) = super::axis(&g.terms) {
+                if b.is_none_or(|x| !x.is_positive()) && !seen[i] {
+                    queue.push_back((i, a.is_positive()));
+                    seen[i] = true;
+                }
+            }
+        }
+        let mut steps = String::new();
+        let signed = |i, positive| {
+            if positive {
+                Expr::Variable(i)
+            } else {
+                binary('-', super::number(0), Expr::Variable(i))
+            }
+        };
+        while let Some((i, s)) = queue.pop_front() {
+            for &(j, same) in &edges[i] {
+                if seen[j] {
+                    continue;
+                }
+                let sign = s == same;
+                seen[j] = true;
+                queue.push_back((j, sign));
+                let expr = signed(j, sign);
+                let (terms, den) = expr.compile(n)?;
+                charge(left, terms.len() + 1)?;
+                if emit {
+                    let a = signed(i, s).lean();
+                    let b = expr.lean();
+                    steps+=&format!("  have sign{j} : 0 < {b} := by\n    by_cases h : 0 < {b}\n    · exact h\n    · have hp : 0 < {a} * {b} := by grind\n      have hn := Lean.Grind.OrderedRing.mul_nonneg (a := {a}) (b := -{b}) (by grind) (by grind)\n      grind\n");
+                }
+                self.guards.push(super::Guard {
+                    expr,
+                    test: Test::Positive,
+                    terms,
+                    den,
+                });
+            }
+        }
+        Ok(steps)
+    }
+}
+
 const MAX_STEPS: usize = 4;
 const INVALID: &str = "invalid reduction chain";
 
@@ -319,6 +400,20 @@ impl Problem {
             report.insert(ReductionSearch::default()),
         )?;
         let mut chain = vec![];
+        let guards = self.guards.len();
+        self.signs(left, false)?;
+        if guards != self.guards.len()
+            && self
+                .target
+                .as_ref()
+                .is_some_and(|(_, ts, _)| super::bounds::affine(ts))
+        {
+            match projection::discover(self, left) {
+                Ok((a, proof)) if supported(&proof) => return Ok((a, proof, chain)),
+                Err(e) if e == "budget exhausted" => return Err(e),
+                _ => (),
+            }
+        }
         // Newly proved rows can settle a question that was previously open.
         // Consume each successful direction once, always retrying the goal first.
         while chain.len() < MAX_STEPS {
@@ -340,6 +435,7 @@ impl Problem {
             let q = questions.remove(i);
             let terms = form(&q);
             self.append_fact(q.0, &value, left)?;
+            self.signs(left, false)?;
             chain.push(Reduction {
                 terms,
                 value,
@@ -382,14 +478,18 @@ impl Problem {
         let Answer::Determined { value, example } = answer else {
             return Err(INVALID.into());
         };
-        if chain.is_empty() || chain.len() > MAX_STEPS || !supported(final_proof) {
+        if chain.len() > MAX_STEPS || !supported(final_proof) {
             return Err(INVALID.into());
         }
         self.eligible()?;
         let target = self.target.as_ref().ok_or(INVALID)?;
         let mut seen = std::collections::BTreeSet::from([direction(&target.1)]);
         let base = self.rows.len();
-        let mut steps = String::new();
+        let guards = self.guards.len();
+        let mut steps = self.signs(&mut left, emit)?;
+        if chain.is_empty() && guards == self.guards.len() {
+            return Err(INVALID.into());
+        }
         for r in chain {
             let q = recorded(r, self.vars.len(), &mut left)?;
             let key = direction(&q.1);
@@ -426,12 +526,14 @@ impl Problem {
             if emit {
                 steps += &format!("  have h{index} : {} = 0 := by\n    apply Lean.Grind.AddCommGroup.sub_eq_zero_iff.mpr\n  {}\n",self.original[index].lean(),local.replace('\n',"\n  "));
             }
+            steps += &self.signs(&mut left, emit)?;
         }
         final_proof.check(self, answer, &mut left)?;
         if !emit {
             return Ok(String::new());
         }
         steps += &self.local_identity(final_proof, value)?;
+        self.guards.truncate(guards);
         self.rows.truncate(base);
         self.original.truncate(base);
         let (params, claim, intro) = self.bound_context();
