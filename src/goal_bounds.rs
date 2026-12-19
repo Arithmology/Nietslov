@@ -18,6 +18,10 @@ mod balance;
 mod curved;
 #[path = "goal_fibre.rs"]
 mod fibre;
+#[path = "goal_separation.rs"]
+mod separation;
+#[path = "goal_sos.rs"]
+mod sos;
 #[path = "goal_symmetric.rs"]
 mod symmetric;
 
@@ -167,6 +171,88 @@ impl<'a> Frame<'a> {
         Ok(rows)
     }
 
+    // When elimination would generate too many pairs, use a small active
+    // basis. Factor its normals once for both the primal and dual problems.
+    fn vertex(&self, left: &mut usize) -> Result<Option<Answer>> {
+        let n = self.p.vars.len();
+        if n == 0 || self.query.len() != n + 2 || self.sources.len() < n {
+            return Ok(None);
+        }
+        let mut normals = vec![];
+        let mut rhs = vec![];
+        for source in &self.sources {
+            let mut row = vec![Q::zero(); n + 2];
+            source.add(&mut row, &Q::one());
+            rhs.push(-&row[0]);
+            normals.push(row.split_off(2));
+        }
+        let mut queries = vec![self.query[2..].to_vec()];
+        if self.p.task == Goal::Maximum {
+            for c in &mut queries[0] {
+                *c = -&*c;
+            }
+        }
+        for j in 0..n {
+            let mut unit = vec![Q::zero(); n];
+            unit[j] = Q::one();
+            queries.push(unit);
+        }
+        let mut ids: Vec<_> = (0..n).collect();
+        loop {
+            charge(left, n * n)?;
+            let rows: Vec<_> = ids.iter().map(|&j| normals[j].clone()).collect();
+            let basis = linear::factor(&rows, &queries)?;
+            if basis.ports.len() == n {
+                let mut inverse = basis.queries.into_iter().flatten();
+                let dual = inverse.next().ok_or(INVALID)?;
+                if ids.iter().zip(&dual).all(|(&j, x)| {
+                    !x.is_negative() || matches!(self.sources[j].origin, Origin::Equation(..))
+                }) {
+                    let b: Vec<_> = ids.iter().map(|&j| rhs[j].clone()).collect();
+                    let point: Vec<_> = inverse.map(|row| linear::project(&row, &b)).collect();
+                    if normals
+                        .iter()
+                        .zip(&rhs)
+                        .all(|(a, b)| linear::project(a, &point) >= *b)
+                        && self.p.satisfies(&point)
+                        && self.p.admissible(&point, left)?
+                    {
+                        let weights: Vec<_> = ids
+                            .into_iter()
+                            .zip(dual)
+                            .filter(|(_, w)| !w.is_zero())
+                            .map(|(i, w)| (i, w.to_string()))
+                            .collect();
+                        let answer = Answer::Extremum {
+                            value: self.at(&point).to_string(),
+                            example: self
+                                .p
+                                .vars
+                                .iter()
+                                .cloned()
+                                .zip(point.iter().map(ToString::to_string))
+                                .collect(),
+                            weights,
+                            identity: None,
+                        };
+                        self.check(&answer, left)?;
+                        return Ok(Some(answer));
+                    }
+                }
+            }
+            // Visit each subset as soon as its last row arrives.
+            let Some(j) =
+                (0..n).find(|&j| ids[j] + 1 < ids.get(j + 1).copied().unwrap_or(normals.len()))
+            else {
+                return Ok(None);
+            };
+            ids[j] += 1;
+            for (k, i) in ids[..j].iter_mut().enumerate() {
+                *i = k;
+            }
+        }
+    }
+
     fn at(&self, point: &[Q]) -> Q {
         let (_, target, den) = self.p.target.as_ref().unwrap();
         Problem::evaluate_terms(target, point) / den
@@ -271,6 +357,9 @@ impl Problem {
         left: &mut usize,
         trace: &mut Vec<Trial>,
     ) -> Result<Answer> {
+        if let Some(v) = separation::derive(self, left)? {
+            return Ok(v.answer(self));
+        }
         let f = Frame::new(self, left)?;
         let rows = f.constraints(left)?;
         let n = f.query.len();
@@ -317,6 +406,9 @@ impl Problem {
             true
         })?;
         if !found {
+            if let Some(answer) = f.vertex(left)? {
+                return Ok(answer);
+            }
             if let Some(v) = fibre::derive(self, left)? {
                 return Ok(v.answer(self));
             }
@@ -324,6 +416,9 @@ impl Problem {
                 return Ok(v.answer(self));
             }
             if let Some(v) = symmetric::vertex(self, left)? {
+                return Ok(v.answer(self));
+            }
+            if let Some(v) = sos::derive(self, left)? {
                 return Ok(v.answer(self));
             }
             return curved::derive(self, left)?.answer(self, left);
@@ -368,6 +463,10 @@ impl Problem {
             return Frame::new(self, left)?.check(a, left);
         };
         let expected = match id {
+            BoundIdentity::Separation => {
+                separation::derive(self, left)?.ok_or(INVALID)?.answer(self)
+            }
+            BoundIdentity::SumOfSquares => sos::derive(self, left)?.ok_or(INVALID)?.answer(self),
             BoundIdentity::FiniteImage => fibre::derive(self, left)?.ok_or(INVALID)?.answer(self),
             BoundIdentity::BalancedProduct => {
                 balance::derive(self, left)?.ok_or(INVALID)?.answer(self)
@@ -396,6 +495,11 @@ impl Problem {
             return Err(INVALID.into());
         };
         let mut left = crate::goal::DEFAULT_BUDGET;
+        if matches!(identity, Some(BoundIdentity::Separation)) {
+            return Ok(separation::derive(self, &mut left)?
+                .ok_or(INVALID)?
+                .proof(self));
+        }
         if matches!(identity, Some(BoundIdentity::FiniteImage)) {
             return Ok(fibre::derive(self, &mut left)?.ok_or(INVALID)?.proof(self));
         }
@@ -428,7 +532,13 @@ impl Problem {
         };
         claim += &format!(" → 0 ≤ {diff}");
         if identity.is_some() {
-            let steps = curved::derive(self, &mut left)?.proof(self, &diff);
+            let steps = if matches!(identity, Some(BoundIdentity::SumOfSquares)) {
+                sos::derive(self, &mut left)?
+                    .ok_or(INVALID)?
+                    .proof(self, &diff)
+            } else {
+                curved::derive(self, &mut left)?.proof(self, &diff)
+            };
             let proof = format!("by\n  intro guard{intro}\n{steps}");
             let theorem = self.guarded_theorem(a, &params, &claim, &proof)?;
             return Ok(format!(

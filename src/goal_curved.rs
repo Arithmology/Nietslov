@@ -131,6 +131,21 @@ fn tangent(p: &Problem, target: &Terms) -> Option<Bound> {
         scale = Q::one() / (step.abs() * &two);
     }
 
+    let squares = positive_squares(system, n)?;
+    for (j, m) in constraints.into_iter().zip(point.drain(n..)) {
+        residuals.push((j, m * &two));
+    }
+    Some(Bound {
+        point,
+        identity: Identity::Tangent {
+            squares,
+            residuals,
+            factor: scale,
+        },
+    })
+}
+
+fn positive_squares(mut system: Vec<Vec<Q>>, n: usize) -> Option<Vec<(Q, Vec<Q>)>> {
     // Exact LDLᵀ decomposition: require positive pivots and keep the
     // linear forms, so the verifier can check the sum of squares directly.
     let mut squares = Vec::new();
@@ -151,15 +166,110 @@ fn tangent(p: &Problem, target: &Terms) -> Option<Bound> {
         }
         squares.push((d, axis));
     }
-    for (j, m) in constraints.into_iter().zip(point.drain(n..)) {
-        residuals.push((j, m * &two));
+    Some(squares)
+}
+
+// Orthogonal frames. The positive square root of the objective's Gram
+// matrix supplies both a polar factor and the multipliers for a global
+// bound. Read the pairing from the bilinear row, independent of names.
+fn polar(p: &Problem, target: &Terms) -> Option<Bound> {
+    use crate::{linear::project, Int};
+    let n = p.vars.len();
+    if p.rows.len() != 3 || n < 4 || !affine(target) {
+        return None;
     }
+    let mut norms = Vec::new();
+    let mut pairs = Vec::new();
+    let mut cross = None;
+    for (i, (row, den)) in p.rows.iter().enumerate() {
+        let mut axes = vec![];
+        let mut origin = None;
+        let mut scale = None;
+        for (m, c) in row {
+            if m.iter().all(|&d| d == 0) {
+                origin = Some(-Q::new(c.clone(), den.clone()));
+                continue;
+            }
+            let q = Q::new(c.clone(), den.clone());
+            if scale.get_or_insert(q.clone()) != &q {
+                return None;
+            }
+            if m.iter().sum::<usize>() != 2 {
+                return None;
+            }
+            if let Some(j) = m.iter().position(|&e| e == 2) {
+                axes.push(j)
+            } else {
+                pairs.push((
+                    m.iter().position(|&d| d == 1)?,
+                    m.iter().rposition(|&d| d == 1)?,
+                ))
+            }
+        }
+        let k = scale?;
+        if let Some(offset) = origin {
+            if axes.len() + 1 != row.len() {
+                return None;
+            }
+            norms.push((i, offset / &k, k, axes));
+        } else if axes.is_empty() {
+            cross = Some((i, k));
+        } else {
+            return None;
+        }
+    }
+    let [(i, r, ki, x), (j, s, kj, y)] = norms.as_slice() else {
+        return None;
+    };
+    let (k, kk) = cross?;
+    if r != s || !r.is_positive() || x.len() + y.len() != n || pairs.len() * 2 != n {
+        return None;
+    }
+    let mut seen = vec![false; n];
+    for (u, v) in &mut pairs {
+        if y.contains(u) {
+            std::mem::swap(u, v)
+        }
+        if !x.contains(u) || !y.contains(v) || seen[*u] || seen[*v] {
+            return None;
+        }
+        seen[*u] = true;
+        seen[*v] = true;
+    }
+    let sign = if p.task == Goal::Minimum {
+        -Q::one()
+    } else {
+        Q::one()
+    };
+    let c = |i| {
+        coefficient(target, &crate::goal::coordinate(n, i)) * &sign / &p.target.as_ref().unwrap().2
+    };
+    let (a, b): (Vec<_>, Vec<_>) = pairs.iter().map(|&(u, v)| (c(u), c(v))).unzip();
+    let (aa, ab, bb) = (project(&a, &a), project(&a, &b), project(&b, &b));
+    let root = crate::goal::rational_root(&(&aa * &bb - &ab * &ab))?;
+    if root.is_zero() {
+        return None;
+    }
+    let d = crate::goal::rational_root(&((&aa + &bb + &root * Int::from(2)) * r))?;
+    let (l, m, h) = ((&aa + &root) / &d, ab / d.clone(), (&bb + root) / d);
+    let det = &l * &h - &m * &m;
+    let mut point = vec![Q::zero(); n];
+    let mut matrix = vec![point.clone(); n];
+    for ((u, v), (a, b)) in pairs.into_iter().zip(a.iter().zip(&b)) {
+        point[u] = (&h * a - &m * b) / &det;
+        point[v] = (&l * b - &m * a) / &det;
+        matrix[u][u] = l.clone();
+        matrix[v][v] = h.clone();
+        matrix[u][v] = m.clone();
+        matrix[v][u] = m.clone();
+    }
+    let two = Int::from(2);
     Some(Bound {
         point,
         identity: Identity::Tangent {
-            squares,
-            residuals,
-            factor: scale,
+            squares: positive_squares(matrix, n)?,
+            residuals: vec![(*i, l / ki), (*j, h / kj), (k, m * &two / kk)],
+            factor: Q::one() / two,
         },
     })
 }
@@ -227,6 +337,7 @@ pub(super) fn derive(p: &Problem, left: &mut usize) -> Result<Bound> {
         )?;
     }
     tangent(p, target)
+        .or_else(|| polar(p, target))
         .or_else(|| product(p, target))
         .ok_or_else(|| MISSING.into())
 }

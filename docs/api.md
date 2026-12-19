@@ -2170,3 +2170,22 @@ it explicitly. Before starting an archived study the runner checks
 the installed Rust binding against the CLI version and revision. A
 mismatch, a legacy runner or an unknown revision stops the run before
 it creates an evidence directory. Use matching builds from one revision.
+
+### Further extremum certificates
+
+`construct` uses the ordinary model grammar for all bounds. Inspect
+`separation_example`, `sum_of_squares_example` and `polar_example` through
+`nietslov describe construct`. The extremum gives an exact value and an
+attaining assignment. Native replay reconstructs the reduction. Lean checks
+the original bound and existence. A finite search for a point never proves
+a global bound on its own.
+
+* `separation` treats the scaled squared Vandermonde of four real variables
+  with fixed sum and squared norm. The assignment can contain nested radicals.
+* `sum_of_squares` certifies homogeneous quartics on diagonal ellipsoids
+  when a rational trial point and an exact low-rank square decomposition agree.
+* `tangent` also handles linear observations on two equal-length orthogonal
+  vectors with a nonsingular rational polar factor.
+* For affine problems with many inequalities an active basis can supply the
+  same weighted identity as direct elimination. Strict inequalities and every
+  other domain restriction still hold at the returned point.

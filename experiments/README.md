@@ -1902,3 +1902,21 @@ Work rose from 53,911 to 54,977 units. The new 520 took 114.24 and
 151.75 ms as work rose from 93,326 to 126,884 units. The combined sweep
 rose from 182.08 to 217.22 ms (19.3%). These timings exclude proof
 checking and serialization.
+
+## Can one representation prove a global bound and attain it?
+
+Run `nietslov run sharp-bounds --output sharp` with Lean 4.37.1 on PATH.
+The [study](sharp_bounds.rs) contains eleven controls. Seven have exact
+optima and four remove feasibility, attainment or closedness. The 0.2.6
+build abstained on all eleven. All seven optima now pass native and Lean
+verification. The four negative controls still receive no certificate.
+
+The two separation controls change the center, spread and normalization.
+After removing translation, three orthogonal contrasts have squares with
+fixed sum S. Subtract their least member. The remaining two values x and
+y satisfy x+y ≤ S. Writing a = x+y, the difference between a⁶ and
+108(xy(x−y))² factors as (a²−6xy)²(a²+12xy). Equality requires the least
+member to vanish and xy = S²/6. Inverting the contrasts constructs the
+attaining coordinates. The other controls test polynomial square identities,
+linear objectives on orthogonal frames and dual weights for a dense system
+of inequalities. Every answer requires equality at an admissible point.

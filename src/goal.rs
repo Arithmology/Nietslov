@@ -59,6 +59,8 @@ pub enum BoundIdentity {
     Tangent,
     Discriminant,
     SymmetricVertex,
+    SumOfSquares,
+    Separation,
     BalancedProduct,
     FiniteImage,
 }
