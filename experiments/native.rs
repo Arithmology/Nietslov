@@ -164,10 +164,14 @@ mod absence;
 mod affine_witnesses;
 #[path = "affine.rs"]
 mod arithmetic;
+#[path = "attained_optima.rs"]
+mod attained_optima;
 #[path = "auxiliary_questions.rs"]
 mod auxiliary_questions;
 #[path = "blindspots.rs"]
 mod blindspots;
+#[path = "certified_reductions.rs"]
+mod certified_reductions;
 #[path = "complete_roots.rs"]
 mod complete_roots;
 #[path = "composed_observations.rs"]
@@ -180,6 +184,8 @@ mod constructions;
 mod definition_closure;
 #[path = "equivalence.rs"]
 mod equivalence;
+#[path = "exact_observations.rs"]
+mod exact_observations;
 #[path = "exact_scalars.rs"]
 mod exact_scalars;
 #[path = "exploration.rs"]
@@ -204,6 +210,8 @@ mod implicit_quantities;
 mod induction;
 #[path = "interactions.rs"]
 mod interactions;
+#[path = "inverse_images.rs"]
+mod inverse_images;
 #[path = "joints.rs"]
 mod joints;
 #[path = "matrix_observations.rs"]
@@ -253,14 +261,17 @@ mod transfer;
 pub use absence::absence;
 pub use affine_witnesses::study as affine_witnesses;
 pub use arithmetic::arithmetic;
+pub use attained_optima::study as attained_optima;
 pub use auxiliary_questions::study as auxiliary_questions;
 pub use blindspots::blindspots;
+pub use certified_reductions::study as certified_reductions;
 pub use complete_roots::study as complete_roots;
 pub use composed_observations::study as composed_observations;
 pub use conditioned_spaces::study as conditioned_spaces;
 pub use constructions::study as constructions;
 pub use definition_closure::study as definition_closure;
 pub use equivalence::study as equivalence;
+pub use exact_observations::study as exact_observations;
 pub use exact_scalars::study as exact_scalars;
 pub use exploration::exploration;
 pub use expression_closure::study as expression_closure;
@@ -273,6 +284,7 @@ pub use implications::implications;
 pub use implicit_quantities::study as implicit_quantities;
 pub use induction::induction;
 pub use interactions::interactions;
+pub use inverse_images::study as inverse_images;
 pub use joints::joints;
 pub use matrix_observations::study as matrix_observations;
 pub use measured_objects::study as measured_objects;

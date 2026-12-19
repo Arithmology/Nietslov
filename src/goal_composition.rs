@@ -13,6 +13,8 @@ use std::collections::BTreeMap;
 
 #[path = "goal_composition_lean.rs"]
 mod lean;
+#[path = "goal_moments.rs"]
+mod moments;
 pub(super) use lean::{guards as scalar_guards, scalar_term, NATURAL_DEFS};
 
 const LIMIT: &str = "composition limit";
@@ -39,6 +41,12 @@ pub enum Plan {
     Finite,
     /// Prove a single rational operand under the original declarations.
     Determined,
+    /// Recover a multiset from a full sequence of power sums.
+    Moments,
+    /// Resolve signs of independent linear forms with determined squares.
+    SquareForms,
+    /// Propagate known products through a rank-one symmetric matrix.
+    Products,
 }
 
 /// Entries are ordered by component, field and preceding values. The verifier
@@ -70,7 +78,7 @@ impl Expr {
         }
     }
 
-    fn variables(&self) -> u16 {
+    pub(super) fn variables(&self) -> u16 {
         if let Self::Variable(i) = self {
             return 1 << i;
         }
@@ -285,6 +293,8 @@ impl Block {
             original,
             target: None,
             finite: None,
+            positive_rows: None,
+            quotient: None,
             space: None,
             real_coordinates: false,
             periodic: None,
@@ -633,10 +643,49 @@ fn search(
     Err(reason)
 }
 
+pub(super) struct Observation {
+    problem: Problem,
+    pub(super) task: Goal,
+    target: Expr,
+    moments: bool,
+}
+
+// Keep the real-domain qualifier tied to the only composition plan that
+// proves it. Search and replay must agree on the original domain.
+pub(super) fn read(text: &str) -> Result<Observation> {
+    let real_body = text.strip_suffix(" over the reals");
+    if real_body.is_some_and(|body| body.contains(" over ") || !super::explicit_observation(body)) {
+        return Err(INVALID.into());
+    }
+    let (problem, task, target) = input::observation(real_body.unwrap_or(text))?;
+    Ok(Observation {
+        problem,
+        task,
+        target,
+        moments: real_body.is_some(),
+    })
+}
+
 pub(super) fn discover(
-    (mut p, task, target): (Problem, Goal, Expr),
+    observation: Observation,
     left: &mut usize,
 ) -> Result<(Answer, Composition)> {
+    if observation.moments {
+        let (answer, _) = moments::reduce(observation, left, None, false)?;
+        return Ok((
+            answer,
+            Composition {
+                plan: Plan::Moments,
+                steps: vec![],
+            },
+        ));
+    }
+    let Observation {
+        problem: mut p,
+        task,
+        target,
+        ..
+    } = observation;
     if p.finite.is_none() && p.original.len() == 1 && matches!(target, Expr::Variable(_)) {
         return Err(INVALID.into());
     }
@@ -675,10 +724,31 @@ pub(super) fn discover(
 
 impl Composition {
     pub(super) fn check(&self, text: &str, claimed: &Answer, emit: bool) -> Result<String> {
+        let observation = read(text)?;
+        if observation.moments != (self.plan == Plan::Moments) {
+            return Err(INVALID.into());
+        }
+        if self.plan == Plan::Moments {
+            if !self.steps.is_empty() {
+                return Err(INVALID.into());
+            }
+            let mut left = DEFAULT_BUDGET;
+            let (answer, proof) = moments::reduce(observation, &mut left, Some(claimed), emit)?;
+            return if &answer == claimed {
+                Ok(proof)
+            } else {
+                Err(INVALID.into())
+            };
+        }
         if self.steps.len() > MAX_STEPS {
             return Err(LIMIT.into());
         }
-        let (mut p, task, target) = input::observation(text)?;
+        let Observation {
+            problem: mut p,
+            task,
+            target,
+            ..
+        } = observation;
         let mut left = DEFAULT_BUDGET;
         if self.plan == Plan::Determined {
             let [step] = self.steps.as_slice() else {

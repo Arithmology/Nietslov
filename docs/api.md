@@ -335,7 +335,7 @@ comparison with composition disabled.
 | --- | --- |
 | Evaluate, Compute, Calculate or Find | An exact rational value for a closed expression |
 | Expand or Simplify | Polynomial coefficients with their exponent vectors in first variable order, or a scalar |
-| Solve | A unique assignment, a complete list of rational roots with multiplicities, all assignments or the empty set |
+| Solve | A unique assignment, a complete set of rational roots or square preimages with multiplicities, all assignments or the empty set |
 | Factor | A scalar and primitive linear factors with multiplicities |
 | Sum *expression* for i=A..B | A polynomial in the upper endpoint, the empty-range result and a value when B is numeric |
 | Determine *expression* given *equations* | One value shared by all solutions and an example establishing existence |
@@ -618,19 +618,28 @@ undefined operation leaves the request unanswered. For this representation
 Lean checks domain conditions over the original position tuples in
 addition to the requested result.
 
+The native fold visits available positions directly. For total arithmetic
+and order statistics, it can discard a partial assignment as soon as a
+required polynomial comparison fails. It keeps all branches when an
+operation could be undefined. In either case it checks the original
+predicate on every surviving tuple.
+
 Use at most eight bound positions and 64 entries per range or list
 with signed 32-bit integer values. Polynomial expressions use explicit
 multiplication, positive integer powers and constant divisors. The
 [model limits](#relational-models) apply after expansion. Each atomic
-condition uses one equation slot. The compiled observation and its
+condition uses one equation slot in a model. Spaces on explicit axes
+can instead collect the operands of up to 32 comparisons, including
+those in the requested probability. The compiled observation and its
 constraints share a cap of 128 coefficients and output slots. Axis
 exponents are limited to 64. Exhaustion gives `unknown`.
 
 Native verification repeats the finite fold. Lean evaluates the
 original expressions independently over positions, checking replacement
 and order by their indices. The Lean exporter rejects requests exceeding
-16,384 cumulative Cartesian prefixes before filtering, including all
-raw prefixes of a draw. This is separate from the solver budget.
+16,384 cumulative prefixes before filtering. A draw counts prefixes of
+distinct positions. A pick counts only increasing position tuples.
+Equal entries at different positions remain distinct. This is separate from the solver budget.
 A native result can exceed this verification limit.
 
 ### Mathematical objects
@@ -843,12 +852,52 @@ identity and evaluates every premise and the objective at the witness.
 Lean proves the inequality over an ordered field and checks an exact
 rational assignment including any integer or disequality conditions.
 
-For extrema on integer coordinates (including naturals) the reader rounds a one-variable
-affine inequality inward to its equivalent closed integer bound. For
-example, `n<6` and `2*n<=11` both yield `n<=5`. This step precedes the
-weighted proof. The search treats distinct monomials as independent
-coordinates when deriving bounds. A relaxed endpoint must be attainable in the original
-model. Open endpoints, loose bounds, missing rational witnesses, unbounded
+Nonlinear proofs have empty `weights` and an `identity` field.
+`tangent` supports an affine objective on a definite ellipsoid,
+including cross terms and affine sections. The engine solves for the
+contact point and factors the quadratic form into positive squares.
+The same factorization proves a minimum of a positive definite quadratic
+or a maximum of a negative definite quadratic subject to affine equalities.
+The stationary point must also satisfy the original guards.
+`discriminant` bounds an affine function of the product of three
+coordinates when their sum and sum of pairwise products are fixed.
+It uses the squared product of pairwise differences. Both
+require an exact rational endpoint construction and an admissible
+witness. For example, `Model real x,y; 4*x^2+9*y^2=36; minimum 4*x`
+returns −12 at (−3,0).
+
+`symmetric_vertex` reduces a symmetric polynomial of degree at most six
+in three variables to a quadratic in their product when the first two
+elementary symmetric functions are known. The vertex must be the requested
+extremum and attainable at r, r + √d, r − √d with r the mean. The
+certificate includes those coordinates and checks the sign restrictions.
+
+`balanced_product` bounds a scaled and translated product of three
+nonnegative monomials with a fixed positive sum. Each has degree at most
+two. The solver constructs equality in the arithmetic–geometric mean
+inequality using the exponent matrix. It checks all three factors on a
+common square-root scale. This reduction requires three sign-restricted
+variables and a full-rank exponent matrix.
+
+`finite_image` substitutes a chain of polynomial definitions into a
+closing equation. It can remove factors forbidden by disequalities.
+If the observation satisfies a quadratic relation with two rational
+values, the optimum still needs a witness. This reduction uses a cubic
+factor shared with the selected level and coprime to every excluded
+condition. Repeated `root(...)` expressions in an example designate
+the same arbitrary real root of that cubic. The Lean theorem quantifies
+over ordered fields where every monic cubic has a root. As with the
+square-root property for radical witnesses, this real-field property
+is explicit in the theorem parameters.
+
+For extrema on integer coordinates (including naturals) the reader rounds a
+one-variable affine inequality inward to its equivalent closed integer bound.
+For example, `n<6` and `2*n<=11` both yield `n<=5`. This step precedes the
+weighted proof.
+
+The search treats distinct monomials as independent coordinates when
+deriving bounds. A relaxed endpoint must be attainable in the original
+model. Open endpoints, loose bounds, missing witnesses, unbounded
 objectives and exhausted resources can all give `unknown`. At most 128
 monomial coordinates and 256 bound pairs per elimination step are used
 within the shared budget. The solver spends work on coefficient entries,
@@ -874,6 +923,9 @@ with infinitely many choices of x and y for either product.
 For unrestricted nonlinear equations, it first tries the original
 unlifted representation. If that does not settle the observation,
 it asks the same projection question as `Image` and accepts a singleton.
+For a quadratic in two unknowns, discriminant endpoints can suggest
+integer slices to search for a witness. Failure to find a point supplies
+no evidence against a value.
 
 The optional `projection` field of a goal certificate supplies a polynomial
 identity. Let fᵢ be the left side minus the right side of each given
@@ -930,9 +982,27 @@ z² − square. It rejects a mismatch even when the displayed value is right.
 Lean proves the theorem over an ordered field with square roots of all
 nonnegative elements, a property of the reals. The theorem explicitly
 quantifies this property and checks nonnegativity before using it.
-The extension currently requires a `find` request, real scalar variables
-and polynomial equality constraints without additional guards. Unrestricted
+The extension also accepts `Determine … given … over the reals` and an
+explicit declaration such as `Real x,y satisfy x+y=6 and xy=7. Find x^2+y^2.`
+The declaration must cover exactly the variables in the request. Unknown
+point coordinates and nonnegative real variables admit a shared square
+root. When a coordinate must be nonnegative the checker requires a
+nonnegative offset and coefficient of the nonnegative root. For example,
+two distance equations can imply an affine constraint by cancellation
+while the shared distance is irrational. A restriction involving only
+fixed rational coordinates can be checked directly. Integer conditions
+still require a rational witness. Unrestricted
 `Determine` and `Image` retain the field-independent guarantee above.
+
+For `Determine 1/u+1/v given u+v=9; u*v=14 over the reals`, the result
+is 9/14. For a variable denominator, projection keeps the numerator N
+and denominator D of the requested expression and a product G of
+all divisor conditions, including those in the givens. The graph
+equation is G(tD−N) = 0. If a cleared solution makes any divisor zero
+then every t satisfies this equation there, so a finite covering
+identity is impossible. The engine can therefore abstain even if the
+answer would be unique after excluding those points. Lean checks
+definedness and the conclusion in the original expressions.
 
 ### Composed observations
 
@@ -994,6 +1064,31 @@ from the original request and preceding results. It checks the identities,
 tests every link and reconstructs the complete image and final witnesses.
 For the finite plan the steps are empty and replay rebuilds the index.
 Omitting a case or supplying an extra step invalidates the certificate.
+
+Three real reductions also use an empty `steps` array. The `moments`
+plan takes the first n power sums of n variables for 2 ≤ n ≤ 4.
+For a sum of the same rational function of each variable, the power
+sums fix the multiset. The witness supplies every root including repeats.
+Lean checks the annihilating polynomial and interpolates the function
+on its distinct roots, checking every denominator. A pole, an incomplete
+set of powers or failure to split the polynomial over the rationals
+prevents this reduction.
+
+For homogeneous quadratic forms set equal to constants, `square_forms`
+looks for independent signed sums of the coordinates whose squares follow
+from the equations and earlier products. This applies to two through four
+unrestricted real variables and polynomial targets of degree above two.
+Each step retains both signs of a positive rational square, takes zero
+once and excludes a negative square by order. Every admissible leaf must
+give the same answer and at least one must exist. Native replay reconstructs
+the basis and all branches. Lean proves the cases in the original variables.
+
+The `products` plan handles even powers with up to eight real variables.
+It recovers entries of the matrix M = xxᵀ by linear projection, then
+uses Mᵢⱼ Mₖₖ = Mᵢₖ Mⱼₖ at positive diagonal entries to determine more
+products. A consistent assignment with one square root per connected
+group must satisfy every original equation. Independent changes of sign
+within this construction preserve the reported even powers.
 
 Lean proves the original conclusion, including an assignment for each
 reported value. Polynomial covers use characteristic-zero fields. Targets
@@ -1130,8 +1225,24 @@ Rank and nullspace accept rectangular matrices. The other operations
 require square matrices. Each dimension is at most six, reduced to
 four for determinants, characteristic polynomials and eigenvalues.
 The ordinary expression limits also apply. Only determinants and
-traces allow unknown entries. For example, `Determine det([[u,v],[1,1]])
+traces allow unknown entries. Inside `trace` or `det`, an exponent from 1 through
+32 applies to the square matrix itself. A matrix of the same dimensions
+may then be added or subtracted. For instance
+`Evaluate trace([[1,2],[3,4]]^2)` returns 29. Expansion of the diagonal
+products shares a limit of 512 copied expression nodes.
+For example, `Determine det([[u,v],[1,1]])
 given u-v=11` has the value 11 while both entries remain free.
+
+For a free 3×3 real matrix a separate representation accepts nine distinct
+scalar names in a single declaration. Give the trace, trace of the square
+and either the determinant or trace of the cube as rational constants
+in any order. In the latter case Newton's identities recover the determinant.
+Repeat the same matrix
+in each expression. Run `nietslov describe construct` for `trace_power_example`.
+From these three invariants the characteristic polynomial determines a
+third-order recurrence for all power traces. A companion matrix witnesses
+the givens. Lean proves the recurrence for arbitrary matrix entries and
+checks the witness. The work charge is nine entries plus three per power.
 
 Rank and nullspace cost one unit per entry. Inversion also charges
 for the identity matrix. Polynomial goals use their existing budgets.
@@ -1225,10 +1336,47 @@ a·x and |a·x| is at most a plus the largest absolute nonleading coefficient.
 `root_search` records this scale and radius, index states, candidates and
 remaining degree. The index accepts degrees through 12 and a radius under
 2⁶⁴. Work counts states, addressed candidates and exact division attempts.
-If any nonconstant factor remains the result is `unknown`, including when
-some roots were found. Native verification uses exact division without
+If a factor remains, `Solve` also tests whether a shift makes the polynomial
+even. Its two highest coefficients determine the only possible center.
+All odd coefficients must vanish after translation. The polynomial in the
+squared distance must split completely into positive rational roots.
+An unresolved factor still gives `unknown`. Native verification of
+rational roots uses exact division without
 repeating the search. Lean checks the product identity, and for `Solve`
 also the equivalence between the equation and the stated solution set.
+
+```sh
+nietslov construct '{"problem":"Let g(z)=(z+2)^2-9. Solve g(g(w))=0 for w"}'
+```
+
+The optional `for w` must name the only variable of the equation. For
+`kind: square_preimages`, each pair [d,m] in `squares` denotes both
+center − √d and center + √d with multiplicity m per sign. The example
+returns center −2 and pairs [4,1] and [10,1]. Native replay multiplies the
+quadratic factors back in the original coordinate. Lean proves the exact
+factorization and both directions of the solution claim over any
+characteristic-zero field with square roots of nonnegative rationals,
+including the reals and the complex numbers.
+
+`Solve abs(t^2-6)=abs(t) over the reals` returns `quadratic_branches`.
+Each [center,square] in `branches` contributes both center ± √square
+to the union. Both the sum and difference must be quadratic with real
+roots. A repeated value denotes one member of the solution set.
+
+`Solve x^4-10*x^2+22=0` returns `nested_preimages`. Start at zero.
+For each entry d in `offsets`, replace every current value y by
+both signs of √(d + y). Finally add `center`. The offsets [3,5]
+give ±√(5 ± √3). The solver recovers monic quadratic layers from the
+coefficients, checks the complete product, and requires nondecreasing
+offsets at least two so all branches stay real. The current degree
+limit permits two or three layers. Both representations describe sets
+without multiplicities.
+
+For a degree-eight polynomial in a shifted variable, `radical_pairs`
+describes two quadratic factors in the squared coordinate. Each [a,d]
+in `pairs` contributes `center ± √(a ± √d)` with independent signs.
+The engine uses a cubic resolvent to find the factors. Verification
+multiplies them back and checks a > 0 and 0 < d < a² for each pair.
 
 ### Integer domains
 
@@ -1239,9 +1387,24 @@ echo '{"operation":"construct","problem":"Determine r*s given r+s=1 over nonnega
 ```
 
 Append `over 0..N` for one inclusive range applying to every variable.
+For a sum of three positive unit fractions equal to a positive rational,
+`Count` sorts the denominators a ≤ b ≤ c. For a right side m/n the bounds
+are ma ≤ 3n and (ma − n)b ≤ 2na. The remaining fraction forces c.
+The count restores distinct orders, including repeated denominators.
+Lean proves membership in the resulting list equivalent to the original
+predicate and checks its length and absence of duplicates.
+
+For other counts, `over positive integers` shifts each coordinate by one before
+inferring bounds. For example `Count 1/u+1/v=1/4 over positive integers`
+returns 5. Arithmetic can include division by a variable or a positive
+integer literal. The solver clears only divisors guaranteed positive.
+Lean checks the original rational equality on all successor coordinates
+before using the finite count. Trial bounds apply to the zero-based indices.
 With `over nonnegative integers`, the solver needs to prove an upper
-bound for each variable. It uses affine rows whose nonzero variable
-coefficients all have the same sign. It also checks equations of the
+bound for each variable. In a row whose nonconstant coefficients all
+have one sign, each pure power bounds its variable by an exact integer
+root. Mixed monomials can vanish and supply no such bound alone.
+The solver also checks equations of the
 form axy + bx + cy + d = 0 for distinct x and y with a ≠ 0. They imply
 (ax + c)(ay + b) = bc − ad. If the product is nonzero, its absolute
 value bounds both integer factors, including negative factors. A zero

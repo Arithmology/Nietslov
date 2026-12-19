@@ -64,7 +64,7 @@ fn parts(s: &str, separator: char) -> Result<Vec<&str>> {
 impl Predicate {
     fn parse(s: &str, rows: &mut Vec<String>, depth: usize) -> Result<Self> {
         Self::read(s, depth, &mut |a, b, op| {
-            if rows.len() >= 8 {
+            if rows.len() >= 32 {
                 return Err(LIMIT.into());
             }
             let index = rows.len();
@@ -291,8 +291,8 @@ pub(super) fn read(body: &str) -> Result<Problem> {
     rows.push(format!("find {query}"));
     // A named attribute must be computed from the bound positions. Never
     // assign arbitrary probability mass to an unresolved continuous input.
-    let expanded = theory::expand(&rows.join("; "), &names)?;
-    let (mut p, deferred) = match model::read(&expanded) {
+    let parsed = theory::expand(&rows.join("; "), &names).and_then(|s| model::read(&s));
+    let (mut p, deferred) = match parsed {
         Ok(p) => (p, None),
         Err(reason) if bare => {
             // A known period avoids even the finite-space distribution.
@@ -401,25 +401,34 @@ impl Step {
 type States = HashMap<(u64, Vec<Int>), u64>;
 
 impl Axis {
-    fn advance(&self, used: u64, j: usize) -> Option<u64> {
-        let bit = 1u64 << j;
-        match self.choice {
-            Choice::Draw if used & bit != 0 => return None,
-            Choice::Pick if bit <= used => return None,
-            _ => {}
-        }
-        Some(if self.last {
-            0
-        } else if self.choice == Choice::Pick {
-            bit
-        } else {
-            used | bit
+    fn choices(&self, used: u64) -> impl Iterator<Item = (usize, u64)> + '_ {
+        let all = u64::MAX >> (64 - self.values.len());
+        let mut available = all & !used;
+        std::iter::from_fn(move || {
+            if available == 0 {
+                return None;
+            }
+            let j = available.trailing_zeros();
+            available &= available - 1;
+            let next = if self.last {
+                0
+            } else if self.choice == Choice::Pick {
+                all & !available
+            } else {
+                used | (1u64 << j)
+            };
+            Some((j as usize, next))
         })
     }
 }
 
 impl Space {
-    fn distribution(&self, polys: &[&Terms], left: &mut usize) -> Result<(States, usize)> {
+    fn distribution(
+        &self,
+        polys: &[&Terms],
+        left: &mut usize,
+        early: &[Vec<(&Predicate, usize)>],
+    ) -> Result<(States, usize)> {
         if polys.len() + polys.iter().map(|p| p.len()).sum::<usize>() > 128 {
             return Err(LIMIT.into());
         }
@@ -438,14 +447,18 @@ impl Space {
         // are bounded by 2^48. The observation itself is arbitrary precision.
         let mut states = HashMap::from([((0, initial), 1u64)]);
         let mut visited = 1;
-        for axis in &self.axes {
+        for (i, axis) in self.axes.iter().enumerate() {
             let step = Step::prepare(axis, &mut terms, polys.len(), self.axes.len())?;
+            let filters = early.get(i).map_or(&[][..], Vec::as_slice);
             let mut next = HashMap::new();
             for ((used, row), weight) in states {
-                for j in 0..axis.values.len() {
+                for (j, mask) in axis.choices(used) {
                     *left = left.checked_sub(1).ok_or("budget exhausted")?;
-                    if let Some(mask) = axis.advance(used, j) {
-                        let child = step.apply(&row, j);
+                    let child = step.apply(&row, j);
+                    if filters
+                        .iter()
+                        .all(|(p, k)| p.test(&|_| child[*k].cmp(&Int::ZERO)))
+                    {
                         *next.entry((mask, child)).or_insert(0) += weight;
                     }
                 }
@@ -475,7 +488,7 @@ impl Space {
         let mut polys = vec![terms];
         polys.extend(p.rows.iter().map(|(ts, _)| ts));
         polys.extend(p.guards.iter().map(|g| g.finite().0));
-        let distribution = self.distribution(&polys, left)?;
+        let distribution = self.distribution(&polys, left, &[])?;
         self.aggregate(
             distribution,
             p.rows.len() + p.guards.len(),
@@ -580,10 +593,17 @@ impl Space {
     // Lean enumerates input positions independently. In particular it never
     // sees a native cache key, transition, multiplicity or feasible count.
     pub(in crate::goal) fn proof(&self, p: &Problem, a: &Answer) -> Result<String> {
-        // The independent verifier visits the uncompressed product.
+        // Each prefix of k picked positions occurs exactly once in
+        // increasing order. Count C(n,k) incrementally, per pick group.
         let (mut width, mut cost) = (1usize, 0usize);
         for a in &self.axes {
-            width *= a.values.len();
+            if a.choice == Choice::Pick {
+                width = width * a.values.len().saturating_sub(a.preceding) / (a.preceding + 1);
+            } else if a.choice == Choice::Draw {
+                width *= a.values.len().saturating_sub(a.preceding);
+            } else {
+                width *= a.values.len();
+            }
             cost += width;
             if cost > 16384 {
                 return Err("Lean enumeration limit".into());
@@ -658,24 +678,20 @@ impl Space {
     }
     fn enumerate(&self, mut list: String) -> String {
         for (i, axis) in self.axes.iter().enumerate().rev() {
-            if axis.preceding > 0 {
-                let cmp = if axis.choice == Choice::Pick {
-                    "<"
-                } else {
-                    "≠"
-                };
+            if axis.preceding > 0 && axis.choice == Choice::Draw {
                 let valid = (i - axis.preceding..i)
-                    .map(|j| format!("_j{j} {cmp} _j{i}"))
+                    .map(|j| format!("_j{j} ≠ _j{i}"))
                     .collect::<Vec<_>>()
                     .join(" ∧ ");
                 list = format!("if {valid} then ({list}) else []");
             }
             let v = format!("v{}", axis.coordinate);
             let name = if list.contains(&v) { &v } else { "_" };
-            list = format!(
-                "({:?} : List Rat).zipIdx.flatMap fun ({name}, _j{i}) => {list}",
-                axis.values
-            );
+            let mut domain = format!("({:?} : List Rat).zipIdx", axis.values);
+            if axis.choice == Choice::Pick && axis.preceding > 0 {
+                domain = format!("({domain}.drop (_j{} + 1))", i - 1);
+            }
+            list = format!("{domain}.flatMap fun ({name}, _j{i}) => {list}");
         }
         list
     }

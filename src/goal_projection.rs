@@ -89,11 +89,19 @@ fn generators(p: &Problem) -> Result<Vec<Poly>> {
         .map(|(s, d)| lift(s, d))
         .collect::<Result<Vec<_>>>()?;
     let mut target = lift(terms, &-den)?;
-    add(
-        &mut target,
-        super::coordinate(p.vars.len() + 1, p.vars.len()),
-        Q::one(),
-    )?;
+    if let Some(q) = &p.quotient {
+        let (ts, d) = &q.coefficients;
+        for (mut m, k) in lift(ts, d)? {
+            *m.last_mut().unwrap() = 1;
+            add(&mut target, m, k)?;
+        }
+    } else {
+        add(
+            &mut target,
+            super::coordinate(p.vars.len() + 1, p.vars.len()),
+            Q::one(),
+        )?;
+    }
     system.push(target);
     Ok(system)
 }
@@ -159,7 +167,10 @@ pub(super) fn discover(p: &Problem, left: &mut usize) -> Result<(Answer, Project
             f: Poly::new(),
             weights: vec![Poly::new(); size],
         };
-        if let Some((i, p)) = inputs.next() {
+        // Reduce the givens before adding a rational graph. Its leading
+        // powers can otherwise obscure smaller relations.
+        let defer = p.quotient.is_some() && inputs.len() == 1 && !pending.is_empty();
+        if let Some((i, p)) = (!defer).then(|| inputs.next()).flatten() {
             spend(left, p.len() + 1)?;
             row.f = p;
             row.weights[i].insert(vec![0; n + 1], Q::one());
@@ -215,7 +226,7 @@ pub(super) fn discover(p: &Problem, left: &mut usize) -> Result<(Answer, Project
 }
 
 // Convert a rational univariate to primitive integral coefficients.
-fn primitive(cs: &[Q]) -> questions::Poly {
+pub(super) fn primitive(cs: &[Q]) -> questions::Poly {
     let d = cs.iter().fold(Int::one(), |s, q| s.lcm(q.denom()));
     questions::primitive(cs.iter().map(|q| q.numer() * (&d / q.denom())).collect())
 }
@@ -224,6 +235,17 @@ fn candidates(cs: &[Q], left: &mut usize) -> Result<Vec<Q>> {
     spend(left, cs.len())?;
     match cs.len() {
         2 => Ok(vec![-&cs[0] / &cs[1]]),
+        3 if !cs[2].is_zero() => {
+            let center = -&cs[1] / (&cs[2] * Int::from(2));
+            let Some(d) = super::rational_root(&(&center * &center - &cs[0] / &cs[2])) else {
+                return Ok(vec![]);
+            };
+            if d.is_zero() {
+                Ok(vec![center])
+            } else {
+                Ok(vec![&center - &d, center + d])
+            }
+        }
         3..=13 => roots::candidates(&primitive(cs), left, &mut None),
         _ => Err(LIMIT.into()),
     }
@@ -262,6 +284,46 @@ fn specialize(
     Ok((!cs.is_empty()).then(|| (column.unwrap_or(0), cs)))
 }
 
+// A two-variable quadratic gives an interval for either coordinate
+// through the discriminant of the other. Try integral slices nearest
+// its endpoints. This only proposes witnesses, never excludes points.
+fn slices(f: &Poly, j: usize) -> Option<[Q; 2]> {
+    let mut coefficients: [[Q; 3]; 3] = Default::default();
+    let mut other = None;
+    for (m, c) in f {
+        let degree = m.iter().sum::<usize>();
+        if degree > 2 {
+            return None;
+        }
+        for (k, _) in m.iter().enumerate().filter(|(k, e)| *k != j && **e != 0) {
+            if other.replace(k).is_some_and(|i| i != k) {
+                return None;
+            }
+        }
+        coefficients[m[j]][degree - m[j]] = c.clone();
+    }
+    let [[c, b, a], [e, d, _], [g, _, _]] = coefficients;
+    let four = Int::from(4);
+    let poly = primitive(&[
+        &b * &b - &a * c * &four,
+        &b * &d * Int::from(2) - &a * e * &four,
+        &d * &d - a * g * four,
+    ]);
+    if poly[2].is_zero() {
+        return None;
+    }
+    let disc = &poly[1] * &poly[1] - &poly[0] * &poly[2] * Int::from(4);
+    if disc < Int::ZERO {
+        return None;
+    }
+    let r = disc.sqrt();
+    let den = &poly[2] * Int::from(2);
+    Some([
+        Q::from_integer((-&poly[1] - &r).div_ceil(&den)),
+        Q::from_integer((-&poly[1] + r).div_floor(&den)),
+    ])
+}
+
 fn witness(p: &Problem, basis: &[Row], point: &mut [Option<Q>], left: &mut usize) -> Result<bool> {
     let mut best: Option<(usize, Vec<Q>)> = None;
     for row in basis {
@@ -298,7 +360,18 @@ fn witness(p: &Problem, basis: &[Row], point: &mut [Option<Q>], left: &mut usize
     {
         // Heuristic values can witness existence only. Coverage always
         // follows from the separately verified polynomial identity.
-        (j, vec![Q::zero(), Q::one(), -Q::one()])
+        let mut seeds = vec![Q::zero(), Q::one(), -Q::one()];
+        for row in basis {
+            if let Some(pair) = slices(&row.f, j) {
+                for x in pair {
+                    if !seeds.contains(&x) {
+                        seeds.push(x)
+                    }
+                }
+                break;
+            }
+        }
+        (j, seeds)
     } else {
         return p.admits_optional(point, left);
     };
@@ -626,6 +699,14 @@ impl Projection {
     }
 }
 
+macro_rules! ordered_field {
+    () => {" {K : Type} [Lean.Grind.Field K] [Lean.Grind.IsCharP K 0] [LE K] [LT K] [Std.LawfulOrderLT K] [Std.IsLinearOrder K] [Lean.Grind.OrderedRing K]"};
+}
+pub(super) const ORDERED: &str = ordered_field!();
+pub(super) const FIELD: &str = concat!(
+    ordered_field!(),
+    " (squares : ∀ a : K, 0 ≤ a → ∃ z : K, z^2=a)"
+);
 pub(super) const HEADER: &str =
     "import Std\nset_option maxHeartbeats 16000000\nset_option maxRecDepth 8192\n";
 
@@ -680,6 +761,76 @@ impl Projection {
             .map(|e| format!("{e} = 0"))
             .collect::<Vec<_>>()
             .join(" ∧ ");
+        if let Some(q) = &p.quotient {
+            let r = values.first().ok_or(UNKNOWN)?;
+            let scale = q.scale.lean();
+            let graph = format!("(t * {scale} - {query})");
+            eq.push(graph.clone());
+            let identity = self.identity(&eq, n, values, "");
+            let split = if eq.len() == 2 {
+                String::new()
+            } else {
+                format!(
+                    "rcases h with ⟨{}⟩",
+                    (0..eq.len() - 1)
+                        .map(|i| format!("h{i}"))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            };
+            let given = q
+                .source
+                .iter()
+                .map(|e| format!("{} = 0", e.lean()))
+                .collect::<Vec<_>>()
+                .join(" ∧ ");
+            let defined = q
+                .guards
+                .iter()
+                .map(|e| format!("{} ≠ 0", e.lean()))
+                .collect::<Vec<_>>()
+                .join(" ∧ ");
+            let result = q.query.lean();
+            let (setup, point) = if let Some(w) = &self.quadratic {
+                w.lean(false)
+            } else {
+                (
+                    String::new(),
+                    p.vars
+                        .iter()
+                        .map(|name| format!("({}:K)", examples[0][name]))
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                )
+            };
+            let mut params=" {K : Type} [Lean.Grind.Field K] [Lean.Grind.IsCharP K 0] [LE K] [LT K] [Std.LawfulOrderLT K] [Std.IsLinearOrder K] [Lean.Grind.OrderedRing K]".to_owned();
+            if self.quadratic.is_some() {
+                params.push_str(" (squares : ∀ a : K, 0 ≤ a → ∃ z : K, z^2=a)");
+            }
+            let claim=format!("(∃ {vars} : K, {facts}) ∧ (∀ {vars} : K, ({facts}) → ({defined}) ∧ ({given}) ∧ {result} = ({r}:K)) ∧ (∀ {vars} : K, ({defined}) → ({given}) → ({facts}))");
+            let proof = format!(
+                "by
+  constructor
+  · {setup}refine ⟨{point}, ?_⟩
+    grind
+  constructor
+  · intro {vars} h
+    have graph : ∀ t : K, {graph} = 0 → t = ({r}:K) := by
+      intro t ht
+      {identity}
+      {split}
+      simp only [*] at ident
+      grind
+    have outside := graph (({r}:K) + 1)
+    have ok : {defined} := by grind (ringSteps := 500000)
+    have value := graph {result}
+    grind (ringSteps := 500000)
+  · intro {vars}
+    grind (ringSteps := 500000)"
+            );
+            let theorem = p.theorem(&params, &claim, &proof);
+            return Ok(format!("{HEADER}{theorem}\n#print axioms certified\n"));
+        }
         eq.push(format!("(t - {query})"));
         let names = (0..eq.len())
             .map(|i| format!("h{i}"))
@@ -719,10 +870,15 @@ impl Projection {
             format!("({}) → ", p.restrictions())
         };
         let mut claim = format!("(({facts} ∧ t - {query} = 0) → {guards}({possible}))");
+        let algebraic_guards = self.quadratic.is_some() && !p.guards.is_empty();
+        let mut attained = facts;
+        if algebraic_guards {
+            attained += &format!(" ∧ ({})", p.order_claim());
+        }
         let mut proof = String::new();
         for (x, r) in examples.iter().zip(values) {
             let (setup, point) = if let Some(q) = &self.quadratic {
-                q.lean()
+                q.lean(algebraic_guards)
             } else {
                 (
                     String::new(),
@@ -733,7 +889,7 @@ impl Projection {
                         .join(", "),
                 )
             };
-            claim = format!("(∃ {vars} : K, {facts} ∧ {query} = ({r} : K)) ∧ ({claim})");
+            claim = format!("(∃ {vars} : K, {attained} ∧ {query} = ({r} : K)) ∧ ({claim})");
             proof = format!("  constructor\n  · {setup}refine ⟨{point}, ?_⟩\n    grind\n{proof}");
         }
         let branch = if !guarded {
@@ -765,7 +921,11 @@ impl Projection {
         let params = format!(
             " {{K : Type}} [Lean.Grind.Field K] [Lean.Grind.IsCharP K 0]{order}{squares} ({vars} t : K)"
         );
-        let theorem = p.guarded_theorem(a, &params, &claim, &proof)?;
+        let theorem = if algebraic_guards {
+            p.theorem(&params, &claim, &proof)
+        } else {
+            p.guarded_theorem(a, &params, &claim, &proof)?
+        };
         Ok(format!("{HEADER}{theorem}\n#print axioms certified\n"))
     }
 }

@@ -6,11 +6,20 @@ use super::{
     Answer, Goal, Int, Problem, Terms, Test, Q,
 };
 use crate::{
-    goal::{coordinate, projection, Trial},
+    goal::{coordinate, projection, BoundIdentity, Trial},
     linear, Result,
 };
 use indexmap::IndexSet;
 use num_traits::{One, Signed, Zero};
+
+#[path = "goal_balance.rs"]
+mod balance;
+#[path = "goal_curved.rs"]
+mod curved;
+#[path = "goal_fibre.rs"]
+mod fibre;
+#[path = "goal_symmetric.rs"]
+mod symmetric;
 
 const LIMIT: &str = "bound projection limit";
 const INVALID: &str = "invalid observation bound";
@@ -169,6 +178,7 @@ impl<'a> Frame<'a> {
             value,
             example,
             weights,
+            identity: None,
         } = a
         else {
             return Err(INVALID.into());
@@ -307,7 +317,16 @@ impl Problem {
             true
         })?;
         if !found {
-            return Err(MISSING.into());
+            if let Some(v) = fibre::derive(self, left)? {
+                return Ok(v.answer(self));
+            }
+            if let Some(v) = balance::derive(self, left)? {
+                return Ok(v.answer(self));
+            }
+            if let Some(v) = symmetric::vertex(self, left)? {
+                return Ok(v.answer(self));
+            }
+            return curved::derive(self, left)?.answer(self, left);
         }
         let value = &point[1];
         let xs = &point[2..2 + self.vars.len()];
@@ -318,32 +337,83 @@ impl Problem {
                 .zip(xs.iter().map(ToString::to_string))
                 .collect()
         } else {
-            projection::attain(self, value, left)?
+            match projection::attain(self, value, left) {
+                Ok(point) => point,
+                // A loose relaxation can hide a genuine stationary point.
+                Err(e)
+                    if e != "budget exhausted"
+                        && self.affine()
+                        && !affine(&self.target.as_ref().ok_or(INVALID)?.1) =>
+                {
+                    return curved::derive(self, left)?.answer(self, left);
+                }
+                Err(e) => return Err(e),
+            }
         };
         let a = Answer::Extremum {
             value: value.to_string(),
             example,
             weights,
+            identity: None,
         };
         f.check(&a, left)?;
         Ok(a)
     }
 
     pub(in crate::goal) fn check_bound(&self, a: &Answer, left: &mut usize) -> Result<()> {
-        Frame::new(self, left)?.check(a, left)
+        let Answer::Extremum {
+            identity: Some(id), ..
+        } = a
+        else {
+            return Frame::new(self, left)?.check(a, left);
+        };
+        let expected = match id {
+            BoundIdentity::FiniteImage => fibre::derive(self, left)?.ok_or(INVALID)?.answer(self),
+            BoundIdentity::BalancedProduct => {
+                balance::derive(self, left)?.ok_or(INVALID)?.answer(self)
+            }
+            BoundIdentity::SymmetricVertex => {
+                symmetric::vertex(self, left)?.ok_or(INVALID)?.answer(self)
+            }
+            BoundIdentity::Tangent | BoundIdentity::Discriminant => {
+                curved::derive(self, left)?.answer(self, left)?
+            }
+        };
+        if &expected != a {
+            return Err(INVALID.into());
+        }
+        Ok(())
     }
 
     pub(in crate::goal) fn bound_lean(&self, a: &Answer) -> Result<String> {
-        let Answer::Extremum { value, weights, .. } = a else {
+        let Answer::Extremum {
+            value,
+            weights,
+            identity,
+            ..
+        } = a
+        else {
             return Err(INVALID.into());
         };
         let mut left = crate::goal::DEFAULT_BUDGET;
-        let f = Frame::new(self, &mut left)?;
+        if matches!(identity, Some(BoundIdentity::FiniteImage)) {
+            return Ok(fibre::derive(self, &mut left)?.ok_or(INVALID)?.proof(self));
+        }
+        if matches!(identity, Some(BoundIdentity::BalancedProduct)) {
+            return Ok(balance::derive(self, &mut left)?
+                .ok_or(INVALID)?
+                .proof(self));
+        }
+        if matches!(identity, Some(BoundIdentity::SymmetricVertex)) {
+            return Ok(symmetric::vertex(self, &mut left)?
+                .ok_or(INVALID)?
+                .proof(self));
+        }
         let vars = (0..self.vars.len())
             .map(|i| format!("v{i}"))
             .collect::<Vec<_>>()
             .join(" ");
-        let params=format!(" {{K : Type}} [Lean.Grind.Field K] [Lean.Grind.IsCharP K 0] [LE K] [LT K] [Std.LawfulOrderLT K] [Std.IsLinearOrder K] [Lean.Grind.OrderedRing K] ({vars} : K)");
+        let params = format!("{} ({vars} : K)", projection::ORDERED);
         let mut claim = self.order_claim();
         let mut intro = String::new();
         for (i, e) in self.original.iter().enumerate() {
@@ -357,6 +427,16 @@ impl Problem {
             format!("({value} : K) - {target}")
         };
         claim += &format!(" → 0 ≤ {diff}");
+        if identity.is_some() {
+            let steps = curved::derive(self, &mut left)?.proof(self, &diff);
+            let proof = format!("by\n  intro guard{intro}\n{steps}");
+            let theorem = self.guarded_theorem(a, &params, &claim, &proof)?;
+            return Ok(format!(
+                "{}{theorem}\n#print axioms certified\n",
+                projection::HEADER
+            ));
+        }
+        let f = Frame::new(self, &mut left)?;
         let mut rhs = "(0 : K)".to_string();
         let mut replacements = vec![];
         for (id, w) in weights {

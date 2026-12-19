@@ -77,7 +77,7 @@ fn trim(p: &mut Poly) {
 }
 
 // Euclidean remainder over Q, clearing denominators after each step.
-fn common(left: &[Int], right: &[Int], budget: &mut usize) -> Option<Poly> {
+pub(crate) fn common(left: &[Int], right: &[Int], budget: &mut usize) -> Option<Poly> {
     charge(budget, left.len().checked_add(right.len())?)?;
     let (mut a, mut b) = (left.to_vec(), right.to_vec());
     while b.len() > 1 {

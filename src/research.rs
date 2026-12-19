@@ -75,6 +75,30 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::relational_models),
     },
     Experiment {
+        name: "inverse-images",
+        title: "Can a change of coordinates preserve every admissible solution?",
+        requires: LEAN,
+        native: Some(experiments::inverse_images),
+    },
+    Experiment {
+        name: "attained-optima",
+        title: "Can the solver prove a bound and construct a point attaining it?",
+        requires: LEAN,
+        native: Some(experiments::attained_optima),
+    },
+    Experiment {
+        name: "certified-reductions",
+        title: "Which reductions preserve the observation and its domain?",
+        requires: LEAN,
+        native: Some(experiments::certified_reductions),
+    },
+    Experiment {
+        name: "exact-observations",
+        title: "Can an exact observation survive a change of representation?",
+        requires: LEAN,
+        native: Some(experiments::exact_observations),
+    },
+    Experiment {
         name: "finite-expressions",
         title: "Can a finite distribution retain the operands of an exact expression?",
         requires: LEAN,

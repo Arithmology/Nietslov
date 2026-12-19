@@ -43,7 +43,7 @@ fn a_factor_cannot_hide_a_free_coordinate_or_an_extra_term() {
     for s in [
         "x*y=0",
         "(x-1)*(y-2)=0",
-        "x*y+x+y= -1",
+        "x*y+x=0",
         "x*y=7; z=z",
         "x*y-x*z=1",
         "x*y+x^2=9",
@@ -61,6 +61,12 @@ fn a_factor_cannot_hide_a_free_coordinate_or_an_extra_term() {
         .replace("y*z=4", "y*z=0;z=z")
         .replace("x*y=6", "x*y=0");
     assert!(!c.verify());
+    // The product (x+1)(y+1)=0 supplies no bound. In the expanded
+    // equation the two pure terms bound both axes independently.
+    let mut empty = solved("Count x*y+x+y= -1 over nonnegative integers");
+    assert_eq!(json!(empty.answer)["count"], "0");
+    empty.answer = Answer::Count { count: "1".into() };
+    assert!(!empty.verify());
     assert_eq!(
         json!(solved("Count x*y=0; x+y=4 over nonnegative integers").answer)["count"],
         "2"
@@ -83,6 +89,7 @@ fn products_bound_existing_observations() {
 #[ignore = "requires pinned Lean"]
 fn lean_rederives_the_product_from_the_original_equation() {
     for q in [
+        "Count x*y+x+y= -1 over nonnegative integers",
         "Count 2*x*y+5*x-3*y=11 over nonnegative integers",
         "Solve (x-3)*(y-4)=-6 over nonnegative integers",
         "Image x+y given x*y=6 over nonnegative integers",

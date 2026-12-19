@@ -18,6 +18,8 @@ mod finite;
 mod input;
 #[path = "goal_projection.rs"]
 mod projection;
+#[path = "goal_square_forms.rs"]
+mod square_forms;
 pub use projection::{Projection, QuadraticWitness};
 #[path = "goal_roots.rs"]
 mod roots;
@@ -51,6 +53,16 @@ pub enum Goal {
     Integral,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BoundIdentity {
+    Tangent,
+    Discriminant,
+    SymmetricVertex,
+    BalancedProduct,
+    FiniteImage,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Answer {
@@ -72,6 +84,8 @@ pub enum Answer {
         value: String,
         example: BTreeMap<String, String>,
         weights: Vec<(usize, String)>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        identity: Option<BoundIdentity>,
     },
     Image {
         values: Vec<String>,
@@ -87,6 +101,29 @@ pub enum Answer {
     Roots {
         variable: String,
         roots: Vec<(String, usize)>,
+    },
+    /// Both signs of center ± sqrt(d) for each positive d, with multiplicity per sign.
+    SquarePreimages {
+        variable: String,
+        center: String,
+        squares: Vec<(String, usize)>,
+    },
+    /// Union of center ± sqrt(square), one pair per real quadratic branch.
+    QuadraticBranches {
+        variable: String,
+        branches: Vec<(String, String)>,
+    },
+    /// Start at zero and apply y ↦ ±sqrt(offset + y) in order, then add center.
+    NestedPreimages {
+        variable: String,
+        center: String,
+        offsets: Vec<String>,
+    },
+    /// Each (a,d) gives center ± √(a ± √d), both signs independent.
+    RadicalPairs {
+        variable: String,
+        center: String,
+        pairs: Vec<(String, String)>,
     },
     Factors {
         variable: String,
@@ -206,10 +243,21 @@ struct Problem {
     matrix: Option<input::Matrix>,
     calculus: Option<calculus::Operation>,
     finite: Option<finite::Domain>,
+    // Cleared residuals on successor coordinates, only for positive counts.
+    positive_rows: Option<Box<[input::Expr]>>,
+    quotient: Option<Box<input::Quotient>>,
     target: Option<(input::Expr, Terms, Int)>,
     vars: Vec<String>,
     original: Vec<input::Expr>,
     rows: Vec<(Terms, Int)>,
+}
+
+fn rational_root(q: &Q) -> Option<Q> {
+    if num_traits::Signed::is_negative(q) {
+        return None;
+    }
+    let s = Q::new(q.numer().sqrt(), q.denom().sqrt());
+    (&s * &s == *q).then_some(s)
 }
 
 fn coordinate(n: usize, i: usize) -> Vec<usize> {
@@ -235,6 +283,8 @@ impl Problem {
             matrix: None,
             calculus: None,
             finite: None,
+            positive_rows: None,
+            quotient: None,
             target: None,
             original: vec![],
             rows: vec![],
@@ -520,10 +570,10 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
     if result.certificate.is_some() || budget == 0 && result.goal.is_some() {
         return result;
     }
-    let Ok(observation) = input::observation(&reading) else {
+    let Ok(observation) = composition::read(&reading) else {
         return result;
     };
-    result.goal = Some(observation.1);
+    result.goal = Some(observation.task);
     if let std::borrow::Cow::Owned(text) = reading {
         if result.interpretation.is_none() {
             result.interpretation = Some(text);
@@ -613,11 +663,12 @@ fn direct_search(problem: &str, parsed: Result<Problem>, budget: usize) -> Disco
     // A nonlinear observation may have a finite image even when no
     // hidden coordinate is fixed. Keep the unlifted fast path, then
     // eliminate for the observation before any dense expansion.
-    let project = p.task == Goal::Image
+    let project = p.quotient.is_some()
+        || p.task == Goal::Image
         || (p.task == Goal::Determine
             && p.finite.is_none()
             && (!p.guards.is_empty() || !p.affine()));
-    let rounds = if p.task == Goal::Image {
+    let rounds = if p.quotient.is_some() || p.task == Goal::Image {
         0
     } else if project {
         1
@@ -656,6 +707,34 @@ fn direct_search(problem: &str, parsed: Result<Problem>, budget: usize) -> Disco
     }
 
     if project {
+        // A high-degree observation need not enter elimination when
+        // the quadratic givens already determine finitely many points.
+        if p.target
+            .as_ref()
+            .is_some_and(|(_, ts, _)| ts.iter().any(|(m, _)| m.iter().sum::<usize>() > 2))
+        {
+            let plan = square_forms::reduce(&p, &mut left, false)
+                .map(|(a, _)| (a, CompositionPlan::SquareForms))
+                .or_else(|_| {
+                    square_forms::products::reduce(&p, &mut left, false)
+                        .map(|(a, _)| (a, CompositionPlan::Products))
+                });
+            if let Ok((answer, plan)) = plan {
+                result.work = initial - left;
+                result.certificate = Some(Certificate {
+                    schema: SCHEMA.into(),
+                    problem: problem.into(),
+                    depth: 0,
+                    answer,
+                    projection: None,
+                    composition: Some(Composition {
+                        plan,
+                        steps: vec![],
+                    }),
+                });
+                return result;
+            }
+        }
         // Preserve the work budget of every existing projection. Only a
         // remaining, fully natural model may use the inferred integer box.
         let projected = match projection::discover(&p, &mut left) {
@@ -720,10 +799,98 @@ fn prepare_observation<'a>(
     (parsed, reading)
 }
 
+// Supply the affine combination explicitly. Direct elimination inside
+// the verifier can otherwise produce extremely deep proof terms.
+fn affine_identity(p: &Problem, value: &str, example: &BTreeMap<String, String>) -> Option<String> {
+    let (expr, ts, den) = p.target.as_ref()?;
+    let row = |ts: &Terms, den: &Int| -> Option<Vec<Q>> {
+        let mut a = vec![Q::zero(); p.vars.len() + 1];
+        for (m, c) in ts {
+            if m.iter().sum::<usize>() > 1 {
+                return None;
+            }
+            a[m.iter().position(|&x| x == 1).unwrap_or(p.vars.len())] =
+                Q::new(c.clone(), den.clone());
+        }
+        Some(a)
+    };
+    let rows = p
+        .rows
+        .iter()
+        .map(|(ts, d)| row(ts, d))
+        .collect::<Option<Vec<_>>>()?;
+    let Some(mut q) = row(ts, den) else {
+        // Keep polynomial evaluation separate from solving for the axes.
+        // Each coordinate is a separate, small obligation in the kernel.
+        let mut proof = "intro h\n".to_string();
+        let mut facts = vec![];
+        for (i, key) in p.vars.iter().enumerate() {
+            if ts.iter().any(|(m, _)| m[i] != 0) {
+                if !example.contains_key(key) || rows.is_empty() {
+                    return None;
+                }
+                proof += &format!("    have axis{i} : v{i}=({}:K) := by grind\n", example[key]);
+                facts.push(format!("axis{i}"));
+            }
+        }
+        if facts.is_empty() || crate::linear::nullspace(&rows).ok()?.free.len() != 1 {
+            return None;
+        }
+        return Some(format!(
+            "{proof}    clear h\n    rw [{}]\n    grind",
+            facts.join(",")
+        ));
+    };
+    *q.last_mut()? -= projection::number(value).ok()?;
+    // A constant identity needs no premises. Its rewrite would close
+    // the equality before the linear combination is simplified.
+    if q.iter().all(Zero::is_zero) {
+        return None;
+    }
+    let f = linear::factor(&rows, &[q]).ok()?;
+    let mut sum = "(0:K)".to_string();
+    let mut steps = String::new();
+    for (&i, w) in f.ports.iter().zip(f.queries[0].as_ref()?) {
+        if w.is_zero() {
+            continue;
+        }
+        sum += &format!(" + ({w}:K)*{}", p.original[i].lean());
+        steps += &format!("    rw [h{i}]\n");
+    }
+    let names = (0..rows.len())
+        .map(|i| format!("h{i}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let split = if rows.len() == 1 {
+        "intro h0".into()
+    } else {
+        format!("rintro ⟨{names}⟩")
+    };
+    // Rewrite the goal first. Rewriting the identity itself can erase
+    // its left side when the requested observation is one of the givens.
+    Some(format!("have idn : {} - ({value}:K) = {sum} := by grind (ringSteps := 500000)\n    {split}\n    apply Lean.Grind.AddCommGroup.sub_eq_zero_iff.mp\n    rw [idn]\n    clear idn\n{steps}    clear {}\n    grind",expr.lean(),names.replace(", "," ")))
+}
+
 impl Certificate {
     fn composed(&self, proof: &Composition, emit: bool) -> Result<String> {
         if self.schema != SCHEMA || self.depth != 0 || self.projection.is_some() {
             return Err("invalid composition header".into());
+        }
+        if matches!(
+            proof.plan,
+            CompositionPlan::SquareForms | CompositionPlan::Products
+        ) {
+            let p = input::parse(&self.problem)?;
+            let mut left = DEFAULT_BUDGET;
+            let (answer, source) = if proof.plan == CompositionPlan::Products {
+                square_forms::products::reduce(&p, &mut left, emit)?
+            } else {
+                square_forms::reduce(&p, &mut left, emit)?
+            };
+            if answer != self.answer || !proof.steps.is_empty() {
+                return Err("invalid square decomposition".into());
+            }
+            return Ok(source);
         }
         let reading = prepare_observation(&self.problem, &mut input::Deferred::default())
             .1
@@ -744,7 +911,7 @@ impl Certificate {
             proof.check(&p, &self.answer, &mut limit)?;
             return Ok(p);
         }
-        if p.task == Goal::Image {
+        if p.quotient.is_some() || p.task == Goal::Image {
             return Err("missing image identity".into());
         }
         if matches!(p.task, Goal::Minimum | Goal::Maximum) {
@@ -834,6 +1001,12 @@ impl Certificate {
         };
         let mut proof = "grind".to_string();
         let rhs = match &self.answer {
+            Answer::QuadraticBranches { .. }
+            | Answer::NestedPreimages { .. }
+            | Answer::RadicalPairs { .. } => return roots::branch_proof(&p, &self.answer),
+            Answer::SquarePreimages {
+                center, squares, ..
+            } => return roots::square_proof(&p, center, squares),
             Answer::Extremum { .. } => return Err("unexpected extremum".into()),
             Answer::Derivative { .. } | Answer::Antiderivative { .. } | Answer::Integral { .. } => {
                 return calculus::proof(&p, &self.answer)
@@ -875,8 +1048,11 @@ impl Certificate {
                     .map(|k| format!("({} : K)", example[k]))
                     .collect::<Vec<_>>()
                     .join(", ");
-                proof =
-                    format!("\n  constructor\n  · grind\n  · refine ⟨{witness}, ?_⟩\n    grind");
+                let argument =
+                    affine_identity(&p, value, example).unwrap_or_else(|| "grind".into());
+                proof = format!(
+                    "\n  constructor\n  · {argument}\n  · refine ⟨{witness}, ?_⟩\n    grind"
+                );
                 format!("({value} : K)")
             }
             Answer::Value { value } => format!("({value} : K)"),

@@ -180,12 +180,31 @@ pub(super) fn read(input: &str, deferred: &mut Option<String>) -> Option<Problem
         s
     };
     let mut facts = None;
+    let mut declared = None;
     let (mut verb, mut body) = s.split_once(' ')?;
     let leading = verb.to_ascii_lowercase();
     if matches!(leading.as_str(), "if" | "given" | "suppose" | "let") {
         let (given, request) = clause(body).ok()?;
         let given = given.strip_prefix("that ").unwrap_or(given);
         facts = Some(equations(given, leading == "let")?);
+        (verb, body) = request.split_once(' ')?;
+    } else if leading == "real" {
+        // Preserve the domain only when the declaration binds exactly
+        // the names in the equations and observation.
+        let (given, request) = clause(body).ok()?;
+        let given = given.strip_prefix("numbers ").unwrap_or(given);
+        let (names, rows) = given
+            .split_once(" have ")
+            .or_else(|| given.split_once(" satisfy "))?;
+        let names = names.split(',').map(str::trim).collect::<Vec<_>>();
+        if names
+            .iter()
+            .any(|s| s.len() != 1 || !s.as_bytes()[0].is_ascii_alphabetic())
+        {
+            return None;
+        }
+        declared = Some(names);
+        facts = Some(equations(rows, false)?);
         (verb, body) = request.split_once(' ')?;
     } else if anonymous {
         let (given, request) = clause(s).ok()?;
@@ -282,6 +301,14 @@ pub(super) fn read(input: &str, deferred: &mut Option<String>) -> Option<Problem
         None if verb != "determine" => (format!("Compute {expr}"), Goal::Value),
         None => return None,
     };
+    if let Some(names) = declared {
+        let p = interpreted(format!("{request} over the reals"), None)?;
+        return (p.task == Goal::Determine
+            && p.real_coordinates
+            && p.vars.len() == names.len()
+            && p.vars.iter().all(|v| names.contains(&v.as_str())))
+        .then_some(p);
+    }
     // Retain the complete reading on a failed polynomial lowering. Only a
     // request with explicit bindings can enter conditional projection.
     if goal == Goal::Determine && !anonymous && request.len() <= 1024 {

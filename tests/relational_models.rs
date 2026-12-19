@@ -110,7 +110,11 @@ fn unrestricted_projections_keep_their_budget() {
     let q = "Determine x^5 given (x-2)^3=0";
     let d = discover(q, 1072);
     assert_eq!(json!(d.certificate.unwrap().answer)["value"], "32");
-    assert_eq!(discover("Determine x given x^2=4", DEFAULT_BUDGET).work, 39);
+    // Both signs survive. Exact quadratic roots avoid the lattice search.
+    let ambiguous = discover("Determine x given x^2=4", DEFAULT_BUDGET);
+    assert!(ambiguous.certificate.is_none());
+    assert_eq!(ambiguous.reason.as_deref(), Some("unresolved observation"));
+    assert_eq!(ambiguous.work, 26);
 }
 
 #[test]

@@ -67,7 +67,12 @@ fn small(q: &Q) -> Result<u32> {
 
 impl Reader<'_> {
     pub(super) fn scalar(&mut self, name: &str, args: Vec<Expr>) -> Result<Expr> {
-        if self.mode != super::ReadMode::Eager {
+        use super::ReadMode;
+        if matches!(self.mode, ReadMode::Modular | ReadMode::Deferred)
+            || (self.mode == ReadMode::RealEquation
+                && name == "abs"
+                && args.iter().any(Expr::depends_on_variables))
+        {
             match (name, args.len()) {
                 ("abs" | "sqrt" | "floor" | "ceil" | "factorial", 1)
                 | ("choose" | "binom" | "mod" | "gcd" | "lcm", 2)

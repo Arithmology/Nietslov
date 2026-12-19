@@ -1,15 +1,66 @@
 //! A finite representation is sound only when the domain supplies a box
 //! or the equations themselves imply one. Never infer a bound from samples.
-use super::{input::Expr, Answer, Goal, Problem, Trial};
+use super::{
+    input::{binary, Expr},
+    Answer, Goal, Problem, Trial, Q,
+};
 use crate::{grid, polynomial::Terms, Int, Nat, Result};
-use num_traits::{Signed, ToPrimitive, Zero};
+use num_traits::{One, Signed, ToPrimitive, Zero};
 use serde::Serialize;
 use serde_json::{json, Value};
+#[path = "goal_unit_fractions.rs"]
+mod fractions;
 
 #[derive(Clone, Copy)]
 pub(super) enum Domain {
     Box(u32),
     Inferred,
+}
+
+// Keep the original rational equality for independent replay. Each
+// denominator in this grammar is a product of strictly positive atoms.
+// The bijection u = v+1 also gives the index its natural coordinates.
+fn positive_fraction(e: &Expr) -> Result<(Expr, Expr)> {
+    let one = || Expr::Number(Q::one());
+    let mul = |a, b| {
+        if a == one() {
+            b
+        } else if b == one() {
+            a
+        } else {
+            binary('*', a, b)
+        }
+    };
+    match e {
+        Expr::Number(q) if q.is_integer() => Ok((e.clone(), one())),
+        Expr::Variable(_) => Ok((binary('+', e.clone(), one()), one())),
+        Expr::Apply('/', a, b)
+            if matches!(&**b, Expr::Variable(_))
+                || matches!(&**b,Expr::Number(q) if q.is_integer() && q.is_positive()) =>
+        {
+            let (n, d) = positive_fraction(a)?;
+            Ok((n, mul(d, positive_fraction(b)?.0)))
+        }
+        Expr::Apply(op @ ('+' | '-' | '*'), a, b) => {
+            let (x, s) = positive_fraction(a)?;
+            let (y, t) = positive_fraction(b)?;
+            let num = if *op == '*' {
+                mul(x, y)
+            } else {
+                binary(*op, mul(x, t.clone()), mul(y, s.clone()))
+            };
+            Ok((num, mul(s, t)))
+        }
+        Expr::Power(x, k) => {
+            let (n, d) = positive_fraction(x)?;
+            Ok((Expr::Power(Box::new(n), *k), Expr::Power(Box::new(d), *k)))
+        }
+        _ => Err("expected integer arithmetic and positive atomic divisors".into()),
+    }
+}
+
+pub(super) fn positive_row(e: &Expr) -> Result<Expr> {
+    Ok(positive_fraction(e)?.0)
 }
 
 #[derive(Debug, Serialize)]
@@ -77,6 +128,35 @@ impl Product {
     }
 }
 
+// In a one-sign row, every monomial is bounded by the magnitude
+// of the constant. Only a pure power bounds a coordinate on its own.
+fn power_caps(terms: &Terms) -> Vec<(usize, usize, u32)> {
+    let mut positive = None;
+    let mut constant = Int::zero();
+    let mut limits = vec![];
+    for (m, c) in terms {
+        let mut support = m.iter().enumerate().filter(|(_, k)| **k != 0);
+        let Some((j, &k)) = support.next() else {
+            constant = c.abs();
+            continue;
+        };
+        if positive.is_some_and(|s| s != c.is_positive()) {
+            return vec![];
+        }
+        positive = Some(c.is_positive());
+        if support.next().is_none() {
+            limits.push((j, k, c.abs()))
+        }
+    }
+    limits
+        .into_iter()
+        .filter_map(|(j, k, a)| {
+            let b = (&constant / a).nth_root(k as u32).to_u32()?;
+            Some((j, k, b))
+        })
+        .collect()
+}
+
 impl Domain {
     pub(super) fn bounds(self, p: &Problem) -> Result<Vec<u32>> {
         let n = p.vars.len();
@@ -87,32 +167,13 @@ impl Domain {
             return Ok(vec![b; n]);
         }
         let mut upper = vec![None; n];
-        // In a one-sign affine row every contribution is bounded by the
-        // magnitude of the constant. Mixed signs can cancel, so skip them.
         for (terms, _) in &p.rows {
             if let Some(product) = Product::from_row(terms) {
                 product.constrain(&mut upper);
                 continue;
             }
-            let mut positive = None;
-            let mut constant = Int::zero();
-            let mut limits = vec![];
-            for (m, c) in terms {
-                if m.iter().all(|&x| x == 0) {
-                    constant = c.abs();
-                    continue;
-                }
-                if m.iter().sum::<usize>() != 1 || positive.is_some_and(|s| s != c.is_positive()) {
-                    limits.clear();
-                    break;
-                }
-                positive = Some(c.is_positive());
-                limits.push((m.iter().position(|&x| x == 1).unwrap(), c.abs()));
-            }
-            for (j, a) in limits {
-                if let Some(b) = (&constant / a).to_u32() {
-                    upper[j] = Some(upper[j].map_or(b, |old: u32| old.min(b)));
-                }
+            for (j, _, b) in power_caps(terms) {
+                upper[j] = Some(upper[j].map_or(b, |old: u32| old.min(b)));
             }
         }
         upper
@@ -177,7 +238,7 @@ pub(super) fn constrained(
 ) -> Result<(Vec<u32>, Value, grid::Graph)> {
     let bounds = domain.bounds(p)?;
     let mut score = json!(0);
-    for e in &p.original {
+    for e in p.positive_rows.as_deref().unwrap_or(&p.original) {
         integer_expr(e)?;
         let (expr, _, terms) = e.lower()?;
         if terms > 64 {
@@ -196,6 +257,9 @@ pub(super) fn solve(
     left: &mut usize,
     trials: &mut Vec<Trial>,
 ) -> Result<Answer> {
+    if let Some((m, n)) = fractions::parameters(p) {
+        return fractions::count(m, n, left);
+    }
     let n = p.original.len();
     let (bounds, score, graph) = constrained(p, domain, left, trials)?;
     let count = graph.count();
@@ -288,6 +352,38 @@ pub(super) fn prove_box(p: &Problem, params: &str) -> String {
     let mut steps = String::new();
     for (j, (terms, _)) in p.rows.iter().enumerate() {
         let Some(product) = Product::from_row(terms) else {
+            let caps = power_caps(terms);
+            if !caps.is_empty() && terms.iter().any(|(m, _)| m.iter().sum::<usize>() > 1) {
+                let mut row = String::from("(0:Int)");
+                for (m, c) in terms {
+                    if m.iter().all(|&d| d == 0) {
+                        row += &format!("+({c}:Int)");
+                        continue;
+                    }
+                    let monomial = m
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, k)| **k > 0)
+                        .map(|(i, k)| format!("v{i}^{k}"))
+                        .collect::<Vec<_>>()
+                        .join("*");
+                    row += &format!("+({c}:Int)*(({monomial}:Nat):Int)");
+                }
+                let cast = if terms
+                    .iter()
+                    .any(|(m, _)| m.iter().filter(|&&k| k != 0).count() > 1)
+                {
+                    "Int.natCast_mul, "
+                } else {
+                    ""
+                };
+                steps += &format!(
+                    "    have row{j}: {row}=0 := by simp only [{cast}Int.natCast_pow] <;> grind\n"
+                );
+                for (i, k, b) in caps {
+                    steps+=&format!("    have cap{j}_{i}_{k} : v{i} ≤ {b} := by\n      by_cases good : v{i} ≤ {b}\n      · exact good\n      · have too := Nat.pow_le_pow_left (show {b}+1 ≤ v{i} by omega) {k}\n        omega\n");
+                }
+            }
             continue;
         };
         let [(x, c), (y, b)] = product.factors;
@@ -312,11 +408,14 @@ pub(super) fn prove_box(p: &Problem, params: &str) -> String {
 // Independently filter the original predicates. When the domain was not
 // bounded in the question, prove containment before using the enumeration.
 pub(super) fn proof(p: &Problem, domain: Domain, answer: &Answer) -> Result<String> {
+    if let (Some((m, n)), Answer::Count { count }) = (fractions::parameters(p), answer) {
+        return Ok(fractions::proof(p, m, n, count));
+    }
     let bounds = domain.bounds(p)?;
     let vars: Vec<_> = (0..bounds.len()).map(|i| format!("v{i}")).collect();
     let params = vars.join(" ");
-    let pred = p
-        .original
+    let rows = p.positive_rows.as_deref().unwrap_or(&p.original);
+    let pred = rows
         .iter()
         .map(|e| format!("{} = 0", lean(e)))
         .collect::<Vec<_>>()
@@ -349,7 +448,7 @@ pub(super) fn proof(p: &Problem, domain: Domain, answer: &Answer) -> Result<Stri
             u64::from(b) + 1
         );
     }
-    let (statement, tactic) = if matches!(domain, Domain::Inferred) {
+    let (mut statement, mut tactic) = if matches!(domain, Domain::Inferred) {
         (
             format!("(∀ {params} : Nat, accepts {params} = true → {inside}) ∧ ({claim})"),
             prove_box(p, &params),
@@ -357,6 +456,30 @@ pub(super) fn proof(p: &Problem, domain: Domain, answer: &Answer) -> Result<Stri
     } else {
         (claim, "  decide +kernel".into())
     };
+    if p.positive_rows.is_some() {
+        // Tie containment and counting to the input predicate, including
+        // division, for every natural index, even outside the inferred box.
+        let mut proofs = String::new();
+        let mut facts = vec![];
+        let mut names = vec![];
+        let successors = vars
+            .iter()
+            .enumerate()
+            .map(|(i, _)| binary('+', Expr::Variable(i), Expr::Number(Q::one())))
+            .collect::<Vec<_>>();
+        for (i, (src, row)) in p.original.iter().zip(rows.iter()).enumerate() {
+            let expr = src.substitute(&successors, &mut 512)?.lean_over("Rat");
+            let fact = format!("{expr} = 0");
+            proofs+=&format!("    have h{i} : {} = 0 ↔ {fact} := by\n      rw [← Rat.intCast_inj]\n      simp\n      <;> grind\n",lean(row));
+            facts.push(fact);
+            names.push(format!("h{i}"));
+        }
+        statement = format!(
+            "(∀ {params} : Nat, accepts {params} = true ↔ ({})) ∧ ({statement})",
+            facts.join(" ∧ ")
+        );
+        tactic=format!("  constructor\n  · intro {params}\n{proofs}    simp only [accepts, decide_eq_true_eq, {}]\n{tactic}",names.join(", "));
+    }
     let theorem = p.theorem("", &statement, &format!("by\n{tactic}"));
     Ok(format!("import Std\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 8192\ndef accepts ({params} : Nat) := decide ({pred})\ndef output := {list}\n{theorem}\n#print axioms certified\n"))
 }

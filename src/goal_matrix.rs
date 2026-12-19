@@ -13,12 +13,17 @@ const SHAPE: &str = "expected a rectangular matrix";
 const SQUARE: &str = "expected a square matrix";
 
 enum Operation {
+    TracePower(Box<traces::Power>),
     Rank,
     Inverse,
     Nullspace,
     Characteristic,
     Eigenvalues,
 }
+
+#[path = "goal_trace.rs"]
+mod traces;
+pub(super) use traces::read as trace_model;
 
 pub(in crate::goal) struct Matrix {
     op: Operation,
@@ -85,10 +90,25 @@ impl Reader<'_> {
                 break;
             }
         }
-        if !self.eat(']') || !self.eat(')') {
+        if !self.eat(']') {
             return Err(SHAPE.into());
         }
         Ok(rows)
+    }
+
+    fn exponent(&mut self) -> Result<usize> {
+        Ok(if self.eat('^') {
+            self.text = self.text.trim_start();
+            let len = self.text.bytes().take_while(u8::is_ascii_digit).count();
+            let k = self.text[..len].parse::<usize>().map_err(|_| SYNTAX)?;
+            self.text = &self.text[len..];
+            if !(1..=32).contains(&k) {
+                return Err(LIMIT.into());
+            }
+            k
+        } else {
+            1
+        })
     }
 
     pub(super) fn matrix_scalar(&mut self, name: &str) -> Result<Expr> {
@@ -96,6 +116,52 @@ impl Reader<'_> {
         let n = rows.len();
         if n != rows[0].len() {
             return Err(SQUARE.into());
+        }
+        let exponent = self.exponent()?;
+        let sum = if self.eat('+') {
+            Some(('+', self.matrix()?))
+        } else if self.eat('-') {
+            Some(('-', self.matrix()?))
+        } else {
+            None
+        };
+        if !self.eat(')') {
+            return Err(SHAPE.into());
+        }
+        if let Some((_, b)) = &sum {
+            if b.len() != n || b[0].len() != n {
+                return Err(SHAPE.into());
+            }
+        }
+        if name == "trace" && exponent > 1 && sum.is_none() {
+            // Only diagonal entries of the final power are needed. All
+            // copies of symbolic entries share a single expansion budget.
+            let mut left = 512;
+            let trace = (0..n)
+                .map(|i| power_entry(&rows, i, i, exponent, &mut left))
+                .reduce(|a, b| Ok(binary('+', a?, b?)))
+                .unwrap()?;
+            trace.lower()?;
+            return Ok(trace);
+        }
+        let mut rows = if exponent > 1 {
+            let mut left = 512;
+            (0..n)
+                .map(|i| {
+                    (0..n)
+                        .map(|j| power_entry(&rows, i, j, exponent, &mut left))
+                        .collect::<Result<Vec<_>>>()
+                })
+                .collect::<Result<Vec<_>>>()?
+        } else {
+            rows
+        };
+        if let Some((op, b)) = sum {
+            for (row, other) in rows.iter_mut().zip(b) {
+                for (e, v) in row.iter_mut().zip(other) {
+                    *e = binary(op, e.clone(), v);
+                }
+            }
         }
         if name == "trace" {
             // A discarded off-diagonal entry still has to be defined.
@@ -120,6 +186,22 @@ impl Reader<'_> {
         e.lower()?;
         Ok(e)
     }
+}
+
+fn power_entry(rows: &[Vec<Expr>], i: usize, j: usize, k: usize, left: &mut usize) -> Result<Expr> {
+    if k == 1 {
+        return rows[i][j].substitute(&[], left);
+    }
+    (0..rows.len())
+        .map(|r| {
+            Ok(binary(
+                '*',
+                rows[i][r].substitute(&[], left)?,
+                power_entry(rows, r, j, k - 1, left)?,
+            ))
+        })
+        .reduce(|a, b| Ok(binary('+', a?, b?)))
+        .unwrap()
 }
 
 // Expanding by the first row leaves only a column mask to carry.
@@ -177,7 +259,7 @@ pub(super) fn read(
         left: 48,
     };
     let entries = p.matrix()?;
-    if p.peek().is_some() || !names.is_empty() {
+    if !p.eat(')') || p.peek().is_some() || !names.is_empty() {
         return Err("expected one closed matrix".into());
     }
     if matches!(
@@ -212,6 +294,8 @@ impl Matrix {
             sum: None,
             calculus: None,
             finite: None,
+            positive_rows: None,
+            quotient: None,
             target: None,
             vars: vec![],
             original: vec![],
@@ -254,6 +338,9 @@ impl Matrix {
         left: &mut usize,
         trials: &mut Vec<Trial>,
     ) -> Result<Answer> {
+        if let Operation::TracePower(power) = &self.op {
+            return power.answer(left, trials);
+        }
         let m = self.entries.len();
         let n = self.entries[0].len();
         let inverse = matches!(self.op, Operation::Inverse);
@@ -360,6 +447,9 @@ fn identity(a: &Rows, b: &Rows) -> String {
 
 impl Matrix {
     pub(in crate::goal) fn proof(&self, p: &Problem, answer: &Answer) -> Result<String> {
+        if let Operation::TracePower(power) = &self.op {
+            return power.proof(p, answer);
+        }
         let a: Rows = self
             .entries
             .iter()
