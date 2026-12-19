@@ -256,11 +256,16 @@ impl Schema {
             ("RightTriangle", "leg b") => "b",
             _ => label,
         };
-        let mut possible = self.slots.iter().filter(|(id, speech, unit)| {
-            ((label.is_empty() && !id.ends_with("OverPi")) || *id == label || speech == label)
-                && dim.is_none_or(|d| *unit == Some(d))
-        });
-        let &(name, _, dimension) = possible.next().ok_or(ROLE)?;
+        let mut slots = self
+            .slots
+            .iter()
+            .filter(|(id, speech, _)| {
+                (label.is_empty() && !id.ends_with("OverPi")) || *id == label || speech == label
+            })
+            .peekable();
+        slots.peek().ok_or(ROLE)?;
+        let mut possible = slots.filter(|(_, _, unit)| dim.is_none_or(|d| *unit == Some(d)));
+        let &(name, _, dimension) = possible.next().ok_or(UNITS)?;
         if possible.next().is_some() || label.is_empty() && dim.is_none() {
             return Err(ROLE.into());
         }
@@ -303,15 +308,22 @@ struct Frame<'a> {
     observed: Observed,
     output: Option<(&'a str, Unit)>,
     objects: BTreeMap<&'a str, &'static Schema>,
+    theory: String,
     evidence: Vec<Clause>,
 }
 impl<'a> Frame<'a> {
-    fn record(&mut self, span: &str, statement: String) {
+    // Keep unit-bearing statements for replay and convert only the equations
+    // consumed by the theory reader.
+    fn record(&mut self, span: &str, statement: String, measured: Option<String>) {
+        if !self.theory.is_empty() {
+            self.theory.push_str("; ");
+        }
+        self.theory.push_str(&statement);
         let start = span.as_ptr() as usize - self.source.as_ptr() as usize;
         self.evidence.push(Clause {
             start,
             end: start + span.len(),
-            statements: vec![statement],
+            statements: vec![measured.unwrap_or(statement)],
         });
     }
     fn declare(&mut self, span: &str, id: &'a str, kind: &str) -> Result<()> {
@@ -331,7 +343,7 @@ impl<'a> Frame<'a> {
         if self.objects.insert(id, schema).is_some() {
             return Err(BAD.into());
         }
-        self.record(span, format!("{id}:{}", schema.name));
+        self.record(span, format!("{id}:{}", schema.name), None);
         Ok(())
     }
     fn resolve(&self, key: &str, dim: Option<Dimension>) -> Result<(String, Option<Dimension>)> {
@@ -362,22 +374,26 @@ impl<'a> Frame<'a> {
             }
             _ => return Err(UNITS.into()),
         };
-        self.record(span, format!("{field}={rhs}"));
+        self.record(
+            span,
+            format!("{field}={rhs}"),
+            u.map(|_| format!("{field}={data}")),
+        );
         Ok(())
     }
     fn finish(mut self, span: &str, target: &str) -> Result<Problem> {
         let (name, dimension) = self.resolve(target, self.output.as_ref().map(|(_, u)| u.dim))?;
-        self.record(span, format!("find {name}"));
-        let body = self
-            .evidence
-            .iter()
-            .flat_map(|x| x.statements.iter().map(String::as_str))
-            .collect::<Vec<_>>()
-            .join("; ");
-        if body.len() + 7 > 1024 {
+        self.record(
+            span,
+            format!("find {name}"),
+            self.output
+                .as_ref()
+                .map(|(u, _)| format!("find {name} in {u}")),
+        );
+        if self.theory.len() + 7 > 1024 {
             return Err(super::LIMIT.into());
         }
-        let mut p = theory::read(&body, &mut None)?;
+        let mut p = theory::read(&self.theory, &mut None)?;
         p.unit = match self.output {
             Some((u, _)) => Some(u.to_string()),
             None if self.observed.physical == Some(true) => {
@@ -385,7 +401,22 @@ impl<'a> Frame<'a> {
             }
             _ => None,
         };
-        p.interpretation = Some(format!("Theory {body}"));
+        p.interpretation = Some(if p.unit.is_some() {
+            let rows = self
+                .evidence
+                .iter()
+                .flat_map(|c| &c.statements)
+                .map(String::as_str)
+                .collect::<Vec<_>>();
+            let text = format!("Measure {}", rows.join("; "));
+            if text.len() <= 1024 {
+                text
+            } else {
+                self.source.to_owned()
+            }
+        } else {
+            format!("Theory {}", self.theory)
+        });
         p.clauses = self.evidence;
         Ok(p)
     }
@@ -399,6 +430,7 @@ pub(super) fn read(source: &str, body: &str) -> Result<Problem> {
         output,
         observed: Observed::default(),
         objects: BTreeMap::new(),
+        theory: String::new(),
         evidence: vec![],
     };
     for span in facts.split(';').map(str::trim) {
@@ -413,7 +445,7 @@ pub(super) fn read(source: &str, body: &str) -> Result<Problem> {
                 if da != db || frame.output.is_some() && da.is_none() {
                     return Err(UNITS.into());
                 }
-                frame.record(span, format!("{a}={b}"));
+                frame.record(span, format!("{a}={b}"), None);
             } else {
                 frame.observe(span, left.trim(), right)?;
             }
@@ -504,6 +536,7 @@ pub(super) fn english(source: &str) -> Option<Problem> {
         output,
         observed: Observed::default(),
         objects: BTreeMap::new(),
+        theory: String::new(),
         evidence: vec![],
     };
     frame.declare(kind, "X", article(kind)).ok()?;

@@ -3,11 +3,22 @@ use crate::{execute, goal, lean, Rational, Result};
 use serde_json::{json, Value};
 
 fn check(cases: &mut Vec<Value>, problem: &str, expected: Option<String>) -> Result<()> {
+    check_quantity(cases, problem, expected, None)
+}
+
+fn check_quantity(
+    cases: &mut Vec<Value>,
+    problem: &str,
+    expected: Option<String>,
+    unit: Option<&str>,
+) -> Result<()> {
     let d = goal::discover(problem, goal::DEFAULT_BUDGET);
     let response = execute(&json!({"operation":"construct","problem":problem}))?;
     if response["certificate"] != json!(d.certificate)
         || response["interpretation"] != json!(d.interpretation)
         || response["answer"]["value"] != json!(expected)
+        || response["unit"] != json!(unit)
+        || d.unit.as_deref() != unit
     {
         return Err(format!("request mismatch for {problem}"));
     }
@@ -20,21 +31,26 @@ fn check(cases: &mut Vec<Value>, problem: &str, expected: Option<String>) -> Res
     if preview.work != 0
         || preview.certificate.is_some()
         || preview.interpretation != d.interpretation
+        || preview.unit != d.unit
         || d.certificate.is_some() && preview.reason.as_deref() != Some("budget exhausted")
     {
         return Err(format!("inspection changed the reading for {problem}"));
     }
     if let Some(reading) = &d.interpretation {
         let replay = goal::discover(reading, goal::DEFAULT_BUDGET);
-        if replay.certificate.map(|c| c.answer) != d.certificate.as_ref().map(|c| c.answer.clone())
+        if replay.unit != d.unit
+            || replay.certificate.map(|c| c.answer)
+                != d.certificate.as_ref().map(|c| c.answer.clone())
         {
             return Err(format!("interpretation changed the answer for {problem}"));
         }
     }
-    cases.push(
-        json!({"problem":problem,"expected":expected,"interpretation":d.interpretation,
-        "reason":d.reason,"certificate":d.certificate,"work":d.work}),
-    );
+    let mut case = json!({"problem":problem,"expected":expected,"interpretation":d.interpretation,
+        "reason":d.reason,"certificate":d.certificate,"work":d.work});
+    if let Some(unit) = unit {
+        case["unit"] = json!(unit);
+    }
+    cases.push(case);
     Ok(())
 }
 
@@ -108,6 +124,7 @@ pub fn study() -> Result<Value> {
         check(&mut cases, problem, expected.map(str::to_owned))?;
     }
     follow_up(&mut cases)?;
+    replay(&mut cases)?;
     let proved = cases
         .iter()
         .filter(|case| !case["certificate"].is_null())
@@ -193,6 +210,87 @@ fn follow_up(cases: &mut Vec<Value>) -> Result<()> {
                 Some(i.to_string()),
             )?;
         }
+    }
+    Ok(())
+}
+
+// The same numeric value can denote different quantities. An inferred
+// variable can also require a different witness from a declared real.
+fn replay(cases: &mut Vec<Value>) -> Result<()> {
+    for k in 3..=10 {
+        let square = k * k;
+        let sum = 2 * k;
+        // x,y = k ± sqrt(d). Use a square, a nonsquare and no real pair.
+        for d in [4, 2, -2] {
+            let product = square - d;
+            let value = (2 * (square + d)).to_string();
+            check(
+                cases,
+                &format!("The product of x and y is {product}. If x+y={sum}, find x^2+y^2."),
+                (d == 4).then_some(value.clone()),
+            )?;
+            check(
+                cases,
+                &format!("Model real x,y; x*y={product}; x+y={sum}; find x^2+y^2"),
+                (d >= 0).then_some(value),
+            )?;
+        }
+        for u in ["cm", "m"] {
+            check_quantity(
+                cases,
+                &format!(
+                    "A cube has volume {} {u}³. Calculate its side in {u}.",
+                    k * k * k
+                ),
+                Some(k.to_string()),
+                Some(u),
+            )?;
+        }
+        check_quantity(
+            cases,
+            &format!("Measure A:Motion; A={k} km; A=20 min; find A.speed in km/h"),
+            Some((3 * k).to_string()),
+            Some("km/h"),
+        )?;
+        check_quantity(
+            cases,
+            &format!("Measure T:Motion; T={} m; T=2 s; find T.speed", 2 * k),
+            Some(k.to_string()),
+            Some("m/s"),
+        )?;
+
+        // Both signs give the same magnitude. Both nonnegative integer
+        // pairs summing to one give a gap of one.
+        for problem in [
+            format!("Let x be a real number. If x^2={square}, find the absolute value of x."),
+            format!("Theory x:real; x^2={square}; find abs(x)"),
+            format!("Model real x; x^2={square}; find abs(x)"),
+            format!("Model integer x; x^2={square}; find abs(x)"),
+            format!("Model natural x; x^2={square}; find abs(x)"),
+            format!("Model integer n; n<{}; maximum n", k + 1),
+            format!("Model integer n; 2*n<={}; maximum n", 2 * k + 1),
+            format!("Model integer n; n> -1; n<{}; maximum n", k + 1),
+            format!("Model natural x,y; x+y=1; x>=-1; find {k}*abs(x-y)"),
+            format!("Model natural x,y; x+y=1; x<=1; find {k}*abs(x-y)"),
+            format!("Model natural x,y; x+y=1; x!=2; find {k}*abs(x-y)"),
+        ] {
+            check(cases, &problem, Some(k.to_string()))?;
+        }
+        check(
+            cases,
+            &format!("Model integer n; 2*n<={}; maximum n", 1 - 2 * k),
+            Some((-k).to_string()),
+        )?;
+        check(
+            cases,
+            &format!("Model integer x; x^2={square}; x!={k}; x!=-{k}; find abs(x)"),
+            None,
+        )?;
+        check(
+            cases,
+            &format!("Model natural x,y; x+y=1; x>0; y>0; find {k}*abs(x-y)"),
+            None,
+        )?;
     }
     Ok(())
 }

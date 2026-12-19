@@ -99,7 +99,7 @@ impl Scope {
             match s {
                 ["a" | "one", "number"] | ["a", "missing", "number"] if self.group.is_empty() => {
                     self.group.push("u0".into());
-                    self.rows.push("real u0".into());
+                    self.rows.push("inferred real u0".into());
                     return Some("u0".into());
                 }
                 [x] if letter(x) && !self.group.iter().any(|name| name == x) => {
@@ -107,7 +107,7 @@ impl Scope {
                         return None;
                     }
                     self.group.push(x.to_string());
-                    self.rows.push(format!("real {x}"));
+                    self.rows.push(format!("inferred real {x}"));
                 }
                 _ => (),
             }
@@ -132,7 +132,7 @@ impl Scope {
             if i >= 8 {
                 return None;
             }
-            self.rows.push(format!("real {name}"));
+            self.rows.push(format!("inferred real {name}"));
             def.bind(&name, &mut self.rows);
             self.definitions.push(def);
         }

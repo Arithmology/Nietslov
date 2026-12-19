@@ -289,11 +289,16 @@ impl Proof {
         if !values.is_empty() {
             let ty = if finite { "Nat" } else { field };
             let params = if rat { "" } else { FIELD };
+            // The cover above is stronger than needed. The attaining point
+            // must also meet every condition outside the index domain.
             let mut at = domains;
+            if !finite || !p.natural_domain() {
+                at.extend(p.guards.iter().map(|g| format!("({})", g.claim())));
+            }
             at.push(format!("({expr} = r)"));
             let mut at = at.join(" ∧ ");
             if finite {
-                at = format!("(fun ({observed} : Rat) => {at}) {casts}");
+                at = format!("(fun ({names} : Rat) => {at}) {casts}");
             }
             source += &format!("private def attainable{params} (r : {field}) : Prop := ∃ {names} : {ty}, {predicates} ∧ ({at})\n");
             let mut goals = vec![];

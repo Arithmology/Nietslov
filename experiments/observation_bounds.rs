@@ -33,7 +33,7 @@ const CASES: &[(&str, Option<&str>)] = &[
     ("Model real x; x>=5; x<=-1; maximum x", None),
     ("Model real x; x>=-2; minimum x/3+7", Some("19/3")),
     ("Model real x; x=5; maximum x^2", Some("25")),
-    ("Model integer x; x<=5/2; maximum x", None),
+    ("Model integer x; x<=5/2; maximum x", Some("2")),
     ("Model real x; x>=1; maximum x", None),
     (
         "Model positive a,b,c; a*b=12; b*c=15; a*c=20; find a+b+c",

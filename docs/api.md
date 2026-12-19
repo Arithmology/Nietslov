@@ -408,9 +408,10 @@ conditions on `x` to exclude impossible roots. For a natural-number
 model, the integer index can take over when all variables are nonnegative
 integers, the equations prove finite bounds, and the index preserves
 every condition. A repeated condition such as `x>=0` preserves this
-domain. Further restrictions stay with the model solver. The same
-finite domain supports conditional scalar targets such as
-`Model natural x,y; x+y=1; find abs(x-y)` and its `Theory` equivalent.
+domain. For conditional scalar targets, the solver can also prove a
+value over all points of the equations and check the remaining conditions
+on an attaining point. For example, `Model natural x,y; x+y=1; x!=2; find
+abs(x-y)` returns 1. Adding `x>0; y>0` leaves no admissible witness.
 
 | Role | Examples |
 |---|---|
@@ -471,8 +472,11 @@ The reader requires nonnegative inputs for a geometric mean and positive
 inputs for a harmonic mean or a list of reciprocals. It can establish
 these signs from a group declaration or decimal literals. The geometric
 mean of squares is also allowed. A required root is nonnegative.
-Inferred slots and auxiliary quantities still require a rational
-witness. Without a witness the solver can decline even a unique answer.
+The interpretation marks inferred slots and auxiliary quantities as
+`inferred real`. They require a rational witness on both the original
+request and replay. For example, `The sum of x and y is 7. If x*y=11,
+find x^4+y^4.` stays unresolved. Explicitly declaring x and y real
+permits a quadratic witness and gives 487.
 
 ### Recovering a model
 
@@ -718,7 +722,9 @@ scale per axis.
 The reader also accepts a single named object with its observations and
 a question, such as `A cube has volume 8 L. Calculate its side in cm.`
 It returns **20** with `unit` set to `cm`. The `clauses` map the original
-byte ranges to a replayable `Theory` interpretation. The certificate
+byte ranges to a replayable `Measure` interpretation. Replaying it
+retains the input units and the requested or inferred result unit.
+Unitless observations still translate to `Theory`. The certificate
 retains the original request. Lean checks the resulting equations and
 witnesses. The choice of type, field meanings, reading and conversion
 factors are assumptions of that proof. A rational answer can remain
@@ -751,6 +757,7 @@ to the original wording, including units, object identity and domain.
 | Input | Meaning |
 |---|---|
 | `real x,y`, `positive p`, `nonnegative u`, `integer k`, `natural n` | Unknown scalars. Naturals include zero. |
+| `inferred real x` | Real placeholder requiring a rational witness. |
 | `let a=EXPR` | A scoped name for a previously expressible quantity. |
 | `poly f 2`, `poly g <=3` | Unspecified polynomials of exact or bounded degree. `f(7)` evaluates and `f[2]` refers to the quadratic coefficient. |
 | `point A`, `point B=u,v` | Unknown or given point with coordinates `A.x`, `A.y`. |
@@ -835,7 +842,7 @@ identity and evaluates every premise and the objective at the witness.
 Lean proves the inequality over an ordered field and checks an exact
 rational assignment including any integer or disequality conditions.
 
-For extrema on natural coordinates the reader rounds a one-variable
+For extrema on integer coordinates (including naturals) the reader rounds a one-variable
 affine inequality inward to its equivalent closed integer bound. For
 example, `n<6` and `2*n<=11` both yield `n<=5`. This step precedes the
 weighted proof. The search treats distinct monomials as independent
@@ -943,6 +950,13 @@ The phrase reader can also recover a conditional target when the direct
 reader cannot express the requested operation as a polynomial. The engine
 can project operands, condition later projections
 on earlier values and reject combinations that violate a linking equation.
+
+A `Model`, `Theory` or prose declaration can use the same scalar operations.
+For example, `Model integer x; x^2=9; find abs(x)` returns 3. The equations
+must force one value before additional restrictions are applied. An example
+attaining it must satisfy every original condition, including integrality.
+A restriction that alone makes the target constant can still give `unknown`.
+
 A nonempty image requires a solution even for a component that
 contributes no operand.
 An undefined operation on any feasible branch leaves the request open.

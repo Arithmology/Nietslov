@@ -46,7 +46,7 @@ fn a_bound_needs_an_admissible_original_witness() {
         "Model real x; x>=1; maximum x",
         "Model real x,y; x>3; y>=1; minimum x+y",
         "Model real x; x>=0; x!=0; minimum x",
-        "Model integer x; x<=5/2; maximum x",
+        "Model integer x; x<=5/2; x>2; maximum x",
         "Model real a,b; a+b=10; a*b<=40; minimum a^2+b^2",
         "Model real a,b; a+b=10; a*b<16; minimum a^2+b^2",
         "Model real x; x>=1; minimum 1/x",
@@ -54,6 +54,7 @@ fn a_bound_needs_an_admissible_original_witness() {
     ] {
         assert!(discover(q, DEFAULT_BUDGET).certificate.is_none(), "{q}");
     }
+    solved("Model integer x; x<=5/2; maximum x", "2");
     solved("Model integer x; x>=-3; minimum x/4", "-3/4");
     solved("Model real x,y; x>=1; y>=2; x+y<10; minimum 2*x+3*y", "8");
     solved("Model real x; x=5; maximum x^2", "25");

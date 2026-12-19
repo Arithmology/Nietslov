@@ -419,10 +419,10 @@ the product bound to 40 gives a lower bound that cannot be attained.
 No answer is issued for that case.
 
 On the same 22 requests the preceding release at `b45ab42` answered two.
-The new solver preserves both and adds twelve. Native and Lean checks
-cover all fourteen answers. Eight controls stay open, including a strict
-endpoint, a fractional optimizer for an integer variable and an unbounded
-objective. A second check varies the slopes and sizes of triangles with
+The original study preserved both and added twelve. From 0.2.3, the
+integer bound `x<=5/2` also gives the attained maximum 2. Native and
+Lean checks cover all fifteen answers. Seven controls stay open,
+including a strict real endpoint and an unbounded objective. A second check varies the slopes and sizes of triangles with
 integral vertices. All 150 optima agree with independent enumeration of
 the integer lattice, including constant objectives and optimal edges.
 

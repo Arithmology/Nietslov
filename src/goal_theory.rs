@@ -340,17 +340,5 @@ pub(super) fn expand(body: &str, axes: &[&str]) -> Result<String> {
 }
 
 pub(super) fn read(body: &str, deferred: &mut Option<String>) -> Result<Problem> {
-    let body = expand(body, &[])?;
-    let model = model::declared(&body);
-    let text = format!("Model {body}");
-    match model {
-        Ok(mut p) => {
-            p.interpretation = Some(text);
-            Ok(p)
-        }
-        Err(e) => {
-            *deferred = Some(text);
-            Err(e)
-        }
-    }
+    model::interpreted(expand(body, &[])?, deferred)
 }

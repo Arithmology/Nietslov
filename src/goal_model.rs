@@ -187,7 +187,7 @@ impl Guard {
             Test::Integer => q.is_integer(),
         }
     }
-    pub(super) fn claim(&self) -> String {
+    pub(in crate::goal) fn claim(&self) -> String {
         let e = self.expr.lean_over("Rat");
         match self.test {
             Test::Positive => format!("0 < {e}"),
@@ -216,9 +216,9 @@ fn axis(terms: &Terms) -> Option<(usize, &Int, Option<&Int>)> {
 }
 
 impl Problem {
-    // Keep track of any additional predicates. An extremum can retain
-    // them, but the integer index can enforce only the domain itself.
-    fn natural_axes(&self) -> (Vec<bool>, bool) {
+    // Collect the two independent facts about each coordinate. Extrema need
+    // integrality alone. A finite index also needs nonnegativity.
+    fn axes(&self) -> (Vec<(bool, bool)>, bool) {
         let mut axes = vec![(false, false); self.vars.len()];
         let mut extra = false;
         for g in &self.guards {
@@ -231,26 +231,29 @@ impl Problem {
                 _ => extra = true,
             }
         }
-        (axes.into_iter().map(|(i, n)| i && n).collect(), extra)
+        (axes, extra)
+    }
+
+    fn natural_axes(&self) -> (bool, bool) {
+        let (axes, extra) = self.axes();
+        (axes.into_iter().all(|(i, n)| i && n), extra)
     }
 
     pub(in crate::goal) fn natural_domain(&self) -> bool {
-        if self.guards.is_empty() || self.task != Goal::Determine {
-            return false;
-        }
-        let (natural, extra) = self.natural_axes();
-        !extra && natural.into_iter().all(|n| n)
+        !self.guards.is_empty()
+            && self.task == Goal::Determine
+            && self.natural_axes() == (true, false)
     }
 
-    // For a natural coordinate, a*x+b > 0 is equivalent to a*x+b >= 1
+    // For an integer coordinate, a*x+b > 0 is equivalent to a*x+b >= 1
     // after clearing denominators. Round the endpoint toward the feasible set.
-    fn tighten_natural_bounds(&mut self) -> Result<()> {
-        let (natural, _) = self.natural_axes();
+    fn tighten_integer_bounds(&mut self) -> Result<()> {
+        let (axes, _) = self.axes();
         for g in &mut self.guards {
             let Some((j, a, b)) = axis(&g.terms) else {
                 continue;
             };
-            if !natural[j] || !matches!(g.test, Test::Positive | Test::Nonnegative) {
+            if !axes[j].0 || !matches!(g.test, Test::Positive | Test::Nonnegative) {
                 continue;
             }
             let strict = matches!(g.test, Test::Positive);
@@ -644,7 +647,11 @@ impl<'a> Model<'a> {
     }
 
     fn statement(&mut self, s: &'a str) -> Result<()> {
-        let (head, rest) = s.split_once(' ').unwrap_or((s, ""));
+        let inferred = s.strip_prefix("inferred real ");
+        let (head, rest) = match inferred {
+            Some(names) => ("real", names),
+            None => s.split_once(' ').unwrap_or((s, "")),
+        };
         match head {
             "rel" => self.define(rest, true),
             "poly" => self.polynomial(rest),
@@ -678,8 +685,9 @@ impl<'a> Model<'a> {
                 for key in rest.split(',') {
                     let k = name(key)?;
                     let x = self.variable(k.to_owned())?;
+                    // Inferred slots are real but require a rational witness.
                     self.domain(head, &x)?;
-                    self.reals += usize::from(head == "real");
+                    self.reals += usize::from(head == "real" && inferred.is_none());
                     self.register(k, Object::Scalar(x))?;
                 }
                 Ok(())
@@ -780,8 +788,8 @@ fn statements(body: &str) -> Result<(Model<'_>, &str)> {
     Ok((m, goal.trim()))
 }
 
-// As in a finite Determine request, postpone only the target. Every
-// constraint must be represented by the inferred integer index.
+// Postpone only the target. Use the integer index when the equations
+// bound every natural coordinate. Otherwise project the equations.
 pub(super) fn observation(body: &str) -> Result<(Problem, Goal, Expr)> {
     let (mut m, goal) = statements(body)?;
     let target = read_expr(
@@ -791,10 +799,13 @@ pub(super) fn observation(body: &str) -> Result<(Problem, Goal, Expr)> {
         super::ReadMode::Deferred,
     )?;
     let mut p = m.finish(None)?;
-    if !p.checks.is_empty() || !p.natural_domain() {
+    let (natural, extra) = p.natural_axes();
+    if !p.checks.is_empty() || !target.symbolic() && (!natural || extra) {
         return Err(INVALID.into());
     }
-    p.finite = Some(super::Domain::Inferred);
+    if natural && super::Domain::Inferred.bounds(&p).is_ok() {
+        p.finite = Some(super::Domain::Inferred);
+    }
     Ok((p, Goal::Determine, target))
 }
 
@@ -815,6 +826,22 @@ pub(super) fn declared(body: &str) -> Result<Problem> {
         return Err(INVALID.into());
     }
     p.task = task;
-    p.tighten_natural_bounds()?;
+    p.tighten_integer_bounds()?;
     Ok(p)
+}
+
+// Preserve a recovered target for conditional projection if direct lowering fails.
+pub(super) fn interpreted(body: String, deferred: &mut Option<String>) -> Result<Problem> {
+    let model = declared(&body);
+    let text = format!("Model {body}");
+    match model {
+        Ok(mut p) => {
+            p.interpretation = Some(text);
+            Ok(p)
+        }
+        Err(e) => {
+            *deferred = Some(text);
+            Err(e)
+        }
+    }
 }

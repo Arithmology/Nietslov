@@ -119,3 +119,33 @@ fn lean_checks_the_normalized_equations_and_positive_factor() {
     assert_eq!(json!(c.answer)["value"], "20");
     assert!(lean::verify_goal(&c).unwrap());
 }
+
+#[test]
+fn measured_interpretations_retain_the_basis() {
+    for (q,unit) in [
+        ("A cube has volume 8 cm³. Calculate its side in cm.", "cm"),
+        ("A cube has volume 8 m³. Calculate its side in m.", "m"),
+        ("Measure T:Motion; T=8 km; T=4 h; find T.speed", "km/h"),
+        ("Measure A:Motion; B:Motion; A=3 km; A=20 min; B.speed=A.speed; B=12 km; find B.time in h","h"),
+    ] {
+        let d = discover(q,DEFAULT_BUDGET);
+        let text = d.interpretation.as_deref().unwrap();
+        let clauses = d.clauses.iter().flat_map(|c|c.statements.iter().cloned()).collect::<Vec<_>>();
+        assert_eq!(text, format!("Measure {}", clauses.join("; ")));
+        let replay = discover(text,d.work);
+        assert_eq!(d.unit.as_deref(),Some(unit));
+        assert_eq!(d.unit,replay.unit);
+        assert_eq!(d.unit,discover(q,0).unit);
+        assert_eq!(replay.interpretation,d.interpretation);
+        assert_eq!(d.certificate.unwrap().answer,replay.certificate.unwrap().answer);
+    }
+    for (field, reason) in [
+        ("x in s", "missing or incompatible units"),
+        ("missing", "missing or ambiguous measurement role"),
+    ] {
+        let q = format!("Measure T:Point; T.x=8 m; T.y=6 m; find T.{field}");
+        let d = discover(&q, DEFAULT_BUDGET);
+        assert_eq!(d.reason.as_deref(), Some(reason));
+        assert!(d.certificate.is_none());
+    }
+}

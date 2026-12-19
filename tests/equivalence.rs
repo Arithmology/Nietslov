@@ -224,3 +224,72 @@ fn equivalent_integer_conditions_keep_their_witnesses() {
         assert!(discover(q, DEFAULT_BUDGET).certificate.is_none(), "{q}");
     }
 }
+
+#[test]
+fn replay_preserves_inferred_witness_requirements() {
+    for q in [
+        "The sum of x and y is 7. If x*y=11, find x^4+y^4.",
+        "The product of x and y is 11. If x+y=7, find x^4+y^4.",
+    ] {
+        let d = discover(q, DEFAULT_BUDGET);
+        let text = d.interpretation.as_deref().unwrap();
+        assert_eq!(text.matches("inferred real").count(), 2);
+        let replay = discover(text, DEFAULT_BUDGET);
+        assert!(d.certificate.is_none() && replay.certificate.is_none());
+        assert_eq!(d.reason, replay.reason);
+        assert_eq!(discover(q, 0).interpretation, d.interpretation);
+        let mut c = discover(&text.replace("inferred real", "real"), DEFAULT_BUDGET)
+            .certificate
+            .unwrap();
+        assert_eq!(json!(c.answer)["value"], "487");
+        c.problem = text.into();
+        assert!(!c.verify() && c.lean_source().is_err());
+    }
+}
+
+#[test]
+fn composed_witnesses_obey_the_original_restrictions() {
+    for (q, v) in [
+        (
+            "Let x be a real number. If x^2=9, find the absolute value of x.",
+            "3",
+        ),
+        ("Theory x:real; x^2=9; find abs(x)", "3"),
+        ("Model natural x; x^2=9; find abs(x)", "3"),
+        ("Model integer x; x^2=9; x>0; find abs(x)", "3"),
+        ("Model natural x,y; x+y=1; x!=0; find abs(x-y)", "1"),
+        ("Model integer n; 2*n<=-11; maximum n", "-6"),
+        ("Model integer n; 2*n> -11; minimum n", "-5"),
+        ("Model real n; 2*n<=-11; maximum n", "-11/2"),
+    ] {
+        let d = discover(q, DEFAULT_BUDGET);
+        let c = d
+            .certificate
+            .unwrap_or_else(|| panic!("{q} {:?}", d.reason));
+        assert_eq!(json!(c.answer)["value"], v);
+        assert!(c.verify(), "{q}");
+        let preview = discover(q, 0);
+        assert_eq!(preview.interpretation, d.interpretation);
+        if q.starts_with("Let ") {
+            assert_eq!(d.clauses.len(), 3);
+            assert_eq!(json!(preview.clauses), json!(d.clauses));
+        }
+        let replay = discover(d.interpretation.as_deref().unwrap_or(q), d.work);
+        assert_eq!(replay.certificate.unwrap().answer, c.answer);
+        assert!(discover(q, d.work - 1).certificate.is_none(), "{q}");
+    }
+    let mut c = discover("Model natural x; x^2=9; find abs(x)", DEFAULT_BUDGET)
+        .certificate
+        .unwrap();
+    assert_eq!(json!(c.answer)["example"]["x"], "3");
+    for q in [
+        "Model natural x; x^2=9; x!=3; find abs(x)",
+        "Model integer x; 4*x^2=9; find abs(x)",
+        "Model real x; x^2=9; x>3; find abs(x)",
+        "Model natural x,y; x+y=1; x!=0; x!=1; find abs(x-y)",
+    ] {
+        c.problem = q.into();
+        assert!(discover(q, DEFAULT_BUDGET).certificate.is_none(), "{q}");
+        assert!(!c.verify() && c.lean_source().is_err(), "{q}");
+    }
+}
