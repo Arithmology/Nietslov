@@ -85,9 +85,32 @@ fn large_count_stays_compressed() {
 }
 
 #[test]
+fn only_forced_integer_axes_can_shrink_the_counting_proof() {
+    for (q, reduced) in [
+        ("Count 3*a+b=21; c=2*a+1; d=c-b over 0..16", true),
+        ("Count x+y=4; y-z=8; w=x+y over 0..12", true),
+        ("Count 2*x+3*y=9; 5*z+2*w=11 over 0..12", false),
+        ("Count x+y=4 over 0..4", false),
+        ("Count x*y=6; z=x+y; w=y over 0..12", false),
+    ] {
+        let mut c = discover(q, DEFAULT_BUDGET).certificate.unwrap();
+        let source = c.lean_source().unwrap();
+        assert_eq!(source.contains("output = compact"), reduced, "{q}");
+        assert!(source.contains("output.length = "));
+        c.answer = Answer::Count {
+            count: "999999".into(),
+        };
+        assert!(!c.verify());
+    }
+}
+
+#[test]
 #[ignore = "requires pinned Lean"]
 fn lean_rechecks_bounds_and_original_constraints() {
     for q in [
+        "Count 3*a+b=21; c=2*a+1; d=c-b over 0..16",
+        "Count 2*x+y=8; z=x+y; 2*w+v=12 over 0..10",
+        "Count x+y=4; y-z=8; w=x+y over 0..12",
         "Count 5h+7k=70 over nonnegative integers",
         "Solve u^2+v^2=25 over 0..7",
         "Determine r*s given r+s=1 over nonnegative integers",

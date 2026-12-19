@@ -18,6 +18,9 @@ pub fn study() -> Result<Value> {
         "Solve u^2+v^2=25 over 0..7",
         "Count u+v=5; u*v=6 over nonnegative integers",
         "Determine v given u+v=0; u=1 over 0..4",
+        "Count 3*a+b=21; c=2*a+1; d=c-b over 0..16",
+        "Count 2*x+y=8; z=x+y; 2*w+v=12 over 0..10",
+        "Count x+y=4; y-z=8; w=x+y over 0..12",
     ];
     let mut cases = Vec::new();
     for problem in requests {
@@ -31,6 +34,12 @@ pub fn study() -> Result<Value> {
             json!({"problem":problem,"certificate":d.certificate,"work":d.work,
             "reason":d.reason,"trials":d.trials}),
         );
+    }
+    // Independent counts for a chain, two components and an empty box.
+    for (case, expected) in cases[10..].iter().zip(["4", "30", "0"]) {
+        if case["certificate"]["answer"]["count"] != expected {
+            return Err("wrong count after eliminating determined coordinates".into());
+        }
     }
     // Same exact counting task for all three paths. The old interface
     // needs both a bounding box and a hand-supplied polynomial test.

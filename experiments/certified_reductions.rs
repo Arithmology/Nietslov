@@ -27,6 +27,10 @@ const CASES:&[(&str,Option<&str>)]=&[
     ("Count 1/a+1/b+1/a=1/2 over positive integers",None),
     ("Count i^2+i*j=0 over nonnegative integers",None),
     ("Model real x,y; nonnegative d; d= -4; x^2+y^2=9; (x-d)^2+y^2=9; find y^2",None),
+    ("Image x*y+z given 2*x^2+3*y^2+5*z^2=130; 4*x^2+6*y^2+10*z^2+x-y=260; 6*x^2+9*y^2+15*z^2+x-z=394",Some("-4,26")),
+    ("Image x*y+y*z+z given x^2+2*y^2+z^2+x*y+y*z=26; x^2+2*y^2+z^2+x*y+y*z+x-y-1=26; x^2+2*y^2+z^2+x*y+y*z+x-z-2=26",Some("5,9")),
+    ("Image x^2+y*z given x^3+y^2+z^2=2; x^3+y^2+z^2+x-y+1=2; x^3+y^2+z^2+x-z-1=2",Some("-1,7")),
+    ("Determine x*y+z given 2*x^2+3*y^2+5*z^2=130; 2*x^2+3*y^2+5*z^2+x-y=130; 2*x^2+3*y^2+5*z^2+x-z-4=130",None),
 ];
 
 fn value(a: &Answer) -> Result<String> {
@@ -35,6 +39,7 @@ fn value(a: &Answer) -> Result<String> {
         | Answer::Determined { value, .. }
         | Answer::Extremum { value, .. }
         | Answer::Count { count: value } => Ok(value.clone()),
+        Answer::Image { values, .. } => Ok(values.join(",")),
         Answer::RadicalPairs { center, pairs, .. } => Ok(format!(
             "{center}:{}",
             pairs

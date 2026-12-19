@@ -317,16 +317,37 @@ An unresolved case makes no assertion about feasibility.
 Run `nietslov run certified-reductions --output reductions` with Lean
 4.37.1 on PATH. Replay an exported proof with
 `nietslov verify --verifier lean - < reductions/certificate0.json`.
-The [experiment](certified_reductions.rs) asks 20 independent questions
+The [experiment](certified_reductions.rs) asks 24 independent questions
 through the public solver. It compares exact results and checks every
 answer natively and in Lean. The study tests power sums with repeated
 roots, signed quadratic forms, interpolation, rational systems, symmetric
 extrema, ellipsoid sections, radical sets, integer counts and matrix traces.
-The preceding build at `c2ceb5a` answered two. The new build answers eleven.
-Nine controls remain unresolved, including a pole, a sign ambiguity, an
-impossible sign condition and an unbounded integer axis. An unanswered
+On the first 20 questions, `c2ceb5a` answered two and the following
+release answered eleven. Nine controls remain unresolved, including a
+pole, a sign ambiguity, an impossible sign condition and an unbounded
+integer axis. An unanswered
 control makes no claim about whether its solution set is empty.
 The reported time covers discovery only.
+
+The last four questions test cancellation before substitution. They add
+three complete images and one ambiguous value request, for 14 answers
+in 24 cases. For the first added case put Q = 2x² + 3y² + 5z². The
+equations Q = 130, 2Q + x − y = 260 and 3Q + x − z = 394 force
+x = y = z + 4. Substituting x = t + 2 leaves 10t² = 90, so the two
+values of xy + z are −4 and 26. The other images have a mixed quadratic
+and a repeated cubic root respectively. The final request asks for a
+unique value despite the two branches. The solver must abstain.
+
+On 0.2.5 these four controls also gave three answers. Work fell from
+15,525 to 3,654 units in total. The median for all four via the release
+agent fell from 15.57 to 2.76 ms of CPU time on arm64, excluding Lean
+(seven alternating samples of ten batches after warm-up).
+
+The proof exporter clears a common denominator from both sides of the
+projection identity before Lean checks the polynomial. This changes
+only the proof text. The rational certificate is still independently
+replayable. If the common denominator exceeds 1,024 bits, the exporter
+keeps the original rational form.
 
 ## Which exact observations survive a change of representation?
 
@@ -358,11 +379,23 @@ the conclusion.
 
 An assignment satisfies a finite list of equalities precisely when the
 negative sum of squared residuals is nonnegative. This lets the solver
-reuse its existing counted decision graph. Six of ten requests receive
+reuse its existing counted decision graph. Nine of thirteen requests receive
 certificates checked by Lean. The four misses distinguish a missing
 field conclusion, a varying quantity, a missing bound and inconsistent
 premises. Run `(cd integer-goals && lean Proof1.lean)` to check the
 first integer result separately.
+
+The last three controls have 4, 30 and 0 solutions. They test chained
+equalities, two independent components and a forced coordinate outside
+the box. Lean proves that restricting each forced coordinate to its
+only possible value preserves the entire list of satisfying assignments.
+The original predicate still checks every retained candidate.
+On an arm64 release build the three count requests took 8.45 ms per
+batch against 8.61 ms on 0.2.5. The three proof exports rose from
+8.48 to 8.51 ms. Both comparisons use seven alternating CPU samples,
+ten batches per sample after warm-up, and exclude Lean. The benefit is
+in Lean, where the three boxes now need at most 17, 121 and 13 complete
+assignments checked instead of 83,521, 161,051 and 28,561.
 
 For 5h + 7k = b, compare direct enumeration, a manually specified index
 and the new search. The two index paths agree with enumeration. The

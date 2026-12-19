@@ -405,6 +405,82 @@ pub(super) fn prove_box(p: &Problem, params: &str) -> String {
   · decide +kernel\n")
 }
 
+// An affine row with final coefficient ±1 fixes the last variable it
+// mentions. Lean proves every omitted branch empty, even when the candidate
+// is negative and toNat truncates it. The original filter stays in place.
+fn forced_axes(p: &Problem, bound: u32, leaf: &str) -> Option<String> {
+    let n = p.vars.len();
+    let width = u64::from(bound) + 1;
+    if width.saturating_pow(n as u32) <= super::DEFAULT_BUDGET as u64 {
+        return None;
+    }
+    // omega reasons about the input syntax. A product might cancel only
+    // after polynomial expansion, leaving it opaque to this proof.
+    fn linear(e: &Expr) -> bool {
+        match e {
+            Expr::Number(_) | Expr::Variable(_) => true,
+            Expr::Apply('+' | '-', a, b) => linear(a) && linear(b),
+            Expr::Apply('*', a, b) => {
+                matches!(&**a, Expr::Number(_)) && linear(b)
+                    || matches!(&**b, Expr::Number(_)) && linear(a)
+            }
+            _ => false,
+        }
+    }
+    if !p.original.iter().all(linear) {
+        return None;
+    }
+    let mut fixed = vec![None; n];
+    for (row, _) in &p.rows {
+        let axis = |m: &[usize]| m.iter().position(|&e| e != 0);
+        let Some((j, k)) = row
+            .iter()
+            .filter_map(|(m, c)| Some((axis(m)?, c)))
+            .max_by_key(|t| t.0)
+        else {
+            continue;
+        };
+        if !k.abs().is_one() || fixed[j].is_some() {
+            continue;
+        }
+        let mut rhs = "(0 : Int)".to_owned();
+        for (m, c) in row {
+            match axis(m) {
+                Some(i) if i == j => (),
+                Some(i) => rhs += &format!(" + ({}) * (v{i} : Int)", -k * c),
+                None => rhs += &format!(" + ({})", -k * c),
+            }
+        }
+        fixed[j] = Some(rhs);
+    }
+    if fixed.iter().all(Option::is_none) {
+        return None;
+    }
+    let mut compact = "def compact := ".to_owned();
+    let mut proof =
+        "private theorem same : output = compact := by\n  unfold output compact\n".to_owned();
+    for (j, rhs) in fixed.iter().enumerate() {
+        if let Some(expr) = rhs {
+            compact += &format!("(candidates {width} ({expr}).toNat)");
+            let inner = if j + 1 < n {
+                "List.flatMap_eq_nil_iff, "
+            } else {
+                ""
+            };
+            proof += &format!("  apply thin\n  · intro k h\n    simp only [{inner}accepts]\n    intros\n    apply ite_eq_right\n    simp only [decide_eq_true_eq]\n    omega\n");
+        } else {
+            compact += &format!("(List.range {width})");
+            proof += "  apply keep\n";
+        }
+        compact += &format!(".flatMap fun (v{j} : Nat) => ");
+        proof += &format!("  intro v{j}\n");
+    }
+    Some(format!(
+        "{}\n{compact}{leaf}\n{proof}  rfl\n",
+        include_str!("../lean/ForcedAxes.lean")
+    ))
+}
+
 // Independently filter the original predicates. When the domain was not
 // bounded in the question, prove containment before using the enumeration.
 pub(super) fn proof(p: &Problem, domain: Domain, answer: &Answer) -> Result<String> {
@@ -442,6 +518,12 @@ pub(super) fn proof(p: &Problem, domain: Domain, answer: &Answer) -> Result<Stri
         _ => return Err("wrong integer result".into()),
     };
     let mut list = format!("if accepts {params} then [{body}] else []");
+    let reduction = match domain {
+        Domain::Box(b) if p.positive_rows.is_none() && matches!(answer, Answer::Count { .. }) => {
+            forced_axes(p, b, &list)
+        }
+        _ => None,
+    };
     for (v, &b) in vars.iter().zip(&bounds).rev() {
         list = format!(
             "(List.range {}).flatMap fun {v} => {list}",
@@ -454,7 +536,12 @@ pub(super) fn proof(p: &Problem, domain: Domain, answer: &Answer) -> Result<Stri
             prove_box(p, &params),
         )
     } else {
-        (claim, "  decide +kernel".into())
+        let rewrite = if reduction.is_some() {
+            "  rw [same]\n"
+        } else {
+            ""
+        };
+        (claim, format!("{rewrite}  decide +kernel"))
     };
     if p.positive_rows.is_some() {
         // Tie containment and counting to the input predicate, including
@@ -480,6 +567,7 @@ pub(super) fn proof(p: &Problem, domain: Domain, answer: &Answer) -> Result<Stri
         );
         tactic=format!("  constructor\n  · intro {params}\n{proofs}    simp only [accepts, decide_eq_true_eq, {}]\n{tactic}",names.join(", "));
     }
-    let theorem = p.theorem("", &statement, &format!("by\n{tactic}"));
+    let theorem =
+        reduction.unwrap_or_default() + &p.theorem("", &statement, &format!("by\n{tactic}"));
     Ok(format!("import Std\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 8192\ndef accepts ({params} : Nat) := decide ({pred})\ndef output := {list}\n{theorem}\n#print axioms certified\n"))
 }

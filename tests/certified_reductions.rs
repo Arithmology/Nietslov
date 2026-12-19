@@ -30,6 +30,7 @@ fn check_reductions_against_the_input() {
         "power_caps",
         "shared_quadratic",
         "trace_moments",
+        "cancellation",
     ] {
         let req = &spec[format!("{key}_example")];
         let problem = req["problem"].as_str().unwrap();
@@ -42,6 +43,7 @@ fn check_reductions_against_the_input() {
             "square_forms" => bad["composition"]["plan"] = json!("moments"),
             "symmetric_vertex" => bad["answer"]["example"]["b"] = json!("3"),
             "radical_pairs" => bad["answer"]["pairs"][1][1] = json!("0"),
+            "cancellation" => bad["answer"]["values"][0] = json!("99"),
             "shared_quadratic" => bad["projection"]["quadratic"]["square"] = json!("1"),
             "unit_fractions" | "power_caps" => bad["answer"]["count"] = json!("0"),
             "section" => bad["answer"]["identity"] = Value::Null,
@@ -106,4 +108,43 @@ fn branch_signs_and_domain_are_binding() {
         let c = solve(&problem);
         assert_eq!(json!(c.answer)["value"], (k - 2).pow(4).to_string());
     }
+}
+
+#[test]
+fn shared_terms_cancel_without_losing_either_branch() {
+    // The differences impose x = y = z+4. With x = t+2 the
+    // remaining equation is 10t² = 10k².
+    for k in 1..=12 {
+        let v = 40 + 10 * k * k;
+        let f = "2*x^2+3*y^2+5*z^2";
+        let givens = format!("{f}={v}; {f}+x-y={v}; {f}+x-z-4={v}");
+        let d = discover(&format!("Image x*y+z given {givens}"), 1024);
+        let c = d.certificate.unwrap();
+        assert!(c.verify());
+        let values = [-k, k].map(|t| ((t + 2) * (t + 2) + t - 2).to_string());
+        assert_eq!(json!(c.answer)["values"], json!(values));
+        assert!(
+            discover(&format!("Determine x*y+z given {givens}"), DEFAULT_BUDGET)
+                .certificate
+                .is_none()
+        );
+    }
+}
+
+#[test]
+fn scaled_identity_keeps_the_rational_certificate() {
+    let spec = api::specification("construct").unwrap();
+    let problem = spec["cancellation_example"]["problem"].as_str().unwrap();
+    let c = solve(problem);
+    let source = c.lean_source().unwrap();
+    let identity = source.lines().find(|s| s.contains("have ident :")).unwrap();
+    assert!(!identity.contains('/'));
+    assert!(c
+        .projection
+        .as_ref()
+        .unwrap()
+        .multipliers
+        .iter()
+        .flatten()
+        .any(|(_, k)| k.contains('/')));
 }

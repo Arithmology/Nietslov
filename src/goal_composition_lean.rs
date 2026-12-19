@@ -133,7 +133,7 @@ impl Proof {
         for (i, f) in eq.iter().enumerate() {
             hyps += &format!(" (_h{i} : {f} = 0)");
         }
-        let identity = step.projection.identity(&eq, n, &step.values, "");
+        let identity = step.projection.identity(&eq, n, &step.values, "")?;
         let rhs = alternatives("t", &step.values, "K");
         self.lemmas += &format!("private theorem cover{id}{FIELD} ({args} t : K){hyps} : {rhs} := by\n  {identity}\n  simp only [*] at ident\n  grind\n");
         self.covers.push(Cover {

@@ -54,6 +54,7 @@
     "section_example": {"operation":"construct","problem":"Model real x,y,z; x^2+2*x*y+3*y^2+z^2=13; z=2; minimum x+y+z"},
     "unit_fractions_example": {"operation":"construct","problem":"Count 1/u+1/v+1/w=1 over positive integers"},
     "power_caps_example": {"operation":"construct","problem":"Count 2*i^2+3*j^2=50 over nonnegative integers"},
+    "cancellation_example": {"operation":"construct","problem":"Image x*y+z given 2*x^2+3*y^2+5*z^2=130; 4*x^2+6*y^2+10*z^2+x-y=260; 6*x^2+9*y^2+15*z^2+x-z=394"},
     "shared_quadratic_example": {"operation":"construct","problem":"Model real x,y; nonnegative d; d=4; x^2+y^2=9; (x-d)^2+y^2=9; find y^2"},
     "trace_moments_example": {"operation":"construct","problem":"Model real a,b,c,d,e,f,g,h,k; trace([[a,b,c],[d,e,f],[g,h,k]]^3)=34; trace([[a,b,c],[d,e,f],[g,h,k]])=4; trace([[a,b,c],[d,e,f],[g,h,k]]^2)=14; find trace([[a,b,c],[d,e,f],[g,h,k]]^5)"},
     "quotient_example": {"operation":"construct","problem":"Determine 1/u+1/v given u+v=9; u*v=14 over the reals"},
