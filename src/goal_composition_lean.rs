@@ -242,12 +242,21 @@ impl Proof {
         let (mut statement, mut proof) = if let Some(domain) = p.finite {
             binders.clear();
             let bounds = domain.bounds(p)?;
-            let pred = p
+            let mut pred = p
                 .original
                 .iter()
                 .map(|e| format!("{} = 0", finite::lean(e)))
                 .collect::<Vec<_>>()
                 .join(" ∧ ");
+            if !p.guards.is_empty() && !p.natural_domain() {
+                let extra = p
+                    .guards
+                    .iter()
+                    .map(|g| format!("({})", g.claim()))
+                    .collect::<Vec<_>>()
+                    .join(" ∧ ");
+                pred += &format!(" ∧ ((fun ({names} : Rat) => {extra}) {casts})");
+            }
             let inside = vars
                 .iter()
                 .zip(&bounds)
@@ -289,18 +298,17 @@ impl Proof {
         if !values.is_empty() {
             let ty = if finite { "Nat" } else { field };
             let params = if rat { "" } else { FIELD };
-            // The cover above is stronger than needed. The attaining point
-            // must also meet every condition outside the index domain.
+            // Projection covers all solutions of the equations. A witness
+            // must also satisfy the restrictions. The finite predicate
+            // already includes them.
             let mut at = domains;
-            let guarded = !p.guards.is_empty() && (!finite || !p.natural_domain());
-            if guarded {
+            if !finite {
                 at.extend(p.guards.iter().map(|g| format!("({})", g.claim())));
             }
             at.push(format!("({expr} = r)"));
             let mut at = at.join(" ∧ ");
             if finite {
-                let args = if guarded { &names } else { &observed };
-                at = format!("(fun ({args} : Rat) => {at}) {casts}");
+                at = format!("(fun ({observed} : Rat) => {at}) {casts}");
             }
             source += &format!("private def attainable{params} (r : {field}) : Prop := ∃ {names} : {ty}, {predicates} ∧ ({at})\n");
             let mut goals = vec![];

@@ -408,10 +408,10 @@ conditions on `x` to exclude impossible roots. For a natural-number
 model, the integer index can take over when all variables are nonnegative
 integers, the equations prove finite bounds, and the index preserves
 every condition. A repeated condition such as `x>=0` preserves this
-domain. For conditional scalar targets, the solver can also prove a
-value over all points of the equations and check the remaining conditions
-on an attaining point. For example, `Model natural x,y; x+y=1; x!=2; find
-abs(x-y)` returns 1. Adding `x>0; y>0` leaves no admissible witness.
+domain. For conditional scalar targets, the solver checks any further
+restrictions at each indexed point before evaluating the expression.
+For example, `Model natural x,y; x+y=2; x!=1; find abs(x-y)` returns 2.
+Without the restriction the gap can also be zero.
 
 | Role | Examples |
 |---|---|
@@ -953,9 +953,10 @@ on earlier values and reject combinations that violate a linking equation.
 
 A `Model`, `Theory` or prose declaration can use the same scalar operations.
 For example, `Model integer x; x^2=9; find abs(x)` returns 3. The equations
-must force one value before additional restrictions are applied. An example
-attaining it must satisfy every original condition, including integrality.
-A restriction that alone makes the target constant can still give `unknown`.
+must force one value before additional restrictions are applied when
+using projection. The finite plan can also use those restrictions to
+exclude points. In either plan, an attaining example must satisfy every
+original condition, including integrality.
 
 A nonempty image requires a solution even for a component that
 contributes no operand.

@@ -276,6 +276,12 @@ fn replay(cases: &mut Vec<Value>) -> Result<()> {
         ] {
             check(cases, &problem, Some(k.to_string()))?;
         }
+        // The extra condition removes the only zero gap, (1,1).
+        check(
+            cases,
+            &format!("Model natural x,y; x+y=2; x!=1; find {k}*abs(x-y)"),
+            Some((2 * k).to_string()),
+        )?;
         check(
             cases,
             &format!("Model integer n; 2*n<={}; maximum n", 1 - 2 * k),

@@ -250,6 +250,8 @@ fn replay_preserves_inferred_witness_requirements() {
 #[test]
 fn composed_witnesses_obey_the_original_restrictions() {
     for (q, v) in [
+        ("Model natural x,y; x+y=2; x!=1; find abs(x-y)", "2"),
+        ("Model natural x,y; x+y=2; x!=0; find x/x", "1"),
         (
             "Let x be a real number. If x^2=9, find the absolute value of x.",
             "3",

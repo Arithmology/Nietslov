@@ -392,28 +392,32 @@ impl Run<'_> {
             let check = !p.guards.is_empty() && !p.natural_domain();
             for address in 0..n {
                 let point = graph.point(&address.into())?;
+                // The index covers the equations. Test the remaining
+                // conditions before evaluating a possibly partial target.
+                if check {
+                    let coords = point
+                        .iter()
+                        .map(|n| Q::from_integer(n.clone().into()))
+                        .collect::<Vec<_>>();
+                    if !p.admissible(&coords, self.left)? {
+                        continue;
+                    }
+                }
                 let facts = point
                     .iter()
                     .enumerate()
                     .map(|(i, n)| (Expr::Variable(i), Q::from_integer(n.clone().into())))
                     .collect::<Vec<_>>();
                 let v = target.evaluate(&facts)?;
-                let example = values.entry(v).or_default();
-                if example.is_none()
-                    && (!check
-                        || p.admissible(
-                            &facts.into_iter().map(|(_, q)| q).collect::<Vec<_>>(),
-                            self.left,
-                        )?)
-                {
-                    *example = Some(
+                values.entry(v).or_insert_with(|| {
+                    Some(
                         p.vars
                             .iter()
                             .cloned()
                             .zip(point.iter().map(ToString::to_string))
                             .collect(),
-                    );
-                }
+                    )
+                });
                 if values.len() > MAX_ROWS {
                     return Err(LIMIT.into());
                 }
