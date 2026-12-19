@@ -366,7 +366,7 @@ impl Problem {
         &self,
         left: &mut usize,
         trace: &mut Vec<Trial>,
-        mut opposite: Option<&mut Vec<(usize, String)>>,
+        opposite: Option<&mut Vec<(usize, String)>>,
     ) -> Result<Answer> {
         if let Some(v) = separation::derive(self, left)? {
             return Ok(v.answer(self));
@@ -385,6 +385,7 @@ impl Problem {
         point[0] = Q::one();
         let minimum = self.task == Goal::Minimum;
         let mut weights = vec![];
+        let mut tight = None;
         let found = extend(rows, &mut point, left, 2, &mut |rows, t| {
             let Some((x, row)) = rows
                 .iter()
@@ -415,10 +416,8 @@ impl Problem {
                 if v.is_negative() || r.strict && v.is_zero() {
                     return false;
                 }
-                if opposite.is_some() && v.is_zero() && r.row[1].is_negative() {
-                    if let Some(out) = opposite.take() {
-                        *out = weights_of(r);
-                    }
+                if opposite.is_some() && tight.is_none() && v.is_zero() && r.row[1].is_negative() {
+                    tight = Some(weights_of(r));
                 }
             }
             weights = weights_of(row);
@@ -471,6 +470,11 @@ impl Problem {
             identity: None,
         };
         f.check(&a, left)?;
+        // A later row, back substitution or the original domain can reject
+        // this endpoint. Only its checked proof can supply the other bound.
+        if let (Some(out), Some(weights)) = (opposite, tight) {
+            *out = weights;
+        }
         Ok(a)
     }
 
@@ -692,5 +696,26 @@ impl Problem {
         }
         proof += "  grind";
         Ok((diff, proof))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::goal::{input::parse, DEFAULT_BUDGET};
+
+    #[test]
+    fn rejected_endpoint_leaves_no_opposite_bound() {
+        for q in [
+            "Model real x; x>=1; x<=1; x<1; minimum x",
+            "Model real x; x>=1; x<=1; x!=1; minimum x",
+        ] {
+            let p = parse(q).unwrap();
+            let mut opposite = vec![];
+            let mut left = DEFAULT_BUDGET;
+            assert!(p
+                .endpoint(&mut left, &mut vec![], Some(&mut opposite))
+                .is_err());
+            assert!(opposite.is_empty());
+        }
     }
 }
