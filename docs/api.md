@@ -1029,6 +1029,32 @@ attempt fails. It derives finite sublevel sets in two cases.
 
 Both accept individual integral lower bounds.
 
+A weighted sum of three positive powers with a common exponent can use
+a smaller index. Suppose the coefficients (including the target's) are
+congruent and nonzero modulo a prime `p > 3` with `p - 1` dividing the
+exponent `k`. A least solution cannot have all four bases divisible by
+`p`, since division would give a smaller solution. Modulo `p`, each
+power is zero or one, so exactly two inputs are multiples of `p`.
+Discovery requires lower bounds that permit this division. It tries
+each inequivalent choice of the remaining input. For even powers, the
+same argument modulo four can also exclude even targets when all
+coefficients share one odd residue.
+
+For an isolated input `z`, the difference `D*t^k - C*z^k` must be
+divisible by `p^k`. Linked lists of equal residues generate those
+differences in increasing order for each target. The solver joins
+differences with the other two terms in disjoint value intervals. A
+full index triggers another batch in the same interval. Hash hits
+require exact equality. All orientations must be settled, even after
+a witness is found. Only a completed box advances `excluded_through`.
+Work charges setup, row visits, candidate pairs and collision checks.
+The table allowance covers the powers, links, cursors and join index.
+
+```sh
+nietslov construct '{"problem":"Model natural x,y,z,t; x>0; y>0; z>0; 16*x^4+26*y^4+31*z^4=t^4; minimum t","budget":{"work":350000,"table_bytes":65536}}'
+nietslov run power-windows --output windows
+```
+
 A third representation applies when the requested minimum is a shared
 value of several copies of `c*x^p + d*y^q` on disjoint pairs covering the
 natural variables. Coefficients and powers must be positive integers.

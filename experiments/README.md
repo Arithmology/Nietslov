@@ -2204,6 +2204,23 @@ size, evaluation starts and intentionally exceeds signed 128-bit arithmetic
 on the first tuple. Both requests must abstain. On 64-bit hosts the former
 32-bit ceiling prevented admission at 10 billion and 100 billion.
 
+## Can modular constraints keep a minimum search within a small table?
+
+Run `nietslov run power-windows --output windows`. The [study](power_windows.rs)
+gives the solver ten weighted sums of three positive powers with exponents
+four, six and eight. Each asks for the least natural target. Discovery
+receives only the equation and a 350,000 unit budget with 64 KiB for
+tables. An independent enumeration checks every feasible triple through
+target 256. All ten minima lie inside that box. The solver receives no
+ceiling or proposed solution.
+
+At the same allowance the previous release completed three and ran out of
+table space on seven. The new search completes all ten and replays all
+ten natively. With a larger table the previous search produces the same
+certificates. Each one-unit-short run and each zero-table run must stay
+open without excluding the true minimum. This study needs no Lean
+installation. Sublevel certificates currently have native replay only.
+
 ## Can search limits change independently?
 
 Run `nietslov run resource-budgets --output limits`. The
