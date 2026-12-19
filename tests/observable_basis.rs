@@ -36,6 +36,7 @@ fn the_basis_spans_every_fixed_linear_observation() {
     }
     for (q, n, free) in [
         ("Model real x,y; x+y=10; observables", 1, vec![1]),
+        ("Model real x,y; x+y=1; x>=0; y>=0; observables", 1, vec![1]),
         (
             "Model real x,y; x>1; y>2; x+y<31/10; observables",
             0,
@@ -166,6 +167,7 @@ fn lean_proves_relations_and_independent_feasible_displacements() {
     for q in [
         BASIS,
         PRODUCT,
+        "Model real x,y; x+y=1; x>=0; y>=0; observables",
         "Model real x,y; x>1; y>2; x+y<31/10; observables",
         "Model real x,y; 3*x+3*y=2; x>=1/3; y>=1/3; observables",
         "Model real x,y; 3*x+3*y=2; x>=1/3; y>=1/3; find x*y",

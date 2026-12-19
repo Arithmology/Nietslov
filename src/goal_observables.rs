@@ -34,6 +34,32 @@ impl Problem {
                 .any(|g| matches!(g.test, Test::Nonnegative))
     }
 
+    // A positive maximum disproves tightness. Move halfway to its
+    // witness so this guard has slack without losing any earlier slack.
+    fn forced_zero(&self, bound: &Answer, point: &mut [Q], left: &mut usize) -> Result<bool> {
+        let Answer::Extremum {
+            value,
+            example,
+            identity,
+            ..
+        } = bound
+        else {
+            return Err(MISSING.into());
+        };
+        if value == "0" {
+            return Ok(identity.is_none());
+        }
+        charge(left, point.len())?;
+        for (x, key) in point.iter_mut().zip(&self.vars) {
+            *x = (&*x + projection::number(example.get(key).ok_or(MISSING)?)?)
+                / Q::from_integer(2.into());
+        }
+        if !self.satisfies(point) || !self.admissible(point, left)? {
+            return Err(MISSING.into());
+        }
+        Ok(false)
+    }
+
     fn hull(&mut self, left: &mut usize, trace: &mut Vec<Trial>, emit: bool) -> Result<Hull> {
         if !self.real_coordinates
             || self.finite.is_some()
@@ -63,7 +89,7 @@ impl Problem {
             Ok((o, k))
         };
         let (mut origin, mut axes) = solve(&rows, left)?;
-        let point = if self.guards.is_empty() {
+        let mut point = if self.guards.is_empty() {
             origin.clone()
         } else {
             self.feasible_point(&origin, &axes.basis, left)?
@@ -89,8 +115,8 @@ impl Problem {
                 .replace((g.expr.clone(), g.terms.clone(), g.den.clone()));
             let task = std::mem::replace(&mut self.task, Goal::Maximum);
             let bound = self.extremum(left, trace).and_then(|a| {
-                if !matches!(&a, Answer::Extremum {value, identity: None, ..} if value == "0") {
-                    return Err(MISSING.into());
+                if !self.forced_zero(&a, &mut point, left)? {
+                    return Ok(false);
                 }
                 if emit {
                     let (diff, steps) = self.bound_steps(&a)?;
@@ -102,13 +128,14 @@ impl Problem {
                     }
                     tight += &format!("  have hi{i} : 0 ≤ {diff} := by\n  {steps}\n  have tight{i} : {expr} = 0 := Std.le_antisymm (Lean.Grind.OrderedAdd.sub_nonneg_iff.mp hi{i}) {lo}\n");
                 }
-                Ok(())
+                Ok(true)
             });
             self.task = task;
             self.target = original;
-            bound?;
-            rows.push(r);
-            (origin, axes) = solve(&rows, left)?;
+            if bound? {
+                rows.push(r);
+                (origin, axes) = solve(&rows, left)?;
+            }
         }
         trace.push(Trial {
             depth: 0,
@@ -280,5 +307,22 @@ impl Problem {
             "{}{theorem}\n#print axioms certified\n",
             projection::HEADER
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::goal::{input::parse, DEFAULT_BUDGET};
+
+    #[test]
+    fn a_boundary_witness_does_not_make_a_guard_an_equality() {
+        let p = parse("Model real x,y; x+y=1; x>=0; y>=0; maximum x").unwrap();
+        let mut left = DEFAULT_BUDGET;
+        let bound = p.extremum(&mut left, &mut vec![]).unwrap();
+        let mut point = [Q::zero(), Q::one()];
+        assert!(!p.forced_zero(&bound, &mut point, &mut left).unwrap());
+        assert!(point.iter().all(Signed::is_positive));
+        assert_eq!(&point[0] + &point[1], Q::one());
     }
 }
