@@ -60,6 +60,7 @@ pub enum BoundIdentity {
     Discriminant,
     SymmetricVertex,
     SumOfSquares,
+    SimplexSquares,
     Separation,
     BalancedProduct,
     FiniteImage,

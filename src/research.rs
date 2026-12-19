@@ -165,6 +165,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::observable_images),
     },
     Experiment {
+        name: "simplex-bounds",
+        title: "Can a weighted square identity certify an edge optimum over the whole simplex?",
+        requires: LEAN,
+        native: Some(experiments::simplex_bounds),
+    },
+    Experiment {
         name: "matching-bounds",
         title: "Can two attained extrema determine an unresolved observation?",
         requires: LEAN,

@@ -2226,3 +2226,23 @@ bound, unequal values or an infeasible witness leaves the request open.
 The `bounds` composition plan has empty `steps`. Native replay reconstructs
 both bounds from the original question. Lean proves equality and checks
 an admissible assignment. Use `strategy: "direct"` to skip this fallback.
+
+### Quadratic extrema on a weighted simplex
+
+```sh
+nietslov construct '{"problem":"Model nonnegative x,y,z; x+y+z=1; maximum 4*x*y+x+3"}'
+nietslov run simplex-bounds --output simplex
+nietslov verify --verifier lean - < simplex/certificate0.json
+```
+
+The public `construct` operation and Rust `goal::discover` return an
+`extremum` with identity `simplex_squares` when a stationary point on
+an edge beats all vertices, satisfies every original restriction and
+admits a global proof. The example gives 73/16 at (5/8, 3/8, 0).
+
+One affine equation must normalize all the nonnegative coordinates
+to a weighted sum of one with strictly positive weights. The objective
+may contain quadratic, linear and constant terms. A weighted sum of
+squares and a polynomial with nonnegative coefficients prove the gap
+on the entire simplex. If that decomposition fails, other strategies
+can still run within the remaining budget.

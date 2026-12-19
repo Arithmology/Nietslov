@@ -20,6 +20,8 @@ mod curved;
 mod fibre;
 #[path = "goal_separation.rs"]
 mod separation;
+#[path = "goal_simplex.rs"]
+mod simplex;
 #[path = "goal_sos.rs"]
 mod sos;
 #[path = "goal_symmetric.rs"]
@@ -357,6 +359,9 @@ impl Problem {
         left: &mut usize,
         trace: &mut Vec<Trial>,
     ) -> Result<Answer> {
+        if let Some(bound) = simplex::derive(self, left)? {
+            return Ok(bound.answer(self));
+        }
         self.endpoint(left, trace, None)
     }
 
@@ -488,6 +493,9 @@ impl Problem {
         let expected = match id {
             BoundIdentity::Separation => {
                 separation::derive(self, left)?.ok_or(INVALID)?.answer(self)
+            }
+            BoundIdentity::SimplexSquares => {
+                simplex::derive(self, left)?.ok_or(INVALID)?.answer(self)
             }
             BoundIdentity::SumOfSquares => sos::derive(self, left)?.ok_or(INVALID)?.answer(self),
             BoundIdentity::FiniteImage => fibre::derive(self, left)?.ok_or(INVALID)?.answer(self),
@@ -660,13 +668,15 @@ impl Problem {
         } else {
             format!("({value} : K) - {target}")
         };
-        if identity.is_some() {
-            let steps = if matches!(identity, Some(BoundIdentity::SumOfSquares)) {
-                sos::derive(self, &mut left)?
+        if let Some(id) = identity {
+            let steps = match id {
+                BoundIdentity::SimplexSquares => simplex::derive(self, &mut left)?
                     .ok_or(INVALID)?
-                    .proof(self, &diff)
-            } else {
-                curved::derive(self, &mut left)?.proof(self, &diff)
+                    .proof(&diff),
+                BoundIdentity::SumOfSquares => sos::derive(self, &mut left)?
+                    .ok_or(INVALID)?
+                    .proof(self, &diff),
+                _ => curved::derive(self, &mut left)?.proof(self, &diff),
             };
             return Ok((diff, steps));
         }

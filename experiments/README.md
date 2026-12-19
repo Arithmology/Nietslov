@@ -1981,3 +1981,28 @@ distinct literal observation requests extracted from the existing Rust
 experiments, all 332 prior successes were unchanged. Five abstentions
 used additional work and recorded additional trials. No answer changed.
 These generated cases measure this inference rule only.
+
+## When is a quadratic edge optimum global?
+
+Run `nietslov run simplex-bounds --output simplex` with Lean 4.37.1.
+The [study](simplex_bounds.rs) varies the objective, the orientation
+and weights of the constraint, and the number of coordinates. It checks
+seven attained bounds natively and in Lean. Four controls exercise a
+better interior point, an excluded optimum, a missing nonnegativity
+assumption and an integral domain. The edge candidate is insufficient
+in each control. Replay with
+`nietslov verify --verifier lean - < simplex/certificate0.json`.
+
+Write y for the rescaled nonnegative coordinates and S for their sum,
+which is one. Homogenize the objective using S and negate it for a
+maximum. Subtract the candidate times S² to get the quadratic gap H.
+For each i take dᵢ = Hᵢᵢ and bᵢⱼ = min(1, Hᵢⱼ/dᵢ). Strict improvement
+over all vertices gives dᵢ > 0. Expand
+
+    S (yᵀ H y) − Σᵢ dᵢ yᵢ (bᵢ · y)².
+
+Every cubic coefficient must be nonnegative. Native replay reconstructs
+this identity from the original question. Lean proves the polynomial
+identity, signs and attainment independently. For example, on the unit
+simplex xy + yz + zx reaches 1/4 on an edge, but the center gives 1/3.
+The negative coefficient of xyz prevents accepting that edge bound.
