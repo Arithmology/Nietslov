@@ -64,3 +64,15 @@ fn translated_and_scaled_extrema_verify() {
         assert!(lean::verify_goal(&c).unwrap());
     }
 }
+
+#[test]
+fn coalesce_bounded_summands_without_expanding_oversized_products() {
+    let a = discover("Evaluate (2+3)^12+1", DEFAULT_BUDGET);
+    assert!(matches!(a.certificate.unwrap().answer,Answer::Value{value} if value=="244140626"));
+    let p="Model real a,b,c,d; a+b+c+d=0; a^2+b^2+c^2+d^2=6; minimum 11-2*((a-b)*(a-c)*(a-d)*(b-c)*(b-d)*(c-d))^2";
+    let c = discover(p, DEFAULT_BUDGET).certificate.unwrap();
+    assert!(matches!(&c.answer,Answer::Extremum{value,..} if value=="-853"));
+    assert!(c.verify());
+    let oversized = p.replace(")^2", ")^3");
+    assert!(discover(&oversized, DEFAULT_BUDGET).certificate.is_none());
+}

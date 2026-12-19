@@ -16,5 +16,6 @@ pub fn study() -> Result<Value> {
         ("Model real x,y,z,w; x^2+y^2=1; z^2+w^2=1; x*z+y*w=0; x<1; maximum 3*x+y+z+5*w",None),
         ("Model real a,b; a^2+b^2=2; a>b; a>0; b>0; maximum a^2*b^2",None),
         ("Model real x,t; t>x; t>-x; minimum t",None),
+        ("Model real a,b,c,d; a+b+c+d=0; a^2+b^2+c^2+d^2=6; minimum 11-2*((a-b)*(a-c)*(a-d)*(b-c)*(b-d)*(c-d))^2",Some("-853")),
     ])
 }

@@ -1912,12 +1912,15 @@ checking and serialization.
 ## Can one representation prove a global bound and attain it?
 
 Run `nietslov run sharp-bounds --output sharp` with Lean 4.37.1 on PATH.
-The [study](sharp_bounds.rs) contains eleven controls. Seven have exact
+The [study](sharp_bounds.rs) contains twelve controls. Eight have exact
 optima and four remove feasibility, attainment or closedness. The 0.2.6
-build abstained on all eleven. All seven optima now pass native and Lean
+build abstained on all twelve. All eight optima now pass native and Lean
 verification. The four negative controls still receive no certificate.
 
-The two separation controls change the center, spread and normalization.
+The three separation controls change the center, spread, normalization
+and direction. The last adds a constant to the objective. Bounded sums
+that exceed the expansion estimate combine like terms before applying
+the same 4,096-term limit.
 After removing translation, three orthogonal contrasts have squares with
 fixed sum S. Subtract their least member. The remaining two values x and
 y satisfy x+y ≤ S. Writing a = x+y, the difference between a⁶ and

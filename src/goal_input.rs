@@ -194,11 +194,21 @@ impl Expr {
     pub(super) fn lower(&self) -> Result<(Value, usize, usize)> {
         let join =
             |op: char, (a, na, ta): (Value, usize, usize), (b, nb, tb): (Value, usize, usize)| {
-                let terms = if op == '*' { ta * tb } else { ta + tb };
-                if na + nb > 512 || terms > 4096 {
+                let mut terms = if op == '*' { ta * tb } else { ta + tb };
+                if na + nb > 512 || (op == '*' && terms > 4096) {
                     return Err(LIMIT.to_string());
                 }
-                Ok((json!([op, a, b]), na + nb, terms))
+                let expr = json!([op, a, b]);
+                if terms > 4096 {
+                    // Both summands are already bounded. Addition can merge
+                    // like terms without creating any cross products.
+                    let n = (u16::BITS - self.variables().leading_zeros()) as usize;
+                    terms = polynomial::exact(n, &expr)?.0.len().max(1);
+                    if terms > 4096 {
+                        return Err(LIMIT.to_string());
+                    }
+                }
+                Ok((expr, na + nb, terms))
             };
         match self {
             Self::Number(q) => Ok((json!(q.to_string()), 1, 1)),
