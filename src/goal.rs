@@ -34,6 +34,13 @@ pub use roots::{LinearFactor, RootSearch};
 
 pub const SCHEMA: &str = "nietslov/goal/v1";
 pub const DEFAULT_BUDGET: usize = 16_384;
+/// Explicit work limit shared by balanced draws, factored searches and
+/// their native replay. Other representations retain their own ceilings.
+pub const MAX_EXTENDED_BUDGET: usize = if usize::BITS >= 64 {
+    100_000_000_000u64 as usize
+} else {
+    usize::MAX
+};
 const DEPTH: usize = 2;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
@@ -575,7 +582,7 @@ impl Problem {
 pub fn discover(problem: &str, budget: usize) -> Discovery {
     let mut deferred = input::Deferred::default();
     let (mut parsed, reading) = prepare_observation(problem, &mut deferred);
-    let requested = budget.min(u32::MAX as usize);
+    let requested = budget.min(MAX_EXTENDED_BUDGET);
     let budget = budget.min(parsed.as_ref().map_or(DEFAULT_BUDGET, Problem::ceiling));
     let mut result = search(problem, &mut parsed, reading, deferred, budget);
     // A dense relaxation can miss an attainable integer minimum. Keep

@@ -704,8 +704,11 @@ permutation. Its cycle lengths determine which pairings are compatible
 and how many labelings each admits. The solver limits its index to
 2,048 eligible subsets and 256 simultaneous transversals per partition.
 
-The default budget remains 16,384. For this representation only, pass
-`budget` up to 4,294,967,295 for a longer search. Work charges the total
+The default budget remains 16,384. For balanced draws and factored
+searches, `goal::MAX_EXTENDED_BUDGET` is 100,000,000,000 on 64-bit
+hosts and 4,294,967,295 on 32-bit hosts. Larger representable requests
+are capped. The same limit applies to native partition search and replay.
+Work charges the total
 check, candidate subsets, ordered pairs in the incidence index, first
 partition nodes, local transversal sets, second partition extensions and
 candidate transversal pairs. Exhaustion returns `unknown`. Native replay
@@ -987,8 +990,10 @@ contains an attaining assignment. Native verification checks the original
 equations and inequalities and repeats the search. There is no Lean
 export for these graphs. Work charges each tuple evaluation and join
 visit, including the first dense attempt. The default budget is 16,384.
-An explicit budget can reach 4,294,967,295. Incomplete searches, table
-limits and arithmetic overflow leave the answer open.
+An explicit budget can reach 100,000,000,000 on 64-bit hosts or
+4,294,967,295 on 32-bit hosts. Native replay may spend the full ceiling.
+Incomplete searches, table limits and arithmetic overflow leave the
+answer open.
 
 The graph accepts up to 2 MiB of input, 128 scalars, 65,536 comparisons
 and conjunctions. It supports integer constants, addition, subtraction,

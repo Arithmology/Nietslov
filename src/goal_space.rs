@@ -204,7 +204,7 @@ pub(in crate::goal) enum Plan {
 impl Plan {
     pub(in crate::goal) fn ceiling(&self) -> usize {
         match self {
-            Self::Draw(_) | Self::Factored(_) => draw::CEILING,
+            Self::Draw(_) | Self::Factored(_) => crate::goal::MAX_EXTENDED_BUDGET,
             _ => crate::goal::DEFAULT_BUDGET,
         }
     }

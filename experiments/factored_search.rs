@@ -62,5 +62,31 @@ pub fn study() -> Result<Value> {
     {
         return Err("incomplete search accepted".into());
     }
-    Ok(json!({"cases":cases,"incomplete":incomplete}))
+    // A product of k decimal axes has exactly 10^k tuples. Deliberate
+    // overflow on the first tuple distinguishes admission from rejection
+    // without requiring a multi-billion-step experiment.
+    let mut budgets = vec![];
+    for k in 7..=11 {
+        let Some(n) = 10usize.checked_pow(k) else {
+            break;
+        };
+        let names = (0..k)
+            .map(|i| format!("x{i}"))
+            .collect::<Vec<_>>()
+            .join(",");
+        let problem = format!("Space {names} in 1..10; y,z in [1]; maximum (100+x0)^32");
+        let below = discover(&problem, n - 1);
+        let at = discover(&problem, n);
+        if below.certificate.is_some()
+            || at.certificate.is_some()
+            || below.reason.as_deref() != Some("finite product exceeds budget")
+            || at.reason.as_deref() != Some("integer evaluation limit")
+            || below.work != 0
+            || at.work != 1
+        {
+            return Err(format!("wrong admission threshold at {n}"));
+        }
+        budgets.push(json!({"problem":problem,"budget":n,"one_less":below,"at_limit":at}));
+    }
+    Ok(json!({"cases":cases,"incomplete":incomplete,"budgets":budgets}))
 }
