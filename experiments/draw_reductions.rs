@@ -2,7 +2,7 @@
 use crate::{goal::draw_reduction, Result};
 use serde_json::{json, Value};
 
-fn square(n: usize) -> String {
+pub(super) fn square(n: usize) -> String {
     let point = |i| format!("x{}{}", i / n, i % n);
     let variables = (0..n * n).map(point).collect::<Vec<_>>().join(",");
     let sum = |step, start| {

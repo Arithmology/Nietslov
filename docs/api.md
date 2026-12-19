@@ -59,6 +59,7 @@ increasing a budget.
 | `spectrum` | `system`, optional `answers`, `budget` | [Discover a common domain](#discovering-a-common-domain), its values and possible zero tests. |
 | `questions` | `polynomials`, optional `budget`, or `certificate` and `answers` | [Discover which zero tests suffice](#discovering-relations-between-questions) or complete partial answers. |
 | `reduce` | `branches`, `through`, `depth`, optional `extra`, `budget`, or `certificate` and `starts` | [Discover or apply reductions](#reducing-whole-progressions) to smaller starts. |
+| `partition_proof` | `problem`, optional `scope`, `budget`, `check` | [Partition search proof](#checking-the-partition-search) for an algorithm, one subtotal or the entire draw. |
 | `draw_reduction` | `problem`, optional `check` | [Reduction of a balanced draw](#certifying-a-draw-reduction) to a count of representatives, with self-contained Lean source. |
 | `construct` | `problem`, optional `budget`, `strategy` | [Exact result](#asking-for-a-mathematical-result) for text, [unknown polynomial](#unknown-polynomial-functions) for operators or [infinite family](#discovering-infinite-families) for power sums. Includes evidence or an inconclusive outcome. |
 | `certify` | `seeds`, `updates`, `target`, optional `budget` | A [portable limit certificate](#portable-certificates). |
@@ -736,6 +737,40 @@ are complete and duplicate-free, and that each compatible representative
 accounts for exactly `multiplicity` solutions. The proof also gives a
 recurrence for counting representatives. Its numerical value remains
 open. Use `verify` on an answer certificate for the separate count check.
+
+#### Checking the partition search
+
+```sh
+nietslov describe partition_proof
+nietslov partition_proof '{"problem":"Space draw a,b,c,d from [-1,-1,1,1]; let t=a+b; where c+d=t; count","scope":"count","check":true}'
+nietslov run partition-proofs --output partitions
+```
+
+`goal::partition_proof(problem, scope, budget)` returns a `PartitionProof`.
+The original draw must have an integral common sum. The source embeds
+its signed values and all blocks. The kernel checks a separate search
+over position subsets. It counts the two cover roles separately and
+assigns labels by refining the possible images of each block. This
+independently checks the mathematics behind the native shortcuts.
+
+| `PartitionScope` | JSON scope | What Lean checks | Success field |
+| --- | --- | --- | --- |
+| `Algorithm` | `algorithm` (default) | The partition recurrence counts every labeled solution exactly once. Its value remains unevaluated. | `algorithm_verified` |
+| `FirstPair` | `first_pair` | The exact `subtotal` with both unordered partitions fixed in their specified roles. Requires two covers. | `subtotal_verified` |
+| `Count` | `count` | The exact `count` for the whole draw. | `count_verified` |
+
+`first_pair` takes the first contributing pair in native search order.
+`partitions` and `transversals` use zero-based indices into the input
+values. The proof checks the complete transversal list and the subtotal
+for those partitions. The search order is outside the theorem.
+
+The default native budget is 16,384. Numerical requests accept the same
+higher ceiling as balanced draws. A generated numerical claim is unverified
+until `PartitionProof::verify()` succeeds. Set `check` to true to run the
+kernel through JSON. The budget limits native work only. Numerical proofs
+can use substantial memory. The ordinary 5 × 5 full count exceeded 16 GiB.
+For large problems, export the source and check it with a resource limit.
+The existing answer verifier retains its nine-position limit.
 
 ### Mathematical objects
 

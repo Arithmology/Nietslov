@@ -177,6 +177,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::draw_reductions),
     },
     Experiment {
+        name: "partition-proofs",
+        title: "Can the kernel count balanced draws by disjoint partitions and labelings?",
+        requires: LEAN,
+        native: Some(experiments::partition_proofs),
+    },
+    Experiment {
         name: "partial-sums",
         title: "Can overlapping sum constraints share exact counts of continuations?",
         requires: LEAN,

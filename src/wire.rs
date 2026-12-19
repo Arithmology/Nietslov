@@ -853,6 +853,24 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
             };
             json!({"problem":args["certificate"]["problem"],"verifier":verifier,"valid":valid})
         }
+        "partition_proof" => {
+            let problem = args["problem"].as_str().ok_or("expected a text problem")?;
+            let scope =
+                optional(args, "scope", parse)?.unwrap_or(crate::goal::PartitionScope::Algorithm);
+            let budget = optional(args, "budget", size)?.unwrap_or(crate::goal::DEFAULT_BUDGET);
+            let check: bool = optional(args, "check", parse)?.unwrap_or(false);
+            let proof = crate::goal::partition_proof(problem, scope, budget)?;
+            let mut out = json!(proof);
+            if check {
+                let key = match scope {
+                    crate::goal::PartitionScope::Algorithm => "algorithm_verified",
+                    crate::goal::PartitionScope::FirstPair => "subtotal_verified",
+                    crate::goal::PartitionScope::Count => "count_verified",
+                };
+                out[key] = json!(proof.verify()?);
+            }
+            out
+        }
         "draw_reduction" => {
             let problem = args["problem"].as_str().ok_or("expected a text problem")?;
             let reduction = crate::goal::draw_reduction(problem)?;

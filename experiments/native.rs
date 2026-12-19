@@ -240,6 +240,8 @@ mod observation_bounds;
 mod observations;
 #[path = "partial_sums.rs"]
 mod partial_sums;
+#[path = "partition_proofs.rs"]
+mod partition_proofs;
 #[path = "periodic_observations.rs"]
 mod periodic_observations;
 #[path = "polynomial_calculus.rs"]
@@ -315,6 +317,7 @@ pub use observables::study as observables;
 pub use observation_bounds::study as observation_bounds;
 pub use observations::observations;
 pub use partial_sums::study as partial_sums;
+pub use partition_proofs::study as partition_proofs;
 pub use periodic_observations::study as periodic_observations;
 pub use polynomial_calculus::study as polynomial_calculus;
 pub use polynomial_operators::study as polynomial_operators;

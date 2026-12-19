@@ -59,6 +59,15 @@ impl Drop for Credit<'_> {
     }
 }
 
+// A leaf of the partition search with both covers held in their
+// specified roles. The full search also counts their transposes.
+#[derive(Debug)]
+pub(super) struct Pair {
+    pub(super) rows: Vec<Set>,
+    pub(super) cols: Vec<Set>,
+    pub(super) count: u128,
+}
+
 // The outer index chooses an unordered partition by always covering the
 // least unused point next. The intersection of the single-hit lists
 // gives all possible transversals before the second search.
@@ -124,7 +133,7 @@ impl<'a> Catalog<'a> {
             let mut chosen = Vec::with_capacity(self.draw.xs.len() / self.draw.width);
             while let Some(&j) = jobs.get(cursor.fetch_add(1, Relaxed)) {
                 chosen.push(j);
-                total += self.first(&mut chosen, self.masks[j], &mut credit)?;
+                total += self.first::<false>(&mut chosen, self.masks[j], &mut credit, &mut None)?;
                 chosen.pop();
             }
             Ok(total)
@@ -151,7 +160,30 @@ impl<'a> Catalog<'a> {
         result
     }
 
-    fn first(&self, chosen: &mut Vec<usize>, used: Set, left: &mut Credit) -> Result<u128> {
+    pub(super) fn first_pair(&self, budget: usize) -> Result<Pair> {
+        let pool = Pool {
+            state: Mutex::new((budget, 0)),
+            changed: Condvar::new(),
+        };
+        let mut credit = Credit {
+            pool: &pool,
+            units: 0,
+            active: false,
+        };
+        let mut sample = None;
+        self.first::<true>(&mut Vec::new(), 0, &mut credit, &mut sample)?;
+        sample.ok_or_else(|| "no contributing pair".into())
+    }
+
+    // SAMPLE is a separate monomorphization. It stops at the first
+    // nonzero leaf in catalog order. Ordinary counts never collect traces.
+    fn first<const SAMPLE: bool>(
+        &self,
+        chosen: &mut Vec<usize>,
+        used: Set,
+        left: &mut Credit,
+        sample: &mut Option<Pair>,
+    ) -> Result<u128> {
         left.spend(1)?;
         if used.count_ones() as usize == self.draw.xs.len() {
             if matches!(self.draw.shape, Shape::OneCover) {
@@ -182,9 +214,9 @@ impl<'a> Catalog<'a> {
             let rows = &rows[..chosen.len()];
             let sets = &list[..len];
             return if len <= 128 {
-                second::<2>(self.draw.shape, rows, sets, left)
+                second::<2, SAMPLE>(self.draw.shape, rows, sets, left, sample)
             } else {
-                second::<4>(self.draw.shape, rows, sets, left)
+                second::<4, SAMPLE>(self.draw.shape, rows, sets, left, sample)
             };
         }
         let mut count = 0;
@@ -197,7 +229,10 @@ impl<'a> Catalog<'a> {
                 let j = w * 64 + bits.trailing_zeros() as usize;
                 bits &= bits - 1;
                 chosen.push(j);
-                count += self.first(chosen, used | self.masks[j], left)?;
+                count += self.first::<SAMPLE>(chosen, used | self.masks[j], left, sample)?;
+                if SAMPLE && sample.is_some() {
+                    return Ok(0);
+                }
                 chosen.pop();
             }
         }
@@ -244,11 +279,12 @@ struct Local<'a, const W: usize> {
     once: &'a [Bits<W>],
     k: usize,
 }
-fn second<const W: usize>(
+fn second<const W: usize, const SAMPLE: bool>(
     shape: Shape,
     rows: &[Set],
     sets: &[Set],
     left: &mut Credit,
+    sample: &mut Option<Pair>,
 ) -> Result<u128> {
     let mut through = [Bits::<W>::ZERO; MAX_POINTS];
     let mut all = Bits::<W>::ZERO;
@@ -305,11 +341,20 @@ fn second<const W: usize>(
         k: rows.len(),
     };
     let full = (1 << (rows.len() * rows.len())) - 1;
-    Ok(2 * table.visit(0, all, all, full, &mut [0; WIDTH], left)? as u128)
+    let mut cols = [0; WIDTH];
+    let count = table.visit::<SAMPLE>(0, all, all, full, &mut cols, left)?;
+    if SAMPLE && count > 0 {
+        *sample = Some(Pair {
+            rows: rows.to_vec(),
+            cols: cols[..rows.len()].to_vec(),
+            count: count as u128 * shape.labels(rows.len(), rows.len()),
+        });
+    }
+    Ok(2 * count as u128)
 }
 
 impl<const W: usize> Local<'_, W> {
-    fn visit(
+    fn visit<const SAMPLE: bool>(
         &self,
         d: usize,
         free: Bits<W>,
@@ -331,8 +376,17 @@ impl<const W: usize> Local<'_, W> {
                 cols[d + 1] = rest;
                 count += self.labelings(next, &cols[..self.k], left)?;
             } else {
-                count +=
-                    self.visit(d + 1, free.intersect(self.apart[j]), next, rest, cols, left)?;
+                count += self.visit::<SAMPLE>(
+                    d + 1,
+                    free.intersect(self.apart[j]),
+                    next,
+                    rest,
+                    cols,
+                    left,
+                )?;
+            }
+            if SAMPLE && count > 0 {
+                break;
             }
         }
         Ok(count)

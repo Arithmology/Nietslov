@@ -5,6 +5,9 @@
 use super::{model, values, Answer, Goal, IndexTrial, Problem, Result, Trial, BAD, LIMIT};
 #[path = "goal_draw_partitions.rs"]
 mod partitions;
+#[path = "goal_draw_proof.rs"]
+mod proof;
+pub use proof::{partition_proof, PartitionProof, PartitionScope};
 #[path = "goal_draw_reduction.rs"]
 mod reduction;
 use partitions::Catalog;

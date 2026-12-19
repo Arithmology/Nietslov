@@ -26,6 +26,10 @@ impl DrawReduction {
 /// Certify a reduction of a full draw. The theorem leaves the number of
 /// compatible representatives as an explicit mathematical subproblem.
 pub fn draw_reduction(problem: &str) -> Result<DrawReduction> {
+    parse_draw(problem)?.reduction(problem)
+}
+
+pub(super) fn parse_draw(problem: &str) -> Result<Draw> {
     if problem.len() > 16_384 {
         return Err(super::LIMIT.into());
     }
@@ -33,7 +37,7 @@ pub fn draw_reduction(problem: &str) -> Result<DrawReduction> {
     let Some(super::super::Plan::Draw(draw)) = super::read(body)?.space else {
         return Err(super::BAD.into());
     };
-    draw.reduction(problem)
+    Ok(draw)
 }
 
 type Class = (Set, Set);
@@ -110,19 +114,28 @@ impl Search<'_> {
     }
 }
 
+pub(super) fn rows(sets: &[Set]) -> Vec<Vec<usize>> {
+    sets.iter().map(|&b| points(b).collect()).collect()
+}
+
 impl Draw {
-    fn reduction(&self, problem: &str) -> Result<DrawReduction> {
+    pub(super) fn cover(&self, blocks: &[Set]) -> Result<Vec<Set>> {
         let size = self.xs.len();
         let all = (1u32 << size) - 1;
-        let cover = self
-            .blocks
+        blocks
             .iter()
             .find_map(|&seed| {
-                let part = super::group(&self.blocks, seed);
+                let part = super::group(blocks, seed);
                 (part.len() * self.width == size && part.iter().fold(0, |t, s| t | s) == all)
                     .then_some(part)
             })
-            .ok_or("missing partition")?;
+            .ok_or_else(|| "missing partition".into())
+    }
+
+    fn reduction(&self, problem: &str) -> Result<DrawReduction> {
+        let size = self.xs.len();
+        let all = (1u32 << size) - 1;
+        let cover = self.cover(&self.blocks)?;
         let total = self.target().ok_or("nonintegral common sum")?;
         let width = self.width;
         let mut room = 1usize << 16;
@@ -139,11 +152,6 @@ impl Draw {
         };
         let gs = search.bounded_group(all)?;
         let multiplicity = gs.len();
-        let rows = |s: &[Set]| {
-            s.iter()
-                .map(|&b| points(b).collect::<Vec<_>>())
-                .collect::<Vec<_>>()
-        };
         let w = &self.xs;
         let bs = rows(&self.blocks);
         let cs = rows(&cover);
