@@ -290,6 +290,18 @@ that every admissible pair gives the same fourth-power sum. The
 checks what changes when the domain is restricted to integers or
 left unspecified.
 
+## Can the same value occur twice?
+
+```sh
+nietslov construct '{"problem":"Model natural a,b,c,d; a>0; b>0; c>0; d>0; a<c; 2*a^2+b^3=2*c^2+d^3; minimum 2*a^2+b^3"}'
+nietslov run ordered-representations --output ordered
+```
+
+Nietslov finds 99 at (6, 3) and (7, 1). It discovers that both sides
+compute the same function and [orders its values](docs/api.md#factored-search)
+to exclude every smaller possibility. The [experiment](experiments/ordered_representations.rs)
+also tests how ordering real coordinates can certify a sharp bound.
+
 ## Can the equation itself limit the search?
 
 ```sh

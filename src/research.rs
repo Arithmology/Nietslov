@@ -195,6 +195,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::resource_budgets),
     },
     Experiment {
+        name: "ordered-representations",
+        title: "Can ordering the values or the coordinates prove an exact extremum?",
+        requires: &[],
+        native: Some(experiments::ordered_representations),
+    },
+    Experiment {
         name: "partial-sums",
         title: "Can overlapping sum constraints share exact counts of continuations?",
         requires: LEAN,

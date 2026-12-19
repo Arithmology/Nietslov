@@ -394,7 +394,7 @@ Text goals accept a numeric `budget` or an object. Each field is optional.
 | Field | Default | Scope |
 | --- | --- | --- |
 | `work` | 16,384 | Total search units across attempts and workers, up to the host's maximum `usize` |
-| `table_bytes` | 33,554,432 | Retained sum and join entries, finite-space frontiers and prefix caches, draw masks and incidence tables |
+| `table_bytes` | 33,554,432 | Retained sum and join entries, ordered row heads and matching pairs, finite-space frontiers and prefix caches, draw masks and incidence tables |
 | `workers` | automatic | Positive upper bound on parallel draw workers, also limited by available CPUs and jobs |
 
 The numeric form sets work alone and preserves the existing response shape.
@@ -1027,7 +1027,25 @@ attempt fails. It derives finite sublevel sets in two cases.
   The solver indexes partial sums, looking for exact complements in
   ascending target order.
 
-Both accept individual integral lower bounds. A `sublevel` certificate
+Both accept individual integral lower bounds.
+
+A third representation applies when the requested minimum is a shared
+value of several copies of `c*x^p + d*y^q` on disjoint pairs covering the
+natural variables. Coefficients and powers must be positive integers.
+The solver follows the equalities from the requested expression and
+reports the number of copies in `factorization.shared_images`. It merges
+the increasing rows once. Each emitted pair costs one unit. Only pairs
+at the current value can participate in a joint assignment. The original
+predicates decide whether a combination works, including whether pairs
+may repeat. Each tested assignment costs one unit. Row heads and current
+matches share the table allowance.
+
+```sh
+nietslov construct '{"problem":"Model natural a,b,c,d; a>0; b>0; c>0; d>0; a<c; 2*a^2+b^3=2*c^2+d^3; minimum 2*a^2+b^3"}'
+nietslov run ordered-representations --output ordered
+```
+
+A `sublevel` certificate
 contains an attaining assignment. Native verification checks the original
 equations and inequalities and repeats the search. There is no Lean
 export for these graphs. Work charges each tuple evaluation and join
@@ -1088,6 +1106,33 @@ It uses the squared product of pairwise differences. Both
 require an exact rational endpoint construction and an admissible
 witness. For example, `Model real x,y; 4*x^2+9*y^2=36; minimum 4*x`
 returns −12 at (−3,0).
+
+For a homogeneous quartic objective T with one quadratic equality
+B = r, r nonzero, the solver can propose a direction v with zero or one
+in each position. It checks the sign of B(v) against r. A minimum
+requires an exact proof that B(v)² T − T(v) B² is nonnegative everywhere.
+A maximum reverses the sign. This works over real coordinates, including
+individual nonnegativity conditions. The attainable point uses a shared
+scale sqrt(r/B(v)), or scales one linear block by r/B(v). Irrational
+coordinates in `example` use `sqrt(rational)`.
+
+- `ordered_gaps` replaces even powers with powers of squares. For
+  translation-invariant forms it can instead translate the least
+  coordinate to zero. It checks coefficients in all required orders
+  of the resulting coordinates, using one order when symmetry is proved.
+  Multiplying by the sum of the gaps can resolve a mixed sign. That sum
+  is positive away from the zero gap vector, where homogeneity applies.
+- `principal_minors` discovers a block making B linear and T quadratic
+  in that block. It proves all principal minors of the symmetric gap
+  matrix nonnegative using the same coordinate checks.
+
+Native replay reconstructs the direction from the attaining assignment
+and checks its exact scale, value and polynomial sign. Neither identity
+has a Lean exporter. Failure of a sufficient sign test leaves the bound open.
+
+```sh
+nietslov construct '{"problem":"Model real a,b,c,d,e; a^2+b^2+c^2+d^2+e^2=7; minimum a^4+b^4+c^4+d^4+e^4"}'
+```
 
 `symmetric_vertex` reduces a symmetric polynomial of degree at most six
 in three variables to a quadratic in their product when the first two

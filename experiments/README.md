@@ -2117,6 +2117,24 @@ release a request for 25,000 units stopped at 16,384 on the first problem.
 The two other controls retain the original answers. The experiment also
 records the excluded range and the first table entry that did not fit.
 
+## Can ordering the values or the coordinates prove an exact extremum?
+
+Run `nietslov run ordered-representations --output ordered`. The
+[study](ordered_representations.rs) supplies the original equations and
+objective. Each successful answer must pass native replay. None of the
+four questions had a certified answer in the preceding release.
+
+| Question | Independent check | Result |
+| --- | --- | --- |
+| Least shared value of 2a² + b³ on positive pairs with distinct first coordinates | Count all positive pairs for consecutive values | 99 |
+| Minimum of 2(a²c² + b²d²) + a²d² + b²c² given ac + bd = 3 | Twice the objective minus 3(ac + bd)² equals (ac − bd)² + 2(ad − bc)² | 27/2 |
+| Minimum sum of five fourth powers given a sum of squares of seven | Cauchy applied to the squares with equality at equal squares | 49/5 |
+| Minimum of (ac)² + (bd)² + (ad)² given ac + bd = 3 | The infimum 9/2 would require ac = bd = 3/2 and ad = 0. Take a = 1, c = 3/2, b increasing and d = 3/(2b) to approach it. | Open |
+
+The experiment also repeats each successful request one unit below its
+measured work. All three must abstain. These proofs use native arithmetic
+and have no Lean exporter.
+
 ## Can overlapping sums share counts of continuations?
 
 Run `nietslov run partial-sums --output totals` with Lean 4.37.1.

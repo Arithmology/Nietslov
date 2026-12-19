@@ -10,6 +10,8 @@ use num_traits::ToPrimitive;
 use serde::Serialize;
 use std::collections::HashSet;
 
+#[path = "goal_images.rs"]
+mod images;
 #[path = "goal_sublevel.rs"]
 mod sublevel;
 
@@ -21,6 +23,8 @@ pub struct Factorization {
     pub all_different: usize,
     pub forced: usize,
     pub additive_terms: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shared_images: Option<usize>,
 }
 
 type Id = usize;
@@ -51,6 +55,7 @@ pub(in crate::goal) struct Graph {
     distinct: Vec<Id>,
     target: Id,
     search: Option<sublevel::Search>,
+    images: Option<images::Images>,
 }
 
 impl Graph {
@@ -123,6 +128,7 @@ impl Graph {
                 .search
                 .as_ref()
                 .map_or(0, |s| s.terms.len().saturating_sub(1)),
+            shared_images: self.images.as_ref().map(|s| s.copies.len()),
             forced: self.search.as_ref().map_or(0, |s| s.rules.len()),
         }
     }
@@ -147,6 +153,11 @@ impl Graph {
             self.check_example(p, &answer)?;
             return Ok(answer);
         }
+        if let Some(images) = &self.images {
+            let answer = images.solve(self, p, left, usage)?;
+            self.check_example(p, &answer)?;
+            return Ok(answer);
+        }
         if matches!(self.domains[0], Domain::Finite(_)) {
             return self.finite(p, left, usage);
         }
@@ -161,7 +172,8 @@ impl Graph {
 
 pub(in crate::goal) fn sublevel(s: &str) -> Result<Problem> {
     let p = read(s.trim())?;
-    if matches!(&p.space,Some(space::Plan::Factored(g)) if g.search.is_some()) {
+    if matches!(&p.space,Some(space::Plan::Factored(g)) if g.search.is_some() || g.images.is_some())
+    {
         Ok(p)
     } else {
         Err("no sublevel representation".into())
@@ -287,6 +299,9 @@ pub(super) fn read(s: &str) -> Result<Problem> {
     }
     if task == Goal::Minimum && g.domains.iter().all(|d| *d == Domain::Natural) {
         g.search = sublevel::Search::compile(&g);
+        if g.search.is_none() {
+            g.images = images::Images::compile(&g);
+        }
     }
     let mut p = Problem::observation(task, names);
     p.space = Some(space::Plan::Factored(Box::new(g)));
@@ -367,7 +382,7 @@ impl Graph {
     // Re-evaluate the original DAG independently of the projected tables.
     // Reject malformed or infeasible witnesses before expensive replay.
     pub(in crate::goal) fn check_example(&self, p: &Problem, a: &Answer) -> Result<()> {
-        if self.search.is_none() {
+        if self.search.is_none() && self.images.is_none() {
             return Ok(());
         }
         let bad = "invalid sublevel witness";
