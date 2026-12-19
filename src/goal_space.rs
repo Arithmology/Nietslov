@@ -199,11 +199,12 @@ pub(in crate::goal) enum Plan {
     Axes(Space),
     Sums(prefix::Prefixes),
     Draw(draw::Draw),
+    Factored(Box<super::factored::Graph>),
 }
 impl Plan {
     pub(in crate::goal) fn ceiling(&self) -> usize {
         match self {
-            Self::Draw(_) => draw::CEILING,
+            Self::Draw(_) | Self::Factored(_) => draw::CEILING,
             _ => crate::goal::DEFAULT_BUDGET,
         }
     }
@@ -218,6 +219,7 @@ impl Plan {
             Self::Axes(s) => s.solve(p, left, trace),
             Self::Sums(s) => s.solve(left, trace),
             Self::Draw(s) => s.solve(left, trace),
+            Self::Factored(g) => g.solve(p, left, trace),
         }
     }
 
@@ -226,6 +228,7 @@ impl Plan {
             Self::Axes(s) => s.proof(p, a),
             Self::Sums(s) => s.proof(p, a),
             Self::Draw(s) => s.proof(a),
+            Self::Factored(_) => Err("factored search has no Lean export".into()),
         }
     }
 }
@@ -239,18 +242,22 @@ pub(in crate::goal) struct Space {
 }
 
 fn values(s: &str) -> Result<Vec<i32>> {
+    values_with_limit(s, 64)
+}
+
+pub(super) fn values_with_limit(s: &str, limit: usize) -> Result<Vec<i32>> {
     let int = |v: &str| v.trim().parse::<i32>().map_err(|_| BAD.to_string());
     let xs = if let Some(inner) = s.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
         inner.split(',').map(int).collect::<Result<Vec<_>>>()?
     } else {
         let (a, b) = s.split_once("..").ok_or(BAD)?;
         let (a, b) = (int(a)?, int(b)?);
-        if i64::from(b) - i64::from(a) >= 64 {
+        if i64::from(b) - i64::from(a) >= limit as i64 {
             return Err(LIMIT.into());
         }
         (a..=b).collect()
     };
-    if xs.is_empty() || xs.len() > 64 {
+    if xs.is_empty() || xs.len() > limit {
         return Err(BAD.into());
     }
     Ok(xs)

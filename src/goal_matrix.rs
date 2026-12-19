@@ -79,7 +79,12 @@ impl Reader<'_> {
                 return Err(SHAPE.into());
             }
             let row = self.entries(']')?;
-            if row.len() > 6 || rows.len() >= 6 {
+            let limit = if self.mode == super::ReadMode::Shared {
+                12
+            } else {
+                6
+            };
+            if row.len() > limit || rows.len() >= limit {
                 return Err(LIMIT.into());
             }
             if rows.first().is_some_and(|r| r.len() != row.len()) {
@@ -116,6 +121,15 @@ impl Reader<'_> {
         let n = rows.len();
         if n != rows[0].len() {
             return Err(SQUARE.into());
+        }
+        if self.mode == super::ReadMode::Shared {
+            if name != "det" || !self.eat(')') {
+                return Err(SYNTAX.into());
+            }
+            return Ok(Expr::Scalar(
+                name.into(),
+                rows.into_iter().flatten().collect(),
+            ));
         }
         let exponent = self.exponent()?;
         let sum = if self.eat('+') {

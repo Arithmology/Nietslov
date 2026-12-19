@@ -491,6 +491,7 @@ impl Problem {
             return Frame::new(self, left)?.check(a, left);
         };
         let expected = match id {
+            BoundIdentity::Sublevel => return Err(INVALID.into()),
             BoundIdentity::Separation => {
                 separation::derive(self, left)?.ok_or(INVALID)?.answer(self)
             }

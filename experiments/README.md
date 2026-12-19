@@ -2073,6 +2073,25 @@ labelings. For the original 5 × 5 problem, the first pair has four
 eligible transversals. Its subtotal fixes both cover roles. The full
 numerical computation exceeded a 16 GiB test limit and remains open.
 
+## Can shared constraints recover the requested minimum or count?
+
+Run `nietslov run factored-search --output factored`. The
+[study](factored_search.rs) gives the public solver only the declarations,
+constraints and requested output. It replays every certificate natively.
+The independent controls enumerate small boxes after choosing the questions.
+No control supplies a bound to the engine.
+
+| Question | Independent calculation | Result |
+| --- | --- | ---: |
+| Least common upper bound on four positive legs with adjacent pairs forming integral right triangles | Enumerate all four legs from 1 to 8 | 4 |
+| Least positive target whose square equals three positive squares weighted by 1, 2 and 3 | Enumerate the four variables from 1 to 8 | 3 |
+| Three distinct sums of disjoint bit pairs with three free bits | Enumerate all nine bits | 96 |
+| Largest determinant of a binary three by three matrix | Expand six signed products for every matrix | 2 |
+
+The first two controls cover every smaller possible minimum because
+the target bounds the inputs. A one-unit budget must leave the first
+question open. The graph has no Lean exporter.
+
 ## Can overlapping sums share counts of continuations?
 
 Run `nietslov run partial-sums --output totals` with Lean 4.37.1.

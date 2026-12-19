@@ -1,0 +1,471 @@
+//! Preserve the observation when expanding every named expression into
+//! polynomial coordinates would exceed the dense reader's limits.
+use super::{model, space, Expr, Goal, Problem, ReadMode, LIMIT, SYNTAX};
+use crate::{
+    goal::{Answer, Trial},
+    Result,
+};
+use indexmap::IndexSet;
+use num_traits::ToPrimitive;
+use serde::Serialize;
+use std::collections::HashSet;
+
+#[path = "goal_sublevel.rs"]
+mod sublevel;
+
+#[derive(Debug, Serialize)]
+pub struct Factorization {
+    pub variables: usize,
+    pub nodes: usize,
+    pub constraints: usize,
+    pub all_different: usize,
+    pub forced: usize,
+    pub additive_terms: usize,
+}
+
+type Id = usize;
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+enum Node {
+    Var(usize),
+    Num(i128),
+    Binary(char, Id, Id),
+    Power(Id, u32),
+    Det(Vec<Id>),
+}
+
+#[derive(Clone, PartialEq)]
+enum Domain {
+    Natural,
+    Integer,
+    Real,
+    Nonnegative,
+    Positive,
+    Finite(Vec<i32>),
+}
+
+#[derive(Default)]
+pub(in crate::goal) struct Graph {
+    nodes: IndexSet<Node>,
+    domains: Vec<Domain>,
+    rows: Vec<(Id, &'static str, Id)>,
+    distinct: Vec<Id>,
+    target: Id,
+    search: Option<sublevel::Search>,
+}
+
+impl Graph {
+    fn intern(&mut self, e: Expr) -> Result<Id> {
+        let n = match e {
+            // Scalar symbols, including let definitions, point into this arena.
+            Expr::Variable(i) => return Ok(i),
+            Expr::Number(q) if q.is_integer() => Node::Num(q.numer().to_i128().ok_or(LIMIT)?),
+            Expr::Apply(op @ ('+' | '-' | '*'), a, b) => {
+                Node::Binary(op, self.intern(*a)?, self.intern(*b)?)
+            }
+            Expr::Power(x, k) => Node::Power(self.intern(*x)?, k as u32),
+            Expr::Scalar(op, xs) if op == "max" => {
+                let mut args = xs.into_iter();
+                let mut a = self.intern(args.next().ok_or(SYNTAX)?)?;
+                for b in args {
+                    let b = self.intern(b)?;
+                    a = self.nodes.insert_full(Node::Binary('>', a, b)).0;
+                }
+                return Ok(a);
+            }
+            Expr::Scalar(op, xs) if op == "det" => Node::Det(
+                xs.into_iter()
+                    .map(|x| self.intern(x))
+                    .collect::<Result<_>>()?,
+            ),
+            _ => return Err(SYNTAX.into()),
+        };
+        Ok(self.nodes.insert_full(n).0)
+    }
+
+    fn expr(&mut self, s: &str, symbols: &model::Symbols) -> Result<Id> {
+        // Bound stack use independently of the size of the whole graph.
+        if s.bytes().filter(|b| matches!(b, b'(' | b'{')).count() > 48 || self.nodes.len() > 65536 {
+            return Err(LIMIT.into());
+        }
+        let e = model::read_expr(s, symbols, &mut vec![], ReadMode::Shared)?;
+        self.intern(e)
+    }
+
+    // Only collapse a complete simple graph. Repeated or reversed edges
+    // must never stand in for a missing comparison.
+    fn compress(&mut self) {
+        let mut edges = HashSet::new();
+        let mut ids = IndexSet::new();
+        for &(a, op, b) in &self.rows {
+            if op != "!=" {
+                continue;
+            }
+            if a == b {
+                return;
+            }
+            edges.insert((a.min(b), a.max(b)));
+            ids.extend([a, b]);
+        }
+        let n = ids.len();
+        if n >= 3 && edges.len() == n * (n - 1) / 2 {
+            self.distinct = ids.into_iter().collect();
+            self.rows.retain(|&(_, op, _)| op != "!=");
+        }
+    }
+
+    pub(in crate::goal) fn summary(&self) -> Factorization {
+        Factorization {
+            variables: self.domains.len(),
+            nodes: self.nodes.len(),
+            constraints: self.rows.len() + usize::from(!self.distinct.is_empty()),
+            all_different: self.distinct.len(),
+            additive_terms: self
+                .search
+                .as_ref()
+                .map_or(0, |s| s.terms.len().saturating_sub(1)),
+            forced: self.search.as_ref().map_or(0, |s| s.rules.len()),
+        }
+    }
+
+    pub(in crate::goal) fn solve(
+        &self,
+        p: &Problem,
+        left: &mut usize,
+        trace: &mut Vec<Trial>,
+    ) -> Result<Answer> {
+        let f = self.summary();
+        trace.push(Trial {
+            depth: 0,
+            equations: f.constraints,
+            coordinates: f.variables,
+            parameters: None,
+            index: None,
+        });
+        if let Some(search) = &self.search {
+            let answer = search.solve(p, left)?;
+            self.check_example(p, &answer)?;
+            return Ok(answer);
+        }
+        if matches!(self.domains[0], Domain::Finite(_)) {
+            return self.finite(p, left);
+        }
+        Err(if self.domains.iter().all(|d| *d == Domain::Natural) {
+            "no bounded integer factorization"
+        } else {
+            "no certified attainable bound"
+        }
+        .into())
+    }
+}
+
+pub(in crate::goal) fn sublevel(s: &str) -> Result<Problem> {
+    let p = read(s.trim())?;
+    if matches!(&p.space,Some(space::Plan::Factored(g)) if g.search.is_some()) {
+        Ok(p)
+    } else {
+        Err("no sublevel representation".into())
+    }
+}
+
+pub(super) fn read(s: &str) -> Result<Problem> {
+    if s.len() > 2_097_152 || s.contains(['|', '@']) {
+        return Err(LIMIT.into());
+    }
+    let (kind, body) = s.split_once(' ').ok_or(SYNTAX)?;
+    let finite = match kind {
+        "Model" => false,
+        "Space" => true,
+        _ => return Err(SYNTAX.into()),
+    };
+    let (facts, query) = body.rsplit_once(';').ok_or(SYNTAX)?;
+    let mut names = vec![];
+    let mut symbols = model::Symbols::new();
+    let mut g = Graph::default();
+    let register = |symbols: &mut model::Symbols, key: &str, id| -> Result<()> {
+        if symbols.len() >= 4096
+            || symbols
+                .insert(
+                    model::name(key)?.into(),
+                    model::Object::Scalar(Expr::Variable(id)),
+                )
+                .is_some()
+        {
+            return Err(SYNTAX.into());
+        }
+        Ok(())
+    };
+    for part in facts.split(';').map(str::trim) {
+        if let Some(def) = part.strip_prefix("let ") {
+            let (key, rhs) = def.split_once('=').ok_or(SYNTAX)?;
+            let id = g.expr(rhs, &symbols)?;
+            register(&mut symbols, key, id)?;
+            continue;
+        }
+        let declaration = if finite {
+            if let Some((ids, range)) = part.split_once(" in ") {
+                Some((
+                    ids,
+                    Domain::Finite(space::values_with_limit(range.trim(), 4096)?),
+                ))
+            } else {
+                None
+            }
+        } else {
+            part.split_once(' ').and_then(|(d, ids)| {
+                Some((
+                    ids,
+                    match d {
+                        "real" => Domain::Real,
+                        "positive" => Domain::Positive,
+                        "nonnegative" => Domain::Nonnegative,
+                        "integer" => Domain::Integer,
+                        "natural" => Domain::Natural,
+                        _ => return None,
+                    },
+                ))
+            })
+        };
+        if let Some((ids, domain)) = declaration {
+            for id in ids.split(',') {
+                if names.len() >= 128 {
+                    return Err(LIMIT.into());
+                }
+                let var = g.nodes.insert_full(Node::Var(names.len())).0;
+                register(&mut symbols, id, var)?;
+                names.push(id.trim().to_owned());
+                g.domains.push(domain.clone());
+            }
+            continue;
+        }
+        let row = if finite {
+            part.strip_prefix("where ").ok_or(SYNTAX)?
+        } else {
+            part
+        };
+        space::Predicate::read(row, 0, &mut |a, b, op| {
+            if g.rows.len() >= 65536 {
+                return Err(LIMIT.into());
+            }
+            let x = g.expr(a, &symbols)?;
+            let y = g.expr(b, &symbols)?;
+            g.rows.push((x, op, y));
+            Ok(space::Predicate::Atom(g.rows.len() - 1, op))
+        })?;
+    }
+    if names.is_empty() {
+        return Err(SYNTAX.into());
+    }
+    let task = if finite && query.trim() == "count" {
+        Goal::Count
+    } else {
+        let (op, target) = query.trim().split_once(' ').ok_or(SYNTAX)?;
+        g.target = g.expr(target, &symbols)?;
+        match op {
+            "minimum" => Goal::Minimum,
+            "maximum" => Goal::Maximum,
+            _ => return Err(SYNTAX.into()),
+        }
+    };
+    // Plain axis counts and partial sums keep their own resource limits.
+    // Only use the graph when a computed input or a complete distinctness
+    // group actually contributes to the requested result.
+    if task == Goal::Count && (s.len() > 16384 || g.rows.len() > 512) {
+        return Err(LIMIT.into());
+    }
+    g.compress();
+    if finite
+        && g.distinct.is_empty()
+        && !g
+            .rows
+            .iter()
+            .flat_map(|&(a, _, b)| [a, b])
+            .chain((task != Goal::Count).then_some(g.target))
+            .any(|id| !matches!(g.nodes[id], Node::Var(_) | Node::Num(_)))
+    {
+        return Err(LIMIT.into());
+    }
+    if task == Goal::Minimum && g.domains.iter().all(|d| *d == Domain::Natural) {
+        g.search = sublevel::Search::compile(&g);
+    }
+    let mut p = Problem::observation(task, names);
+    p.space = Some(space::Plan::Factored(Box::new(g)));
+    Ok(p)
+}
+
+const OVERFLOW: &str = "integer evaluation limit";
+const EXHAUSTED: &str = "budget exhausted";
+
+// A topological program. All intermediates are exact or the whole trial
+// abstains, including when overflow occurs on an otherwise discarded row.
+fn evaluate<'a>(
+    nodes: impl IntoIterator<Item = &'a Node>,
+    x: &[i128],
+    out: &mut [i128],
+) -> Result<()> {
+    for (i, node) in nodes.into_iter().enumerate() {
+        out[i] = match *node {
+            Node::Var(j) => x[j],
+            Node::Num(n) => n,
+            Node::Power(a, k) => out[a].checked_pow(k).ok_or(OVERFLOW)?,
+            Node::Binary(op, a, b) => match op {
+                '+' => out[a].checked_add(out[b]),
+                '-' => out[a].checked_sub(out[b]),
+                '*' => out[a].checked_mul(out[b]),
+                '>' => Some(out[a].max(out[b])),
+                _ => unreachable!(),
+            }
+            .ok_or(OVERFLOW)?,
+            Node::Det(ref ids) => determinant(ids, out)?,
+        };
+    }
+    Ok(())
+}
+
+// Laplace expansion indexed by the remaining columns.
+fn determinant(ids: &[Id], values: &[i128]) -> Result<i128> {
+    let n = ids.len().isqrt();
+    let mut minors = vec![0i128; 1 << n];
+    minors[0] = 1;
+    for mask in 1..minors.len() {
+        let row = n - mask.count_ones() as usize;
+        let mut cols = mask;
+        let mut positive = true;
+        while cols != 0 {
+            let j = cols.trailing_zeros() as usize;
+            let product = values[ids[row * n + j]]
+                .checked_mul(minors[mask ^ (1 << j)])
+                .ok_or(OVERFLOW)?;
+            minors[mask] = if positive {
+                minors[mask].checked_add(product)
+            } else {
+                minors[mask].checked_sub(product)
+            }
+            .ok_or(OVERFLOW)?;
+            cols &= cols - 1;
+            positive = !positive;
+        }
+    }
+    Ok(*minors.last().unwrap())
+}
+
+fn extremum(p: &Problem, value: i128, x: &[i128]) -> Answer {
+    Answer::Extremum {
+        value: value.to_string(),
+        example: p
+            .vars
+            .iter()
+            .cloned()
+            .zip(x.iter().map(i128::to_string))
+            .collect(),
+        weights: vec![],
+        identity: Some(crate::goal::BoundIdentity::Sublevel),
+    }
+}
+
+impl Graph {
+    // Re-evaluate the original DAG independently of the projected tables.
+    // Reject malformed or infeasible witnesses before expensive replay.
+    pub(in crate::goal) fn check_example(&self, p: &Problem, a: &Answer) -> Result<()> {
+        if self.search.is_none() {
+            return Ok(());
+        }
+        let bad = "invalid sublevel witness";
+        let Answer::Extremum {
+            value,
+            example,
+            weights,
+            identity: Some(crate::goal::BoundIdentity::Sublevel),
+        } = a
+        else {
+            return Err(bad.into());
+        };
+        if !weights.is_empty() || example.len() != p.vars.len() {
+            return Err(bad.into());
+        }
+        let x = p
+            .vars
+            .iter()
+            .map(|name| example.get(name)?.parse::<i128>().ok().filter(|v| *v >= 0))
+            .collect::<Option<Vec<_>>>()
+            .ok_or(bad)?;
+        let mut out = vec![0; self.nodes.len()];
+        evaluate(&self.nodes, &x, &mut out)?;
+        if out[self.target].to_string() != *value || !self.holds(&out) {
+            return Err(bad.into());
+        }
+        Ok(())
+    }
+
+    fn holds(&self, out: &[i128]) -> bool {
+        self.rows.iter().all(|&(i, op, j)| {
+            let (a, b) = (out[i], out[j]);
+            match op {
+                "=" => a == b,
+                "!=" => a != b,
+                ">" => a > b,
+                "<" => a < b,
+                ">=" => a >= b,
+                "<=" => a <= b,
+                _ => unreachable!(),
+            }
+        }) && self
+            .distinct
+            .iter()
+            .map(|&i| out[i])
+            .collect::<HashSet<_>>()
+            .len()
+            == self.distinct.len()
+    }
+
+    fn finite(&self, p: &Problem, left: &mut usize) -> Result<Answer> {
+        let mut size = 1usize;
+        for d in &self.domains {
+            let Domain::Finite(values) = d else {
+                return Err(SYNTAX.into());
+            };
+            size = size
+                .checked_mul(values.len())
+                .filter(|&n| n <= *left)
+                .ok_or("finite product exceeds budget")?;
+        }
+        let mut out = vec![0; self.nodes.len()];
+        let mut x = vec![0; p.vars.len()];
+        let mut count = 0usize;
+        let mut best = None;
+        for mut k in 0..size {
+            *left -= 1;
+            for (j, d) in self.domains.iter().enumerate() {
+                let Domain::Finite(values) = d else {
+                    unreachable!()
+                };
+                x[j] = values[k % values.len()].into();
+                k /= values.len();
+            }
+            evaluate(&self.nodes, &x, &mut out)?;
+            if self.holds(&out) {
+                count += 1;
+                let v = out[self.target];
+                if p.task != Goal::Count
+                    && best.as_ref().is_none_or(|b| {
+                        if p.task == Goal::Minimum {
+                            v < *b
+                        } else {
+                            v > *b
+                        }
+                    })
+                {
+                    best = Some(v);
+                }
+            }
+        }
+        if p.task == Goal::Count {
+            return Ok(Answer::Count {
+                count: count.to_string(),
+            });
+        }
+        let value = best.ok_or("empty conditioning space")?;
+        Ok(Answer::Value {
+            value: value.to_string(),
+        })
+    }
+}
