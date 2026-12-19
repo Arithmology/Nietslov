@@ -213,6 +213,18 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::simplex_bounds),
     },
     Experiment {
+        name: "target-reductions",
+        title: "Can proven intermediate observations determine an open target?",
+        requires: LEAN,
+        native: Some(experiments::target_reductions),
+    },
+    Experiment {
+        name: "conditional-access",
+        title: "Which linear observations stay fixed when a coordinate is supplied?",
+        requires: &[],
+        native: Some(experiments::conditional_access),
+    },
+    Experiment {
         name: "observable-basis",
         title: "Which observations are fixed before a target is named?",
         requires: LEAN,

@@ -524,6 +524,27 @@ fn cycles(v: &V) -> Result<V> {
 }
 
 fn access(graph: &grid::Graph, args: &V) -> Result<V> {
+    if let Some(q) = args.get("project") {
+        if args.get("point").is_some()
+            || args.get("address").is_some()
+            || !q.as_object().is_some_and(|o| o.len() == 2)
+        {
+            return Err("supply project with fixed and weights alone".into());
+        }
+        let fixed = list(&q["fixed"], |x| {
+            if x.is_null() {
+                Ok(None)
+            } else {
+                natural(x).map(Some)
+            }
+        })?;
+        let fibre = graph.project(&fixed, &list(&q["weights"], integer)?)?;
+        let endpoint =
+            |e: grid::Endpoint| json!({"value":number(e.value),"point":numbers(&e.point)});
+        return Ok(
+            json!({"count":number(fibre.count),"minimum":fibre.minimum.map(endpoint),"maximum":fibre.maximum.map(endpoint)}),
+        );
+    }
     Ok(match (args["point"].is_null(), args["address"].is_null()) {
         (true, false) => numbers(&graph.point(&natural(&args["address"])?)?),
         (false, true) => {
@@ -1216,12 +1237,15 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
                 &input
             };
             if let Some(batch) = args.get("queries") {
-                if !args["point"].is_null() || !args["address"].is_null() {
+                if !args["point"].is_null()
+                    || !args["address"].is_null()
+                    || args.get("project").is_some()
+                {
                     return Err("use queries alone".into());
                 }
                 V::Array(list(batch, |query| {
                     if !query.as_object().is_some_and(|o| o.len() == 1) {
-                        return Err("expected one point or address per query".into());
+                        return Err("expected one point, address or project per query".into());
                     }
                     access(g, query)
                 })?)

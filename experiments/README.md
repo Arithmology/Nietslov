@@ -1,5 +1,73 @@
 # Learning from observations
 
+## Can a prover discover its own intermediate questions?
+
+```sh
+nietslov run target-reductions --output reductions
+nietslov verify --verifier lean - < reductions/certificate0.json
+```
+
+[The study](target_reductions.rs) requires Lean 4.37.1. For k from 1 through
+12, the first three families each include a fixed target, a relaxed guard
+admitting two answers and a tightened guard admitting no point. The other
+three families test a different sign condition, a change of scale and a
+chain of two independently proved facts. The engine receives only the
+model and target. The study checks the expected answers separately.
+
+| Fixed cases | Useful observation | Before | With reductions |
+| --- | --- | ---: | ---: |
+| Sum of cubes, fixed sum of squares and product, nonnegative sum | x + y | 0/12 | 12/12 |
+| Circle of radius k with x ≥ k | x | 0/12 | 12/12 |
+| Square of a product with coincident product bounds | xy | 0/12 | 12/12 |
+| Replace the nonnegative sum with x > 0 | x + y | 0/12 | 12/12 |
+| Replace y with 2y and retain x > 0 | x + 2y | 0/12 | 12/12 |
+| Coincident bounds on both product and sum | xy, then x + y | 0/12 | 12/12 |
+
+All 36 variable controls returned two feasible points that agree on a
+candidate and disagree on the target. All 36 empty controls stayed open.
+The study replays each answer natively and in Lean and times the default
+and direct searches separately. These families test particular mechanisms.
+They do not estimate coverage on unrelated problems.
+
+For the release comparison, the same default requests ran on `91bf52b`
+and the proposed engine with 16,384 work units per request. Median elapsed
+times below cover five alternating JSONL batches, including process startup
+and serialization. Other builds were active. The direct search in the
+installed experiment is a separate control.
+
+| Batch | Work before | Work after | Before, ms | After, ms |
+| --- | ---: | ---: | ---: | ---: |
+| First three fixed families | 79,042 | 122,992 | 282 | 461 |
+| Sign rewrite | 72,154 | 87,454 | 173 | 199 |
+| Scaled and two-step cases | 75,934 | 125,378 | 372 | 289 |
+| Variable and empty controls | 158,094 | 261,605 | 709 | 824 |
+| 511 distinct literal requests in earlier experiments | 206,268 | 211,308 | 1,576 | 1,757 |
+
+The earlier requests retained all 358 answers and all unknown reasons.
+Eleven open requests did additional work. The original search runs first.
+For `Model real r,s; 12=r*s; s^2+r^2=25; 0>=r; find s^3+r^3`
+it uses up the default budget. With 32,768 work units the chain proves
+−91. Reversing the equations lets the same proof fit at the default.
+
+## Can one counted graph answer many conditional questions?
+
+```sh
+nietslov run conditional-access --output conditional
+```
+
+[The study](conditional_access.rs) uses only the standalone package.
+It builds one 20-node graph for x + y = 63 with all three coordinates
+between 0 and 63. It tests three signed linear observations at eight
+values of z. Seven restrictions give 64 points each and one gives none.
+All 24 counts and endpoint pairs agreed with address enumeration and the
+closed form from substituting y = 63 − x. Both witnesses of each nonempty
+query were members with the requested z and claimed value.
+
+In a local release run, projecting all 24 queries took a median 0.040 ms.
+Reading the 4,096 addresses once, caching the points and scanning them
+for the same queries took 6.75 ms. Both paths reuse the prepared graph
+and exclude setup. The timing depends on graph size and machine load.
+
 ## Can successive readings replace richer arithmetic?
 
 In [continuation](../continuation/README.md), one snapshot with rational drive

@@ -402,6 +402,43 @@ fn witness(p: &Problem, basis: &[Row], point: &mut [Option<Q>], left: &mut usize
     Ok(false)
 }
 
+// Look for disagreement on small integral slices. The remaining coordinates
+// can be rational. A missed slice is never a proof of an empty fibre.
+pub(super) fn probes(p: &Problem, left: &mut usize) -> Result<Vec<Vec<Q>>> {
+    let n = p.vars.len();
+    let mut system = generators(p)?;
+    system.pop(); // no condition on the answer
+    let basis = system
+        .into_iter()
+        .map(|f| Row { f, weights: vec![] })
+        .collect::<Vec<_>>();
+    let mut points = vec![];
+    let allowance = (*left).min(1536);
+    let mut probes = allowance;
+    'slices: for seed in std::iter::once(0).chain((1..=16).flat_map(|x| [x, -x])) {
+        for j in 0..n {
+            let mut point = vec![None; n];
+            point[j] = Some(Q::from_integer(seed.into()));
+            point.push(Some(Q::zero()));
+            match witness(p, &basis, &mut point, &mut probes) {
+                Ok(true) => {
+                    let x = point.into_iter().take(n).flatten().collect::<Vec<_>>();
+                    if !points.contains(&x) {
+                        points.push(x)
+                    }
+                    if points.len() == 8 {
+                        break 'slices;
+                    }
+                }
+                Ok(false) => (),
+                Err(_) => break 'slices,
+            }
+        }
+    }
+    spend(left, allowance - probes)?;
+    Ok(points)
+}
+
 // A projected optimum can lie outside the original variety. Try to lift
 // its value by triangular reduction. Only a checked point proves attainment.
 pub(super) fn attain(p: &Problem, value: &Q, left: &mut usize) -> Result<Point> {

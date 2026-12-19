@@ -178,6 +178,8 @@ mod certified_reductions;
 mod complete_roots;
 #[path = "composed_observations.rs"]
 mod composed_observations;
+#[path = "conditional_access.rs"]
+mod conditional_access;
 #[path = "conditioned_spaces.rs"]
 mod conditioned_spaces;
 #[path = "constructions.rs"]
@@ -280,6 +282,8 @@ mod simplex_bounds;
 mod spectrum;
 #[path = "statement_recovery.rs"]
 mod statement_recovery;
+#[path = "target_reductions.rs"]
+mod target_reductions;
 #[path = "transfer.rs"]
 mod transfer;
 pub use absence::absence;
@@ -292,6 +296,7 @@ pub use blindspots::blindspots;
 pub use certified_reductions::study as certified_reductions;
 pub use complete_roots::study as complete_roots;
 pub use composed_observations::study as composed_observations;
+pub use conditional_access::study as conditional_access;
 pub use conditioned_spaces::study as conditioned_spaces;
 pub use constructions::study as constructions;
 pub use definition_closure::study as definition_closure;
@@ -343,6 +348,7 @@ pub use sharp_bounds::study as sharp_bounds;
 pub use simplex_bounds::study as simplex_bounds;
 pub use spectrum::study as spectrum;
 pub use statement_recovery::study as statement_recovery;
+pub use target_reductions::study as target_reductions;
 pub use transfer::transfer;
 
 fn q(i: i32) -> Rational {

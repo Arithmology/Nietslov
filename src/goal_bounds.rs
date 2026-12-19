@@ -530,6 +530,30 @@ impl Problem {
         trace: &mut Vec<Trial>,
         emit: bool,
     ) -> Result<(Answer, String)> {
+        let (answer, steps) = self.bound_equality(left, trace, emit)?;
+        if !emit {
+            return Ok((answer, steps));
+        }
+        let Answer::Determined { value, .. } = &answer else {
+            return Err(INVALID.into());
+        };
+        let (params, claim, intro) = self.bound_context();
+        let target = self.target.as_ref().ok_or(INVALID)?.0.lean();
+        let claim = format!("{claim} → {target} = ({value} : K)");
+        let proof = format!("by\n  intro guard{intro}\n{steps}");
+        let theorem = self.guarded_theorem(&answer, &params, &claim, &proof)?;
+        Ok((
+            answer,
+            format!("{}{theorem}\n#print axioms certified\n", projection::HEADER),
+        ))
+    }
+
+    pub(super) fn bound_equality(
+        &mut self,
+        left: &mut usize,
+        trace: &mut Vec<Trial>,
+        emit: bool,
+    ) -> Result<(Answer, String)> {
         if self.task != Goal::Determine
             || self.target.is_none()
             || self.finite.is_some()
@@ -609,17 +633,13 @@ impl Problem {
         self.task = Goal::Minimum;
         let (lo, lower_steps) = self.bound_steps(&lower, *left)?;
         self.task = Goal::Determine;
-        let (params, claim, intro) = self.bound_context();
-        let target = self.target.as_ref().ok_or(INVALID)?.0.lean();
-        let claim = format!("{claim} → {target} = ({value} : K)");
         let indent = |s: String| s.replace('\n', "\n  ");
-        let proof = format!("by\n  intro guard{intro}\n  have lo : 0 ≤ {lo} := by\n  {}\n  have hi : 0 ≤ {hi} := by\n  {}\n  grind",
-                indent(lower_steps), indent(upper_steps));
-        let theorem = self.guarded_theorem(&answer, &params, &claim, &proof)?;
-        Ok((
-            answer,
-            format!("{}{theorem}\n#print axioms certified\n", projection::HEADER),
-        ))
+        let steps = format!(
+            "  have lo : 0 ≤ {lo} := by\n  {}\n  have hi : 0 ≤ {hi} := by\n  {}\n  grind",
+            indent(lower_steps),
+            indent(upper_steps)
+        );
+        Ok((answer, steps))
     }
 
     pub(in crate::goal) fn bound_lean(&self, a: &Answer, mut left: usize) -> Result<String> {

@@ -90,7 +90,7 @@ increasing a budget.
 | `normalize` | `bounds`, `expr` | Lowered expression and primitive polynomial as exponent and coefficient pairs. |
 | `index` | `bounds`, `expr`, optional `order`, `budget`, `trace` | A counted decision graph for `expr >= 0`, statistics and optional interval trace. Budget exhaustion returns a null graph with `finished=false`. |
 | `prepare` | `graph` | Validate a serialized graph and retain it. Return dimensions and count. |
-| `access` | `graph` and one of `point`, `address` or `queries` | Address of a member, `null` for a nonmember, or the point at a valid address. A batch of point or address objects returns answers in order. |
+| `access` | `graph` and one of `point`, `address`, `project` or `queries` | Rank, unrank, or count and optimize under fixed coordinates. A batch returns answers in order. |
 
 ## Discovering the state space
 
@@ -2410,6 +2410,26 @@ A completed `index` or successful `prepare` supplies `"graph":"current"`.
 Exhausting the budget clears the previous graph. An `access` request with
 an explicit graph is independent and can contain many queries.
 
+`grid::Graph::project` counts completions under partial assignments and
+returns attained endpoints of a signed integer linear observation. The
+`access` equivalent works with an explicit or prepared graph. The following
+two requests can share one `nietslov agent --jsonl` session.
+
+```jsonl
+{"operation":"index","bounds":[3,5],"expr":["-","x1",["*",2,"x0"]]}
+{"operation":"access","graph":"current","queries":[{"project":{"fixed":[2,null],"weights":[2,-1]}},{"project":{"fixed":[3,null],"weights":[0,1]}},{"point":[2,5]}]}
+```
+
+The first projection fixes x₀ = 2 and leaves x₁ free. Two points remain.
+The minimum of 2x₀ − x₁ is −1 at (2, 5) and the maximum is 0 at (2, 4).
+Fixing x₀ = 3 gives count zero and two null endpoints. Each nonempty
+endpoint has a `value` and a `point` in the original coordinates. Equal
+endpoints prove constancy over that restricted graph. Both arrays have one
+entry per coordinate. A restriction is a nonnegative integer or `null`.
+All-zero weights give a count and a witness. Each projection visits the
+decision nodes once and follows two paths, accounting for skipped bits.
+It leaves the graph and its global addresses unchanged.
+
 ## Bounds and expressions
 
 Bounds are inclusive integer maxima from zero. Build expressions from
@@ -2491,6 +2511,51 @@ bound, unequal values or an infeasible witness leaves the request open.
 The `bounds` composition plan has empty `steps`. Native replay reconstructs
 both bounds from the original question. Lean proves equality and checks
 an admissible assignment. Use `strategy: "direct"` to skip this fallback.
+
+### Proving intermediate observations
+
+```sh
+nietslov construct '{"problem":"Model real x,y; x^2+4*y^2=25; x*y=6; x>0; find x^3+8*y^3"}'
+nietslov run target-reductions --output reductions
+nietslov verify --verifier lean - < reductions/certificate0.json
+```
+
+Here (3, 2) and (4, 3/2) are feasible. Their difference suggests x + 2y.
+Its square is 49. Since xy = 6 and x > 0, the other factor is positive.
+Only 7 survives, and the original cubic sum is 91.
+
+After the existing methods leave a guarded polynomial target unresolved,
+`goal::discover` can ask up to 16 different questions and use up to four
+proved equalities. It starts with expressions from comparisons, combinations
+of linear or quadratic monomials suggested by exact feasible differences,
+and simple pairs of target coordinates. It skips shifts and rescalings of
+the same question. A constant nonzero product can transfer a sign between
+its factors, including through newly proved equations. Every attempt
+shares the original work budget. `strategy: "direct"` skips composition.
+
+`reduction_search` reports sample and candidate counts and how many proposed
+constants varied. A `counterexample` gives two feasible points and their
+different target values. When present, `same_on` gives an expression that
+cannot distinguish them. This is diagnostic evidence on an `unknown`
+result. A failed search for disagreement establishes nothing.
+
+A certificate with plan `reductions` lists intermediate questions in
+`composition.reductions`. Each term is an exponent vector in declaration
+order paired with a rational coefficient string. Each question includes
+its value and either a projection identity or, when omitted, a requirement
+to reproduce matching attained bounds. Replay works forward using only
+earlier equalities. It derives signs from the model and checks the final
+`projection` and rational witness against all rows. A sign alone can suffice,
+in which case the list is omitted. Lean proves the answer under the original
+hypotheses and checks the example. Neither verifier uses sampled points.
+
+This bounded search covers guarded models with at most eight coordinates,
+without integer restrictions, finite indexing or variable denominators.
+It probes up to eight feasible points on small integer slices, considers
+learned combinations on at most four target coordinates, and limits
+intermediate polynomials to 16 terms and degree 12. It makes no claim of
+a minimal basis or completeness. Equation order can affect how much work
+remains for a reduction.
 
 ### Quadratic extrema on a weighted simplex
 
