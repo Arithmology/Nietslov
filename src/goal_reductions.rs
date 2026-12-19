@@ -1,9 +1,13 @@
 //! Ask a smaller question only when the requested projection is still open.
 //! Keep the original domain. A feature becomes a row only after a proof.
 use super::{binary, feasible::charge, Expr, Goal, Int, Problem, Terms, Test, Q};
-use crate::goal::{projection, Answer, Projection, Reduction, Trial};
-use crate::goal::{Counterexample, ReductionSearch};
-use crate::{goal::projection::UNKNOWN, Result};
+use crate::{
+    goal::{
+        projection::{self, UNKNOWN},
+        Answer, Counterexample, Projection, Reduction, ReductionSearch, Trial,
+    },
+    Result,
+};
 use num_traits::{One, Signed, Zero};
 
 type Feature = (Expr, Terms, Int);
@@ -188,17 +192,16 @@ impl Problem {
                 .iter()
                 .map(|x| evaluate(target, x))
                 .collect::<Vec<_>>();
-            let mut pair = None;
+            let mut pair = values.iter().position(|v| v != &values[0]).map(|j| [0, j]);
             let mut same_on = None;
             questions.retain(|q| {
                 let readings = points.iter().map(|x| evaluate(q, x)).collect::<Vec<_>>();
                 for j in 1..values.len() {
                     for i in 0..j {
-                        if values[i] != values[j] && same_on.is_none() {
+                        if same_on.is_none() && values[i] != values[j] && readings[i] == readings[j]
+                        {
                             pair = Some([i, j]);
-                            if readings[i] == readings[j] {
-                                same_on = Some(form(q))
-                            }
+                            same_on = Some(form(q));
                         }
                     }
                 }

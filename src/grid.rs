@@ -178,6 +178,116 @@ impl Graph {
     }
 }
 
+/// An attained endpoint of a linear observation on a counted family.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Endpoint {
+    pub value: Int,
+    pub point: Vec<Nat>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Fibre {
+    pub count: Nat,
+    pub minimum: Option<Endpoint>,
+    pub maximum: Option<Endpoint>,
+}
+
+#[derive(Clone, Default)]
+struct Summary {
+    count: Nat,
+    // Loss relative to choosing every free bit optimally, for min and max.
+    // Skipped bits then have zero loss in either direction.
+    loss: [Nat; 2],
+    right: [bool; 2],
+}
+
+impl Graph {
+    /// Count completions and optimize a signed integer linear observation
+    /// on the same graph. No point enumeration or new index is required.
+    pub fn project(&self, fixed: &[Option<Nat>], weights: &[Int]) -> Result<Fibre> {
+        if fixed.len() != self.dimensions || weights.len() != self.dimensions {
+            return Err("expected one restriction and weight per coordinate".into());
+        }
+        let mut remaining: u64 = fixed.iter().flatten().map(Nat::count_ones).sum();
+        let mut free = vec![0usize];
+        let mut bits = Vec::with_capacity(self.order.len());
+        for (i, h) in &self.order {
+            let forced = fixed[*i].as_ref().map(|x| x.bit(h.bits() - 1));
+            remaining -= u64::from(forced == Some(true));
+            free.push(free.last().unwrap() + usize::from(forced.is_none()));
+            let preferred =
+                [weights[*i].is_negative(), weights[*i].is_positive()].map(|b| forced.unwrap_or(b));
+            bits.push((forced, preferred));
+        }
+        // A set bit absent from an imported order cannot be attained.
+        if remaining != 0 {
+            return Ok(Fibre::default());
+        }
+        let mut table = vec![
+            Summary::default(),
+            Summary {
+                count: Nat::one(),
+                ..Default::default()
+            },
+        ];
+        for &(d, l, r, _) in self.nodes.iter().skip(2) {
+            let (forced, preferred) = bits[d];
+            let (i, h) = &self.order[d];
+            let mut row = Summary::default();
+            for (right, id) in [(false, l), (true, r)] {
+                let child = &table[id];
+                if forced.is_some_and(|b| b != right) || child.count.is_zero() {
+                    continue;
+                }
+                for side in 0..2 {
+                    let mut loss = child.loss[side].clone();
+                    if right != preferred[side] {
+                        loss += weights[*i].magnitude() * h;
+                    }
+                    if row.count.is_zero() || loss < row.loss[side] {
+                        row.loss[side] = loss;
+                        row.right[side] = right;
+                    }
+                }
+                row.count += &child.count << (free[self.nodes[id].0] - free[d + 1]);
+            }
+            table.push(row);
+        }
+        let count = &table[self.root].count << free[self.nodes[self.root].0];
+        if count.is_zero() {
+            return Ok(Fibre::default());
+        }
+        let endpoint = |side: usize| {
+            let mut point = vec![Nat::zero(); self.dimensions];
+            let mut id = self.root;
+            for (level, (i, h)) in self.order.iter().enumerate() {
+                let (d, l, r, _) = self.nodes[id];
+                let right = if d == level {
+                    let b = table[id].right[side];
+                    id = if b { r } else { l };
+                    b
+                } else {
+                    bits[level].1[side]
+                };
+                if right {
+                    point[*i] += h;
+                }
+            }
+            let value = weights
+                .iter()
+                .zip(&point)
+                .map(|(w, x)| w * Int::from(x.clone()))
+                .sum();
+            Some(Endpoint { value, point })
+        };
+        Ok(Fibre {
+            count,
+            minimum: endpoint(0),
+            maximum: endpoint(1),
+        })
+    }
+}
+
 #[derive(Hash, PartialEq, Eq)]
 struct Key {
     level: usize,
