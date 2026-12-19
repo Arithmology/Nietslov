@@ -2046,6 +2046,33 @@ representatives to be determined. On 5 × 5, kernel evaluation of the
 recurrence exceeded a 16 GiB test limit, including when restricted to
 the first of 25 branches. The numerical count remains uncertified.
 
+## Can Lean count through partitions?
+
+Run `nietslov run partition-proofs --output partitions` with Lean 4.37.1.
+[The experiment](partition_proofs.rs) exports a standalone theorem for
+each case and records its scope in `result.json`. To replay the last
+case, run `lean -DwarningAsError=true partitions/Reduction4.lean`.
+
+| File | Question | Kernel result |
+| --- | --- | --- |
+| Reduction0 | Two pairs from two copies each of −1 and 1 | Full count 16 |
+| Reduction1 | 3 × 3 with both diagonals, values 1 through 9 | Full count 8 |
+| Reduction2 | 5 × 5 with both diagonals, signed control | Full count 32 |
+| Reduction3 | 5 × 5 with both diagonals, values 1 through 25 | Exact recurrence |
+| Reduction4 | Same draw, first contributing pair of partitions | Subtotal 48 |
+
+The signed control uses a deterministic linear combination of the
+nullspace basis of the line-sum matrix. Sorting the input discards
+the generating arrangement. There are 13 eligible subsets for this
+control and 1,394 for the original draw.
+
+The previous reduction proved a count by extending positions one at
+a time. The new proof first searches through disjoint covers and
+intersects the sets of possible transversals. Only then does it count
+labelings. For the original 5 × 5 problem, the first pair has four
+eligible transversals. Its subtotal fixes both cover roles. The full
+numerical computation exceeded a 16 GiB test limit and remains open.
+
 ## Can overlapping sums share counts of continuations?
 
 Run `nietslov run partial-sums --output totals` with Lean 4.37.1.

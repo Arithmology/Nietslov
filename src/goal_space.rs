@@ -4,7 +4,7 @@
 use super::{model, theory, Expr, Goal, Problem, LIMIT};
 #[path = "goal_draw.rs"]
 mod draw;
-pub use draw::{draw_reduction, DrawReduction};
+pub use draw::{draw_reduction, partition_proof, DrawReduction, PartitionProof, PartitionScope};
 #[path = "goal_space_fields.rs"]
 mod fields;
 #[path = "goal_prefix_count.rs"]

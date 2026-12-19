@@ -27,7 +27,8 @@ mod roots;
 mod sum;
 pub use finite::IndexTrial;
 pub use input::{
-    draw_reduction, DrawReduction, MEASURE_TYPES, MEASURE_UNITS, OBJECT_TYPES, THEORY_TYPES,
+    draw_reduction, partition_proof, DrawReduction, PartitionProof, PartitionScope, MEASURE_TYPES,
+    MEASURE_UNITS, OBJECT_TYPES, THEORY_TYPES,
 };
 pub use roots::{LinearFactor, RootSearch};
 
