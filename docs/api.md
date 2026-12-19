@@ -59,6 +59,7 @@ increasing a budget.
 | `spectrum` | `system`, optional `answers`, `budget` | [Discover a common domain](#discovering-a-common-domain), its values and possible zero tests. |
 | `questions` | `polynomials`, optional `budget`, or `certificate` and `answers` | [Discover which zero tests suffice](#discovering-relations-between-questions) or complete partial answers. |
 | `reduce` | `branches`, `through`, `depth`, optional `extra`, `budget`, or `certificate` and `starts` | [Discover or apply reductions](#reducing-whole-progressions) to smaller starts. |
+| `draw_reduction` | `problem`, optional `check` | [Reduction of a balanced draw](#certifying-a-draw-reduction) to a count of representatives, with self-contained Lean source. |
 | `construct` | `problem`, optional `budget`, `strategy` | [Exact result](#asking-for-a-mathematical-result) for text, [unknown polynomial](#unknown-polynomial-functions) for operators or [infinite family](#discovering-infinite-families) for power sums. Includes evidence or an inconclusive outcome. |
 | `certify` | `seeds`, `updates`, `target`, optional `budget` | A [portable limit certificate](#portable-certificates). |
 | `verify` | `certificate`, optional `verifier` | Checked problem, verifier (`native` by default or `lean`) and `valid`. |
@@ -711,6 +712,30 @@ can spend the full ceiling. The trace gives the number of eligible sets
 in `parameters` when indexed, and cumulative work in `index.states`.
 Lean independently sums over individual unused positions for up to nine
 positions. Larger counts return `Lean draw limit` on export.
+
+#### Certifying a draw reduction
+
+```sh
+nietslov describe draw_reduction
+nietslov draw_reduction '{"problem":"Space draw a,b,c,d,e,f,g,h,j from 1..9; let t=a+b+c; where d+e+f=t & g+h+j=t; count","check":true}'
+nietslov run draw-reductions --output reductions
+```
+
+`goal::draw_reduction(problem)` generates a `DrawReduction` for a
+balanced draw with an integral common sum. The result contains the
+original `problem`, forced `total`, number of eligible position subsets
+(`candidates`), symmetry group size (`multiplicity`) and Lean `source`.
+It accepts the same block shapes and subset limit as balanced draws.
+The search allows 65,536 nodes and selects a subgroup of at most 32
+permutations. It can fix blocks to meet this bound.
+
+`DrawReduction::verify()` regenerates the source, checks all fields and
+runs Lean 4.37.1. Pass `check: true` over JSON to request this step.
+When `reduction_verified` is true the kernel has proved that the subsets
+are complete and duplicate-free, and that each compatible representative
+accounts for exactly `multiplicity` solutions. The proof also gives a
+recurrence for counting representatives. Its numerical value remains
+open. Use `verify` on an answer certificate for the separate count check.
 
 ### Mathematical objects
 

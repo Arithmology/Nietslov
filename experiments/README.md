@@ -2024,6 +2024,28 @@ The installed CLI saves the bound certificates and generated proofs.
 | Two crossing partitions and two intersecting transversals | 8 |
 | Three groups whose total is indivisible by three | 0 |
 
+## Can a draw reduction be certified before the count is known?
+
+Run `nietslov run draw-reductions --output reductions` with Lean 4.37.1.
+[The study](draw_reductions.rs) supplies just the equalities and draw
+positions. For each input, Lean checks the forced total, the complete
+catalog of eligible subsets and the multiplicity of each representative.
+The output includes `result.json` and one standalone theorem per case.
+Run `lean reductions/Reduction3.lean` to recheck the last case.
+
+| Draw | Forced sum | Eligible subsets | Solutions per representative |
+| --- | ---: | ---: | ---: |
+| Three triples, three copies each of −1, 0 and 1 | 0 | 28 | 6 |
+| 3 × 3 with both diagonals | 15 | 8 | 8 |
+| 4 × 4 with both diagonals | 34 | 86 | 32 |
+| 5 × 5 with both diagonals | 65 | 1,394 | 32 |
+
+The previous Lean count checker stops above nine positions. The new
+proof applies beyond that limit and leaves the number of compatible
+representatives to be determined. On 5 × 5, kernel evaluation of the
+recurrence exceeded a 16 GiB test limit, including when restricted to
+the first of 25 branches. The numerical count remains uncertified.
+
 ## Can overlapping sums share counts of continuations?
 
 Run `nietslov run partial-sums --output totals` with Lean 4.37.1.

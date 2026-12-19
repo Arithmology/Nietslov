@@ -5,7 +5,10 @@
 use super::{model, values, Answer, Goal, IndexTrial, Problem, Result, Trial, BAD, LIMIT};
 #[path = "goal_draw_partitions.rs"]
 mod partitions;
+#[path = "goal_draw_reduction.rs"]
+mod reduction;
 use partitions::Catalog;
+pub use reduction::{draw_reduction, DrawReduction};
 
 const MAX_POINTS: usize = 25;
 const WIDTH: usize = 5;
@@ -44,6 +47,14 @@ enum Shape {
     Pair(Cycles),
 }
 
+fn group(blocks: &[Set], b: Set) -> Vec<Set> {
+    blocks
+        .iter()
+        .copied()
+        .filter(|&s| s == b || s & b == 0)
+        .collect()
+}
+
 // Disjoint blocks in either complete cover are a connected component
 // of the disjointness graph. Every transversal meets every cover block.
 fn classify(blocks: &[Set], n: usize, k: usize) -> Result<Shape> {
@@ -54,11 +65,7 @@ fn classify(blocks: &[Set], n: usize, k: usize) -> Result<Shape> {
     let mut covers = vec![];
     let mut extra = vec![];
     for &b in blocks {
-        let group: Vec<_> = blocks
-            .iter()
-            .copied()
-            .filter(|&s| s == b || s & b == 0)
-            .collect();
+        let group = group(blocks, b);
         if group.len() == m && group.iter().fold(0, |t, s| t | s).count_ones() as usize == n {
             if group[0] == b {
                 covers.push(group)
@@ -228,15 +235,17 @@ fn charge(left: &mut usize, n: usize) -> Result<()> {
     Ok(())
 }
 impl Draw {
+    fn target(&self) -> Option<i64> {
+        let m = (self.xs.len() / self.width) as i64;
+        let total = self.xs.iter().map(|&x| i64::from(x)).sum::<i64>();
+        (total % m == 0).then_some(total / m)
+    }
     fn groups(&self, left: &mut usize) -> Result<Vec<Set>> {
         let n = self.xs.len();
-        let m = (n / self.width) as i64;
-        let total = self.xs.iter().map(|&x| i64::from(x)).sum::<i64>();
         charge(left, 1)?;
-        if total % m != 0 {
+        let Some(target) = self.target() else {
             return Ok(vec![]);
-        }
-        let target = total / m;
+        };
         let mut masks = Vec::new();
         // Advance through fixed-cardinality subsets in increasing mask order.
         let mut s: Set = (1 << self.width) - 1;
