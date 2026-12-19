@@ -168,6 +168,8 @@ mod arithmetic;
 mod attained_optima;
 #[path = "auxiliary_questions.rs"]
 mod auxiliary_questions;
+#[path = "balanced_draws.rs"]
+mod balanced_draws;
 #[path = "blindspots.rs"]
 mod blindspots;
 #[path = "certified_reductions.rs"]
@@ -234,6 +236,8 @@ mod observables;
 mod observation_bounds;
 #[path = "observations.rs"]
 mod observations;
+#[path = "partial_sums.rs"]
+mod partial_sums;
 #[path = "periodic_observations.rs"]
 mod periodic_observations;
 #[path = "polynomial_calculus.rs"]
@@ -260,6 +264,8 @@ mod relational_models;
 mod renewal;
 #[path = "sharp_bounds.rs"]
 mod sharp_bounds;
+#[path = "simplex_bounds.rs"]
+mod simplex_bounds;
 #[path = "spectrum.rs"]
 mod spectrum;
 #[path = "statement_recovery.rs"]
@@ -271,6 +277,7 @@ pub use affine_witnesses::study as affine_witnesses;
 pub use arithmetic::arithmetic;
 pub use attained_optima::study as attained_optima;
 pub use auxiliary_questions::study as auxiliary_questions;
+pub use balanced_draws::study as balanced_draws;
 pub use blindspots::blindspots;
 pub use certified_reductions::study as certified_reductions;
 pub use complete_roots::study as complete_roots;
@@ -304,6 +311,7 @@ pub use observable_images::study as observable_images;
 pub use observables::study as observables;
 pub use observation_bounds::study as observation_bounds;
 pub use observations::observations;
+pub use partial_sums::study as partial_sums;
 pub use periodic_observations::study as periodic_observations;
 pub use polynomial_calculus::study as polynomial_calculus;
 pub use polynomial_operators::study as polynomial_operators;
@@ -317,6 +325,7 @@ pub use reductions::study as reductions;
 pub use relational_models::study as relational_models;
 pub use renewal::renewal;
 pub use sharp_bounds::study as sharp_bounds;
+pub use simplex_bounds::study as simplex_bounds;
 pub use spectrum::study as spectrum;
 pub use statement_recovery::study as statement_recovery;
 pub use transfer::transfer;

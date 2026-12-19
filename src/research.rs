@@ -165,6 +165,24 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::observable_images),
     },
     Experiment {
+        name: "balanced-draws",
+        title: "Can a draw without replacement be counted through equal-sum partitions?",
+        requires: LEAN,
+        native: Some(experiments::balanced_draws),
+    },
+    Experiment {
+        name: "partial-sums",
+        title: "Can overlapping sum constraints share exact counts of continuations?",
+        requires: LEAN,
+        native: Some(experiments::partial_sums),
+    },
+    Experiment {
+        name: "simplex-bounds",
+        title: "Can a weighted square identity certify an edge optimum over the whole simplex?",
+        requires: LEAN,
+        native: Some(experiments::simplex_bounds),
+    },
+    Experiment {
         name: "observable-basis",
         title: "Which observations are fixed before a target is named?",
         requires: LEAN,

@@ -61,6 +61,7 @@ pub enum BoundIdentity {
     Discriminant,
     SymmetricVertex,
     SumOfSquares,
+    SimplexSquares,
     Separation,
     BalancedProduct,
     FiniteImage,
@@ -519,6 +520,12 @@ impl Problem {
         }))
     }
 
+    fn ceiling(&self) -> usize {
+        self.space
+            .as_ref()
+            .map_or(DEFAULT_BUDGET, input::Space::ceiling)
+    }
+
     fn at(&self, depth: usize, left: &mut usize, trace: &mut Vec<Trial>) -> Result<Option<Answer>> {
         if let Some(domain) = self.finite {
             if depth != 0 {
@@ -559,9 +566,9 @@ impl Problem {
 /// an intermediate equation. Work counts matrix entries, index states,
 /// addressed points, division attempts, or one normalization.
 pub fn discover(problem: &str, budget: usize) -> Discovery {
-    let budget = budget.min(DEFAULT_BUDGET);
     let mut deferred = input::Deferred::default();
     let (mut parsed, reading) = prepare_observation(problem, &mut deferred);
+    let budget = budget.min(parsed.as_ref().map_or(DEFAULT_BUDGET, Problem::ceiling));
     let mut result = search(problem, &mut parsed, reading, deferred, budget);
     // Only an open projection warrants another representation. A missing
     // witness, a proved variation or a spent budget keeps its original result.
@@ -698,7 +705,7 @@ fn direct_search(problem: &str, parsed: &mut Result<Problem>, budget: usize) -> 
     result.interpretation = p.interpretation.take();
     result.unit = p.unit.take();
     result.clauses = std::mem::take(&mut p.clauses);
-    let initial = budget.min(DEFAULT_BUDGET);
+    let initial = budget.min(p.ceiling());
     let mut left = initial;
     if p.task == Goal::Observables || roots::applies(p) {
         let attempt = if p.task == Goal::Observables {
@@ -987,7 +994,7 @@ impl Certificate {
         proof.check(&reading, &self.answer, emit)
     }
 
-    fn checked(&self) -> Result<Problem> {
+    fn checked(&self, export: bool) -> Result<Problem> {
         if self.schema != SCHEMA || self.depth > DEPTH {
             return Err("invalid goal witness".into());
         }
@@ -1032,7 +1039,13 @@ impl Certificate {
             }
             return Ok(p);
         }
-        let mut limit = DEFAULT_BUDGET;
+        // Avoid replaying an expensive enumeration that cannot be exported.
+        if export {
+            if let Some(input::Space::Draw(draw)) = &p.space {
+                draw.check_export()?;
+            }
+        }
+        let mut limit = p.ceiling();
         let mut answer = p.at(self.depth, &mut limit, &mut vec![]);
         // Projection certificates were handled above. A direct witness
         // takes precedence over the integer fallback here as in discovery.
@@ -1051,7 +1064,7 @@ impl Certificate {
         if let Some(proof) = &self.composition {
             return self.composed(proof, false).is_ok();
         }
-        self.checked().is_ok()
+        self.checked(false).is_ok()
     }
 
     /// Re-prove the conclusion about the original expressions, independently
@@ -1060,7 +1073,7 @@ impl Certificate {
         if let Some(proof) = &self.composition {
             return self.composed(proof, true);
         }
-        let p = self.checked()?;
+        let p = self.checked(true)?;
         if let Some(proof) = &self.projection {
             return proof.lean(&p, &self.answer);
         }

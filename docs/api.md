@@ -364,7 +364,8 @@ every free direction leaves its value unchanged. An inconsistent system
 cannot justify an arbitrary value.
 
 The budget counts matrix entries across trials, up to 16,384 by default
-and at most, or one normalization for a scalar or polynomial. Parsing and
+and at most, or one normalization for a scalar or polynomial. Only
+[balanced draws](#balanced-draws) permit an explicitly larger search. Parsing and
 expansion have separate limits including 1,024 input bytes, eight variables,
 eight equations, 128 nonconstant coordinates and 4,096 uncollected terms
 per expression. Exceeding a limit, an unsupported request or an insufficient
@@ -627,7 +628,7 @@ required polynomial comparison fails. It keeps all branches when an
 operation could be undefined. In either case it checks the original
 predicate on every surviving tuple.
 
-Use at most eight bound positions and 64 entries per range or list
+The general fold uses at most eight bound positions and 64 entries per range or list
 with signed 32-bit integer values. Polynomial expressions use explicit
 multiplication, positive integer powers and constant divisors. The
 [model limits](#relational-models) apply after expansion. Each atomic
@@ -644,6 +645,72 @@ and order by their indices. The Lean exporter rejects requests exceeding
 distinct positions. A pick counts only increasing position tuples.
 Equal entries at different positions remain distinct. This is separate from the solver budget.
 A native result can exceed this verification limit.
+
+#### Counts with overlapping sums
+
+```sh
+nietslov construct '{"problem":"Space a,b,c,d,e,f,g,h,j,k,l,m in 0..1; where a+b+c+d+e+f+g+h+j+k+l+m=5; count"}'
+nietslov run partial-sums --output totals
+nietslov verify --verifier lean - < totals/certificate0.json
+```
+
+When a space cannot use the general reader, an independent-position
+`count` can use up to 128 variables, 512 comparisons and 16,384 input
+bytes. Supply one or more `where` filters joined by `&`. Compare sums of
+distinct variable names with signed 32-bit integers using `=`, `>=` or
+`<=`. Each list or range has at most 64 entries. Draws, picks, disjunctions
+and computed expressions remain subject to the general limits except for
+[balanced draws](#balanced-draws).
+
+The API orders each sum by declaration order and shares identical
+prefixes. At most 512 distinct partial sums may be needed. Once a sum
+has no future use the solver drops it. At each block boundary it adds
+the multiplicities of identical remaining sums using arbitrary precision.
+A block has at most 64 local assignments. Work counts each incoming
+state and each position tried while building a new local transition.
+The trace gives the cumulative number of states at block boundaries.
+
+The certificate retains the original problem and exact count. Native
+verification recomputes the fold. Lean independently sums one position
+at a time using the original intervals and domain entries. The exporter
+requires each retained prefix to have a conservative range spanning
+at most 16 integers. This limits proof size independently of search.
+
+#### Balanced draws
+
+```sh
+nietslov construct '{"problem":"Space draw a,b,c,d,e,f,g,h,j from 1..9; let t=a+b+c; where d+e+f=t & g+h+j=t; count"}'
+nietslov run balanced-draws --output groups
+nietslov verify --verifier lean - < groups/certificate0.json
+```
+
+The example counts 2,592 assignments. A single `draw` must use every
+position once. Define one `let` sum and equate the other sums to it
+with `where` and `&`. Each sum uses two to five distinct names. Positions
+with equal values remain distinguishable. The extended reader accepts
+at most 25 positions and 16,384 input bytes.
+
+The sums must partition the variables into equally sized groups, or
+form two such partitions with every group in the first meeting each
+group in the second exactly once. Up to two further sums may each meet
+every group in both partitions exactly once. The engine discovers this
+structure from membership. The total of the draw divided by the number
+of groups fixes the common sum. A nonintegral quotient gives count zero.
+
+The count includes all labelings. Two extra sums induce a relative
+permutation. Its cycle lengths determine which pairings are compatible
+and how many labelings each admits. The solver limits its index to
+2,048 eligible subsets and 256 simultaneous transversals per partition.
+
+The default budget remains 16,384. For this representation only, pass
+`budget` up to 4,294,967,295 for a longer search. Work charges the total
+check, candidate subsets, ordered pairs in the incidence index, first
+partition nodes, local transversal sets, second partition extensions and
+candidate transversal pairs. Exhaustion returns `unknown`. Native replay
+can spend the full ceiling. The trace gives the number of eligible sets
+in `parameters` when indexed, and cumulative work in `index.states`.
+Lean independently sums over individual unused positions for up to nine
+positions. Larger counts return `Lean draw limit` on export.
 
 ### Mathematical objects
 
@@ -2226,6 +2293,26 @@ bound, unequal values or an infeasible witness leaves the request open.
 The `bounds` composition plan has empty `steps`. Native replay reconstructs
 both bounds from the original question. Lean proves equality and checks
 an admissible assignment. Use `strategy: "direct"` to skip this fallback.
+
+### Quadratic extrema on a weighted simplex
+
+```sh
+nietslov construct '{"problem":"Model nonnegative x,y,z; x+y+z=1; maximum 4*x*y+x+3"}'
+nietslov run simplex-bounds --output simplex
+nietslov verify --verifier lean - < simplex/certificate0.json
+```
+
+The public `construct` operation and Rust `goal::discover` return an
+`extremum` with identity `simplex_squares` when a stationary point on
+an edge beats all vertices, satisfies every original restriction and
+admits a global proof. The example gives 73/16 at (5/8, 3/8, 0).
+
+One affine equation must normalize all the nonnegative coordinates
+to a weighted sum of one with strictly positive weights. The objective
+may contain quadratic, linear and constant terms. A weighted sum of
+squares and a polynomial with nonnegative coefficients prove the gap
+on the entire simplex. If that decomposition fails, other strategies
+can still run within the remaining budget.
 
 ### Discovering what is fixed before naming a target
 

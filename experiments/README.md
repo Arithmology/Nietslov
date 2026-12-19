@@ -1982,6 +1982,71 @@ experiments, all 332 prior successes were unchanged. Five abstentions
 used additional work and recorded additional trials. No answer changed.
 These generated cases measure this inference rule only.
 
+## When is a quadratic edge optimum global?
+
+Run `nietslov run simplex-bounds --output simplex` with Lean 4.37.1.
+The [study](simplex_bounds.rs) varies the objective, the orientation
+and weights of the constraint, and the number of coordinates. It checks
+seven attained bounds natively and in Lean. Four controls exercise a
+better interior point, an excluded optimum, a missing nonnegativity
+assumption and an integral domain. The edge candidate is insufficient
+in each control. Replay with
+`nietslov verify --verifier lean - < simplex/certificate0.json`.
+
+Write y for the rescaled nonnegative coordinates and S for their sum,
+which is one. Homogenize the objective using S and negate it for a
+maximum. Subtract the candidate times S² to get the quadratic gap H.
+For each i take dᵢ = Hᵢᵢ and bᵢⱼ = min(1, Hᵢⱼ/dᵢ). Strict improvement
+over all vertices gives dᵢ > 0. Expand
+
+    S (yᵀ H y) − Σᵢ dᵢ yᵢ (bᵢ · y)².
+
+Every cubic coefficient must be nonnegative. Native replay reconstructs
+this identity from the original question. Lean proves the polynomial
+identity, signs and attainment independently. For example, on the unit
+simplex xy + yz + zx reaches 1/4 on an edge, but the center gives 1/3.
+The negative coefficient of xyz prevents accepting that edge bound.
+
+## Can equal-sum partitions count draws without replacement?
+
+Run `nietslov run balanced-draws --output groups` with Lean 4.37.1.
+[The experiment](balanced_draws.rs) asks for ordered assignments of all
+nine positions. Rust counts unlabeled partitions and restores their
+multiplicities. Lean independently sums one unused position at a time.
+The installed CLI saves the bound certificates and generated proofs.
+
+| Constraint | Count |
+| --- | ---: |
+| Three equally valued triples using 1 through 9 | 2,592 |
+| Three equally valued triples using three copies of −1, 0 and 1 each | 46,656 |
+| Two crossing partitions using −4 through 4 | 72 |
+| Two crossing partitions and one transversal | 24 |
+| Two crossing partitions and two intersecting transversals | 8 |
+| Three groups whose total is indivisible by three | 0 |
+
+## Can overlapping sums share counts of continuations?
+
+Run `nietslov run partial-sums --output totals` with Lean 4.37.1.
+The [study](partial_sums.rs) asks only for counts. Each result must
+match an independent value and pass native and Lean verification.
+
+| Space | Independent check | Count |
+| --- | --- | ---: |
+| Five selected positions among twelve | Binomial coefficient | 792 |
+| Ten signed steps, nonnegative path returning to zero | Fifth Catalan number | 42 |
+| Five rows and columns each containing one unit | Permutations of five indices | 120 |
+| Two overlapping six-bit sums | Sum of cubes of 1, 3, 3, 1 | 56 |
+| Two ones among nine positions with two distinct zeros | 36 × 2⁷ | 4,608 |
+| One fixed digit among 48 base-four digits | 4⁴⁷ | 19,807,040,628,566,084,398,385,987,584 |
+| Incompatible bounds on a shared sum | Empty intersection | 0 |
+
+Assignments agreeing on every still-needed subtotal have identical
+continuations. A cache entry depends only on the subtotals read by its
+block. Counts include unused choices and duplicated domain entries.
+Lean checks a separate sum over individual positions without reading
+the solver’s transition table. Replay with
+`nietslov verify --verifier lean - < totals/certificate0.json`.
+
 ## Which observations are fixed before naming a target?
 
 Run `nietslov run observable-basis --output basis` with Lean 4.37.1.

@@ -31,7 +31,7 @@ mod scalar;
 mod space;
 pub(super) use list::{Order, SORT};
 pub(super) use scalar::{scalar_value, Check};
-pub(super) use space::Space;
+pub(super) use space::Plan as Space;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(super) enum Expr {
@@ -606,6 +606,11 @@ pub(super) struct Deferred {
 
 pub(super) fn prepare(text: &str, deferred: &mut Deferred) -> Result<Problem> {
     if text.len() > 1024 {
+        if text.len() <= 16384 {
+            if let Some(body) = text.trim().strip_prefix("Space ") {
+                return space::extended(body).map_err(|_| LIMIT.into());
+            }
+        }
         return Err(LIMIT.into());
     }
     let ordinary = standard(text, deferred);
@@ -631,7 +636,7 @@ fn standard(text: &str, deferred: &mut Deferred) -> Result<Problem> {
         });
     }
     if let Some(body) = text.trim().strip_prefix("Space ") {
-        return space::read(body);
+        return space::read(body).or_else(|e| space::extended(body).map_err(|_| e));
     }
     if let Some(body) = text.trim().strip_prefix("Theory ") {
         return theory::read(body, &mut deferred.text);
