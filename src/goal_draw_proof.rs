@@ -1,7 +1,7 @@
 //! Translate a classified draw into a kernel-checkable partition search.
 use super::{
     reduction::{parse_draw, rows},
-    Answer, Catalog, Set, Shape, BAD, CEILING,
+    Answer, Catalog, Set, Shape, BAD,
 };
 use crate::Result;
 use serde::{Deserialize, Serialize};
@@ -52,7 +52,7 @@ pub fn partition_proof(
     let draw = parse_draw(problem)?;
     let total = draw.target().ok_or("nonintegral common sum")?;
     let width = draw.width;
-    let mut left = budget.min(CEILING);
+    let mut left = budget.min(crate::goal::MAX_EXTENDED_BUDGET);
     let first = draw.cover(&draw.blocks)?;
     let mut rest: Vec<_> = draw
         .blocks

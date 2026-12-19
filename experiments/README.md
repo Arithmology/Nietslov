@@ -2092,6 +2092,14 @@ The first two controls cover every smaller possible minimum because
 the target bounds the inputs. A one-unit budget must leave the first
 question open. The graph has no Lean exporter.
 
+The same study checks explicit budgets from 10 million through 100 billion
+in powers of ten that fit the host. A product of `k` ten-value axes and
+two fixed positions has exactly `10^k` tuples. One unit below that size,
+the solver rejects the product without visiting any tuple. At the exact
+size, evaluation starts and intentionally exceeds signed 128-bit arithmetic
+on the first tuple. Both requests must abstain. On 64-bit hosts the former
+32-bit ceiling prevented admission at 10 billion and 100 billion.
+
 ## Can overlapping sums share counts of continuations?
 
 Run `nietslov run partial-sums --output totals` with Lean 4.37.1.

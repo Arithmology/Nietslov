@@ -17,9 +17,6 @@ const MAX_POINTS: usize = 25;
 const WIDTH: usize = 5;
 const MAX_GROUPS: usize = 2048;
 const EXHAUSTED: &str = "budget exhausted";
-// Construction above the default requires an explicit budget. Native replay
-// may need the full ceiling to reproduce an extended result.
-pub(super) const CEILING: usize = u32::MAX as usize;
 
 type Set = u32;
 fn points(mut mask: Set) -> impl Iterator<Item = usize> {

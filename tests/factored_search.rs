@@ -132,3 +132,21 @@ fn roots_and_coefficients_must_be_exact() {
         assert!(matches!(c.answer,Answer::Extremum{ref value,..} if value==n));
     }
 }
+
+#[test]
+#[cfg(target_pointer_width = "64")]
+fn explicit_work_limits_reach_the_finite_search() {
+    use nietslov::goal::MAX_EXTENDED_BUDGET;
+    assert_eq!(MAX_EXTENDED_BUDGET, 100_000_000_000);
+    // Stop safely at the first tuple when the entire product fits.
+    let q = "Space a,b,c,d,e,f,g,h,j,k,l in 1..10; maximum (a+100)^32";
+    let at = discover(q, MAX_EXTENDED_BUDGET);
+    assert_eq!(at.work, 1);
+    assert_eq!(at.reason.as_deref(), Some("integer evaluation limit"));
+    let wider = q.replace("1..10", "1..11");
+    for (problem, budget) in [(q, MAX_EXTENDED_BUDGET - 1), (&wider, usize::MAX)] {
+        let d = discover(problem, budget);
+        assert_eq!(d.work, 0);
+        assert_eq!(d.reason.as_deref(), Some("finite product exceeds budget"));
+    }
+}
