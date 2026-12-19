@@ -552,7 +552,47 @@ impl Problem {
 pub fn discover(problem: &str, budget: usize) -> Discovery {
     let budget = budget.min(DEFAULT_BUDGET);
     let mut deferred = input::Deferred::default();
-    let (parsed, reading) = prepare_observation(problem, &mut deferred);
+    let (mut parsed, reading) = prepare_observation(problem, &mut deferred);
+    let mut result = search(problem, &mut parsed, reading, deferred, budget);
+    // Only an open projection warrants another representation. A missing
+    // witness, a proved variation or a spent budget keeps its original result.
+    if result.certificate.is_some()
+        || result.work >= budget
+        || result.reason.as_deref() != Some(projection::UNKNOWN)
+    {
+        return result;
+    }
+    let Ok(p) = parsed else { return result };
+    let mut left = budget - result.work;
+    match p.determine_by_bounds(&mut left, &mut result.trials, false) {
+        Ok((answer, _)) => {
+            result.reason = None;
+            result.certificate = Some(Certificate {
+                schema: SCHEMA.into(),
+                problem: problem.into(),
+                depth: 0,
+                answer,
+                projection: None,
+                composition: Some(Composition {
+                    plan: CompositionPlan::Bounds,
+                    steps: vec![],
+                }),
+            });
+        }
+        Err(e) if e == "budget exhausted" => result.reason = Some(e),
+        Err(_) => (),
+    }
+    result.work = budget - left;
+    result
+}
+
+fn search(
+    problem: &str,
+    parsed: &mut Result<Problem>,
+    reading: Option<std::borrow::Cow<'_, str>>,
+    deferred: input::Deferred,
+    budget: usize,
+) -> Discovery {
     let Some(reading) = reading else {
         return direct_search(problem, parsed, budget);
     };
@@ -616,10 +656,10 @@ pub fn discover(problem: &str, budget: usize) -> Discovery {
 
 /// Run the original solver without searching for intermediate observations.
 pub fn discover_direct(problem: &str, budget: usize) -> Discovery {
-    direct_search(problem, input::parse(problem), budget)
+    direct_search(problem, &mut input::parse(problem), budget)
 }
 
-fn direct_search(problem: &str, parsed: Result<Problem>, budget: usize) -> Discovery {
+fn direct_search(problem: &str, parsed: &mut Result<Problem>, budget: usize) -> Discovery {
     let mut result = Discovery {
         goal: None,
         interpretation: None,
@@ -631,10 +671,10 @@ fn direct_search(problem: &str, parsed: Result<Problem>, budget: usize) -> Disco
         reason: None,
         certificate: None,
     };
-    let mut p = match parsed {
+    let p = match parsed {
         Ok(p) => p,
         Err(e) => {
-            result.reason = Some(e);
+            result.reason = Some(std::mem::take(e));
             return result;
         }
     };
@@ -644,8 +684,8 @@ fn direct_search(problem: &str, parsed: Result<Problem>, budget: usize) -> Disco
     result.clauses = std::mem::take(&mut p.clauses);
     let initial = budget.min(DEFAULT_BUDGET);
     let mut left = initial;
-    if roots::applies(&p) {
-        let attempt = roots::discover(&p, &mut left, &mut result.root_search);
+    if roots::applies(p) {
+        let attempt = roots::discover(p, &mut left, &mut result.root_search);
         result.work = initial - left;
         match attempt {
             Ok(answer) => {
@@ -718,7 +758,7 @@ fn direct_search(problem: &str, parsed: Result<Problem>, budget: usize) -> Disco
                 && p.guards.iter().any(|g| g.cancellable().is_some())
                 && !p.affine())
         {
-            plan = projection::relations::reduce(&p, &mut left, false)
+            plan = projection::relations::reduce(p, &mut left, false)
                 .ok()
                 .map(|(a, _)| (a, CompositionPlan::Relations));
         }
@@ -727,10 +767,10 @@ fn direct_search(problem: &str, parsed: Result<Problem>, budget: usize) -> Disco
                 .as_ref()
                 .is_some_and(|(_, ts, _)| ts.iter().any(|(m, _)| m.iter().sum::<usize>() > 2))
         {
-            plan = square_forms::reduce(&p, &mut left, false)
+            plan = square_forms::reduce(p, &mut left, false)
                 .map(|(a, _)| (a, CompositionPlan::SquareForms))
                 .or_else(|_| {
-                    square_forms::products::reduce(&p, &mut left, false)
+                    square_forms::products::reduce(p, &mut left, false)
                         .map(|(a, _)| (a, CompositionPlan::Products))
                 })
                 .ok();
@@ -752,10 +792,10 @@ fn direct_search(problem: &str, parsed: Result<Problem>, budget: usize) -> Disco
         }
         // Preserve the work budget of every existing projection. Only a
         // remaining, fully natural model may use the inferred integer box.
-        let projected = match projection::discover(&p, &mut left) {
+        let projected = match projection::discover(p, &mut left) {
             Ok((answer, proof)) => Ok((answer, Some(proof))),
             Err(reason) if reason != "budget exhausted" && p.natural_domain() => {
-                finite::solve(&p, finite::Domain::Inferred, &mut left, &mut result.trials)
+                finite::solve(p, finite::Domain::Inferred, &mut left, &mut result.trials)
                     .map(|answer| (answer, None))
             }
             Err(reason) => Err(reason),
@@ -893,11 +933,16 @@ impl Certificate {
         }
         if matches!(
             proof.plan,
-            CompositionPlan::SquareForms | CompositionPlan::Products | CompositionPlan::Relations
+            CompositionPlan::SquareForms
+                | CompositionPlan::Products
+                | CompositionPlan::Relations
+                | CompositionPlan::Bounds
         ) {
             let p = input::parse(&self.problem)?;
             let mut left = DEFAULT_BUDGET;
-            let (answer, source) = if proof.plan == CompositionPlan::Relations {
+            let (answer, source) = if proof.plan == CompositionPlan::Bounds {
+                p.determine_by_bounds(&mut left, &mut vec![], emit)?
+            } else if proof.plan == CompositionPlan::Relations {
                 projection::relations::reduce(&p, &mut left, emit)?
             } else if proof.plan == CompositionPlan::Products {
                 square_forms::products::reduce(&p, &mut left, emit)?

@@ -1941,3 +1941,43 @@ observations and require all signs and scales. Removing the guard from
 either cancellation, inconsistent data and an incomplete correlation
 give four abstentions. Replay the first result with
 `nietslov verify --verifier lean - < relations/certificate0.json`.
+
+## Can matching bounds determine an observation?
+
+Run `nietslov run matching-bounds --output matching` with Lean 4.37.1.
+The [study](matching_bounds.rs) asks for x in five models for each k
+from 1 through 12. It uses the public direct strategy as a control.
+For every returned value it checks the original question, native replay
+and an independent Lean proof of equality and attainment.
+
+| Conditions | Direct answers | Default answers |
+| --- | ---: | ---: |
+| x + y = 2k, x ≥ k, y ≥ k | 0/12 | 12/12 |
+| x ≥ k, x ≤ k, y = 4 | 0/12 | 12/12 |
+| x² + y² = k², x ≥ k | 0/12 | 12/12 |
+| x + y = 2k + 2, x ≥ k, y ≥ k | 0/12 | 0/12 |
+| x + y = 2k − 1, x ≥ k, y ≥ k | 0/12 | 0/12 |
+
+In the first two groups a single elimination supplies both inequalities.
+In the third the upper bound follows from a tangent to the circle. The
+fourth permits x = k and x = k + 1. The last admits no assignment.
+Neither control group warrants a determined value.
+
+For a separate release comparison against d51580f, we sent 50 repetitions
+of each group per JSONL process, alternating build order over ten rounds.
+The table reports median elapsed milliseconds per batch, including
+transport and serialization. The last group uses the first three families
+with targets x + y, y and x² + y² respectively.
+
+| Batch | d51580f | Matching bounds |
+| --- | ---: | ---: |
+| 36 newly determined observations | 0.989 | 2.593 |
+| 24 variable or inconsistent observations | 0.711 | 1.940 |
+| 36 previously determined observations | 1.504 | 1.512 |
+
+Additional search costs time even when it yields no answer. The 36 prior
+results retained identical certificates, trials and work counts. Of 479
+distinct literal observation requests extracted from the existing Rust
+experiments, all 332 prior successes were unchanged. Five abstentions
+used additional work and recorded additional trials. No answer changed.
+These generated cases measure this inference rule only.
