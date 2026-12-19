@@ -4,6 +4,8 @@
 use super::{model, theory, Expr, Goal, Problem, LIMIT};
 #[path = "goal_space_fields.rs"]
 mod fields;
+#[path = "goal_prefix_count.rs"]
+pub(super) mod prefix;
 use crate::{
     goal::{Answer, IndexTrial, Trial},
     polynomial::Terms,
@@ -190,6 +192,31 @@ enum Fold {
     Find,
 }
 
+pub(in crate::goal) enum Plan {
+    Axes(Space),
+    Sums(prefix::Prefixes),
+}
+impl Plan {
+    pub(in crate::goal) fn solve(
+        &self,
+        p: &Problem,
+        left: &mut usize,
+        trace: &mut Vec<Trial>,
+    ) -> Result<Answer> {
+        match self {
+            Self::Axes(s) => s.solve(p, left, trace),
+            Self::Sums(s) => s.solve(left, trace),
+        }
+    }
+
+    pub(in crate::goal) fn proof(&self, p: &Problem, a: &Answer) -> Result<String> {
+        match self {
+            Self::Axes(s) => s.proof(p, a),
+            Self::Sums(s) => s.proof(p, a),
+        }
+    }
+}
+
 pub(in crate::goal) struct Space {
     axes: Vec<Axis>,
     fold: Fold,
@@ -316,7 +343,7 @@ pub(super) fn read(body: &str) -> Result<Problem> {
         axis.coordinate = p.vars.iter().position(|v| v == name).ok_or(BAD)?;
     }
     p.task = Goal::Measure;
-    p.space = Some(Space {
+    p.space = Some(Plan::Axes(Space {
         axes,
         fold,
         filters,
@@ -326,7 +353,7 @@ pub(super) fn read(body: &str) -> Result<Problem> {
             p.rows.len().checked_sub(atoms).ok_or(BAD)?
         },
         deferred,
-    });
+    }));
     Ok(p)
 }
 

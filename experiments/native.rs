@@ -232,6 +232,8 @@ mod observables;
 mod observation_bounds;
 #[path = "observations.rs"]
 mod observations;
+#[path = "partial_sums.rs"]
+mod partial_sums;
 #[path = "periodic_observations.rs"]
 mod periodic_observations;
 #[path = "polynomial_calculus.rs"]
@@ -303,6 +305,7 @@ pub use observable_images::study as observable_images;
 pub use observables::study as observables;
 pub use observation_bounds::study as observation_bounds;
 pub use observations::observations;
+pub use partial_sums::study as partial_sums;
 pub use periodic_observations::study as periodic_observations;
 pub use polynomial_calculus::study as polynomial_calculus;
 pub use polynomial_operators::study as polynomial_operators;

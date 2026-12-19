@@ -2006,3 +2006,26 @@ this identity from the original question. Lean proves the polynomial
 identity, signs and attainment independently. For example, on the unit
 simplex xy + yz + zx reaches 1/4 on an edge, but the center gives 1/3.
 The negative coefficient of xyz prevents accepting that edge bound.
+
+## Can overlapping sums share counts of continuations?
+
+Run `nietslov run partial-sums --output totals` with Lean 4.37.1.
+The [study](partial_sums.rs) asks only for counts. Each result must
+match an independent value and pass native and Lean verification.
+
+| Space | Independent check | Count |
+| --- | --- | ---: |
+| Five selected positions among twelve | Binomial coefficient | 792 |
+| Ten signed steps, nonnegative path returning to zero | Fifth Catalan number | 42 |
+| Five rows and columns each containing one unit | Permutations of five indices | 120 |
+| Two overlapping six-bit sums | Sum of cubes of 1, 3, 3, 1 | 56 |
+| Two ones among nine positions with two distinct zeros | 36 × 2⁷ | 4,608 |
+| One fixed digit among 48 base-four digits | 4⁴⁷ | 19,807,040,628,566,084,398,385,987,584 |
+| Incompatible bounds on a shared sum | Empty intersection | 0 |
+
+Assignments agreeing on every still-needed subtotal have identical
+continuations. A cache entry depends only on the subtotals read by its
+block. Counts include unused choices and duplicated domain entries.
+Lean checks a separate sum over individual positions without reading
+the solver’s transition table. Replay with
+`nietslov verify --verifier lean - < totals/certificate0.json`.

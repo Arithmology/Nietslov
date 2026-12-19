@@ -627,7 +627,7 @@ required polynomial comparison fails. It keeps all branches when an
 operation could be undefined. In either case it checks the original
 predicate on every surviving tuple.
 
-Use at most eight bound positions and 64 entries per range or list
+The general fold uses at most eight bound positions and 64 entries per range or list
 with signed 32-bit integer values. Polynomial expressions use explicit
 multiplication, positive integer powers and constant divisors. The
 [model limits](#relational-models) apply after expansion. Each atomic
@@ -644,6 +644,35 @@ and order by their indices. The Lean exporter rejects requests exceeding
 distinct positions. A pick counts only increasing position tuples.
 Equal entries at different positions remain distinct. This is separate from the solver budget.
 A native result can exceed this verification limit.
+
+#### Counts with overlapping sums
+
+```sh
+nietslov construct '{"problem":"Space a,b,c,d,e,f,g,h,j,k,l,m in 0..1; where a+b+c+d+e+f+g+h+j+k+l+m=5; count"}'
+nietslov run partial-sums --output totals
+nietslov verify --verifier lean - < totals/certificate0.json
+```
+
+When a space cannot use the general reader, an independent-position
+`count` can use up to 128 variables, 512 comparisons and 16,384 input
+bytes. Supply one or more `where` filters joined by `&`. Compare sums of
+distinct variable names with signed 32-bit integers using `=`, `>=` or
+`<=`. Each list or range has at most 64 entries. Draws, picks, disjunctions
+and computed expressions remain subject to the general limits.
+
+The API orders each sum by declaration order and shares identical
+prefixes. At most 512 distinct partial sums may be needed. Once a sum
+has no future use the solver drops it. At each block boundary it adds
+the multiplicities of identical remaining sums using arbitrary precision.
+A block has at most 64 local assignments. Work counts each incoming
+state and each position tried while building a new local transition.
+The trace gives the cumulative number of states at block boundaries.
+
+The certificate retains the original problem and exact count. Native
+verification recomputes the fold. Lean independently sums one position
+at a time using the original intervals and domain entries. The exporter
+requires each retained prefix to have a conservative range spanning
+at most 16 integers. This limits proof size independently of search.
 
 ### Mathematical objects
 
