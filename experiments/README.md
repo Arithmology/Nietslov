@@ -1,5 +1,41 @@
 # Learning from observations
 
+## Can a target lead back to a useful question?
+
+```sh
+nietslov run backward-questions --output backward
+nietslov verify --verifier lean - < backward/certificate0.json
+```
+
+[This study](backward_questions.rs) requires Lean 4.37.1. For each k
+from 1 through 12 it asks five questions. The first three require an
+observation absent from the requested expression. The other two have
+varying objectives with an attainable endpoint. The solver receives
+only the model and request. The study checks the following results
+independently and replays every answer natively and in Lean.
+
+| Request | Independent control | Before | After |
+| --- | --- | ---: | ---: |
+| Find y on the circle of radius k with x ≥ k | y = 0 | 0/12 | 12/12 |
+| Find z = x²y² given k ≤ xy ≤ k | k² | 0/12 | 12/12 |
+| Maximize v = 3z + 2 with the same constraints | 3k² + 2 | 0/12 | 12/12 |
+| Minimize x²y² + z with k ≤ xy ≤ k and −1 ≤ z ≤ 2 | k² − 1 | 0/12 | 12/12 |
+| Maximize 2x²y² − 3z + 1 with those bounds | 2k² + 4 | 0/12 | 12/12 |
+
+Both builds abstained on all 36 controls. Lowering the circle cutoff by
+one allows different values of y. Raising it by one leaves no point.
+Opening the lower endpoint of z removes the minimum. The direct search
+is an additional control in the installed study.
+
+On these 96 default requests, release `788da20` used 754,119 work units
+and the new search used 762,513. Median elapsed time increased from 152
+to 159 ms across five alternating JSONL runs after a warmup. The previous
+144 reduction requests returned identical results including work. Across
+517 literal requests from earlier studies all 360 completed certificates
+were preserved. Total work rose from 380,627 to 390,651 units. These
+related examples measure specific capabilities and provide no estimate
+of general problem coverage.
+
 ## Can a prover discover its own intermediate questions?
 
 ```sh

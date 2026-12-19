@@ -662,27 +662,26 @@ fn automatic(problem: &str, usage: &mut ResourceUsage) -> Discovery {
     }
     // Constancy plus an example proves both extrema. Only this stronger
     // conclusion transfers. Two differing values never rule out a bound.
-    let constant = parsed.as_ref().is_ok_and(|p| {
+    let extremum = parsed.as_ref().is_ok_and(|p| {
         matches!(p.task, Goal::Minimum | Goal::Maximum) && p.space.is_none() && !p.guards.is_empty()
     });
     if result.certificate.is_some()
         || result.work >= budget
-        || (!constant && result.reason.as_deref() != Some(projection::UNKNOWN))
+        || (!extremum && result.reason.as_deref() != Some(projection::UNKNOWN))
     {
         return result;
     }
     let Ok(mut p) = parsed else { return result };
     let mut left = budget - result.work;
     let mut plan = CompositionPlan::Bounds;
-    let mut attempt = if constant {
-        p.task = Goal::Determine;
+    let mut attempt = if extremum {
         Err(projection::UNKNOWN.to_owned())
     } else {
         p.determine_by_bounds(&mut left, &mut result.trials, false)
     };
     if attempt.as_ref().is_err_and(|e| e != "budget exhausted")
         && left > 0
-        && !constant
+        && !extremum
         && p.needs_observables()
     {
         plan = CompositionPlan::Observables;
@@ -695,7 +694,7 @@ fn automatic(problem: &str, usage: &mut ResourceUsage) -> Discovery {
         attempt = p
             .reduce_target(&mut left, &mut result.trials, &mut result.reduction_search)
             .map(|(answer, proof, chain)| {
-                projection = Some(proof);
+                projection = proof;
                 reductions = chain;
                 (answer, String::new())
             });
@@ -703,7 +702,7 @@ fn automatic(problem: &str, usage: &mut ResourceUsage) -> Discovery {
     match attempt {
         Ok((answer, _)) => {
             let answer = match answer {
-                Answer::Determined { value, example } if constant => Answer::Extremum {
+                Answer::Determined { value, example } if extremum => Answer::Extremum {
                     value,
                     example,
                     weights: vec![],
@@ -1120,34 +1119,10 @@ impl Certificate {
             return Err("invalid composition header".into());
         }
         if proof.plan == CompositionPlan::Reductions && proof.steps.is_empty() {
-            let mut p = input::parse(&self.problem)?;
-            let conclusion;
-            let answer = if matches!(p.task, Goal::Minimum | Goal::Maximum) {
-                let Answer::Extremum {
-                    identity: Some(BoundIdentity::Constant),
-                    value,
-                    example,
-                    weights,
-                } = &self.answer
-                else {
-                    return Err("missing constant identity".into());
-                };
-                if !weights.is_empty() {
-                    return Err("unexpected constant weights".into());
-                }
-                p.task = Goal::Determine;
-                conclusion = Answer::Determined {
-                    value: value.clone(),
-                    example: example.clone(),
-                };
-                &conclusion
-            } else {
-                &self.answer
-            };
-            return p.check_reductions(
+            return input::parse(&self.problem)?.check_reductions(
                 &proof.reductions,
-                answer,
-                self.projection.as_ref().ok_or("missing final projection")?,
+                &self.answer,
+                self.projection.as_ref(),
                 work,
                 emit,
             );

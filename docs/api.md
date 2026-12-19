@@ -2541,7 +2541,10 @@ Only 7 survives, and the original cubic sum is 91.
 
 After the existing methods leave a guarded polynomial target unresolved,
 `goal::discover` can ask intermediate questions and use proved equalities
-until no further progress is possible within the caller's work allowance. It starts with expressions from comparisons, combinations
+until no further progress is possible within the caller's work allowance.
+It follows variables through equations and comparisons connected to the
+target, even when a useful comparison mentions none of the requested
+variables. Candidates include expressions from those comparisons, combinations
 of linear or quadratic monomials suggested by exact feasible differences,
 and simple pairs of target coordinates. It skips shifts and rescalings of
 the same question. A constant nonzero product can transfer a sign between
@@ -2551,8 +2554,9 @@ shares the original work budget. `strategy: "direct"` skips composition.
 `reduction_search` reports sample and candidate counts and how many proposed
 constants varied. A `counterexample` gives two feasible points and their
 different target values. When present, `same_on` gives an expression that
-cannot distinguish them. This is diagnostic evidence on an `unknown`
-result. A failed search for disagreement establishes nothing.
+cannot distinguish them. Disagreement rules out a constant target.
+It can coexist with a proved minimum or maximum. A failed search for
+disagreement establishes nothing.
 
 A certificate with plan `reductions` lists intermediate questions in
 `composition.reductions`. Each term is an exponent vector in declaration
@@ -2560,7 +2564,7 @@ order paired with a rational coefficient string. Each question includes
 its value and either a projection identity or, when omitted, a requirement
 to reproduce matching attained bounds. Replay works forward using only
 earlier equalities. It derives signs from the model and checks the final
-`projection` and rational witness against all rows. A sign alone can suffice,
+projection or weighted bound and rational witness against all rows. A sign alone can suffice,
 in which case the list is omitted. Lean proves the answer under the original
 hypotheses and checks the example. Neither verifier uses sampled points.
 
@@ -2570,13 +2574,33 @@ their own semantics. The search reserves half the remaining work for
 proofs and uses an integer slice radius equal to the integer square root
 of the sampling allowance. Candidate directions use all target axes.
 Each successful direction leaves the queue permanently. The engine
-stops on proof, disagreement, exhaustion or a pass without a new fact.
+stops on proof, disagreement for a fixed-value request, exhaustion or
+a pass without a new fact.
 The shared compiler and projection verifier still enforce their arithmetic
 and encoding limits. Equation order can affect how much work remains.
 
 For a guarded minimum or maximum left unresolved by the usual bounds,
 a proof that the expression is constant, together with a feasible point,
 proves either extremum. Both native and Lean replay the stronger equality.
+
+```sh
+nietslov construct '{"problem":"Model real x,y; x^2+y^2=25; x>=5; find y"}'
+nietslov construct '{"problem":"Model real x,y,z; x*y>=3; x*y<=3; z>=-1; z<=2; minimum x^2*y^2+z"}'
+nietslov run backward-questions --output backward
+```
+
+The first query asks for y. Proving x = 5 first forces y = 0. In the
+second query the target varies. For a target T and a comparison G ≥ 0,
+the engine can cancel a shared term and ask whether T − λG is constant.
+Positive λ suggests a lower bound and negative λ an upper bound. Here
+G = z + 1 and λ = 1. Proving xy = 3 gives T − G = 8. The engine verifies
+the lower bound and checks attainment at (3, 1, −1). Replacing z ≥ −1
+with z > −1 makes 8 unattainable and leaves this minimum open.
+
+A weighted endpoint after reductions has no final `projection`. Its
+`answer.weights` refer to the same bounds calculation after the proved
+equalities have been added. Replay checks each equality before adding it.
+Lean derives these steps locally from the original assumptions.
 
 ### Composing exact searches and one-sided deductions
 

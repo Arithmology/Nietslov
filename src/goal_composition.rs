@@ -211,7 +211,7 @@ fn all_axes(p: &Problem) -> u16 {
     ((1u32 << p.vars.len()) - 1) as u16
 }
 
-fn closure(mut mask: u16, sets: &[u16]) -> u16 {
+pub(super) fn closure(mut mask: u16, sets: &[u16]) -> u16 {
     loop {
         let old = mask;
         for &s in sets {

@@ -103,6 +103,8 @@
     "partial_sums_example": {"operation":"construct","problem":"Space a,b,c,d,e,f,g,h,j,k,l,m in 0..1; where a+b+c+d+e+f+g+h+j+k+l+m=5; count"},
     "simplex_bounds_example": {"operation":"construct","problem":"Model nonnegative x,y,z; x+y+z=1; maximum 4*x*y+x+3"},
     "reductions_example": {"operation":"construct","problem":"Model real x,y; x^2+4*y^2=25; x*y=6; x>0; find x^3+8*y^3"},
+    "backward_example": {"operation":"construct","problem":"Model real x,y; x^2+y^2=25; x>=5; find y"},
+    "reduced_bound_example": {"operation":"construct","problem":"Model real x,y,z; x*y>=3; x*y<=3; z>=-1; z<=2; minimum x^2*y^2+z"},
     "counterexample_example": {"operation":"construct","problem":"Model real x,y; x^2+y^2=25; x*y=12; x+y>=-7; find x^3+y^3"},
     "observables_example": {"operation":"construct","problem":"Model real a,b,c; a+b+c=9; a>=3; b+c>=6; observables"},
     "matching_bounds_example": {"operation":"construct","problem":"Model real x,y; x+y=10; x>=5; y>=5; find x"},
