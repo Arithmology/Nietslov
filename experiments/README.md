@@ -1716,7 +1716,7 @@ the result against an independent value and unit, inspects the request
 with zero work and compares the answer and unit on replay. The native
 and Lean verifiers check the original certificates.
 
-For each k from 3 to 10 the [experiment](equivalence.rs) uses four controls.
+For each k from 3 to 10 the [experiment](equivalence.rs) uses four groups of controls.
 
 - With x+y = 2k and xy = k²−d, the pair is k ± √d. Compare the inferred
   and explicit declarations for d = 4, 2 and −2. The sum of squares is
@@ -1725,9 +1725,9 @@ For each k from 3 to 10 the [experiment](equivalence.rs) uses four controls.
 - Two cubes have the same numerical volume in different units. Two
   journeys test explicit and inferred speed units.
 - The two roots of x² = k² have the same magnitude. Both nonnegative
-  integer pairs summing to one have the same gap. For a sum of two, excluding (1,1) leaves
-  a gap of two. Removing every
-  feasible point must prevent an answer.
+  integer pairs summing to one have the same gap. For a sum of two,
+  excluding (1,1) leaves a gap of two. Removing every feasible point
+  must prevent an answer.
 - Equivalent strict and scaled inequalities have the same integer
   maximum. A negative endpoint checks the direction of rounding.
 
@@ -1742,3 +1742,9 @@ The extra 104 answers cover 40 absolute values, 32 integer maxima and
 turned eight abstentions into answers. Of the 40 new abstentions, 32 have
 no admissible assignment and eight require irrational witnesses in inferred
 slots. These targeted inputs do not estimate general accuracy.
+
+Using the alternating release timing method above, the median CPU time
+per sweep of the original 889 changed from 50.23 to 49.96 ms. The added
+200 took 12.08 and 17.99 ms as work increased from 10,200 to 16,676 units.
+The combined sweep rose from 65.49 to 69.95 ms (6.8%). Proof checking
+and serialization are excluded.
