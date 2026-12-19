@@ -138,8 +138,10 @@ impl Draw {
         let cover = self.cover(&self.blocks)?;
         let total = self.target().ok_or("nonintegral common sum")?;
         let width = self.width;
-        let mut room = 1usize << 16;
-        let candidates = self.groups(&mut room)?.len();
+        // The reduction enumerates each subset once and builds no pair index.
+        let mut usage = crate::goal::ResourceUsage::new(Default::default());
+        let mut room = usize::MAX;
+        let candidates = self.groups(&mut room, &mut usage)?.len();
         let mut blocks = self.blocks.clone();
         let degree = |a: &Set| self.blocks.iter().filter(|&b| a & b == 0).count();
         blocks.sort_by_key(degree);

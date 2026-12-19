@@ -4,19 +4,23 @@
 use super::{model, theory, Expr, Goal, Problem, LIMIT};
 #[path = "goal_draw.rs"]
 mod draw;
-pub use draw::{draw_reduction, partition_proof, DrawReduction, PartitionProof, PartitionScope};
+pub use draw::{
+    draw_reduction, partition_proof, partition_proof_with_resources, DrawReduction, PartitionProof,
+    PartitionScope,
+};
 #[path = "goal_space_fields.rs"]
 mod fields;
 #[path = "goal_prefix_count.rs"]
 mod prefix;
 use crate::{
-    goal::{Answer, IndexTrial, Trial},
+    goal::{Answer, IndexTrial, ResourceUsage, Trial},
     polynomial::Terms,
     Int, Rational as Q, Result,
 };
 use fields::Fields;
+use indexmap::{map::Entry, IndexMap};
 use num_traits::Zero;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 
 const BAD: &str = "invalid finite space";
 const EMPTY: &str = "empty conditioning space";
@@ -202,9 +206,9 @@ pub(in crate::goal) enum Plan {
     Factored(Box<super::factored::Graph>),
 }
 impl Plan {
-    pub(in crate::goal) fn ceiling(&self) -> usize {
+    pub(in crate::goal) fn replay_budget(&self) -> usize {
         match self {
-            Self::Draw(_) | Self::Factored(_) => crate::goal::MAX_EXTENDED_BUDGET,
+            Self::Draw(_) | Self::Factored(_) => 100_000_000_000u64.min(usize::MAX as u64) as usize,
             _ => crate::goal::DEFAULT_BUDGET,
         }
     }
@@ -214,18 +218,19 @@ impl Plan {
         p: &Problem,
         left: &mut usize,
         trace: &mut Vec<Trial>,
+        usage: &mut ResourceUsage,
     ) -> Result<Answer> {
         match self {
-            Self::Axes(s) => s.solve(p, left, trace),
-            Self::Sums(s) => s.solve(left, trace),
-            Self::Draw(s) => s.solve(left, trace),
-            Self::Factored(g) => g.solve(p, left, trace),
+            Self::Axes(s) => s.solve(p, left, trace, usage),
+            Self::Sums(s) => s.solve(left, trace, usage),
+            Self::Draw(s) => s.solve(left, trace, usage),
+            Self::Factored(g) => g.solve(p, left, trace, usage),
         }
     }
 
-    pub(in crate::goal) fn proof(&self, p: &Problem, a: &Answer) -> Result<String> {
+    pub(in crate::goal) fn proof(&self, p: &Problem, a: &Answer, work: usize) -> Result<String> {
         match self {
-            Self::Axes(s) => s.proof(p, a),
+            Self::Axes(s) => s.proof(p, a, work),
             Self::Sums(s) => s.proof(p, a),
             Self::Draw(s) => s.proof(a),
             Self::Factored(_) => Err("factored search has no Lean export".into()),
@@ -453,7 +458,8 @@ impl Step {
     }
 }
 
-type States = HashMap<(u64, Vec<Int>), u64>;
+// Stable traversal also makes partial storage and work reports reproducible.
+type States = IndexMap<(u64, Vec<Int>), u64>;
 
 impl Axis {
     fn choices(&self, used: u64) -> impl Iterator<Item = (usize, u64)> + '_ {
@@ -483,6 +489,7 @@ impl Space {
         polys: &[&Terms],
         left: &mut usize,
         early: &[Vec<(&Predicate, usize)>],
+        usage: &mut ResourceUsage,
     ) -> Result<(States, usize)> {
         if polys.len() + polys.iter().map(|p| p.len()).sum::<usize>() > 128 {
             return Err(LIMIT.into());
@@ -500,12 +507,24 @@ impl Space {
         }
         // With at most eight axes of at most 64 choices, multiplicities
         // are bounded by 2^48. The observation itself is arbitrary precision.
-        let mut states = HashMap::from([((0, initial), 1u64)]);
+        // Account both frontiers until the new one replaces the old.
+        let entry_bytes = |row: &[Int]| {
+            size_of::<((u64, Vec<Int>), u64)>()
+                + size_of_val(row)
+                + row
+                    .iter()
+                    .map(|n| n.bits().div_ceil(8) as usize)
+                    .sum::<usize>()
+        };
+        let mut previous = entry_bytes(&initial);
+        usage.table(previous)?;
+        let mut states = States::from([((0, initial), 1u64)]);
         let mut visited = 1;
         for (i, axis) in self.axes.iter().enumerate() {
             let step = Step::prepare(axis, &mut terms, polys.len(), self.axes.len())?;
             let filters = early.get(i).map_or(&[][..], Vec::as_slice);
-            let mut next = HashMap::new();
+            let mut next = States::new();
+            let mut bytes = 0usize;
             for ((used, row), weight) in states {
                 for (j, mask) in axis.choices(used) {
                     *left = left.checked_sub(1).ok_or("budget exhausted")?;
@@ -514,12 +533,24 @@ impl Space {
                         .iter()
                         .all(|(p, k)| p.test(&|_| child[*k].cmp(&Int::ZERO)))
                     {
-                        *next.entry((mask, child)).or_insert(0) += weight;
+                        match next.entry((mask, child)) {
+                            Entry::Occupied(mut slot) => *slot.get_mut() += weight,
+                            Entry::Vacant(slot) => {
+                                bytes = bytes
+                                    .checked_add(entry_bytes(&slot.key().1))
+                                    .ok_or("table size overflow")?;
+                                usage.table(
+                                    previous.checked_add(bytes).ok_or("table size overflow")?,
+                                )?;
+                                slot.insert(weight);
+                            }
+                        }
                     }
                 }
             }
             visited += next.len();
             states = next;
+            previous = bytes;
         }
         Ok((states, visited))
     }
@@ -529,9 +560,10 @@ impl Space {
         p: &Problem,
         left: &mut usize,
         trace: &mut Vec<Trial>,
+        usage: &mut ResourceUsage,
     ) -> Result<Answer> {
         if let Some(fields) = &self.deferred {
-            return fields.solve(self, left, trace);
+            return fields.solve(self, left, trace, usage);
         }
         let (_, terms, den) = p.target.as_ref().ok_or(BAD)?;
         if den.bits() > 1024
@@ -543,7 +575,7 @@ impl Space {
         let mut polys = vec![terms];
         polys.extend(p.rows.iter().map(|(ts, _)| ts));
         polys.extend(p.guards.iter().map(|g| g.finite().0));
-        let distribution = self.distribution(&polys, left, &[])?;
+        let distribution = self.distribution(&polys, left, &[], usage)?;
         self.aggregate(
             distribution,
             p.rows.len() + p.guards.len(),
@@ -681,7 +713,7 @@ impl Space {
 
     // Place each conjunct at the first depth where all its operands
     // are bound. Count visited prefixes before emitting the nested fold.
-    fn prefix_proof(&self, a: &Answer) -> Option<String> {
+    fn prefix_proof(&self, a: &Answer, mut room: usize) -> Option<String> {
         let fields = self.deferred.as_ref()?;
         if self
             .axes
@@ -722,7 +754,6 @@ impl Space {
             }
             _ => return None,
         };
-        let mut room = crate::goal::DEFAULT_BUDGET;
         let mut frontier = vec![vec![]];
         for (axis, tests) in self.axes.iter().zip(&stages) {
             let mut next = vec![];
@@ -765,23 +796,29 @@ impl Space {
         Some(format!("import Std\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 8192\ndef output : List Nat := {body}\ntheorem certified : {claim} := by decide +kernel\n#print axioms certified\n"))
     }
 
-    pub(in crate::goal) fn proof(&self, p: &Problem, a: &Answer) -> Result<String> {
+    pub(in crate::goal) fn proof(&self, p: &Problem, a: &Answer, work: usize) -> Result<String> {
         // Each prefix of k picked positions occurs exactly once in
         // increasing order. Count C(n,k) incrementally, per pick group.
         let (mut width, mut cost) = (1usize, 0usize);
         for axis in &self.axes {
             if axis.choice == Choice::Pick {
-                width =
-                    width * axis.values.len().saturating_sub(axis.preceding) / (axis.preceding + 1);
+                width = width
+                    .checked_mul(axis.values.len().saturating_sub(axis.preceding))
+                    .ok_or("Lean enumeration limit")?
+                    / (axis.preceding + 1);
             } else if axis.choice == Choice::Draw {
-                width *= axis.values.len().saturating_sub(axis.preceding);
+                width = width
+                    .checked_mul(axis.values.len().saturating_sub(axis.preceding))
+                    .ok_or("Lean enumeration limit")?;
             } else {
-                width *= axis.values.len();
+                width = width
+                    .checked_mul(axis.values.len())
+                    .ok_or("Lean enumeration limit")?;
             }
-            cost += width;
-            if cost > 16384 {
+            cost = cost.checked_add(width).ok_or("Lean enumeration limit")?;
+            if cost > work {
                 return self
-                    .prefix_proof(a)
+                    .prefix_proof(a, work)
                     .ok_or_else(|| "Lean enumeration limit".into());
             }
         }

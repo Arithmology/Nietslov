@@ -1,6 +1,7 @@
 //! Search disjoint covers. Build an index local to each first partition
 //! so repeated tests of intersection need only a few machine words.
 use super::{charge, points, relative, Draw, Result, Set, Shape, EXHAUSTED, MAX_POINTS, WIDTH};
+use crate::goal::ResourceUsage;
 use std::sync::{
     atomic::{AtomicUsize, Ordering::Relaxed},
     Condvar, Mutex,
@@ -79,10 +80,25 @@ pub(super) struct Catalog<'a> {
     once: Vec<Vec<u64>>,
 }
 impl<'a> Catalog<'a> {
-    pub(super) fn new(draw: &'a Draw, masks: &'a [Set], left: &mut usize) -> Result<Self> {
+    pub(super) fn new(
+        draw: &'a Draw,
+        masks: &'a [Set],
+        left: &mut usize,
+        usage: &mut ResourceUsage,
+    ) -> Result<Self> {
         let len = masks.len();
-        charge(left, len * len)?;
         let words = len.div_ceil(64);
+        // All masks and the three bit matrices are live during counting.
+        let bytes = (2 * len + draw.xs.len())
+            .checked_mul(size_of::<Vec<u64>>() + words * size_of::<u64>())
+            .and_then(|b| b.checked_add(size_of_val(masks)))
+            .ok_or("table size overflow")?;
+        let cost = len.checked_mul(len).ok_or("catalog size overflow")?;
+        if *left < cost {
+            charge(left, cost)?;
+        }
+        usage.table(bytes)?;
+        *left -= cost;
         let mut contains = vec![vec![0; words]; draw.xs.len()];
         let mut apart = vec![vec![0; words]; len];
         let mut once = apart.clone();
@@ -110,7 +126,7 @@ impl<'a> Catalog<'a> {
         })
     }
 
-    pub(super) fn count(&self, left: &mut usize) -> Result<u128> {
+    pub(super) fn count(&self, left: &mut usize, usage: &mut ResourceUsage) -> Result<u128> {
         let jobs: Vec<_> = self
             .masks
             .iter()
@@ -138,13 +154,18 @@ impl<'a> Catalog<'a> {
             }
             Ok(total)
         };
-        let result = if *left < 1_000_000 {
+        let workers = if usage.limits.workers.is_none() && *left < 1_000_000 {
+            1
+        } else {
+            std::thread::available_parallelism()
+                .map_or(1, |v| v.get())
+                .min(usage.limits.workers.map_or(usize::MAX, |v| v.get()))
+                .min(jobs.len().max(1))
+        };
+        usage.workers_used = workers;
+        let result = if workers == 1 {
             worker()
         } else {
-            let workers = std::thread::available_parallelism()
-                .map_or(1, |v| v.get())
-                .min(8)
-                .min(jobs.len());
             std::thread::scope(|scope| {
                 let jobs: Vec<_> = (0..workers).map(|_| scope.spawn(worker)).collect();
                 jobs.into_iter()
@@ -175,6 +196,27 @@ impl<'a> Catalog<'a> {
         sample.ok_or_else(|| "no contributing pair".into())
     }
 
+    // Keep stack scratch on the common path. For a wider intersection
+    // every candidate takes one point per row, at most WIDTH^WIDTH.
+    #[cold]
+    fn wide<const SAMPLE: bool>(
+        &self,
+        chosen: &[usize],
+        left: &mut Credit,
+        sample: &mut Option<Pair>,
+    ) -> Result<u128> {
+        const WORDS: usize = WIDTH.pow(WIDTH as u32).div_ceil(64);
+        let rows: Vec<_> = chosen.iter().map(|&i| self.masks[i]).collect();
+        let sets: Vec<_> = self
+            .masks
+            .iter()
+            .copied()
+            .filter(|s| rows.iter().all(|r| (r & s).is_power_of_two()))
+            .collect();
+        left.spend(sets.len())?;
+        second::<WORDS, SAMPLE>(self.draw.shape, &rows, &sets, left, sample)
+    }
+
     // SAMPLE is a separate monomorphization. It stops at the first
     // nonzero leaf in catalog order. Ordinary counts never collect traces.
     fn first<const SAMPLE: bool>(
@@ -197,7 +239,7 @@ impl<'a> Catalog<'a> {
                     let j = w * 64 + bits.trailing_zeros() as usize;
                     bits &= bits - 1;
                     if len == list.len() {
-                        return Err("transversal limit".into());
+                        return self.wide::<SAMPLE>(chosen, left, sample);
                     }
                     list[len] = self.masks[j];
                     len += 1;
@@ -314,8 +356,15 @@ fn second<const W: usize, const SAMPLE: bool>(
         anchors[i] = through[p];
     }
     anchors[0] = first;
-    let mut apart = [Bits::ZERO; 256];
-    let mut once = [Bits::ZERO; 256];
+    let (mut fixed, mut wide);
+    let buffers: &mut [_] = if W <= 4 {
+        fixed = [Bits::<W>::ZERO; 512];
+        &mut fixed
+    } else {
+        wide = vec![Bits::<W>::ZERO; 2 * sets.len()];
+        &mut wide
+    };
+    let (apart, once) = buffers.split_at_mut(sets.len());
     for (i, &s) in sets.iter().enumerate() {
         let mut hit = Bits::<W>::ZERO;
         let mut many = Bits::<W>::ZERO;
@@ -336,8 +385,8 @@ fn second<const W: usize, const SAMPLE: bool>(
         row,
         shape,
         anchors,
-        apart: &apart,
-        once: &once,
+        apart,
+        once,
         k: rows.len(),
     };
     let full = (1 << (rows.len() * rows.len())) - 1;
@@ -414,5 +463,42 @@ impl<const W: usize> Local<'_, W> {
             }
         }
         Ok(ways)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::goal::Resources;
+
+    #[test]
+    fn large_intersections_use_the_whole_transversal_list() {
+        // Five disjoint rows followed by every choice of one point per row.
+        let draw = Draw {
+            xs: vec![0; 25],
+            blocks: vec![],
+            width: 5,
+            shape: Shape::Crossed,
+        };
+        let mut masks: Vec<Set> = (0..5).map(|i| 31 << (5 * i)).collect();
+        masks.extend((0..5usize.pow(5)).map(|mut n| {
+            let mut s = 0;
+            for r in 0..5 {
+                s |= 1 << (5 * r + n % 5);
+                n /= 5;
+            }
+            s
+        }));
+        let mut usage = ResourceUsage::new(Resources::with_work(10_000_000));
+        let mut left = usage.limits.work;
+        let catalog = Catalog::new(&draw, &masks, &mut left, &mut usage).unwrap();
+        let pair = catalog.first_pair(left).unwrap();
+        assert_eq!(pair.rows, masks[..5]);
+        assert_eq!(pair.cols.len(), 5);
+        assert!(pair
+            .cols
+            .iter()
+            .all(|c| pair.rows.iter().all(|r| (r & c).is_power_of_two())));
+        assert_eq!(pair.cols.iter().fold(0, |all, s| all | s), (1 << 25) - 1);
     }
 }

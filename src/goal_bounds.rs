@@ -597,9 +597,9 @@ impl Problem {
         if !emit {
             return Ok((answer, String::new()));
         }
-        let (hi, upper_steps) = self.bound_steps(&upper)?;
+        let (hi, upper_steps) = self.bound_steps(&upper, *left)?;
         self.task = Goal::Minimum;
-        let (lo, lower_steps) = self.bound_steps(&lower)?;
+        let (lo, lower_steps) = self.bound_steps(&lower, *left)?;
         self.task = Goal::Determine;
         let (params, claim, intro) = self.bound_context();
         let target = self.target.as_ref().ok_or(INVALID)?.0.lean();
@@ -614,11 +614,10 @@ impl Problem {
         ))
     }
 
-    pub(in crate::goal) fn bound_lean(&self, a: &Answer) -> Result<String> {
+    pub(in crate::goal) fn bound_lean(&self, a: &Answer, mut left: usize) -> Result<String> {
         let Answer::Extremum { identity, .. } = a else {
             return Err(INVALID.into());
         };
-        let mut left = crate::goal::DEFAULT_BUDGET;
         if matches!(identity, Some(BoundIdentity::Separation)) {
             return Ok(separation::derive(self, &mut left)?
                 .ok_or(INVALID)?
@@ -638,7 +637,7 @@ impl Problem {
                 .proof(self));
         }
         let (params, mut claim, intro) = self.bound_context();
-        let (diff, steps) = self.bound_steps(a)?;
+        let (diff, steps) = self.bound_steps(a, left)?;
         claim += &format!(" → 0 ≤ {diff}");
         let proof = format!("by\n  intro guard{intro}\n{steps}");
         let theorem = self.guarded_theorem(a, &params, &claim, &proof)?;
@@ -663,7 +662,7 @@ impl Problem {
         (params, claim, intro)
     }
 
-    pub(super) fn bound_steps(&self, a: &Answer) -> Result<(String, String)> {
+    pub(super) fn bound_steps(&self, a: &Answer, mut left: usize) -> Result<(String, String)> {
         let Answer::Extremum {
             value,
             weights,
@@ -673,7 +672,6 @@ impl Problem {
         else {
             return Err(INVALID.into());
         };
-        let mut left = crate::goal::DEFAULT_BUDGET;
         let target = self.target.as_ref().unwrap().0.lean();
         let diff = if self.task == Goal::Minimum {
             format!("{target} - ({value} : K)")

@@ -2,7 +2,7 @@
 //! polynomial coordinates would exceed the dense reader's limits.
 use super::{model, space, Expr, Goal, Problem, ReadMode, LIMIT, SYNTAX};
 use crate::{
-    goal::{Answer, Trial},
+    goal::{Answer, ResourceUsage, Trial},
     Result,
 };
 use indexmap::IndexSet;
@@ -132,6 +132,7 @@ impl Graph {
         p: &Problem,
         left: &mut usize,
         trace: &mut Vec<Trial>,
+        usage: &mut ResourceUsage,
     ) -> Result<Answer> {
         let f = self.summary();
         trace.push(Trial {
@@ -142,12 +143,12 @@ impl Graph {
             index: None,
         });
         if let Some(search) = &self.search {
-            let answer = search.solve(p, left)?;
+            let answer = search.solve(p, left, usage)?;
             self.check_example(p, &answer)?;
             return Ok(answer);
         }
         if matches!(self.domains[0], Domain::Finite(_)) {
-            return self.finite(p, left);
+            return self.finite(p, left, usage);
         }
         Err(if self.domains.iter().all(|d| *d == Domain::Natural) {
             "no bounded integer factorization"
@@ -417,7 +418,7 @@ impl Graph {
             == self.distinct.len()
     }
 
-    fn finite(&self, p: &Problem, left: &mut usize) -> Result<Answer> {
+    fn finite(&self, p: &Problem, left: &mut usize, usage: &mut ResourceUsage) -> Result<Answer> {
         let mut size = 1usize;
         for d in &self.domains {
             let Domain::Finite(values) = d else {
@@ -426,7 +427,17 @@ impl Graph {
             size = size
                 .checked_mul(values.len())
                 .filter(|&n| n <= *left)
-                .ok_or("finite product exceeds budget")?;
+                .ok_or_else(|| {
+                    // Compute the exact admission cost only on rejection.
+                    let mut product = crate::Nat::from(1u8);
+                    for domain in &self.domains {
+                        if let Domain::Finite(values) = domain {
+                            product *= values.len();
+                        }
+                    }
+                    usage.required_work = Some(product.to_string());
+                    "finite product exceeds budget"
+                })?;
         }
         let mut out = vec![0; self.nodes.len()];
         let mut x = vec![0; p.vars.len()];

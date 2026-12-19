@@ -7,15 +7,15 @@ use super::{model, values, Answer, Goal, IndexTrial, Problem, Result, Trial, BAD
 mod partitions;
 #[path = "goal_draw_proof.rs"]
 mod proof;
-pub use proof::{partition_proof, PartitionProof, PartitionScope};
+pub use proof::{partition_proof, partition_proof_with_resources, PartitionProof, PartitionScope};
 #[path = "goal_draw_reduction.rs"]
 mod reduction;
+use crate::goal::ResourceUsage;
 use partitions::Catalog;
 pub use reduction::{draw_reduction, DrawReduction};
 
 const MAX_POINTS: usize = 25;
 const WIDTH: usize = 5;
-const MAX_GROUPS: usize = 2048;
 const EXHAUSTED: &str = "budget exhausted";
 
 type Set = u32;
@@ -240,7 +240,7 @@ impl Draw {
         let total = self.xs.iter().map(|&x| i64::from(x)).sum::<i64>();
         (total % m == 0).then_some(total / m)
     }
-    fn groups(&self, left: &mut usize) -> Result<Vec<Set>> {
+    fn groups(&self, left: &mut usize, usage: &mut ResourceUsage) -> Result<Vec<Set>> {
         let n = self.xs.len();
         charge(left, 1)?;
         let Some(target) = self.target() else {
@@ -252,9 +252,7 @@ impl Draw {
         while s < 1 << n {
             charge(left, 1)?;
             if points(s).map(|p| i64::from(self.xs[p])).sum::<i64>() == target {
-                if masks.len() >= MAX_GROUPS {
-                    return Err(LIMIT.into());
-                }
+                usage.table((masks.len() + 1) * size_of::<Set>())?;
                 masks.push(s);
             }
             let low = s & s.wrapping_neg();
@@ -263,7 +261,12 @@ impl Draw {
         }
         Ok(masks)
     }
-    pub(super) fn solve(&self, left: &mut usize, trace: &mut Vec<Trial>) -> Result<Answer> {
+    pub(super) fn solve(
+        &self,
+        left: &mut usize,
+        trace: &mut Vec<Trial>,
+        usage: &mut ResourceUsage,
+    ) -> Result<Answer> {
         let n = self.xs.len();
         let m = n / self.width;
         let start = *left;
@@ -273,11 +276,11 @@ impl Draw {
             charge(left, 1)?;
             (None, factorial(n))
         } else {
-            let sets = self.groups(left)?;
+            let sets = self.groups(left, usage)?;
             let ways = if sets.is_empty() {
                 0
             } else {
-                Catalog::new(self, &sets, left)?.count(left)?
+                Catalog::new(self, &sets, left, usage)?.count(left, usage)?
             };
             (Some(sets.len()), ways * self.shape.labels(m, self.width))
         };

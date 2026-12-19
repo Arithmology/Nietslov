@@ -171,7 +171,18 @@ impl Prefixes {
         Ok(())
     }
 
-    pub(super) fn solve(&self, left: &mut usize, trace: &mut Vec<Trial>) -> Result<Answer> {
+    pub(super) fn solve(
+        &self,
+        left: &mut usize,
+        trace: &mut Vec<Trial>,
+        usage: &mut crate::goal::ResourceUsage,
+    ) -> Result<Answer> {
+        // Up to 64 choices per axis. Allow enough magnitude bytes for
+        // every multiplicity, including the endpoint 64^n.
+        let state_bytes = |axes: usize, columns: usize| {
+            size_of::<(Vec<i64>, Nat)>() + columns * size_of::<i64>() + (6 * axes + 1).div_ceil(8)
+        };
+        usage.table(state_bytes(0, 0))?;
         let mut weights = IndexMap::from([(Vec::new(), Nat::from(1u8))]);
         let mut regs = vec![0; self.sums.len()];
         let mut visited = 1;
@@ -202,6 +213,14 @@ impl Prefixes {
             needed.dedup();
             let mut cache = HashMap::new();
             let mut next = IndexMap::<Vec<i64>, Nat>::new();
+            let mut tables = usage.tables();
+            tables.reserve(
+                weights
+                    .len()
+                    .checked_mul(state_bytes(begin, before.len()))
+                    .ok_or("table size overflow")?,
+            )?;
+            let entry_bytes = state_bytes(end, after.len());
             charge(left, weights.len())?;
             for (state, count) in weights {
                 for (&j, v) in before.iter().zip(state) {
@@ -211,8 +230,16 @@ impl Prefixes {
                 let outputs = match cache.entry(key) {
                     Entry::Occupied(e) => e.into_mut(),
                     Entry::Vacant(e) => {
+                        tables.reserve(
+                            size_of::<(Vec<i64>, IndexMap<Vec<i64>, u32>)>()
+                                + needed.len() * size_of::<i64>(),
+                        )?;
                         let mut rows = IndexMap::new();
                         self.extend(begin..end, &mut regs, &changed, &mut rows, left)?;
+                        tables.reserve(
+                            rows.len()
+                                * (size_of::<(Vec<i64>, u32)>() + changed.len() * size_of::<i64>()),
+                        )?;
                         e.insert(rows)
                     }
                 };
@@ -221,7 +248,13 @@ impl Prefixes {
                         regs[j] = v;
                     }
                     let child = after.iter().map(|&j| regs[j]).collect();
-                    let weight = next.entry(child).or_default();
+                    let weight = match next.entry(child) {
+                        indexmap::map::Entry::Occupied(e) => e.into_mut(),
+                        indexmap::map::Entry::Vacant(e) => {
+                            tables.reserve(entry_bytes)?;
+                            e.insert(Nat::ZERO)
+                        }
+                    };
                     if multiplicity == 1 {
                         *weight += &count;
                     } else {

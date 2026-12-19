@@ -45,6 +45,8 @@ finds both unknowns, p = 7 and q = 9. It builds new equations from the
 ones supplied, represents repeated products once and checks the result
 against the original request. A [small expression language](docs/api.md#asking-for-a-mathematical-result)
 specifies the task. Unrecognized requests return `unknown`.
+[Search resources](docs/api.md#search-resources) let callers set total work,
+table storage and parallel draw workers independently.
 
 Run `nietslov run goal-discovery --output goals` with Lean 4.37.1 to
 replay [the experiment](experiments/README.md#which-quantity-is-determined)
