@@ -226,6 +226,8 @@ mod matrix_observations;
 mod measured_objects;
 #[path = "necessity.rs"]
 mod necessity;
+#[path = "observable_basis.rs"]
+mod observable_basis;
 #[path = "observable_images.rs"]
 mod observable_images;
 #[path = "observables.rs"]
@@ -304,6 +306,7 @@ pub use matching_bounds::study as matching_bounds;
 pub use matrix_observations::study as matrix_observations;
 pub use measured_objects::study as measured_objects;
 pub use necessity::study as necessity;
+pub use observable_basis::study as observable_basis;
 pub use observable_images::study as observable_images;
 pub use observables::study as observables;
 pub use observation_bounds::study as observation_bounds;

@@ -2046,3 +2046,41 @@ block. Counts include unused choices and duplicated domain entries.
 Lean checks a separate sum over individual positions without reading
 the solver’s transition table. Replay with
 `nietslov verify --verifier lean - < totals/certificate0.json`.
+
+## Which observations are fixed before naming a target?
+
+Run `nietslov run observable-basis --output basis` with Lean 4.37.1.
+The [study](observable_basis.rs) uses twelve positive integer scales k.
+For x + y = 2k + d with x ≥ k and y ≥ k it requests a basis and six
+observations for each d in {0, 1, −1}. At zero both variables are fixed.
+At one only their sum is fixed among the six targets. At minus one no
+assignment exists. For a + b + c = 3k with a ≥ k and b + c ≥ 2k the
+study asks five more questions per scale. The product a(b + c) is
+fixed even though b and c vary. The expression ab + c is constant
+only at k = 1. This gives 312 requests, including 36 without targets.
+
+The study checks independently derived values and bases, replays each
+certificate natively and verifies it in Lean. It also runs the public
+direct strategy for every named target. The evidence includes the
+requests, answers, controls, work counts and abstentions. Replay the
+first basis with `nietslov verify --verifier lean - < basis/certificate0.json`.
+
+A separate release comparison used the same inputs against c647643
+with matching bounds. The table gives median milliseconds per batch
+over ten rounds with alternating build order and ten repetitions per
+JSONL process, including transport. The previous build rejected the
+new syntax, so the basis row includes the cost of recognizing it.
+
+| Batch | Previous answers | New answers | Previous ms | New ms |
+| --- | ---: | ---: | ---: | ---: |
+| 73 previously open fixed targets | 0 | 73 | 9.441 | 14.524 |
+| 48 previously proved targets | 48 | 48 | 3.553 | 3.533 |
+| 36 basis requests | 0 | 24 | 1.039 | 2.269 |
+| 155 variable or infeasible targets | 0 | 0 | 16.692 | 19.873 |
+
+The 48 prior results were identical, including proofs and work. Work for
+the 73 new determinations rose from 71,784 to 89,558. The 155 abstentions
+rose from 108,264 to 117,094. All 332 previously answered requests among
+479 distinct literal requests in earlier Rust studies were unchanged.
+One abstention, the product of two nonnegative variables summing to one,
+used 629 work units instead of 606. These cases measure affine models only.

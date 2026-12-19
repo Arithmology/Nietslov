@@ -2313,3 +2313,41 @@ may contain quadratic, linear and constant terms. A weighted sum of
 squares and a polynomial with nonnegative coefficients prove the gap
 on the entire simplex. If that decomposition fails, other strategies
 can still run within the remaining budget.
+
+### Discovering what is fixed before naming a target
+
+```sh
+nietslov construct '{"problem":"Model real a,b,c; a+b+c=9; a>=3; b+c>=6; observables"}'
+nietslov construct '{"problem":"Model real a,b,c; a+b+c=9; a>=3; b+c>=6; find a*(b+c)"}'
+nietslov run observable-basis --output basis
+nietslov verify --verifier lean - < basis/certificate0.json
+```
+
+The first request discovers a = 3 and b + c = 6. The second proves
+a(b + c) = 18. Neither b nor c has an individual value. In Rust, use
+`goal::discover` with the same text and inspect `Answer::Observables`.
+
+* Each `basis` entry is a pair of a coefficient vector and an exact
+  value, in `variables` order. Here they are `[["1","0","0"],"3"]`
+  and `[["0","1","1"],"6"]`. All fixed linear combinations are
+  linear combinations of these rows, including when the basis is empty.
+* `free_columns` gives zero-based coordinate indices. Here it is `[2]`.
+  `points` starts with a feasible assignment. Each subsequent assignment
+  increases one free coordinate while keeping the other free coordinates
+  unchanged. Here (3,6,0) and (3,5,1) show the remaining freedom.
+  The original inequalities still restrict the allowed values.
+* Use real variables with affine equations and strict or weak linear
+  inequalities. An inconsistent model, an unsupported domain or a missing
+  proof yields `unknown`. An empty basis on a feasible model is a result.
+
+The `observables` plan proves containment by equality elimination and
+certified zero upper bounds on nonnegative expressions. The independent
+feasible displacements prove that no linear relation is missing. Native
+replay reconstructs the basis and witnesses. Lean checks the equalities
+and the witnesses against the original constraints.
+
+For a polynomial `find` left open after matching bounds, the default search
+can use the same elimination in the remaining budget. It substitutes the
+dependent coordinates into the polynomial and requires an exact constant
+with an admissible assignment. It never extrapolates from sample values.
+The direct strategy skips this fallback.
