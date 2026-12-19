@@ -344,7 +344,7 @@ def access(graph, *, address=None, point=None):
 
 
 def _assignment(row):
-    return {int(k) if k.isdecimal() else k: Fraction(v) for k, v in row.items()}
+    return {int(k) if k.isascii() and k.isdecimal() else k: Fraction(v) for k, v in row.items()}
 
 
 def join(sites, tables):

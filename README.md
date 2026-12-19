@@ -615,14 +615,16 @@ nietslov run depth
 nietslov run reuse
 ```
 
-The twenty experiments without external dependencies include [thirteen studies of observations](experiments/README.md),
-[five comparisons of probe selection](experiments/sweeps.md),
-a test of decision graphs up to 4,096 bits, and a measurement of repeated
-queries and factorization. Use `--output DIR` to keep the result and evidence
-in a new directory. The [port record](experiments/port.md) explains how we
-checked the previous engine and measured the new one.
+Run `nietslov list` for the installed studies and their requirements.
+The self-contained experiments cover [observations](experiments/README.md),
+[probe selection](experiments/sweeps.md), decision graphs up to 4,096 bits
+and repeated queries. With Lean installed, run
+`nietslov run equivalence --output equivalents` to check the same questions
+across expressions, domains and interfaces. Each new output directory includes
+the result, evidence and producing revision. The [port record](experiments/port.md)
+explains how we checked the previous engine and measured the new one.
 
-For the 15 earlier studies, install `python -m pip install '.[research]'`
+For studies marked `research`, install `python -m pip install '.[research]'`
 in a Python 3.13 virtual environment with a C++ compiler. This also installs
 the native CLI. Run the environment's `nietslov` from any directory.
 The wheel bundles the research scripts, inputs and reference evidence.

@@ -1574,3 +1574,69 @@ and ones where the engine cannot prove a unique value. In the earlier
 definition experiment, the previously unresolved pair of nested squares
 now has a proof. These controls measure the specific mechanisms above.
 They do not estimate coverage on unseen questions.
+
+## Do equivalent requests preserve operands, domains and answers?
+
+Run `nietslov run equivalence --output equivalents` with Lean 4.37.1.
+The [study](equivalence.rs) sends each question to the typed Rust API
+and the shared request API. It checks exact values against arithmetic
+or enumeration, replays translations, verifies every certificate natively
+and checks its proof in Lean. The case records include the request, control,
+translation, work, reason and certificate. A null control requires abstention.
+
+For each i from 1 through 20, use 1000+i and 2000+2i for sums, products
+and averages, with and without thousands separators. Compare four expressions
+of a positive square root, two expressions of a square's perimeter and four
+ways of asking for i·r·s+i when r+s=1 over the naturals. Nine more cases
+cover prose, explicit lists, signed and fractional scales and insufficient
+or inconsistent conditions.
+
+| Same requests | Correct answers | Incorrect answers | Abstentions |
+| --- | ---: | ---: | ---: |
+| 427b5ff | 141 | 60 | 128 |
+| 0bf4eb3 | 223 | 60 | 46 |
+| 0.2.1 | 264 | 0 | 65 |
+
+The intervening bounds change in 0bf4eb3 resolves 80 root and perimeter
+observations and two scaled observations. Against that baseline, 0.2.1
+adds 40 natural models and one prose answer. All 60 ambiguous requests
+now stop before construction. Five inconsistent or underdetermined models
+still require abstention. These controls measure the specified equivalences
+only.
+
+Both installed distributions produced identical CLI and agent responses
+on all 329 requests. To repeat the timing comparison, pass the first 320
+`cases[].problem` strings from `result.json` to `goal::discover` at the
+default budget. In release mode on Apple Silicon with Rust 1.100.0,
+alternate the builds for five runs each, 50 sweeps per process. Median
+CPU time per sweep rose from 18.17 to 18.68 ms. This includes parsing
+and discovery and excludes replay and Lean.
+
+| Group | 0bf4eb3 (ms) | 0.2.1 (ms) |
+| --- | ---: | ---: |
+| 60 ambiguous requests | 0.487 | 0.015 |
+| 60 plain lists | 0.358 | 0.374 |
+| 80 model and domain controls | 6.144 | 6.248 |
+| 80 equivalent roots and perimeters | 9.295 | 9.107 |
+| 40 newly resolved natural models | 1.122 | 2.305 |
+
+The plain lists and model and domain controls kept the same work counts.
+Using the normalized coordinate directly reduced work on the 80 equivalent
+roots and perimeters from 12,848 to 7,608 units. The additional cost comes
+from building and checking the integer index for the natural models.
+Group timings are separate measurements subject to scheduling noise.
+
+Trying the index before projection could spend the budget of an existing
+proof. For `Model natural x,y; x+y=1; x*y=0; find (x^2+y^2)/2` that order
+needed 137 units and failed at 132. Trying projection first retains the
+original 132-unit proof of 1/2. The index receives only the remaining budget.
+
+The installed `statement-recovery` study exposed a second budget difference
+on 4e0e8a1. With product 4 and sum 4, the square of the sum was proved
+in 189 units from prose. Its translated model needed 193 because it tried
+a quadratic extension before elimination exposed the rational point.
+Waiting for a leading power on every hidden coordinate restores replay in
+189 units. All 106 `quadratic-witnesses` controls retained identical replies
+and work counts. Using the same release timing method, median CPU time
+for those controls rose from 20.79 to 21.08 ms per sweep. The prose and
+its translation together took 0.194 ms, down from 0.202 ms.

@@ -2,10 +2,16 @@ from fractions import Fraction
 from itertools import product
 from unittest import TestCase
 
-from nietslov import Decoder
+from nietslov import Decoder, join
 
 
 class RelationTests(TestCase):
+    def test_only_ascii_digits_identify_sites(self):
+        self.assertEqual(join(1, [[{"0": 1, "٠": 2}]]), [{0: 1, "٠": 2}])
+        for row in ({0: 1, "0": 2}, {"0": 1, "00": 2}):
+            with self.assertRaises(ValueError):
+                join(1, [[row]])
+
     def test_hidden_chain_discovers_and_reuses_a_joint(self):
         tables = [
             [{0: i, "a": i} for i in range(3)],

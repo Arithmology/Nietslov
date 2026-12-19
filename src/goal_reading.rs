@@ -57,14 +57,8 @@ fn lex(text: &str) -> Option<Tokens<'_>> {
         } else if !b"()+-*/^=<>.?,;:".contains(&c) {
             return None;
         }
-        // A grouped decimal literal could also look like a list.
-        if c == b','
-            && start > 0
-            && bytes[start - 1].is_ascii_digit()
-            && bytes
-                .get(i..i + 3)
-                .is_some_and(|s| s.iter().all(u8::is_ascii_digit))
-        {
+        // Parenthesized prose is still prose.
+        if c == b',' && super::grouped_number(bytes, start) {
             return None;
         }
         if c == b'(' {

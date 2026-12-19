@@ -1,7 +1,7 @@
 //! Recover an exact point on an affine line when a remaining equation is
 //! quadratic. This proves attainment only. The projection identity still
 //! has to fix the observation for every solution.
-use super::{number, spend, Point, Problem, LIMIT, MISSING, Q};
+use super::{number, spend, Point, Problem, Row, LIMIT, MISSING, Q};
 use crate::{goal::Goal, linear, questions, Int, Result};
 use num_traits::{Signed, Zero};
 use serde::{Deserialize, Serialize};
@@ -27,9 +27,20 @@ fn applicable(p: &Problem) -> Result<()> {
 }
 
 impl QuadraticWitness {
-    pub(super) fn recover(p: &Problem, left: &mut usize) -> Result<Self> {
+    pub(super) fn recover(p: &Problem, basis: &[Row], left: &mut usize) -> Result<Self> {
         applicable(p)?;
         let n = p.vars.len();
+        // A quadratic cutting an affine line bounds every coordinate.
+        // Wait for a pure leading power on each hidden axis. Earlier,
+        // a missing rational point can just mean elimination is incomplete.
+        for j in 0..n {
+            if !basis.iter().any(|row| {
+                let m = row.lead();
+                m[j] != 0 && m.iter().sum::<usize>() == m[j]
+            }) {
+                return Err(MISSING.into());
+            }
+        }
         let mut rows = vec![];
         for (terms, _) in &p.rows {
             if terms.iter().any(|(m, _)| m.iter().sum::<usize>() > 1) {

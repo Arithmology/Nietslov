@@ -645,7 +645,16 @@ fn direct_search(problem: &str, parsed: Result<Problem>, budget: usize) -> Disco
     }
 
     if project {
-        let projected = projection::discover(&p, &mut left);
+        // Preserve the work budget of every existing projection. Only a
+        // remaining, fully natural model may use the inferred integer box.
+        let projected = match projection::discover(&p, &mut left) {
+            Ok((answer, proof)) => Ok((answer, Some(proof))),
+            Err(reason) if reason != "budget exhausted" && p.natural_domain() => {
+                finite::solve(&p, finite::Domain::Inferred, &mut left, &mut result.trials)
+                    .map(|answer| (answer, None))
+            }
+            Err(reason) => Err(reason),
+        };
         result.work = initial - left;
         match projected {
             Ok((answer, proof)) => {
@@ -655,7 +664,7 @@ fn direct_search(problem: &str, parsed: Result<Problem>, budget: usize) -> Disco
                     depth: 0,
                     answer,
                     composition: None,
-                    projection: Some(proof),
+                    projection: proof,
                 })
             }
             Err(e) => result.reason = Some(e),
@@ -708,7 +717,7 @@ impl Certificate {
         if self.schema != SCHEMA || self.depth > DEPTH {
             return Err("invalid goal witness".into());
         }
-        let p = input::parse(&self.problem)?;
+        let mut p = input::parse(&self.problem)?;
         if let Some(proof) = &self.projection {
             if self.depth != 0 || p.space.is_some() || p.periodic.is_some() {
                 return Err("invalid projection depth".into());
@@ -747,8 +756,14 @@ impl Certificate {
             return Ok(p);
         }
         let mut limit = DEFAULT_BUDGET;
-        let answer = p.at(self.depth, &mut limit, &mut vec![])?;
-        if answer.as_ref() != Some(&self.answer) {
+        let mut answer = p.at(self.depth, &mut limit, &mut vec![]);
+        // Projection certificates were handled above. A direct witness
+        // takes precedence over the integer fallback here as in discovery.
+        if self.depth == 0 && !matches!(answer, Ok(Some(_))) && p.natural_domain() {
+            p.finite = Some(finite::Domain::Inferred);
+            answer = p.at(0, &mut limit, &mut vec![]);
+        }
+        if answer?.as_ref() != Some(&self.answer) {
             return Err("answer does not follow".into());
         }
         Ok(p)

@@ -505,6 +505,33 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
     prepare(text, &mut None)
 }
 
+// A comma in prose could be a thousands separator or a list boundary.
+// In an explicit list or function call the grammar already decides.
+fn check_commas(text: &str) -> Result<()> {
+    let mut depth = 0usize;
+    for (i, c) in text.bytes().enumerate() {
+        match c {
+            b'[' | b'(' | b'{' => depth += 1,
+            b']' | b')' | b'}' => depth = depth.saturating_sub(1),
+            b',' if depth == 0 && grouped_number(text.as_bytes(), i) => {
+                return Err(
+                    "ambiguous number, omit grouping commas or use an explicit list".into(),
+                );
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+fn grouped_number(bytes: &[u8], i: usize) -> bool {
+    i > 0
+        && bytes[i - 1].is_ascii_digit()
+        && bytes
+            .get(i + 1..i + 4)
+            .is_some_and(|s| s.iter().all(u8::is_ascii_digit))
+}
+
 pub(super) fn prepare(text: &str, deferred: &mut Option<String>) -> Result<Problem> {
     if text.len() > 1024 {
         return Err(LIMIT.into());
@@ -531,6 +558,7 @@ fn standard(text: &str, deferred: &mut Option<String>) -> Result<Problem> {
     if let Some(body) = text.trim().strip_prefix("Theory ") {
         return theory::read(body);
     }
+    check_commas(text)?;
     direct(text).or_else(|reason| {
         request::read(text, deferred)
             .or_else(|| reading::read(text))
@@ -542,6 +570,7 @@ fn standard(text: &str, deferred: &mut Option<String>) -> Result<Problem> {
 fn direct(text: &str) -> Result<Problem> {
     let s = text.trim();
     let mut s = s.strip_suffix(['.', '?']).unwrap_or(s);
+    let statement = s;
     let mut defs = Vec::new();
     let mut checks = Vec::new();
     if let Some((head, rest)) = s.split_once(char::is_whitespace) {
@@ -592,6 +621,7 @@ fn direct(text: &str) -> Result<Problem> {
     }
     let combined;
     let reduction;
+    let mut interpretation = None;
     if matches!(task, Goal::Value | Goal::Determine | Goal::Image) {
         body = body.strip_prefix("the value of ").unwrap_or(body);
         for sep in [" given ", " when ", " if ", " where ", " at "] {
@@ -605,6 +635,9 @@ fn direct(text: &str) -> Result<Problem> {
             }
         }
         if let Some(expression) = list::request(body) {
+            // Preserve definitions, premises and the question role on replay.
+            let prefix = statement.strip_suffix(s).ok_or(SYNTAX)?;
+            interpretation = Some(format!("{prefix}{}", s.replacen(body, &expression, 1)));
             reduction = expression;
             body = &reduction;
         }
@@ -652,7 +685,9 @@ fn direct(text: &str) -> Result<Problem> {
     let normalized = notation(body)?;
     if task == Goal::Value {
         if let Some(matrix) = matrix::read(&normalized, &defs, &mut checks)? {
-            return matrix.problem(checks);
+            let mut p = matrix.problem(checks)?;
+            p.interpretation = interpretation;
+            return Ok(p);
         }
     }
     let (sum, normalized, grouped) = Range::parse(&mut task, &normalized)?;
@@ -757,7 +792,7 @@ fn direct(text: &str) -> Result<Problem> {
     };
     Ok(Problem {
         guards: vec![],
-        interpretation: None,
+        interpretation,
         clauses: vec![],
         unit: None,
         space: None,
@@ -782,6 +817,7 @@ pub(super) fn observation(text: &str) -> Result<(Problem, Goal, Expr)> {
     if text.len() > 1024 {
         return Err(LIMIT.into());
     }
+    check_commas(text)?;
     let text = text.trim();
     let (verb, body) = text.split_once(char::is_whitespace).ok_or(SYNTAX)?;
     let task = match verb.to_ascii_lowercase().as_str() {

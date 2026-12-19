@@ -10,7 +10,8 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 ## Calling conventions
 
 - `nietslov describe` and `{"operation":"describe"}` return the installed
-  catalog, including required arguments, optional arguments and examples.
+  version, revision, protocol and catalog, including required arguments,
+  optional arguments and examples.
   Use `nietslov NAME --help` for one operation.
 - Pass a JSON argument object to `nietslov NAME` or use `-` for stdin.
   The human shortcuts are `list`, `run NAME [--output DIR]`, and
@@ -24,6 +25,29 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 - Use zero-based indices, exact integer literals and strings such as
   `"1/3"`. Preserve arbitrary-precision integers when parsing JSON.
   Rational weights are returned as strings. Unknown arguments are errors.
+  In relation rows only ASCII digit strings identify numbered sites.
+  Other names, including Unicode digits, identify hidden variables.
+  Two keys that name the same site are an error.
+
+### Incomplete searches
+
+An incomplete search leaves the question open. Keep any independently
+verified evidence. Never infer absence or uniqueness from exhaustion.
+For discovery requests, check the operation's own completion signal.
+
+| Operations | Inconclusive signal |
+| --- | --- |
+| `questions`, `affine`, `spectrum`, `necessity`, `blindspots`, `transfer`, `renewal`, `induce` | `finished: false` |
+| `index` | `stats.finished: false` |
+| `closure` | `probe.status: "exhausted"` |
+| `construct`, `exclusion` | `status: "unknown"` |
+| `reduce` | `finished: false` means an incomplete range. `status: "unknown"` means no certificate was found. |
+| `certify` | The error `search inconclusive` reports an unfinished search. |
+
+In the agent response, `ok` describes request execution. Check the result
+even when it is true. Handle other errors separately. An unsupported
+`construct` reading can also return `unknown`. Inspect its `reason` before
+increasing a budget.
 
 ## Operations
 
@@ -366,6 +390,18 @@ explicit phrases into the same mathematical language. When present,
 `construct`. Compare it with the original before relying on the result.
 Verification starts from the original question in the certificate and
 reconstructs the translation. Lean proves the interpreted claim.
+
+Use `budget: 0` to inspect a translation before search. For example,
+`Find the sum of 1000 and 2000.` becomes `Find sum(1000,2000)`.
+The reader abstains on ambiguous prose such as `1,000 and 2,000`.
+In explicit calls and lists, commas separate entries. Write `[1,000]`
+only when you mean the two entries 1 and 0.
+
+A single-coordinate affine target such as `2*x+1` can use the sign
+conditions on `x` to exclude impossible roots. For a natural-number
+model, the integer index can take over when all variables are nonnegative
+integers, the equations prove finite bounds, and the index preserves
+every condition. Extra inequalities stay with the model solver.
 
 | Role | Examples |
 |---|---|
@@ -1895,7 +1931,17 @@ echo '{"operation":"list"}' | nietslov agent
 echo '{"operation":"run","name":"observations","output":"readings"}' | nietslov agent
 ```
 
-Native studies run in-process. The `quarter`, `constructions`, `reductions` and `questions` studies also invoke Lean 4.37.1. For the archived research, install the
+The installed `list` catalog gives each study's `requires`. Native studies
+run in-process. Those marked Lean also invoke the pinned checker and export
+their certificates and proofs when given an output directory.
+
+`revision.txt` in each evidence directory records the same source revision
+as `describe.revision`. Pin that revision to reproduce the checker. A
+`-dirty` suffix means local changes were present. Builds without source
+metadata report `unknown`. Save the exact build in either case. Certificates
+keep their existing schema. An older checker may reject newer evidence.
+
+For the archived research, install the
 [research package](../README.md#reproduce-an-experiment). The native CLI
 looks for the Python interpreter next to it, then `python3` on PATH.
 Set `NIETSLOV_PYTHON` to the research environment's interpreter to select

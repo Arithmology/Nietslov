@@ -52,6 +52,8 @@ class InterfaceTests(TestCase):
             target = Path(tmp) / "evidence"
             self.assertEqual(command("run", "observations", "--output", str(target)).returncode, 0)
             self.assertEqual(json.loads((target / "result.json").read_text()), result)
+            revision = agent(operation="describe")["result"]["revision"]
+            self.assertEqual((target / "revision.txt").read_text().strip(), revision)
             with self.assertRaises(FileExistsError):
                 run_experiment("observations", target)
 
