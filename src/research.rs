@@ -165,6 +165,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::observable_images),
     },
     Experiment {
+        name: "balanced-draws",
+        title: "Can a draw without replacement be counted through equal-sum partitions?",
+        requires: LEAN,
+        native: Some(experiments::balanced_draws),
+    },
+    Experiment {
         name: "partial-sums",
         title: "Can overlapping sum constraints share exact counts of continuations?",
         requires: LEAN,

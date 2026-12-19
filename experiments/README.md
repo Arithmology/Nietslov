@@ -2007,6 +2007,23 @@ identity, signs and attainment independently. For example, on the unit
 simplex xy + yz + zx reaches 1/4 on an edge, but the center gives 1/3.
 The negative coefficient of xyz prevents accepting that edge bound.
 
+## Can equal-sum partitions count draws without replacement?
+
+Run `nietslov run balanced-draws --output groups` with Lean 4.37.1.
+[The experiment](balanced_draws.rs) asks for ordered assignments of all
+nine positions. Rust counts unlabeled partitions and restores their
+multiplicities. Lean independently sums one unused position at a time.
+The installed CLI saves the bound certificates and generated proofs.
+
+| Constraint | Count |
+| --- | ---: |
+| Three equally valued triples using 1 through 9 | 2,592 |
+| Three equally valued triples using three copies of −1, 0 and 1 each | 46,656 |
+| Two crossing partitions using −4 through 4 | 72 |
+| Two crossing partitions and one transversal | 24 |
+| Two crossing partitions and two intersecting transversals | 8 |
+| Three groups whose total is indivisible by three | 0 |
+
 ## Can overlapping sums share counts of continuations?
 
 Run `nietslov run partial-sums --output totals` with Lean 4.37.1.

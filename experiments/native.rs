@@ -168,6 +168,8 @@ mod arithmetic;
 mod attained_optima;
 #[path = "auxiliary_questions.rs"]
 mod auxiliary_questions;
+#[path = "balanced_draws.rs"]
+mod balanced_draws;
 #[path = "blindspots.rs"]
 mod blindspots;
 #[path = "certified_reductions.rs"]
@@ -273,6 +275,7 @@ pub use affine_witnesses::study as affine_witnesses;
 pub use arithmetic::arithmetic;
 pub use attained_optima::study as attained_optima;
 pub use auxiliary_questions::study as auxiliary_questions;
+pub use balanced_draws::study as balanced_draws;
 pub use blindspots::blindspots;
 pub use certified_reductions::study as certified_reductions;
 pub use complete_roots::study as complete_roots;

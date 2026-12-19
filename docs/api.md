@@ -364,7 +364,8 @@ every free direction leaves its value unchanged. An inconsistent system
 cannot justify an arbitrary value.
 
 The budget counts matrix entries across trials, up to 16,384 by default
-and at most, or one normalization for a scalar or polynomial. Parsing and
+and at most, or one normalization for a scalar or polynomial. Only
+[balanced draws](#balanced-draws) permit an explicitly larger search. Parsing and
 expansion have separate limits including 1,024 input bytes, eight variables,
 eight equations, 128 nonconstant coordinates and 4,096 uncollected terms
 per expression. Exceeding a limit, an unsupported request or an insufficient
@@ -658,7 +659,8 @@ When a space cannot use the general reader, an independent-position
 bytes. Supply one or more `where` filters joined by `&`. Compare sums of
 distinct variable names with signed 32-bit integers using `=`, `>=` or
 `<=`. Each list or range has at most 64 entries. Draws, picks, disjunctions
-and computed expressions remain subject to the general limits.
+and computed expressions remain subject to the general limits except for
+[balanced draws](#balanced-draws).
 
 The API orders each sum by declaration order and shares identical
 prefixes. At most 512 distinct partial sums may be needed. Once a sum
@@ -673,6 +675,42 @@ verification recomputes the fold. Lean independently sums one position
 at a time using the original intervals and domain entries. The exporter
 requires each retained prefix to have a conservative range spanning
 at most 16 integers. This limits proof size independently of search.
+
+#### Balanced draws
+
+```sh
+nietslov construct '{"problem":"Space draw a,b,c,d,e,f,g,h,j from 1..9; let t=a+b+c; where d+e+f=t & g+h+j=t; count"}'
+nietslov run balanced-draws --output groups
+nietslov verify --verifier lean - < groups/certificate0.json
+```
+
+The example counts 2,592 assignments. A single `draw` must use every
+position once. Define one `let` sum and equate the other sums to it
+with `where` and `&`. Each sum uses two to five distinct names. Positions
+with equal values remain distinguishable. The extended reader accepts
+at most 25 positions and 16,384 input bytes.
+
+The sums must partition the variables into equally sized groups, or
+form two such partitions with every group in the first meeting each
+group in the second exactly once. Up to two further sums may each meet
+every group in both partitions exactly once. The engine discovers this
+structure from membership. The total of the draw divided by the number
+of groups fixes the common sum. A nonintegral quotient gives count zero.
+
+The count includes all labelings. Two extra sums induce a relative
+permutation. Its cycle lengths determine which pairings are compatible
+and how many labelings each admits. The solver limits its index to
+2,048 eligible subsets and 256 simultaneous transversals per partition.
+
+The default budget remains 16,384. For this representation only, pass
+`budget` up to 4,294,967,295 for a longer search. Work charges the total
+check, candidate subsets, ordered pairs in the incidence index, first
+partition nodes, local transversal sets, second partition extensions and
+candidate transversal pairs. Exhaustion returns `unknown`. Native replay
+can spend the full ceiling. The trace gives the number of eligible sets
+in `parameters` when indexed, and cumulative work in `index.states`.
+Lean independently sums over individual unused positions for up to nine
+positions. Larger counts return `Lean draw limit` on export.
 
 ### Mathematical objects
 
