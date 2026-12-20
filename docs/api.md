@@ -1127,6 +1127,31 @@ limit. There is no guarantee of a narrow frontier. An incomplete layer,
 a table limit or signed 128-bit overflow supplies no answer. A separate
 one-sided bound can still be available.
 
+### Joining equal sums with bounded storage
+
+```sh
+nietslov construct '{"problem":"Space x,y,z,w in 0..79; where x+y=z+w; count"}'
+```
+
+The [finite frontier](#finding-a-finite-frontier) reveals a useful special
+case. With three or four independent axes and one equality, the only
+quantity crossing an axis boundary may be the unfinished sum. Each axis
+can then contribute any checked integer expression of its own value.
+The engine evaluates these contributions once, orders them and combines
+ties. Pairing the longest list with the shortest leaves two sorted
+streams. For three axes one list is the singleton zero. A heap stores
+one head per row. Matching groups contribute the product of their
+multiplicities. Signed domains and repeated entries are allowed.
+
+This is a count reduction on the shared expression graph. Smaller
+enumerations and the dedicated prefix and dense readers keep their
+own paths. Work charges each axis entry and each pair removed from a
+stream. Storage includes the contribution lists and heap heads.
+On overflow or interruption no partial total is certified.
+Native verification rebuilds both streams. The Rust API is
+`goal::discover_with_resources`. The JSON request in `sum_stream_example`
+is available through `describe construct`.
+
 ### Counting by symmetry and interval length
 
 For larger products, a finite count can use a different order of

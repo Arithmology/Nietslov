@@ -6,6 +6,9 @@ use crate::{goal::DEFAULT_BUDGET, Rational};
 use indexmap::IndexMap;
 use std::collections::BTreeMap;
 
+#[path = "goal_sum_streams.rs"]
+mod streams;
+
 #[derive(Clone, Copy)]
 pub(super) enum Measure {
     Sum,
@@ -43,6 +46,26 @@ fn terms(g: &Graph, mut todo: Vec<Term>, allowance: &mut usize) -> Option<Vec<Te
     Some(out.into_iter().filter(|&(_, c)| c != 0).collect())
 }
 
+fn accumulate(terms: &[Term], regs: &[i128], mut v: i128) -> Result<i128> {
+    for &(id, c) in terms {
+        v = regs[id]
+            .checked_mul(c)
+            .and_then(|d| v.checked_add(d))
+            .ok_or(OVERFLOW)?;
+    }
+    Ok(v)
+}
+
+fn registers(g: &Graph) -> Vec<i128> {
+    let mut regs = vec![0; g.nodes.len() + g.rows.len()];
+    for (i, node) in g.nodes.iter().enumerate() {
+        if let Node::Num(v) = *node {
+            regs[i] = v;
+        }
+    }
+    regs
+}
+
 struct Form {
     terms: Vec<Term>,
     op: &'static str,
@@ -59,13 +82,8 @@ struct Update {
 
 impl Update {
     fn apply(&self, regs: &mut [i128]) -> Result<bool> {
-        let mut v = if self.start { 0 } else { regs[self.slot] };
-        for &(id, c) in &self.terms {
-            v = regs[id]
-                .checked_mul(c)
-                .and_then(|d| v.checked_add(d))
-                .ok_or(OVERFLOW)?;
-        }
+        let prefix = if self.start { 0 } else { regs[self.slot] };
+        let mut v = accumulate(&self.terms, regs, prefix)?;
         // Once even the worst suffix satisfies a one-sided comparison,
         // forget any excess. Each subsequent update preserves satisfaction.
         if let Some((lo, hi)) = self.remaining {
@@ -330,12 +348,7 @@ impl Program {
         usage.table(row_size(0))?;
         let mut states = IndexMap::from([(vec![], Total { count: 1, value: 0 })]);
         let mut x = vec![0; self.order.len()];
-        let mut regs = vec![0; g.nodes.len() + g.rows.len()];
-        for (i, node) in g.nodes.iter().enumerate() {
-            if let Node::Num(v) = *node {
-                regs[i] = v;
-            }
-        }
+        let mut regs = registers(g);
         let mut before: &[Id] = &[];
         for (&j, stage) in self.order.iter().zip(&self.stages) {
             let Domain::Finite(xs) = &g.domains[j] else {
@@ -370,13 +383,7 @@ impl Program {
                             continue 'choice;
                         }
                     }
-                    let mut delta = 0i128;
-                    for &(id, c) in &stage.objective {
-                        delta = regs[id]
-                            .checked_mul(c)
-                            .and_then(|d| delta.checked_add(d))
-                            .ok_or(OVERFLOW)?;
-                    }
+                    let delta = accumulate(&stage.objective, &regs, 0)?;
                     key.clear();
                     key.extend(stage.keep.iter().map(|&id| regs[id]));
                     let entry = if let Some(t) = next.get_mut(&key) {
@@ -432,6 +439,9 @@ pub(super) fn solve(
         terms(g, vec![(g.target, 1)], &mut allowance)?
     };
     let mut plan = schedule(g, &forms, &objective, (0..g.domains.len()).collect());
+    if goal == Goal::Count && streams::independent(g, &plan) {
+        return Some(streams::count(g, &plan, left, usage));
+    }
     // An expression may accumulate a sum in a different order than
     // either the declarations or the comparisons suggest.
     let mut walk = Vec::new();

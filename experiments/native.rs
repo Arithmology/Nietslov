@@ -302,6 +302,8 @@ mod spherical_distances;
 mod spherical_energy;
 #[path = "statement_recovery.rs"]
 mod statement_recovery;
+#[path = "sum_streams.rs"]
+mod sum_streams;
 #[path = "target_reductions.rs"]
 mod target_reductions;
 #[path = "transfer.rs"]
@@ -378,6 +380,7 @@ pub use spectrum::study as spectrum;
 pub use spherical_distances::study as spherical_distances;
 pub use spherical_energy::study as spherical_energy;
 pub use statement_recovery::study as statement_recovery;
+pub use sum_streams::study as sum_streams;
 pub use target_reductions::study as target_reductions;
 pub use transfer::transfer;
 
