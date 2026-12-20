@@ -163,6 +163,8 @@ pub enum Goal {
     Image(String),
     Solve(String),
     Minimum(String),
+    Minimizer(String),
+    Maximizer(String),
     Maximum(String),
     Count(String),
     Sum(String),

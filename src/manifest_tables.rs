@@ -243,9 +243,13 @@ fn iterate(s: &str) -> Option<Declaration> {
     )
 }
 
+#[path = "manifest_decisions.rs"]
+mod decisions;
+
 pub(super) fn infer(s: &str) -> Option<Declaration> {
     fit(s)
         .or_else(|| uniform(s))
         .or_else(|| simultaneous(s))
         .or_else(|| iterate(s))
+        .or_else(|| decisions::infer(s))
 }

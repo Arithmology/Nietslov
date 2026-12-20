@@ -11,6 +11,7 @@ pub(super) struct Order {
     costs: Vec<Vec<i128>>,
     requires: Vec<usize>,
     cycle: bool,
+    arcs: Option<(Vec<Mask>, Vec<Mask>)>,
     constant: i128,
 }
 
@@ -41,10 +42,14 @@ impl Order {
             return Ok(None);
         }
         // Up to 16 vertices with one mask bit per unordered pair.
-        let shape = (5usize..=16).find_map(|n| {
+        let start = if g.witness { 3usize } else { 5 };
+        let shape = (start..=16).find_map(|n| {
             if m == n * (n - 1) && g.rows.len() == 2 * n + (1 << n) - 2 {
                 Some((n, true))
-            } else if m == n * (n - 1) / 2 && g.rows.len() >= n * (n - 1) * (n - 2) / 3 {
+            } else if !g.witness
+                && m == n * (n - 1) / 2
+                && g.rows.len() >= n * (n - 1) * (n - 2) / 3
+            {
                 Some((n, false))
             } else {
                 None
@@ -61,6 +66,7 @@ impl Order {
             costs: vec![vec![0; n]; n],
             requires: vec![0; n],
             cycle,
+            arcs: None,
             constant,
         };
         let recognized = if cycle {
@@ -164,6 +170,9 @@ impl Order {
             if !cuts.remove(&(a & b)) {
                 return None;
             }
+        }
+        if g.witness {
+            self.arcs = Some((out, incoming));
         }
         Some(())
     }
@@ -308,10 +317,11 @@ impl Order {
 
     pub(super) fn optimize(
         &self,
-        goal: Goal,
+        p: &super::Problem,
         left: &mut usize,
         usage: &mut ResourceUsage,
     ) -> Result<Answer> {
+        let goal = p.task;
         let n = self.costs.len();
         let width = if self.cycle { n } else { 1 };
         let full = (1usize << n) - 1;
@@ -356,8 +366,34 @@ impl Order {
                 }
             }
         }
+        let value = answer.ok_or("empty conditioning space")?;
+        if let Some((out, incoming)) = &self.arcs {
+            // Recover an attaining cycle from tight transitions. Start at
+            // the closing edge and walk back to the one-vertex path.
+            let (mut mask, mut next, mut cost) = (full, 0, value);
+            let mut x = vec![0; p.vars.len()];
+            while mask != 0 {
+                let mut found = None;
+                for i in bits(mask as Mask) {
+                    *left = left.checked_sub(1).ok_or(EXHAUSTED)?;
+                    if let Some(base) = paths[mask * width + i] {
+                        if base.checked_add(self.costs[i][next]) == Some(cost) {
+                            found = Some((i, base));
+                            break;
+                        }
+                    }
+                }
+                let (i, base) = found.ok_or("missing optimal predecessor")?;
+                let e = out[i] & incoming[next];
+                x[e.trailing_zeros() as usize] = 1;
+                cost = base;
+                next = i;
+                mask ^= 1 << i;
+            }
+            return Ok(super::assignment(p, value, &x, None));
+        }
         Ok(Answer::Value {
-            value: answer.ok_or("empty conditioning space")?.to_string(),
+            value: value.to_string(),
         })
     }
 }
