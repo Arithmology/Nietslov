@@ -273,6 +273,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::integer_rays),
     },
     Experiment {
+        name: "vieta-descent",
+        title: "Can descending one coordinate count a finite integer variety?",
+        requires: &[],
+        native: Some(experiments::vieta_descent),
+    },
+    Experiment {
         name: "complete-projections",
         title: "Can a bound on the number of positive solutions certify a complete projection?",
         requires: &[],
