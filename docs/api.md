@@ -747,6 +747,24 @@ the original text to the general reader. Real models with single-letter
 variables, equations and explicit exclusions of zero can also use quotient
 proofs. All denominator checks remain in force.
 
+### Positions in paths and cycles
+
+The statement reader can infer sorted up-step positions on a
+nonnegative unit-step path. It checks the number of rises and the
+starting index. Area sequences use a separate finite interval at each
+position. For a polygon the shorter arc is the minimum of the two
+oriented lengths. Each pair of marked vertices contributes one arc.
+
+A labeled cyclic sequence retains its start and orientation. For
+bracelets explicitly identified under all rotations and reflections,
+the reader compares the label word with every rotated and reversed
+copy. Non-strict comparisons retain a single representative even if
+the word has a shorter period.
+
+```sh
+nietslov describe manifest | jq '.bracelet_example' | nietslov agent
+```
+
 ### Conditional observations
 
 A named ordered sample keeps its position labels throughout all

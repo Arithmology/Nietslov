@@ -257,6 +257,8 @@ mod convex_faces;
 mod coordinate_statements;
 #[path = "cubic_moments.rs"]
 mod cubic_moments;
+#[path = "cyclic_positions.rs"]
+mod cyclic_positions;
 #[path = "cyclic_words.rs"]
 mod cyclic_words;
 #[path = "definition_closure.rs"]
@@ -491,6 +493,7 @@ pub use constructions::study as constructions;
 pub use convex_faces::study as convex_faces;
 pub use coordinate_statements::study as coordinate_statements;
 pub use cubic_moments::study as cubic_moments;
+pub use cyclic_positions::study as cyclic_positions;
 pub use cyclic_words::study as cyclic_words;
 pub use definition_closure::study as definition_closure;
 pub use determinant_bounds::study as determinant_bounds;

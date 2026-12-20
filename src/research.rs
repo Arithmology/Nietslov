@@ -339,6 +339,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::conditional_samples),
     },
     Experiment {
+        name: "cyclic-positions",
+        title: "Which position constraints determine a path or cycle statistic?",
+        requires: &[],
+        native: Some(experiments::cyclic_positions),
+    },
+    Experiment {
         name: "coefficient-statements",
         title: "Which coefficients follow from the equations at zero?",
         requires: &[],
