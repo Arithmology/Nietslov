@@ -52,7 +52,7 @@ fn symbol_range(s: &str, n: usize) -> Option<(&str, &str)> {
 
 // Bilinearity turns a signed sum of vector products into dot products.
 // Resolve every label against the full list, including unused vectors.
-fn signed(s: &str) -> Option<Vec<(bool, &str)>> {
+pub(super) fn signed(s: &str) -> Option<Vec<(bool, &str)>> {
     let mut parts = vec![];
     for group in goal::parts(s, '+').ok()? {
         for (i, t) in goal::parts(group, '-').ok()?.into_iter().enumerate() {

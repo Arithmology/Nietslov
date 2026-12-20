@@ -718,7 +718,10 @@ impl Compiler {
             }
             return Ok(format!("{id}({})", self.expr(args[0], depth)?));
         }
-        if FUNCTIONS.contains(&id) || id.is_empty() {
+        if FUNCTIONS.contains(&id)
+            || id.is_empty()
+            || (!self.names.contains(id) && matches!(id, "svar" | "pvar"))
+        {
             if id.is_empty() && args.len() != 1 {
                 return Err("unexpected comma".into());
             }
