@@ -2,6 +2,8 @@
 //! is intentionally closed. An unconsumed word, ambiguous product or
 //! unsupported qualification leaves the original statement to the reader.
 use super::*;
+#[path = "manifest_functions.rs"]
+mod functions;
 
 fn prefix<'a>(s: &'a str, choices: &[&str]) -> Option<&'a str> {
     choices.iter().find_map(|x| {
@@ -141,8 +143,20 @@ fn formula(d: &Declaration, s: &str) -> Option<String> {
             blank = true;
             continue;
         }
+        if c == char::from(39)
+            && matches!(
+                d.unknowns.get(&last.to_string()),
+                Some(Unknown::Object(Object::Polynomial { .. }))
+            )
+        {
+            out.push(c);
+            continue;
+        }
         let atom = last.is_ascii_alphanumeric() || last == ')';
-        if c.is_ascii_alphabetic() && !d.unknowns.contains_key(&c.to_string()) {
+        if c.is_ascii_alphabetic()
+            && !d.unknowns.contains_key(&c.to_string())
+            && !d.given.contains_key(&c.to_string())
+        {
             return None;
         }
         if c == '(' {
@@ -154,7 +168,10 @@ fn formula(d: &Declaration, s: &str) -> Option<String> {
         if depth > 16 || !(c.is_ascii_alphanumeric() || "()+-*/^=<>!".contains(c)) {
             return None;
         }
-        if atom && (c.is_ascii_alphabetic() || c == '(') {
+        let is_call = c == '('
+            && (matches!(d.unknowns.get(&last.to_string()), Some(Unknown::Object(_)))
+                || matches!(d.given.get(&last.to_string()), Some(Given::Map { .. })));
+        if atom && (c.is_ascii_alphabetic() || c == '(') && !is_call {
             if blank {
                 return None;
             }
@@ -406,7 +423,8 @@ fn roots(s: &str) -> Option<Declaration> {
 
 pub(super) fn infer(text: &str) -> Option<Declaration> {
     let s = normalize(text)?;
-    declared(&s)
+    functions::infer(&s)
+        .or_else(|| declared(&s))
         .or_else(|| tuples(&s))
         .or_else(|| extremum(&s))
         .or_else(|| roots(&s))

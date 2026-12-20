@@ -273,6 +273,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::sum_streams),
     },
     Experiment {
+        name: "function-statements",
+        title: "Can functions and sequences be read in their own notation?",
+        requires: &[],
+        native: Some(experiments::function_statements),
+    },
+    Experiment {
         name: "inferred-declarations",
         title: "Can a statement recover its own declarations?",
         requires: &[],

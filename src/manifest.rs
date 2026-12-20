@@ -48,8 +48,9 @@ pub struct Declaration {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
-#[serde(untagged)]
+#[serde(untagged, deny_unknown_fields)]
 pub enum Given {
+    Map { parameter: String, formula: String },
     Integer(i64),
     Exact(String),
     Values(Vec<i64>),
@@ -77,8 +78,34 @@ pub enum Sampling {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Field {
+    Real,
+    Rational,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Sequence {
+    pub domain: String,
+    pub initial: Vec<i64>,
+    pub index: String,
+    pub rule: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub through: Option<usize>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
 #[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Object {
+    Sequence(Sequence),
+    Polynomial {
+        field: Field,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        degree: Option<u8>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max_degree: Option<u8>,
+    },
     Function {
         from: Axes,
         to: Domain,
