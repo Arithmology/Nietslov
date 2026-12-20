@@ -93,11 +93,11 @@ pub(in crate::goal::input) fn read(body: &str, large: bool) -> Result<Problem> {
     );
     // The existing graph path handles up to 256 axes on short input.
     // Leave those questions with it, including earlier resource limits.
-    if large || domains.len() > 256 {
+    if domains.len() > 256 {
         p.space = Some(super::Plan::Cover(cover.ok_or(LIMIT)?));
         return Ok(p);
     }
-    if domains.len() > 128 {
+    if large || domains.len() > 128 {
         return Err(LIMIT.into());
     }
     // Fill gaps in each chain without adding predicates. The projection

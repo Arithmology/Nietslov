@@ -41,8 +41,15 @@ fn components_repeated_choices_and_free_axes() {
 }
 #[test]
 fn no_dropped_terms_or_relaxed_requirements() {
+    let rows = (0..129)
+        .map(|j| format!("x{j}=1"))
+        .collect::<Vec<_>>()
+        .join(" & ");
     let p = model(300, "x0+x1=1");
     for q in [
+        model(300, &rows),
+        model(4097, "x0=1"),
+        model(300, &format!("x0=1{}", " ".repeat(2_097_152))),
         p.replace("x1=1", "x0=1"),
         p.replace("=1;", "<=1;"),
         p.replace("0..1", "[0,1,1]"),

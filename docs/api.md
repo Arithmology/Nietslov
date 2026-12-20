@@ -731,7 +731,8 @@ A binary position can represent a choice that meets several requirements.
 For example, in `Space a,b,c in 0..1; where a+b=1 & b+c=1; count`
 one may choose `b` alone or both `a` and `c`. When each distinct sum
 requires exactly one selection, the input can contain up to 4,096 binary
-positions, 128 distinct sums, 512 comparisons and 2 MiB of text. The same
+positions, 128 distinct sums and 512 comparisons. For 257 or more
+positions the text limit rises from 16,384 bytes to 2 MiB. The same
 sum can have separate upper and lower bounds meeting at one. A name may
 occur only once per sum. Each domain contains zero and one exactly once.
 
