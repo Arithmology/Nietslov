@@ -531,6 +531,20 @@ and no extrema. All 36 requests now have matching answers and native
 replays. The original six retain their dense proofs. See the
 [dual checks and limitations](../docs/api.md#proving-affine-bounds-by-duality).
 
+## Can symmetry reduce cubic extrema to multiplicities?
+
+```sh
+nietslov run cubic-moments --output cubics
+```
+
+The [experiment](cubic_moments.rs) varies the size of a symmetric
+matrix and the support of a nonnegative vector. Each of the nine
+questions goes to the public engine as an ordinary real model.
+Independent examples give attainable values. The engine must prove
+matching bounds, replay within the discovery budget and reject each
+altered value. The [derivation](../docs/api.md#certifying-symmetric-cubic-extrema)
+describes the two ways a cubic can reduce to multiplicities.
+
 ## Can a convolution prove a sharp coefficient bound?
 
 ```sh

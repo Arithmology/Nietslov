@@ -10,6 +10,8 @@ use num_traits::Zero;
 mod actions;
 #[path = "goal_affine_program.rs"]
 mod affine_program;
+#[path = "goal_cubic.rs"]
+mod cubic;
 #[path = "goal_hankel.rs"]
 mod hankel;
 #[path = "goal_packing.rs"]
@@ -307,6 +309,18 @@ impl Graph {
         id: Identity,
         left: &mut usize,
     ) -> Result<()> {
+        if id == Identity::CubicSupport {
+            if self.cubic_support(p, left)?.as_ref() != Some(a) {
+                return Err("invalid support bound".into());
+            }
+            return Ok(());
+        }
+        if id == Identity::CenteredTrace {
+            if self.centered_trace(p, left)?.as_ref() != Some(a) {
+                return Err("invalid centered trace".into());
+            }
+            return Ok(());
+        }
         if id == Identity::Hankel {
             return self.check_coefficient(p, a, left);
         }

@@ -3446,6 +3446,66 @@ An incomplete cover yields no certificate. Native replay regenerates
 the cover, the value and the whole Gram matrix from the original model.
 Lean export is unavailable for this graph.
 
+### Certifying symmetric cubic extrema
+
+```sh
+nietslov describe construct | jq '.cubic_moments_example' | nietslov agent
+nietslov run cubic-moments --output cubics
+```
+
+The factored reader groups signed products by their sorted triples of
+variables. Multiplicities and integer coefficients must agree across
+the entire polynomial. The two reductions below infer the coordinates
+from a real model. The example uses four centered variables with sum
+of squares 12 and returns 576.
+
+**Centered spectra.** The `centered_trace` identity bounds the square
+of a sum of cubes under a zero sum and a prescribed positive integral
+sum of squares s. It also applies to the square of the trace of the
+cube of a real symmetric matrix A. In this case the two constraints
+specify tr(A) and the squared Frobenius norm. The diagonal is read
+from the linear row. The norm counts each off-diagonal variable twice.
+In tr(A³) the terms containing the square of such a variable identify
+its two endpoints. Replay requires the complete set of distinct edges,
+each diagonal cube once, each incident product three times and each
+triangle six times.
+
+By orthogonal diagonalization, the eigenvalues have the prescribed
+sum and sum of squares. Every feasible spectrum occurs on a diagonal
+matrix. The centered sphere is compact and the gradients of the two
+constraints are independent since s is positive. At each extremum
+of the unsquared sum of cubes, every entry solves the same quadratic
+3x² = a + bx. With multiplicities k and n−k the squared sum of cubes is
+
+    s³ (n − 2k)² / (n k (n − k)).
+
+This is greatest when k(n−k) is smallest, at k=1 or n−1. Multiplying
+(n−1, −1, …, −1) by √(s/(n(n−1))) attains it. The two-dimensional
+case has value zero.
+
+**Square coordinates.** The `cubic_support` identity substitutes
+zᵢ = xᵢ² and restores a final coordinate fixed at one. Up to a constant
+offset, the result must be a symmetric homogeneous cubic. The reader
+checks all three monomial orbits, with exponents (3), (2,1) and
+(1,1,1). The coefficient of the pure cubes fixes the constant offset.
+
+To check the sign on the nonnegative orthant, normalize the coordinate
+sum to one. Choose a minimizer or maximizer with fewest positive
+coordinates. Holding two of them at fixed sum leaves a symmetric
+cubic affine in their product. If they differ, the product can move
+in either direction. At an extremum the affine function must then be
+constant, so moving one coordinate to zero contradicts minimal support.
+Consequently all positive entries are equal. By homogeneity, for each
+support size k it suffices to check k ones and the remaining zeros.
+A bound requires the correct sign at every size and equality at some
+size. Permuting one of those ones onto the fixed coordinate gives an
+example, checked against the original expression.
+
+Replay reconstructs the identities and their canonical examples
+exactly. Incomplete orbits, insufficient work and failed attainment
+give no conclusion from the reduction. Both identities currently
+support native verification only.
+
 ### Certifying bounds on polynomial coefficients
 
 ```sh

@@ -92,6 +92,8 @@ pub enum BoundIdentity {
     Tangent,
     Discriminant,
     SymmetricVertex,
+    CubicSupport,
+    CenteredTrace,
     SumOfSquares,
     SimplexSquares,
     Separation,
@@ -695,8 +697,7 @@ fn automatic(problem: &str, usage: &mut ResourceUsage) -> Discovery {
         && problem.trim_start().starts_with("Model ")
     {
         if let Ok(p) = input::factored_model(problem.trim()) {
-            if matches!(&p.space,Some(input::Space::Factored(g)) if g.geometric_candidate(p.task) || (p.task==Goal::Maximum && g.coefficient_candidate()))
-            {
+            if matches!(&p.space, Some(input::Space::Factored(g)) if g.retry_extremum(p.task)) {
                 let mut next =
                     direct_search(problem, &mut Ok(p), usage.limits.work - result.work, usage);
                 next.work += result.work;
@@ -1319,7 +1320,11 @@ impl Certificate {
             self.answer,
             Answer::GramExtremum { .. }
                 | Answer::Extremum {
-                    identity: Some(BoundIdentity::Hankel),
+                    identity: Some(
+                        BoundIdentity::Hankel
+                            | BoundIdentity::CenteredTrace
+                            | BoundIdentity::CubicSupport
+                    ),
                     ..
                 }
                 | Answer::Extremum {
@@ -1430,6 +1435,8 @@ impl Certificate {
                 identity:
                     Some(
                         id @ (BoundIdentity::Hankel
+                        | BoundIdentity::CenteredTrace
+                        | BoundIdentity::CubicSupport
                         | BoundIdentity::Capacity { .. }
                         | BoundIdentity::RatioSum { .. }
                         | BoundIdentity::Spectral { .. }),
