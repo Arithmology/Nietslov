@@ -389,6 +389,8 @@ mod partition_proofs;
 mod periodic_observations;
 #[path = "polynomial_calculus.rs"]
 mod polynomial_calculus;
+#[path = "polynomial_curves.rs"]
+mod polynomial_curves;
 #[path = "polynomial_lifts.rs"]
 mod polynomial_lifts;
 #[path = "polynomial_observations.rs"]
@@ -547,6 +549,7 @@ pub use partial_sums::study as partial_sums;
 pub use partition_proofs::study as partition_proofs;
 pub use periodic_observations::study as periodic_observations;
 pub use polynomial_calculus::study as polynomial_calculus;
+pub use polynomial_curves::study as polynomial_curves;
 pub use polynomial_lifts::study as polynomial_lifts;
 pub use polynomial_observations::study as polynomial_observations;
 pub use polynomial_operators::study as polynomial_operators;

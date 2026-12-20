@@ -321,6 +321,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::matrix_relations),
     },
     Experiment {
+        name: "polynomial-curves",
+        title: "Which local curve observations and orbit conditions suffice?",
+        requires: &[],
+        native: Some(experiments::polynomial_curves),
+    },
+    Experiment {
         name: "coefficient-statements",
         title: "Which coefficients follow from the equations at zero?",
         requires: &[],

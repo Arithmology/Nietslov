@@ -1,5 +1,28 @@
 # Learning from observations
 
+## Which local curve observations and orbit conditions suffice?
+
+```sh
+nietslov run polynomial-curves --output curves
+```
+
+No external dependencies. Across six scales, compare exact two-cycles
+of reflections, polynomial crossings, circle tangents and coefficients
+of a simple eigenvalue. Controls use the two parameters of the crossing,
+perpendicular radii and the quadratic formula for a two by two matrix.
+
+The previous statement reader answered 0/24. All 24 new answers agreed
+with their controls and replayed. Zero work produced no proofs. Across
+seven runs of 240 release JSONL requests, median statement time rose
+from 7.5 to 107.4 ms including proofs. Identical compiled inputs took
+63.0 and 64.0 ms with identical replies.
+
+Six further controls ask for the largest squared separation of a
+two-cycle of w²−k. The two distinct points have sum −1 and product
+1−k, so their squared separation is 4k−3. The reader recovered the
+orbits but the engine certified none of these bounds at default work.
+These failures remain separate in the experiment output.
+
 ## What do matrix relations and rank conditions determine?
 
 ```sh
