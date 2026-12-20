@@ -6,6 +6,8 @@ use super::{
 
 #[path = "manifest_population.rs"]
 mod population;
+#[path = "manifest_words.rs"]
+mod words;
 
 struct Sample {
     count: usize,
@@ -301,6 +303,7 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
     let first = body.split_ascii_whitespace().next()?;
     if !first.eq_ignore_ascii_case("how")
         && !first.eq_ignore_ascii_case("draw")
+        && !first.eq_ignore_ascii_case("place")
         && !first.eq_ignore_ascii_case("an")
         && read::number(first).is_none()
     {
@@ -313,14 +316,17 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
     };
     let lower = normalized.to_ascii_lowercase();
     if let Some(s) = lower.strip_prefix("how many ") {
-        let (sample, predicate) = subset(s)?;
+        let Some((sample, predicate)) = subset(s) else {
+            return words::count(s);
+        };
         let facts = sample.filters(predicate)?;
         return Some(sample.declaration(facts, Goal::Count("x".into())));
     }
     let (head, rest) = lower.split_once(". ")?;
     let Some(sample) = sample(head) else {
         // Keep the case of sorted labels and their later references.
-        return population::infer(head, normalized.split_once(". ")?.1);
+        return population::infer(head, normalized.split_once(". ")?.1)
+            .or_else(|| words::infer(head, rest));
     };
     if head.contains(" labeled registers ") {
         let facts =

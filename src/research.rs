@@ -345,6 +345,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::ordered_lines),
     },
     Experiment {
+        name: "binary-words",
+        title: "Do the endpoints of a finite sample touch?",
+        requires: &[],
+        native: Some(experiments::binary_words),
+    },
+    Experiment {
         name: "finite-samples",
         title: "Can a statement preserve sampling order, replacement and conditional events?",
         requires: &[],
