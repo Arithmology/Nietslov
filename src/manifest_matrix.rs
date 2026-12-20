@@ -163,7 +163,7 @@ impl Compiler {
         let (name, e) = s
             .split_once('^')
             .map_or((s, None), |(a, b)| (a.trim(), Some(b.trim())));
-        if id == "trace" {
+        if id == "trace" && !self.finite {
             if let Some(a) = self.matrices.get(name).filter(|a| a.len() == a[0].len()) {
                 let n = a.len();
                 if let Some(k) = e
@@ -224,12 +224,16 @@ impl Compiler {
             return Err(SHAPE.into());
         }
         if id == "det" {
+            // Finite filters accept scalar arithmetic on entries.
+            if self.finite && n == 2 {
+                return Ok(format!("({}*{}-{}*{})", a[0][0], a[1][1], a[0][1], a[1][0]));
+            }
             // The determinant reuses entries. Bind nontrivial expressions
             // once and leave cofactor expansion to the native model.
             if self.share_entries && !self.matrices.contains_key(s) {
                 for x in a.iter_mut().flatten() {
                     if x.starts_with('(') {
-                        let name = self.fresh_real()?;
+                        let name = self.fresh_name()?;
                         self.definitions.push(format!("let {name}={x}"));
                         *x = name;
                     }

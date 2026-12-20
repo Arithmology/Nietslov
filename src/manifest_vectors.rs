@@ -94,7 +94,7 @@ impl Compiler {
                         .collect::<Vec<_>>()
                         .join("+");
                     if id == "inverse_distance" {
-                        let u = self.fresh_real()?;
+                        let u = self.fresh_name()?;
                         self.auxiliary.push((u.clone(), format!("({sum})")));
                         return Ok(Some(u));
                     }

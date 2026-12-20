@@ -1,5 +1,30 @@
 # Learning from observations
 
+## Which integer relations determine a count or extremum?
+
+```sh
+nietslov run integer-relations --output integers
+```
+
+No external dependencies. Across seven sizes, check a square condition,
+a signed sphere, two shared boxes, determinant and trace filters and
+a payment with equal group counts. Also count distinct decompositions
+as an unordered pair of positive powers. Independent controls enumerate
+the relevant entries or use triangle counts.
+
+Direct text and the preceding manifest reader each answered 0/44. All
+44 new statement results matched their controls and replayed natively.
+No request yielded a certificate at zero work. With seven fresh release
+JSONL processes per mode, each repeating all 44 inputs ten times, median
+statement time rose from 18.4 to 742.1 ms including proofs.
+
+On identical compiled inputs, the preceding engine answered 39/44. The
+five remaining lower endpoints did not have a witness. Tightening integer
+bounds to respect square values recovered all five, with the original 39
+responses unchanged. The median for 440 compiled requests was 818.6 ms
+before and 777.4 ms after. Runs overlapped other work, so the timing
+difference does not establish a speedup.
+
 ## Can one sampling law govern both the condition and the observation?
 
 ```sh

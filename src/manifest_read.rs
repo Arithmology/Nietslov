@@ -16,6 +16,8 @@ mod euclidean;
 mod functions;
 #[path = "manifest_identity.rs"]
 pub(super) mod identity;
+#[path = "manifest_integers.rs"]
+mod integers;
 #[path = "manifest_matrix_read.rs"]
 mod matrices;
 #[path = "manifest_networks.rs"]
@@ -608,6 +610,7 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
         .or_else(|| identity::infer(&s))
         .or_else(|| declared(&s))
         .or_else(|| tuples(&s))
+        .or_else(|| integers::infer(&s))
         .or_else(|| ordered_chain(&s))
         .or_else(|| extremum(&s))
         .or_else(|| roots(&s))

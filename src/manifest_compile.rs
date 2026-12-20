@@ -31,6 +31,7 @@ const FUNCTIONS: &[&str] = &[
 struct Compiler {
     definitions: Vec<String>,
     share_entries: bool,
+    finite: bool,
     symmetric: IndexSet<String>,
     matrices: Names<matrix::Grid>,
     auxiliary: Vec<(String, String)>,
@@ -525,7 +526,7 @@ pub(super) fn call(s: &str) -> Result<(&str, &str)> {
 }
 
 impl Compiler {
-    pub(super) fn fresh_real(&mut self) -> Result<String> {
+    pub(super) fn fresh_name(&mut self) -> Result<String> {
         for i in self.names.len()..=AXES * 3 {
             let name = format!("aux{i}");
             if self.names.insert(name.clone()) {
@@ -554,7 +555,7 @@ impl Compiler {
             let (body, rest) = call(tail)?;
             if rest.is_empty() {
                 if let Some(terms) = self.aggregate(body, 1)? {
-                    let u = self.fresh_real()?;
+                    let u = self.fresh_name()?;
                     let op = if maximum { "<=" } else { ">=" };
                     // min(f_i) > 0 iff every f_i is positive.
                     let positive: IndexSet<_> = terms.iter().map(|t| format!("{t}>0")).collect();
@@ -1032,11 +1033,40 @@ pub(super) fn declaration(d: &Declaration) -> Result<String> {
         return c.sequence(d, id, seq);
     }
     let (mut rows, mut finite) = c.declare(d)?;
+    c.finite = finite;
     c.share_entries = !finite
         && !rows.is_empty()
         && matches!(d.goal, Goal::Find(_) | Goal::Maximum(_) | Goal::Minimum(_));
     let mut tests = IndexSet::new();
     for constraint in &d.constraints {
+        if let Constraint::Formula(s) = constraint {
+            if s.trim().starts_with("is_square(") {
+                let (expr, rest) = call(&s.trim()["is_square".len()..])?;
+                if !rest.trim().is_empty()
+                    || finite
+                    || !matches!(d.goal, Goal::Minimum(_) | Goal::Maximum(_))
+                {
+                    return Err("square conditions require an unbounded model extremum".into());
+                }
+                let lhs = c.expr(expr, 0)?;
+                let root = c.fresh_name()?;
+                rows.push(format!("natural {root}"));
+                // Clear a single positive integer divisor only when it
+                // divides the entire left side of the equation.
+                let equation = if let Some((a, b)) = lhs.rsplit_once('/').filter(|(a, b)| {
+                    b.parse::<u32>().is_ok_and(|v| v > 0)
+                        && ['+', '-', '/']
+                            .iter()
+                            .all(|&op| goal::parts(a, op).is_ok_and(|v| v.len() == 1))
+                }) {
+                    format!("{a}={b}*{root}^2")
+                } else {
+                    format!("{lhs}={root}^2")
+                };
+                tests.insert(equation);
+                continue;
+            }
+        }
         match constraint {
             Constraint::Formula(s) => c.each(&[], None, s, &mut tests)?,
             Constraint::Each {
@@ -1087,6 +1117,40 @@ pub(super) fn declaration(d: &Declaration) -> Result<String> {
         }
         Ok(facts.join("; "))
     };
+    // A system of polynomial equations over the same nonnegative box
+    // can use the equation counter without an intermediate truth table.
+    let box_count = (|| {
+        if !finite
+            || !d.given.is_empty()
+            || !matches!(&d.goal, Goal::Count(id) if named(id))
+            || facts.iter().any(|f| {
+                f.matches('=').count() != 1 || f.contains([',', '|', '&', '/'])
+                    // Adjacent letters name functions, e.g. abs or sqrt,
+                    // outside the single-letter polynomial grammar.
+                    || f.as_bytes().windows(2).any(|p| p.iter().all(u8::is_ascii_alphabetic))
+            })
+        {
+            return None;
+        }
+        let Unknown::Scalar(Domain::Named(domain)) = d.unknowns.values().next()? else {
+            return None;
+        };
+        let upper = domain.strip_prefix("0..")?.parse::<u32>().ok()?;
+        if !d
+            .unknowns
+            .values()
+            .all(|u| matches!(u,Unknown::Scalar(Domain::Named(t)) if t==domain))
+        {
+            return None;
+        }
+        Some(format!("Count {} over 0..{upper}", equations(&c).ok()?))
+    })();
+    if let Some(request) = box_count {
+        if request.len() > MAX_BYTES {
+            return Err(LIMIT.into());
+        }
+        return Ok(request);
+    }
     let request = match &d.goal {
         Goal::Evaluate(s) if rows.is_empty() && facts.is_empty() => {
             format!("Evaluate {}", c.expr(s, 0)?)
