@@ -97,6 +97,10 @@ pub enum BoundIdentity {
     SymmetricVertex,
     CubicSupport,
     CenteredTrace,
+    SphericalSelection,
+    KissingBound {
+        dimension: usize,
+    },
     SumOfSquares,
     SimplexSquares,
     Separation,
@@ -1344,6 +1348,8 @@ impl Certificate {
                         BoundIdentity::Hankel
                             | BoundIdentity::RankFit { .. }
                             | BoundIdentity::CenteredTrace
+                            | BoundIdentity::SphericalSelection
+                            | BoundIdentity::KissingBound { .. }
                             | BoundIdentity::CubicSupport
                     ),
                     ..
@@ -1465,6 +1471,8 @@ impl Certificate {
                         id @ (BoundIdentity::Hankel
                         | BoundIdentity::RankFit { .. }
                         | BoundIdentity::CenteredTrace
+                        | BoundIdentity::SphericalSelection
+                        | BoundIdentity::KissingBound { .. }
                         | BoundIdentity::CubicSupport
                         | BoundIdentity::Capacity { .. }
                         | BoundIdentity::RatioSum { .. }
