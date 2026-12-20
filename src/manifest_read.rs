@@ -20,6 +20,8 @@ pub(super) mod identity;
 mod integers;
 #[path = "manifest_matrix_read.rs"]
 mod matrices;
+#[path = "manifest_measurements.rs"]
+mod measurements;
 #[path = "manifest_moments.rs"]
 mod moments;
 #[path = "manifest_neighbors.rs"]
@@ -607,7 +609,7 @@ fn roots(s: &str) -> Option<Declaration> {
 pub(super) fn infer(text: &str) -> Option<Declaration> {
     let s = match normalize(text) {
         Some(s) => s,
-        None => return euclidean::subscripts(text),
+        None => return euclidean::subscripts(text).or_else(|| measurements::subscripted(text)),
     };
     arithmetic::infer(&s)
         .or_else(|| functions::infer(&s))
@@ -622,6 +624,7 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
         .or_else(|| euclidean::infer(&s))
         .or_else(|| matrices::infer(&s))
         .or_else(|| arrays::infer(&s))
+        .or_else(|| measurements::infer(&s))
         .or_else(|| moments::infer(&s))
         .or_else(|| neighbors::infer(&s))
         .or_else(|| networks::infer(&s))

@@ -335,6 +335,8 @@ mod joints;
 mod labelled_samples;
 #[path = "latin_rectangles.rs"]
 mod latin_rectangles;
+#[path = "linear_measurements.rs"]
+mod linear_measurements;
 #[path = "matching_bounds.rs"]
 mod matching_bounds;
 #[path = "matrix_observations.rs"]
@@ -512,6 +514,7 @@ pub use inverse_images::study as inverse_images;
 pub use joints::joints;
 pub use labelled_samples::study as labelled_samples;
 pub use latin_rectangles::study as latin_rectangles;
+pub use linear_measurements::study as linear_measurements;
 pub use matching_bounds::study as matching_bounds;
 pub use matrix_observations::study as matrix_observations;
 pub use matrix_statements::study as matrix_statements;

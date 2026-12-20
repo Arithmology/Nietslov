@@ -78,6 +78,14 @@ impl Compiler {
                     .collect::<Vec<_>>()
                     .join("+")
             }
+            ("autocorrelation", [x, k]) => {
+                let x = self.vector(x, depth)?;
+                let k = usize::try_from(self.integer(k, 0)?)
+                    .ok()
+                    .filter(|&k| k < x.len())
+                    .ok_or("lag outside signal")?;
+                dot(&x[..x.len() - k], &x[k..])
+            }
             ("orient", [p, q, r]) => {
                 let mut planar = |s: &str| -> Result<[String; 2]> {
                     self.vector(s, depth)?

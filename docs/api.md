@@ -848,6 +848,39 @@ nietslov describe manifest | jq '.moments_example' | nietslov agent
 nietslov run finite-moments --output moments
 ```
 
+### Coordinate measurements and finite signals
+
+`autocorrelation(v,k)` is the sum of products at separation k within v.
+Use a tuple or a declared vector. The lag is an integer from zero up
+to one less than the dimension. There is no wraparound.
+
+```yaml
+version: 1
+goal:
+  evaluate: "autocorrelation((1,2,4,8),2)"
+```
+
+The two products are 1×4 and 2×8, giving 20. For the coefficients of
+a real polynomial P this is also the coefficient of degree k in
+P(z)P(1/z). The statement reader checks the subscript range, final
+exponent and reciprocal argument.
+
+Use `svar(a,b,c)` for the sample variance and `pvar(a,b,c)` for
+the population variance. When concatenating linear combinations of
+measured vectors, inference checks each dimension, label, total and
+denominator. Squared lengths and cross covariances translate to
+squared norms and dot products. The ordering of matrix columns is
+preserved in determinant queries.
+
+For first and second differences the endpoint observations enter the
+same indexed row as the interior unknowns. Each spring acts on its own
+successive pair and each second difference uses three consecutive entries.
+
+```sh
+nietslov describe manifest | jq '.lag_example' | nietslov agent
+nietslov run linear-measurements --output signals
+```
+
 ### Integer relations
 
 A square condition can be stated without naming a root.

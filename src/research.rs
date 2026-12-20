@@ -303,6 +303,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::finite_moments),
     },
     Experiment {
+        name: "linear-measurements",
+        title: "What can coordinate measurements and fixed endpoints determine?",
+        requires: &[],
+        native: Some(experiments::linear_measurements),
+    },
+    Experiment {
         name: "coefficient-statements",
         title: "Which coefficients follow from the equations at zero?",
         requires: &[],

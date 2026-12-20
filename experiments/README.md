@@ -1,5 +1,30 @@
 # Learning from observations
 
+## What can coordinate measurements and fixed endpoints determine?
+
+```sh
+nietslov run linear-measurements --output signals
+```
+
+No external dependencies. Across six scales, check signed vector
+combinations, a determinant, a squared loading norm, the two squared
+entries consistent with lag products, spring energy and the largest
+second difference. Independent controls use given coordinates, the
+symmetric sums of two squared terms and equal first differences.
+
+The previous statement reader answered 0/36. All 36 inferred answers
+agreed with their controls and replayed. Zero work produced no proofs.
+Across seven release runs of 360 JSONL requests, median statement time
+increased from 19.6 to 318.8 ms including proofs. Identical compiled
+requests took 313.3 and 292.8 ms and gave identical responses.
+Timings overlapped other tests.
+
+The separate endpoint study uses the last lag of four coefficients.
+Only the two endpoint coefficients contribute. Their product in
+absolute value is at most half the total sum of squares. Two of six
+cases closed at default work. Four exhausted it. All six agreed with
+that bound and replayed with ten million work units.
+
 ## Which finite decisions attain the optimum?
 
 ```sh
