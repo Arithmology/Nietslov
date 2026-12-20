@@ -315,6 +315,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::ratio_sums),
     },
     Experiment {
+        name: "gram-projections",
+        title: "Can one rank identity certify three different geometric bounds?",
+        requires: &[],
+        native: Some(experiments::gram_projections),
+    },
+    Experiment {
         name: "gram-volumes",
         title: "Can a Gram matrix certify the largest attainable volume?",
         requires: &[],

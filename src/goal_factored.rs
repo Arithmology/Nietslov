@@ -261,6 +261,9 @@ impl Graph {
         if let Some(a) = self.linear_answer(p, left, usage)? {
             return Ok(a);
         }
+        if let Some(a) = self.projector(p.task, left)? {
+            return Ok(a);
+        }
         Err(if self.domains.iter().all(|d| *d == Domain::Natural) {
             "no bounded integer factorization"
         } else {

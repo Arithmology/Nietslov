@@ -6,6 +6,8 @@ use std::collections::BTreeSet;
 
 #[path = "goal_energy.rs"]
 mod energy;
+#[path = "goal_projector.rs"]
+mod projector;
 #[path = "goal_gram_volume.rs"]
 mod volume;
 

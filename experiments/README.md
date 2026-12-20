@@ -407,6 +407,19 @@ and no extrema. All 36 requests now have matching answers and native
 replays. The original six retain their dense proofs. See the
 [dual checks and limitations](../docs/api.md#proving-affine-bounds-by-duality).
 
+## Can one rank identity certify three different geometric bounds?
+
+```sh
+nietslov run gram-projections --output projections
+```
+
+The [experiment](gram_projections.rs) varies the dimension, number
+of points and objective. Independent controls use repeated simplex
+vertices for a diameter bound, equal nonzero eigenvalues for a frame,
+and oriented edges of a simplex for signed correlations. Each result
+must pass native replay within the work used for discovery. See the
+[proof and representation](../docs/api.md#certifying-bounds-by-gram-projections).
+
 ## Can a Gram matrix certify the largest attainable volume?
 
 ```sh

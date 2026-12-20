@@ -4,7 +4,7 @@ use super::{integer, spend, Answer, Domain, Graph, Int, Node, Result};
 use std::collections::BTreeSet;
 
 impl Graph {
-    fn variable(&self, id: usize) -> Option<usize> {
+    pub(super) fn variable(&self, id: usize) -> Option<usize> {
         if let Node::Var(v) = self.nodes[id] {
             Some(v)
         } else {
@@ -254,7 +254,7 @@ impl Graph {
         Ok(true)
     }
 
-    fn product_axes(&self, id: usize) -> Option<(usize, usize)> {
+    pub(super) fn product_axes(&self, id: usize) -> Option<(usize, usize)> {
         match self.nodes[id] {
             Node::Binary('*', a, b) => Some((self.variable(a)?, self.variable(b)?)),
             Node::Power(x, 2) => Some((self.variable(x)?, self.variable(x)?)),
