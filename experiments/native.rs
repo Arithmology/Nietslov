@@ -449,6 +449,8 @@ mod spectrum;
 mod spherical_distances;
 #[path = "spherical_energy.rs"]
 mod spherical_energy;
+#[path = "state_values.rs"]
+mod state_values;
 #[path = "statement_recovery.rs"]
 mod statement_recovery;
 #[path = "sum_streams.rs"]
@@ -589,6 +591,7 @@ pub use simplex_bounds::study as simplex_bounds;
 pub use spectrum::study as spectrum;
 pub use spherical_distances::study as spherical_distances;
 pub use spherical_energy::study as spherical_energy;
+pub use state_values::study as state_values;
 pub use statement_recovery::study as statement_recovery;
 pub use sum_streams::study as sum_streams;
 pub use tangent_arithmetic::study as tangent_arithmetic;

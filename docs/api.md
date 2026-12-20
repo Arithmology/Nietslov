@@ -747,6 +747,24 @@ the original text to the general reader. Real models with single-letter
 variables, equations and explicit exclusions of zero can also use quotient
 proofs. All denominator checks remain in force.
 
+### Values from mixtures and state transitions
+
+In a finite zero-sum game a single row distribution determines the
+expected payoff against each column. The smallest payoff bounds what
+the row player can guarantee. The reader requires an explicit payoff
+matrix, the direction of play and permission to randomize.
+
+For two inherited types in a population of 2 through 15, independent
+uniform choices of parents with replacement give binomial transition
+weights. Both homogeneous populations have zero time to fixation.
+For binary potential outcomes, the reader groups the eight percentages
+by treatment and the outcome observed under that treatment. The stated
+marginals and any further constraints remain in the model.
+
+```sh
+nietslov describe manifest | jq '.game_example' | nietslov agent
+```
+
 ### Positions in paths and cycles
 
 The statement reader can infer sorted up-step positions on a

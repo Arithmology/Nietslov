@@ -3,6 +3,17 @@
 use super::*;
 
 type Table = Vec<Vec<i64>>;
+#[path = "manifest_states.rs"]
+mod states;
+
+fn matrix(w: Table) -> Given {
+    Given::Matrix {
+        entries: w
+            .into_iter()
+            .map(|row| row.into_iter().map(Entry::Integer).collect())
+            .collect(),
+    }
+}
 
 fn label(s: &str) -> Option<&str> {
     (s.len() == 1 && s.as_bytes()[0].is_ascii_uppercase()).then_some(s)
@@ -60,15 +71,7 @@ fn model(w: Table, labels: &[&str], equation: &str, filter: Option<String>) -> O
     }
     d.given
         .insert("nodes".into(), Given::Exact(format!("1..{n}")));
-    d.given.insert(
-        "w".into(),
-        Given::Matrix {
-            entries: w
-                .into_iter()
-                .map(|row| row.into_iter().map(Entry::Integer).collect())
-                .collect(),
-        },
-    );
+    d.given.insert("w".into(), matrix(w));
     d.unknowns.insert(
         "v".into(),
         Unknown::Object(Object::Function {
@@ -220,7 +223,8 @@ fn walk(s: &str) -> Option<Declaration> {
 }
 
 pub(super) fn infer(s: &str) -> Option<Declaration> {
-    circuit(s)
+    states::infer(s)
+        .or_else(|| circuit(s))
         .or_else(|| walk(s))
         .or_else(|| stationary(s))
         .or_else(|| flow(s))
