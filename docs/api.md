@@ -3340,6 +3340,73 @@ An incomplete cover yields no certificate. Native replay regenerates
 the cover, the value and the whole Gram matrix from the original model.
 Lean export is unavailable for this graph.
 
+### Certifying bounds by Gram projections
+
+```sh
+nietslov describe construct | jq '.gram_projections_example' | nietslov agent
+nietslov run gram-projections --output projections
+```
+
+Every answer includes a symmetric normalized Gram matrix G with
+unit diagonal. The shared check is G² = (n/r)G, where n is the
+number of points and r is a positive integer no larger than the
+available dimension d. Its only possible eigenvalues are 0 and n/r.
+The trace is n, so G is positive semidefinite of rank r. Entries
+can be rational or signed square roots of positive rationals. For
+exact products the engine groups radicals whose ratio is rational.
+Multiplying each group by its first radical turns its sum into
+integers after clearing the common denominator.
+
+The engine recovers axes from complete coordinate matchings.
+Coordinates of the same point must remain distinct after following
+every matching. Native replay reconstructs the full bound and the
+canonical witness. The existing separation, energy and volume
+certificates keep their own checks. Lean export is unavailable for
+these Gram bounds.
+
+**Sum of squared distances.** Require the same positive integer
+upper bound L on every pair's squared distance and exactly the
+same terms in the objective. For n ≥ 3 the coordinates of each
+point occur in a unique set of comparison rows. Order points by
+their first declared coordinate. With centered Gram matrix C,
+trace T and r = min(d, n−1), the sum of squared distances D over
+unordered pairs is nT. Expanding D² and using zero row sums gives
+
+    L nT ≥ Σ D² = n Σ Cᵢᵢ² + T² + 2 tr(C²) ≥ 2(1 + 1/r)T².
+
+The last step uses Cauchy–Schwarz on the diagonal and on the
+nonzero eigenvalues. The upper bound Ln²r/(2(r+1)) follows,
+including T = 0. When r+1 divides n, repeat every vertex of a
+regular simplex equally often. The centered Gram is LrG/(2(r+1)).
+Distances squared are 0 or L.
+
+**Sum of squared inner products.** Take n points with common
+positive integer squared norm R in norm-equation order. Require
+each diagonal once and every unordered pair twice. Cauchy–Schwarz
+on the eigenvalues gives a minimum of (nR)²/r for r = min(d,n).
+For n ≤ d take orthonormal directions. For n ≥ 2r build a matrix
+of unit columns with orthogonal rows of squared norm n/r. Fill
+each row with coordinate columns. A remaining fraction t uses two
+columns with entries √(t/2) in this row and ±√(1−t/2) in the next.
+Cross terms cancel, the next row has sufficient capacity and the
+last row has integral capacity. For r < n < 2r use the complementary
+projection of a construction with n−r rows. The Gram identity
+checks equality in the bound.
+
+**Square of a signed sum of inner products.** Each unordered edge
+contributes one entire inner product with a consistent sign. For the
+symmetric signed adjacency matrix A with m edges, let D be the
+diagonal of A² as a diagonal matrix. Require positive degrees,
+constant product h of the endpoint degrees on each edge,
+A³ = λA for λ > 0, and (A²)ᵢⱼ = 0 on every edge.
+
+Then D⁻¹ᐟ² A D⁻¹ᐟ² = A/√h has operator norm √(λ/h). Applied
+to the coordinate columns weighted by D¹ᐟ², this bounds the absolute
+signed sum by mR√(λ/h), since the degree sum is 2m. The candidate
+G = D⁻¹ᐟ² (A² + √λ A) D⁻¹ᐟ² has entries ±√(λ/h) on edges.
+The engine requires the projection identity at integral rank m/λ
+before certifying the squared bound.
+
 ### Certifying volume bounds on a sphere
 
 ```sh

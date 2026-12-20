@@ -689,12 +689,12 @@ fn automatic(problem: &str, usage: &mut ResourceUsage) -> Discovery {
     // lost its pair structure when the polynomial reader expanded it.
     if result.certificate.is_none()
         && result.factorization.is_none()
-        && result.goal == Some(Goal::Minimum)
+        && matches!(result.goal, Some(Goal::Minimum | Goal::Maximum))
         && result.work < usage.limits.work
         && problem.trim_start().starts_with("Model ")
     {
         if let Ok(p) = input::factored_model(problem.trim()) {
-            if matches!(&p.space,Some(input::Space::Factored(g)) if g.energy_candidate()) {
+            if matches!(&p.space,Some(input::Space::Factored(g)) if g.geometric_candidate(p.task)) {
                 let mut next =
                     direct_search(problem, &mut Ok(p), usage.limits.work - result.work, usage);
                 next.work += result.work;
@@ -964,6 +964,32 @@ fn direct_search(
     result.unit = p.unit.take();
     result.clauses = std::mem::take(&mut p.clauses);
     let mut left = initial;
+    // Dense elimination can exhaust the budget even on a small
+    // complete distance system. Try the original pair structure first.
+    if p.space.is_none()
+        && p.real_coordinates
+        && p.task == Goal::Maximum
+        && p.guards.len() >= 3
+        && problem.trim_start().starts_with("Model ")
+    {
+        if let Ok(q) = input::factored_model(problem.trim()) {
+            if let Some(input::Space::Factored(g)) = &q.space {
+                if let Ok(Some(answer)) = g.projector(p.task, &mut left) {
+                    result.factorization = Some(g.summary());
+                    result.work = initial - left;
+                    result.certificate = Some(Certificate {
+                        schema: SCHEMA.into(),
+                        problem: problem.into(),
+                        answer,
+                        depth: 0,
+                        projection: None,
+                        composition: None,
+                    });
+                    return result;
+                }
+            }
+        }
+    }
     if p.task == Goal::Observables || roots::applies(p) {
         let attempt = if p.task == Goal::Observables {
             p.observables(&mut left, &mut result.trials, false)
@@ -1384,6 +1410,10 @@ impl Certificate {
                     Goal::Maximum => g.packing(&mut limit, Some(&self.answer))?,
                     Goal::Minimum => g.energy(&mut limit)?,
                     _ => None,
+                };
+                let expected = match expected {
+                    Some(a) => Some(a),
+                    None => g.projector(p.task, &mut limit)?,
                 };
                 if self.depth != 0 || expected.as_ref() != Some(&self.answer) {
                     return Err("invalid distance bound".into());

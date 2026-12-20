@@ -227,6 +227,8 @@ mod finite_observations;
 mod finite_orders;
 #[path = "goal_discovery.rs"]
 mod goal_discovery;
+#[path = "gram_projections.rs"]
+mod gram_projections;
 #[path = "gram_volumes.rs"]
 mod gram_volumes;
 #[path = "hidden_relations.rs"]
@@ -366,6 +368,7 @@ pub use finite_goals::study as finite_goals;
 pub use finite_observations::study as finite_observations;
 pub use finite_orders::study as finite_orders;
 pub use goal_discovery::study as goal_discovery;
+pub use gram_projections::study as gram_projections;
 pub use gram_volumes::study as gram_volumes;
 pub use hidden_relations::study as hidden_relations;
 pub use histories::histories;
