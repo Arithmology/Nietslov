@@ -20,6 +20,8 @@ pub(super) mod identity;
 mod matrices;
 #[path = "manifest_networks.rs"]
 mod networks;
+#[path = "manifest_power_series.rs"]
+pub(super) mod series;
 
 pub(super) fn prefix<'a>(s: &'a str, choices: &[&str]) -> Option<&'a str> {
     choices.iter().find_map(|x| {
@@ -175,7 +177,9 @@ pub(super) fn formula(d: &Declaration, s: &str) -> Option<String> {
         if c == char::from(39)
             && matches!(
                 d.unknowns.get(&last.to_string()),
-                Some(Unknown::Object(Object::Polynomial { .. }))
+                Some(Unknown::Object(
+                    Object::Polynomial { .. } | Object::Series { .. }
+                ))
             )
         {
             out.push(c);
@@ -201,7 +205,12 @@ pub(super) fn formula(d: &Declaration, s: &str) -> Option<String> {
             && (matches!(d.unknowns.get(&last.to_string()), Some(Unknown::Object(_)))
                 || matches!(d.given.get(&last.to_string()), Some(Given::Map { .. })));
         if atom && (c.is_ascii_alphabetic() || c == '(') && !is_call {
-            if blank {
+            if blank
+                && !(last.is_ascii_digit()
+                    && d.unknowns
+                        .values()
+                        .any(|u| matches!(u, Unknown::Object(Object::Series { .. }))))
+            {
                 return None;
             }
             out.push('*');
@@ -607,4 +616,5 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
         .or_else(|| matrices::infer(&s))
         .or_else(|| arrays::infer(&s))
         .or_else(|| networks::infer(&s))
+        .or_else(|| series::infer(&s))
 }

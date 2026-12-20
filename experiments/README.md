@@ -1,5 +1,24 @@
 # Learning from observations
 
+## Which coefficients follow from the equations at zero?
+
+```sh
+nietslov run coefficient-statements --output series
+```
+
+No external dependencies. Compare seven degrees of five series against
+independent geometric, exponential, harmonic, coupled and rational
+coefficients. The engine receives the original equations, initial data
+and requested coefficient. The controls remain outside the compiler.
+
+Direct text and the preceding manifest reader each answered 0/35.
+All 35 statement results matched their controls and replayed natively.
+No request yielded a certificate at zero work. In seven fresh release
+JSONL processes per mode, each repeating all 35 questions ten times,
+median statement time rose from 8.4 to 23.5 ms including the new proofs.
+Identical compiled requests took 15.5 and 17.0 ms with equal evidence.
+An undetermined current term or a singular denominator remains unsupported.
+
 ## Can weighted networks share one indexed representation?
 
 ```sh

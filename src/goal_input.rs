@@ -16,6 +16,8 @@ mod measure;
 mod model;
 #[path = "goal_periodic.rs"]
 mod periodic;
+#[path = "goal_series.rs"]
+pub(crate) mod series;
 pub(super) use periodic::Periodic;
 #[path = "goal_theory.rs"]
 mod theory;

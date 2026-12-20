@@ -229,6 +229,8 @@ mod blindspots;
 mod certified_reductions;
 #[path = "coefficient_bounds.rs"]
 mod coefficient_bounds;
+#[path = "coefficient_statements.rs"]
+mod coefficient_statements;
 #[path = "complete_projections.rs"]
 mod complete_projections;
 #[path = "complete_roots.rs"]
@@ -441,6 +443,7 @@ pub use binary_words::study as binary_words;
 pub use blindspots::blindspots;
 pub use certified_reductions::study as certified_reductions;
 pub use coefficient_bounds::study as coefficient_bounds;
+pub use coefficient_statements::study as coefficient_statements;
 pub use complete_projections::study as complete_projections;
 pub use complete_roots::study as complete_roots;
 pub use composable_search::study as composable_search;

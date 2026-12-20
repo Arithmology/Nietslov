@@ -354,6 +354,9 @@ impl Compiler {
                         None,
                     )
                 }
+                Unknown::Object(Object::Series { .. }) => {
+                    return Err("cannot mix formal series and other domains".into())
+                }
                 Unknown::Object(Object::Sequence(_)) => return Err("expected one sequence".into()),
                 Unknown::Object(Object::Polynomial {
                     degree,
@@ -988,6 +991,9 @@ impl Compiler {
 pub(super) fn declaration(d: &Declaration) -> Result<String> {
     let mut c = Compiler::default();
     c.givens(d)?;
+    if let Some((_, Unknown::Object(Object::Series { variable }))) = d.unknowns.first() {
+        return read::series::compile(d, variable);
+    }
     if let Some((
         id,
         Unknown::Object(Object::Polynomial {

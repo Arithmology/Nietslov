@@ -679,6 +679,39 @@ any stated pair count before translation. Unsupported qualifications
 leave the statement intact. The geometric bounds have native replay.
 Lean export for these Gram certificates is unavailable.
 
+### Formal power series
+
+Use the equation, the initial data at zero and the requested observation.
+For example, the coefficient of degree four below is 2.
+
+```yaml
+version: 1
+unknowns:
+  F: {type: series, variable: t}
+constraints: ["F(0)=0", "F=t*(2+F)"]
+goal: {find: "coefficient(F,t,4)"}
+```
+
+All series use one common variable and exact rational coefficients.
+Use distinct single letters, up to four series, one equation per series
+and ordinary derivative values at zero through one below the equation
+order. For an algebraic equation supply its constant term. A prime
+denotes differentiation, as in `F''+F=0`. The leading term must have
+coefficient one. Each new coefficient must follow from earlier terms.
+A divisor must have an established nonzero constant term. The order
+limit is four, powers are bounded by eight and the requested prefix,
+including derivatives, ends at degree twelve or earlier. The usual model
+expression and evidence limits still apply.
+
+The compiler derives finite coefficient equations using Cauchy products
+and derivative shifts. Replay checks these consequences through the
+requested degree. It makes no claim about analytic convergence.
+
+```sh
+nietslov describe manifest | jq '.series_example' | nietslov agent
+nietslov run coefficient-statements --output series
+```
+
 ### Functions and sequences
 
 When the question gives an identity for every rational argument, omit
