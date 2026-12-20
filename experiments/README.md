@@ -1,5 +1,27 @@
 # Learning from observations
 
+## Which observations follow from the whole sequence?
+
+```sh
+nietslov run indexed-statistics --output statistics
+```
+
+No external dependencies. For seven starting values or periods, compare
+means, sample variance and sums of squares centered at the median with
+the closed moments of an arithmetic progression. The boundary conditions
+specify both ends of a progression. One complete residue cycle has mean
+equal to half its largest entry.
+
+Direct text and the preceding manifest reader each answered 0/35.
+All 35 statement results matched their controls and replayed natively.
+No request yielded a certificate at zero work. With seven fresh release
+JSONL processes per mode, each repeating all 35 questions ten times,
+median statement time rose from 8.8 to 38.9 ms including proofs.
+Identical compiled requests took 32.2 and 32.0 ms with equal evidence.
+An early reading dropped a square on a median and produced an incorrect
+answer. The corrected translation retains the exponent and is checked
+with nonunit medians. Conflicting lengths and denominators stay open.
+
 ## Which coefficients follow from the equations at zero?
 
 ```sh

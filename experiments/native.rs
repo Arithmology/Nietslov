@@ -307,6 +307,8 @@ mod identity_statements;
 mod implications;
 #[path = "implicit_quantities.rs"]
 mod implicit_quantities;
+#[path = "indexed_statistics.rs"]
+mod indexed_statistics;
 #[path = "induction.rs"]
 mod induction;
 #[path = "inferred_declarations.rs"]
@@ -482,6 +484,7 @@ pub use histories::histories;
 pub use identity_statements::study as identity_statements;
 pub use implications::implications;
 pub use implicit_quantities::study as implicit_quantities;
+pub use indexed_statistics::study as indexed_statistics;
 pub use induction::induction;
 pub use inferred_declarations::study as inferred_declarations;
 pub use integer_domains::study as integer_domains;

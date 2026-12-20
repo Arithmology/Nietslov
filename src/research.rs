@@ -273,6 +273,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::sum_streams),
     },
     Experiment {
+        name: "indexed-statistics",
+        title: "Which observations follow from the whole sequence?",
+        requires: &[],
+        native: Some(experiments::indexed_statistics),
+    },
+    Experiment {
         name: "coefficient-statements",
         title: "Which coefficients follow from the equations at zero?",
         requires: &[],

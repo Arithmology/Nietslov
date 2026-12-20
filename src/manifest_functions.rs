@@ -126,8 +126,14 @@ fn polynomial(s: &str) -> Option<Declaration> {
 }
 
 pub(super) fn infer(s: &str) -> Option<Declaration> {
-    polynomial(s).or_else(|| defined(s)).or_else(|| sequence(s))
+    polynomial(s)
+        .or_else(|| defined(s))
+        .or_else(|| sequence(s))
+        .or_else(|| indexed::infer(s))
 }
+
+#[path = "manifest_indexed.rs"]
+mod indexed;
 
 // Normalize subscript notation without renumbering the terms.
 fn subscripts(s: &str, id: &str) -> Option<String> {
