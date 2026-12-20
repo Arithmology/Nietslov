@@ -4,6 +4,7 @@ use super::{integer, spend, Answer, Domain, Graph, Int, Node, Result};
 use crate::{goal::Goal, Rational as Q};
 use std::collections::{BTreeMap, BTreeSet};
 
+type Aligned = (Vec<usize>, Vec<(usize, usize)>);
 type Matrix = Vec<Vec<i128>>;
 fn square(x: i128) -> i128 {
     x * x.abs()
@@ -383,7 +384,49 @@ impl Graph {
     }
 }
 impl Graph {
-    fn difference_pair(&self, id: usize) -> Option<(usize, usize)> {
+    // Coordinates of one point occur in precisely the same rows.
+    // Require a coherent matching of all axes for every pair.
+    pub(in crate::goal::input::factored) fn align_distances(
+        n: usize,
+        d: usize,
+        edges: &[Vec<(usize, usize)>],
+        left: &mut usize,
+    ) -> Result<Option<Aligned>> {
+        let mut incident = vec![vec![]; n * d];
+        for (i, row) in edges.iter().enumerate() {
+            for &(x, y) in row {
+                incident[x].push(i);
+                incident[y].push(i);
+            }
+        }
+        let mut labels = BTreeMap::new();
+        let owner = incident
+            .into_iter()
+            .map(|list| {
+                let next = labels.len();
+                *labels.entry(list).or_insert(next)
+            })
+            .collect();
+        if labels.len() != n {
+            return Ok(None);
+        }
+        let mut c = Coordinates::new(owner, d);
+        let mut pairs = Vec::with_capacity(edges.len());
+        for row in edges {
+            let Some((i, j)) = c.pair(row, left)? else {
+                return Ok(None);
+            };
+            if i == j {
+                return Ok(None);
+            }
+            pairs.push((i, j));
+        }
+        Ok(c.coherent(left)?.then_some((c.owner, pairs)))
+    }
+    pub(in crate::goal::input::factored) fn difference_pair(
+        &self,
+        id: usize,
+    ) -> Option<(usize, usize)> {
         let Node::Power(delta, 2) = self.nodes[id] else {
             return None;
         };
@@ -409,11 +452,10 @@ impl Graph {
             return Ok(None);
         };
         spend(left, self.rows.len() + self.domains.len())?;
-        let mut incident = vec![vec![]; n * d];
         let mut edges = Vec::new();
         let mut obj = BTreeSet::new();
         let mut diameter = None;
-        for (i, &(a, op, b)) in self.rows.iter().enumerate() {
+        for &(a, op, b) in &self.rows {
             let (id, hi) = match op {
                 "<=" => (a, b),
                 ">=" => (b, a),
@@ -433,8 +475,6 @@ impl Graph {
                 if !obj.insert((x, y)) || terms.len() == d {
                     return Ok(None);
                 }
-                incident[x].push(i);
-                incident[y].push(i);
                 terms.push((x, y));
             }
             edges.push(terms);
@@ -450,29 +490,10 @@ impl Graph {
         if !obj.is_empty() {
             return Ok(None);
         }
-        // Coordinates of one point occur in precisely the same rows.
-        let mut labels = BTreeMap::new();
-        let owner = incident
-            .into_iter()
-            .map(|list| {
-                let next = labels.len();
-                *labels.entry(list).or_insert(next)
-            })
-            .collect();
-        if labels.len() != n {
+        let Some((_, pairs)) = Self::align_distances(n, d, &edges, left)? else {
             return Ok(None);
-        }
-        let mut c = Coordinates::new(owner, d);
-        let mut seen = BTreeSet::new();
-        for row in edges {
-            let Some((i, j)) = c.pair(&row, left)? else {
-                return Ok(None);
-            };
-            if i == j || !seen.insert((i, j)) {
-                return Ok(None);
-            }
-        }
-        if !c.coherent(left)? {
+        };
+        if pairs.into_iter().collect::<BTreeSet<_>>().len() != edges.len() {
             return Ok(None);
         }
         // Center the points. With T = tr(G), the distance sum is nT

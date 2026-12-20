@@ -1,9 +1,6 @@
 //! Count labeled functions satisfying composition identities. The
 //! independent controls compose functions directly on each argument.
-use crate::{
-    goal::{discover_with_resources, Answer, Resources},
-    Result,
-};
+use crate::{goal::Resources, Result};
 use serde_json::{json, Value};
 
 fn model(n: usize, m: usize, tests: impl IntoIterator<Item = ([usize; 4], usize)>) -> String {
@@ -30,41 +27,6 @@ fn model(n: usize, m: usize, tests: impl IntoIterator<Item = ([usize; 4], usize)
         names.join(","),
         clauses.join(" & ")
     )
-}
-
-fn check(
-    cases: &mut Vec<Value>,
-    problem: String,
-    expected: usize,
-    limits: Resources,
-) -> Result<()> {
-    let r = discover_with_resources(&problem, limits);
-    let mut c = r.certificate.ok_or("conditional count missing")?;
-    if c.problem != problem
-        || !matches!(&c.answer,Answer::Count{count} if count==&expected.to_string())
-        || !c.verify_with_resources(limits)?
-    {
-        return Err("incorrect conditional count".into());
-    }
-    let short = Resources {
-        work: r.work - 1,
-        ..limits
-    };
-    if c.verify_with_resources(short).is_ok()
-        || discover_with_resources(&problem, short)
-            .certificate
-            .is_some()
-    {
-        return Err("interrupted proof accepted".into());
-    }
-    cases.push(json!({"problem":problem,"expected":expected,"certificate":c,"work":r.work,"limits":limits}));
-    c.answer = Answer::Count {
-        count: (expected + 1).to_string(),
-    };
-    if c.verify_with_resources(limits)? {
-        return Err("modified count accepted".into());
-    }
-    Ok(())
 }
 
 pub fn study() -> Result<Value> {
@@ -97,7 +59,7 @@ pub fn study() -> Result<Value> {
                         }
                     }
                 }
-                check(&mut cases, model(n, 2, [(rule, length)]), expected, limits)?;
+                super::check_count(&mut cases, model(n, 2, [(rule, length)]), expected, limits)?;
             }
         }
     }
@@ -106,7 +68,7 @@ pub fn study() -> Result<Value> {
     // themselves and the identity. Count the all-identity tuple once.
     let m = 17;
     let rules = (0..m).flat_map(|i| (i + 1..m).map(move |j| ([i, j, j, i], 2)));
-    check(
+    super::check_count(
         &mut cases,
         model(2, m, rules),
         3 * (1 << m) - 2,

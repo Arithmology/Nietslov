@@ -321,6 +321,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::conditional_choices),
     },
     Experiment {
+        name: "cyclic-words",
+        title: "Can distance constraints recover a cycle through all binary words?",
+        requires: &[],
+        native: Some(experiments::cyclic_words),
+    },
+    Experiment {
         name: "complete-projections",
         title: "Can a bound on the number of positive solutions certify a complete projection?",
         requires: &[],

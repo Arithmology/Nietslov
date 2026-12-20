@@ -1,5 +1,32 @@
 # Learning from observations
 
+## Can distance constraints recover a cycle through all binary words?
+
+```sh
+nietslov run cyclic-words --output words
+```
+
+No external dependencies. For lengths two through four, pin zero to
+all or some initial bits of the first word, including the empty subset.
+A direct walk from every allowed start supplies an independent count.
+It neither orders the axes nor prunes forced moves. The study checks
+native replay, a changed count and work exhaustion.
+
+Single release batches against `d76498a` with process startup. Additional
+controls shuffle variables, factors, comparisons, pinned positions and
+values. All returned counts matched the independent enumeration.
+
+| Workload | Answered | Seconds |
+|---|---:|---:|
+| Installed study, default | 7 → 12 / 12 | 0.455 → 0.009 |
+| Rearrangements, default | 41 → 96 / 96 | 1.073 → 0.039 |
+| Rearrangements, 64 KiB and ten million work units | 17 → 89 / 96 | 0.065 → 0.037 |
+
+Seven small cases still hit the table limit. Both releases abstained
+on 50 altered inputs, including disconnected cycles, missing inequalities
+and inconsistent coordinate pairings. A separate conflicting pair of
+bit assignments retained its existing count of zero.
+
 ## Can implications count functions under composition constraints?
 
 ```sh
