@@ -16,6 +16,8 @@ use num_traits::{One, Signed, Zero};
 mod balance;
 #[path = "goal_cardinality.rs"]
 mod cardinality;
+#[path = "goal_contacts.rs"]
+mod contacts;
 #[path = "goal_curved.rs"]
 mod curved;
 #[path = "goal_fibre.rs"]
@@ -34,6 +36,19 @@ mod symmetric;
 const LIMIT: &str = "bound projection limit";
 const INVALID: &str = "invalid observation bound";
 const MISSING: &str = "no certified attainable bound";
+
+// Visit each subset as soon as its last row arrives.
+fn next_subset(ids: &mut [usize], end: usize) -> bool {
+    let Some(j) = (0..ids.len()).find(|&j| ids[j] + 1 < ids.get(j + 1).copied().unwrap_or(end))
+    else {
+        return false;
+    };
+    ids[j] += 1;
+    for (k, i) in ids[..j].iter_mut().enumerate() {
+        *i = k;
+    }
+    true
+}
 
 enum Origin {
     Equation(usize, Option<usize>),
@@ -246,15 +261,8 @@ impl<'a> Frame<'a> {
                     }
                 }
             }
-            // Visit each subset as soon as its last row arrives.
-            let Some(j) =
-                (0..n).find(|&j| ids[j] + 1 < ids.get(j + 1).copied().unwrap_or(normals.len()))
-            else {
+            if !next_subset(&mut ids, normals.len()) {
                 return Ok(None);
-            };
-            ids[j] += 1;
-            for (k, i) in ids[..j].iter_mut().enumerate() {
-                *i = k;
             }
         }
     }
@@ -365,6 +373,9 @@ impl Problem {
     ) -> Result<Answer> {
         if let Some(bound) = simplex::derive(self, left)? {
             return Ok(bound.answer(self));
+        }
+        if let Some(a) = contacts::derive(self, left)? {
+            return Ok(a);
         }
         match self.endpoint(left, trace, None) {
             Err(e) if e != "budget exhausted" => {
@@ -503,6 +514,7 @@ impl Problem {
             return Frame::new(self, left)?.check(a, left);
         };
         let expected = match id {
+            BoundIdentity::Contacts => return contacts::check(self, a, left).map(drop),
             BoundIdentity::Constant
             | BoundIdentity::Linear
             | BoundIdentity::Determinant
@@ -733,6 +745,9 @@ impl Problem {
         };
         if let Some(id) = identity {
             let steps = match id {
+                BoundIdentity::Contacts => {
+                    contacts::check(self, a, &mut left)?.proof(self, weights)
+                }
                 BoundIdentity::SimplexSquares => simplex::derive(self, &mut left)?
                     .ok_or(INVALID)?
                     .proof(&diff),

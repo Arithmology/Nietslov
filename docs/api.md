@@ -2888,6 +2888,60 @@ above its absolute determinant. Search and replay both respect work and
 table limits. The existing one-sided bound can survive an interrupted
 search when enough work remains. Lean export is unavailable for this path.
 
+### Proving bounds from touching quadratic constraints
+
+```sh
+nietslov describe construct | jq '.quadratic_contacts_example' | nietslov agent
+nietslov run quadratic-contacts --output contacts
+```
+
+The example asks for a disk containing three points. The radius is 5
+and the center is the origin. All three constraints are tight. With
+weights 3/8, 5/16 and 5/16 their sum gives
+`t² − 25 ≥ x² + y²`. The requirement `t ≥ 0` removes the negative branch.
+
+For a dense model, `goal::discover` can seek the least coordinate r
+through an increasing affine minimum or a decreasing affine maximum.
+It recognizes positive multiples of
+`(r − aᵢ)² − ‖x − cᵢ‖² ≥ 0` from their coefficients. Here the squared
+norm has positive diagonal weights. State the radius restrictions
+explicitly. Squaring a distance comparison alone can admit another branch.
+
+Within a common metric the engine tries affinely independent subsets
+with at most one more contact than spatial dimensions. Write a trial
+center as `c₀ + Σ uᵢ(cᵢ − c₀)` and let `t = r − a₀`. Subtracting the
+first contact equation from the others gives
+
+```text
+G u = b + t h
+Gᵢⱼ = ⟨cᵢ − c₀, cⱼ − c₀⟩
+hᵢ = aᵢ − a₀
+2 bᵢ = Gᵢᵢ − hᵢ²
+```
+
+Factor G once for both right sides. Substitute the resulting affine
+coordinates into `uᵀG u = t²`. Rational roots with positive barycentric
+weights give candidates. Search charges the subset, linear algebra and
+feasibility checks to the work budget. An irrational contact or exhausted
+search can leave the question open.
+
+An extremum with `identity: "contacts"` carries the original assignment
+and positive multipliers indexed by the model's normalized guard order,
+including domain declarations. Native replay skips the subset search.
+It checks all constraints at the point (R, X) and verifies that the
+selected inequalities vanish there. Their weighted polynomial sum must be
+
+```text
+(r − R)(r + R + b) − Σ dⱼ(xⱼ − Xⱼ)²,    dⱼ ≥ 0.
+```
+
+The guard sum is nonnegative on every feasible point. A proven lower
+bound H on r therefore suffices if `H = R` or `H + R + b > 0`. In the
+latter case the second factor is positive, forcing `r ≥ R`. The Lean
+export proves the bound over an ordered field and checks an exact rational
+assignment against the original model. The packaged experiment uses the
+pinned Lean toolchain. Discovery and native replay run without Lean.
+
 ### Proving affine bounds by duality
 
 ```sh

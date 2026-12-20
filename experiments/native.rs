@@ -277,6 +277,8 @@ mod polynomial_sums;
 mod power_windows;
 #[path = "product_bounds.rs"]
 mod product_bounds;
+#[path = "quadratic_contacts.rs"]
+mod quadratic_contacts;
 #[path = "quadratic_witnesses.rs"]
 mod quadratic_witnesses;
 #[path = "quarter.rs"]
@@ -371,6 +373,7 @@ pub use polynomial_operators::study as polynomial_operators;
 pub use polynomial_sums::study as polynomial_sums;
 pub use power_windows::study as power_windows;
 pub use product_bounds::study as product_bounds;
+pub use quadratic_contacts::study as quadratic_contacts;
 pub use quadratic_witnesses::study as quadratic_witnesses;
 pub use quarter::quarter;
 pub use question_roles::study as question_roles;
