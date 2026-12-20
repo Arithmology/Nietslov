@@ -56,6 +56,7 @@ pub(super) fn compare(questions: Vec<(String, Value)>) -> Result<Value> {
         let c = d.certificate().ok_or("missing statement proof")?;
         let correct = |a: &Answer| match a {
             Answer::Determined { value, .. }
+            | Answer::PolynomialIdentity { value, .. }
             | Answer::Value { value }
             | Answer::Count { count: value }
             | Answer::GramExtremum { value, .. }

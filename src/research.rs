@@ -273,6 +273,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::sum_streams),
     },
     Experiment {
+        name: "identity-statements",
+        title: "Can a polynomial identity determine an observation without a degree hint?",
+        requires: &[],
+        native: Some(experiments::identity_statements),
+    },
+    Experiment {
         name: "matrix-statements",
         title: "Can matrix observations retain their algebra without supplied coordinates?",
         requires: &[],

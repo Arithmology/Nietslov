@@ -6,6 +6,8 @@ use super::*;
 mod euclidean;
 #[path = "manifest_functions.rs"]
 mod functions;
+#[path = "manifest_identity.rs"]
+pub(super) mod identity;
 #[path = "manifest_matrix_read.rs"]
 mod matrices;
 
@@ -521,6 +523,7 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
         None => return euclidean::subscripts(text),
     };
     functions::infer(&s)
+        .or_else(|| identity::infer(&s))
         .or_else(|| declared(&s))
         .or_else(|| tuples(&s))
         .or_else(|| ordered_chain(&s))

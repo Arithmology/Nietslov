@@ -912,6 +912,17 @@ impl Compiler {
 pub(super) fn declaration(d: &Declaration) -> Result<String> {
     let mut c = Compiler::default();
     c.givens(d)?;
+    if let Some((
+        id,
+        Unknown::Object(Object::Polynomial {
+            field: Field::Rational,
+            degree: None,
+            max_degree: None,
+        }),
+    )) = d.unknowns.first()
+    {
+        return read::identity::compile(d, id);
+    }
     if let Some((id, Unknown::Object(Object::Sequence(seq)))) = d.unknowns.first() {
         return c.sequence(d, id, seq);
     }
