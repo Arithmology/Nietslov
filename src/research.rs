@@ -273,6 +273,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::sum_streams),
     },
     Experiment {
+        name: "arithmetic-statements",
+        title: "Can integer questions preserve endpoints, alternatives and multiplicity?",
+        requires: &[],
+        native: Some(experiments::arithmetic_statements),
+    },
+    Experiment {
         name: "coordinate-statements",
         title: "Can coordinate observations preserve every possible value?",
         requires: &[],

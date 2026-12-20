@@ -774,7 +774,34 @@ impl Compiler {
     }
 
     fn predicate(&mut self, s: &str) -> Result<Vec<String>> {
+        self.clause(s, 0)
+    }
+
+    fn clause(&mut self, s: &str, depth: usize) -> Result<Vec<String>> {
+        if depth > 16 {
+            return Err(LIMIT.into());
+        }
         let s = s.trim();
+        if s.contains(['|', '&']) {
+            for op in ["|", "&"] {
+                let parts = goal::parts(s, op.as_bytes()[0] as char)?;
+                if parts.len() > 1 {
+                    let terms = parts
+                        .into_iter()
+                        .map(|t| self.clause(t, depth + 1).map(|p| p.join("&")))
+                        .collect::<Result<Vec<_>>>()?;
+                    let expression = format!("({})", terms.join(op));
+                    self.charge(expression.len())?;
+                    return Ok(vec![expression]);
+                }
+            }
+        }
+        if s.starts_with('(') {
+            let (inner, tail) = call(s)?;
+            if tail.trim().is_empty() {
+                return self.clause(inner, depth + 1);
+            }
+        }
         if let Some(tail) = s
             .strip_prefix("contains_all")
             .filter(|s| s.trim_start().starts_with('('))

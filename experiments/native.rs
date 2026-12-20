@@ -209,6 +209,8 @@ mod affine_witnesses;
 mod aggregate_statements;
 #[path = "affine.rs"]
 mod arithmetic;
+#[path = "arithmetic_statements.rs"]
+mod arithmetic_statements;
 #[path = "attained_optima.rs"]
 mod attained_optima;
 #[path = "auxiliary_questions.rs"]
@@ -425,6 +427,7 @@ pub use affine_caps::study as affine_caps;
 pub use affine_witnesses::study as affine_witnesses;
 pub use aggregate_statements::study as aggregate_statements;
 pub use arithmetic::arithmetic;
+pub use arithmetic_statements::study as arithmetic_statements;
 pub use attained_optima::study as attained_optima;
 pub use auxiliary_questions::study as auxiliary_questions;
 pub use backward_questions::study as backward_questions;
