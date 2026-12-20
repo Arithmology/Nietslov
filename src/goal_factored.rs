@@ -108,27 +108,38 @@ impl Graph {
                     || self.action_candidate())
     }
 
-    fn intern(&mut self, e: Expr) -> Result<Id> {
+    fn intern(&mut self, e: &Expr, axes: bool) -> Result<Id> {
         let n = match e {
             // Scalar symbols, including let definitions, point into this arena.
-            Expr::Variable(i) => return Ok(i),
+            Expr::Variable(i) => return Ok(*i),
             Expr::Number(q) if q.is_integer() => Node::Num(q.numer().to_i128().ok_or(LIMIT)?),
             Expr::Apply(op @ ('+' | '-' | '*'), a, b) => {
-                Node::Binary(op, self.intern(*a)?, self.intern(*b)?)
+                Node::Binary(*op, self.intern(a, axes)?, self.intern(b, axes)?)
             }
-            Expr::Power(x, k) => Node::Power(self.intern(*x)?, k as u32),
-            Expr::Scalar(op, xs) if op == "max" => {
-                let mut args = xs.into_iter();
-                let mut a = self.intern(args.next().ok_or(SYNTAX)?)?;
+            Expr::Power(x, k) => Node::Power(self.intern(x, axes)?, *k as u32),
+            Expr::Scalar(op, xs) if op == "max" || axes && op == "min" => {
+                let op = if op == "max" { '>' } else { '<' };
+                let mut args = xs.iter();
+                let mut a = self.intern(args.next().ok_or(SYNTAX)?, axes)?;
                 for b in args {
-                    let b = self.intern(b)?;
-                    a = self.nodes.insert_full(Node::Binary('>', a, b)).0;
+                    let b = self.intern(b, axes)?;
+                    a = self.nodes.insert_full(Node::Binary(op, a, b)).0;
                 }
                 return Ok(a);
             }
+            // Only the axes compiler proves the operand bounds below.
+            Expr::Scalar(op, xs) if axes && op == "abs" => {
+                let a = self.intern(&xs[0], true)?;
+                let zero = self.nodes.insert_full(Node::Num(0)).0;
+                let b = self.nodes.insert_full(Node::Binary('-', zero, a)).0;
+                Node::Binary('>', a, b)
+            }
+            Expr::Scalar(op, xs) if axes && op == "mod" => {
+                Node::Binary('%', self.intern(&xs[0], true)?, self.intern(&xs[1], true)?)
+            }
             Expr::Scalar(op, xs) if op == "det" => Node::Det(
-                xs.into_iter()
-                    .map(|x| self.intern(x))
+                xs.iter()
+                    .map(|x| self.intern(x, axes))
                     .collect::<Result<_>>()?,
             ),
             _ => return Err(SYNTAX.into()),
@@ -169,7 +180,7 @@ impl Graph {
 
     fn summand(&mut self, s: &str, symbols: &model::Symbols) -> Result<Id> {
         let e = self.read_expression(s, symbols)?;
-        self.intern(e)
+        self.intern(&e, false)
     }
 
     fn read_expression(&self, s: &str, symbols: &model::Symbols) -> Result<Expr> {
@@ -188,20 +199,16 @@ impl Graph {
             }
             let x = self.expr(a, symbols)?;
             let y = self.expr(b, symbols)?;
-            atoms.push((x, op, y));
+            atoms.push((x, y));
             Ok(space::Predicate::Atom(atoms.len() - 1, op))
         })?;
         self.conjunction(&condition, &atoms)
     }
 
-    fn conjunction(
-        &mut self,
-        pred: &space::Predicate,
-        atoms: &[(Id, &'static str, Id)],
-    ) -> Result<()> {
+    fn conjunction(&mut self, pred: &space::Predicate, atoms: &[(Id, Id)]) -> Result<()> {
         use space::Predicate::*;
         match pred {
-            Atom(i, _) => self.rows.push(atoms[*i]),
+            Atom(i, op) => self.rows.push((atoms[*i].0, op, atoms[*i].1)),
             All(children) => {
                 for item in children {
                     self.conjunction(item, atoms)?;
@@ -220,7 +227,7 @@ impl Graph {
                     if self.nodes.len() + 5 > 65536 {
                         return Err(LIMIT.into());
                     }
-                    let (a, _, b) = atoms[*i];
+                    let (a, b) = atoms[*i];
                     let delta = self.nodes.insert_full(Node::Binary('-', a, b)).0;
                     let square = self.nodes.insert_full(Node::Power(delta, 2)).0;
                     let test = self.nodes.insert_full(Node::Binary('-', one, square)).0;
@@ -231,6 +238,101 @@ impl Graph {
             }
         }
         Ok(())
+    }
+
+    // Reuse the validated expressions. No second grammar or conversion
+    // through text is involved, and every comparison keeps its own sign.
+    pub(super) fn from_axes(
+        domains: &[&[i32]],
+        tests: &[Expr],
+        filters: &[space::Predicate],
+        fold: &space::Fold,
+        target: &Expr,
+    ) -> Option<(Self, Goal)> {
+        use space::Fold;
+        let mut g = Self::default();
+        for (i, xs) in domains.iter().enumerate() {
+            g.nodes.insert(Node::Var(i));
+            g.domains.push(Domain::Finite(xs.to_vec()));
+        }
+        let zero = g.nodes.insert_full(Node::Num(0)).0;
+        let atoms = tests
+            .iter()
+            .map(|e| Some((g.intern(e, true).ok()?, zero)))
+            .collect::<Option<Vec<_>>>()?;
+        for pred in filters {
+            g.conjunction(pred, &atoms).ok()?;
+        }
+        let goal = match fold {
+            Fold::Find => return None,
+            Fold::Count => {
+                // Local constraints can close before the last axis even
+                // on a small product. Prefer merging their prefixes when
+                // they outnumber tests that require the complete tuple.
+                let local = tests
+                    .iter()
+                    .filter(|e| (e.variables().count_ones() as usize) < domains.len())
+                    .count();
+                if local > tests.len() - local {
+                    g.measure = Some(frontier::Measure::Count);
+                }
+                Goal::Count
+            }
+            Fold::Probability(event) => {
+                g.measure = Some(frontier::Measure::Probability(g.rows.len()));
+                g.conjunction(event, &atoms).ok()?;
+                Goal::Measure
+            }
+            _ => {
+                g.target = g.intern(target, true).ok()?;
+                match fold {
+                    Fold::Minimum => Goal::Minimum,
+                    Fold::Maximum => Goal::Maximum,
+                    Fold::Sum => {
+                        g.measure = Some(frontier::Measure::Sum);
+                        Goal::Measure
+                    }
+                    Fold::Expectation => {
+                        g.measure = Some(frontier::Measure::Expectation);
+                        Goal::Measure
+                    }
+                    _ => unreachable!(),
+                }
+            }
+        };
+        // Bound each intermediate, even in branches that pruning might
+        // later skip. Wider calculations retain arbitrary precision.
+        let mut bounds = Vec::<i128>::with_capacity(g.nodes.len());
+        let mut natural = Vec::with_capacity(g.nodes.len());
+        for node in &g.nodes {
+            let bound = match *node {
+                Node::Var(i) => domains[i].iter().map(|&v| i128::from(v).abs()).max()?,
+                Node::Num(n) => n.checked_abs()?,
+                Node::Binary('+' | '-', a, b) => bounds[a].checked_add(bounds[b])?,
+                Node::Binary('*', a, b) => bounds[a].checked_mul(bounds[b])?,
+                Node::Binary('>' | '<', a, b) => bounds[a].max(bounds[b]),
+                Node::Binary('%', a, b) if natural[a] && matches!(g.nodes[b], Node::Num(1..)) => {
+                    bounds[a].min(bounds[b] - 1)
+                }
+                Node::Power(a, k) => bounds[a].checked_pow(k)?,
+                _ => return None,
+            };
+            natural.push(match *node {
+                Node::Var(i) => domains[i].iter().all(|&x| x >= 0),
+                Node::Num(v) => v >= 0,
+                Node::Binary('-', _, _) => false,
+                Node::Binary(_, a, b) => natural[a] && natural[b],
+                Node::Power(a, k) => k % 2 == 0 || natural[a],
+                Node::Det(_) => return None,
+            });
+            bounds.push(bound);
+        }
+        if matches!(fold, Fold::Sum | Fold::Expectation) {
+            domains
+                .iter()
+                .try_fold(bounds[g.target], |v, xs| v.checked_mul(xs.len() as i128))?;
+        }
+        Some((g, goal))
     }
 
     // Only collapse a complete simple graph. Repeated or reversed edges
@@ -447,7 +549,7 @@ pub(in crate::goal) fn read(s: &str) -> Result<Problem> {
                 let Expr::Apply('/', a, b) = g.read_expression(target, &symbols)? else {
                     return Err(SYNTAX.into());
                 };
-                let (u, v) = (g.intern(*a)?, g.intern(*b)?);
+                let (u, v) = (g.intern(&a, false)?, g.intern(&b, false)?);
                 let det = match g.nodes[u] {
                     Node::Power(x, 2) => x,
                     _ => u,
@@ -558,6 +660,8 @@ impl Node {
                 '-' => out[a].checked_sub(out[b]),
                 '*' => out[a].checked_mul(out[b]),
                 '>' => Some(out[a].max(out[b])),
+                '<' => Some(out[a].min(out[b])),
+                '%' => out[a].checked_rem(out[b]),
                 _ => return Err(OVERFLOW.into()),
             }
             .ok_or(OVERFLOW)?,
@@ -663,6 +767,11 @@ impl Graph {
     }
 
     fn holds(&self, out: &[i128]) -> bool {
+        self.holds_using(out, &mut HashSet::new())
+    }
+
+    fn holds_using(&self, out: &[i128], seen: &mut HashSet<i128>) -> bool {
+        seen.clear();
         self.rows.iter().all(|&(i, op, j)| {
             let (a, b) = (out[i], out[j]);
             match op {
@@ -674,13 +783,7 @@ impl Graph {
                 "<=" => a <= b,
                 _ => unreachable!(),
             }
-        }) && self
-            .distinct
-            .iter()
-            .map(|&i| out[i])
-            .collect::<HashSet<_>>()
-            .len()
-            == self.distinct.len()
+        }) && self.distinct.iter().all(|&i| seen.insert(out[i]))
     }
 
     fn finite(&self, p: &Problem, left: &mut usize, usage: &mut ResourceUsage) -> Result<Answer> {
@@ -699,11 +802,7 @@ impl Graph {
         if let Some(order) = orders::Order::discover(self, p.task, left, usage)? {
             return order.optimize(p, left, usage);
         }
-        // A value-only frontier cannot certify an attaining assignment.
-        if self.witness {
-            return self.enumerate(p, left, usage);
-        }
-        if let Some(result) = frontier::solve(self, p.task, left, usage) {
+        if let Some(result) = frontier::solve(self, p, left, usage) {
             // Small frontiers can be far cheaper than enumerating
             // choices. Reuse the remaining work only when the table
             // did not fit. Its storage is already released.
@@ -757,6 +856,7 @@ impl Graph {
         let mut count = 0usize;
         let mut best = None;
         let mut point = vec![];
+        let mut seen = HashSet::new();
         for mut k in 0..size {
             *left -= 1;
             for (j, d) in self.domains.iter().enumerate() {
@@ -767,7 +867,7 @@ impl Graph {
                 k /= values.len();
             }
             evaluate(&self.nodes, &x, &mut out)?;
-            if self.holds(&out) {
+            if self.holds_using(&out, &mut seen) {
                 count += 1;
                 let v = out[self.target];
                 if p.task != Goal::Count

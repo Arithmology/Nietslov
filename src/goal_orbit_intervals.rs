@@ -185,7 +185,13 @@ impl Plan {
             return None;
         }
         let block = max.checked_pow((n / 2 - 1) as u32)?;
-        if block > work || max.checked_pow(n as u32).is_some_and(|s| s <= work) {
+        // Only a small product will actually be enumerated without a table.
+        // A larger work allowance does not make the general frontier cheaper.
+        if block > work
+            || max
+                .checked_pow(n as u32)
+                .is_some_and(|s| s <= work.min(crate::goal::DEFAULT_BUDGET))
+        {
             return None;
         }
         let (group, [(a, b), (c, d)]) = g.orbit_conditions(row, limit)?;

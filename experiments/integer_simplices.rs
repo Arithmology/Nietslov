@@ -21,7 +21,7 @@ fn determinant(m: &[Vec<i64>]) -> i64 {
         .sum()
 }
 
-fn count(n: i64) -> [usize; 2] {
+pub(super) fn count(n: i64) -> [usize; 2] {
     let mut total = 0;
     let mut classes = BTreeSet::new();
     for mut k in 0..n.pow(6) {
