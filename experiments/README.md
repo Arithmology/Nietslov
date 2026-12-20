@@ -1,5 +1,27 @@
 # Learning from observations
 
+## Which indexed sums admit certified extrema?
+
+```sh
+nietslov run indexed-sums --output extrema
+```
+
+No external dependencies. Vary family size from six to eleven.
+Controls use the edge optimum on a cycle, the two-level minimum for
+fourth powers of pair differences, Shapiro's inequality in this range,
+the unit circle hexagon and the uniform three by three matrix.
+
+The previous statement reader answered 0/30. The new reader answered
+24/30 with native replay and no proofs at zero work. Cycle products
+and fourth powers for sizes nine through eleven were represented
+correctly but had no certified bound, even with 100 billion work.
+They remain in the output as `larger_sums`.
+
+Across seven runs of the 24 successful controls repeated ten times
+in release mode, median statement time rose from 8.0 to 103.8 ms
+including proofs. The same compiled requests took 86.1 and 86.6 ms
+with identical replies.
+
 ## Can binary tables express relations, compositions and synchronous updates?
 
 ```sh

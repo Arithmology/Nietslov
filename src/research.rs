@@ -327,6 +327,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::polynomial_curves),
     },
     Experiment {
+        name: "indexed-sums",
+        title: "Which indexed sums admit certified extrema?",
+        requires: &[],
+        native: Some(experiments::indexed_sums),
+    },
+    Experiment {
         name: "coefficient-statements",
         title: "Which coefficients follow from the equations at zero?",
         requires: &[],

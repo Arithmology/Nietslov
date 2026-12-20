@@ -718,6 +718,36 @@ the original text to the general reader. Real models with single-letter
 variables, equations and explicit exclusions of zero can also use quotient
 proofs. All denominator checks remain in force.
 
+### Indexed real sums
+
+For a cyclic convention include the modulus in each shifted index.
+Comparison filters quantify only the specified pairs.
+
+```yaml
+version: 1
+unknowns:
+  w: {type: function, from: "0..4", to: positive}
+goal:
+  minimum: "sum(i in 0..4:w(i)/(w((i+1)%5)+w((i+2)%5)))"
+```
+
+A sum of ratios can use exact product equations when each numerator
+and each term in each denominator is strictly positive by declaration.
+Nonnegative coordinates alone do not justify this step. Long sums of
+products or powers can use shared definitions to limit expression depth.
+For example, `sum(i in 0..4,j in 0..4 where i<j:(w(i)-w(j))^2)`
+uses each unordered pair once.
+
+`permanent(T)` sums the products of entries over column permutations
+of a square matrix of order 1 through 6. The statement reader also
+recognizes totals for all rows and columns. For freely selectable sites
+on a unit sphere, explicitly allowing coincident inactive sites permits
+a binary activity variable to control each pairwise separation.
+
+```sh
+nietslov describe manifest | jq '.permanent_example' | nietslov agent
+```
+
 ### Matrices and their observations
 
 ```yaml

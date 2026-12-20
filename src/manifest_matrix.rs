@@ -290,6 +290,16 @@ impl Compiler {
         if n != m {
             return Err(SHAPE.into());
         }
+        if id == "permanent" {
+            if n > 6 {
+                return Err(LIMIT.into());
+            }
+            // Each entry occurs in precisely (n-1)! products.
+            self.charge((1..n).product::<usize>() * cost(&a))?;
+            let mut terms = vec![];
+            products(&a, &mut (0..n).collect::<Vec<_>>(), 0, &mut terms);
+            return self.block_sum(&terms);
+        }
         if id == "det" {
             // Finite filters accept scalar arithmetic on entries.
             if (self.finite || self.matrix_image) && n == 2 {
@@ -319,4 +329,23 @@ impl Compiler {
 }
 fn cost(a: &Grid) -> usize {
     a.iter().flatten().map(|x| x.len() + 1).sum()
+}
+
+fn products(a: &Grid, columns: &mut [usize], row: usize, out: &mut Vec<String>) {
+    if row == a.len() {
+        out.push(
+            columns
+                .iter()
+                .enumerate()
+                .map(|(i, &j)| a[i][j].as_str())
+                .collect::<Vec<_>>()
+                .join("*"),
+        );
+        return;
+    }
+    for j in row..a.len() {
+        columns.swap(row, j);
+        products(a, columns, row + 1, out);
+        columns.swap(row, j);
+    }
 }

@@ -33,6 +33,8 @@ const FUNCTIONS: &[&str] = &[
 struct Compiler {
     definitions: Vec<String>,
     share_entries: bool,
+    positive: IndexSet<String>,
+    interaction: Option<String>,
     finite: bool,
     matrix_image: bool,
     matrix_equations: bool,
@@ -537,6 +539,19 @@ impl Compiler {
                 Domain::Named(s) if TYPES.contains(&s.as_str()) => s.clone(),
                 Domain::Named(s) => self.domain(s)?,
             };
+            if domain == "positive" {
+                self.positive.extend(names.iter().cloned());
+            }
+            // In a single real family, sums of interactions between
+            // coordinates can grow quadratically. Keep linear totals,
+            // moments and scalar substitutions on their original path.
+            if d.unknowns.len() == 1
+                && matches!(d.goal, Goal::Minimum(_) | Goal::Maximum(_))
+                && matches!(x, Unknown::Object(Object::Function { .. }))
+                && matches!(domain.as_str(), "real" | "positive" | "nonnegative")
+            {
+                self.interaction = Some(format!("{id}("));
+            }
             let bounded = !TYPES.contains(&domain.as_str());
             if finite.replace(bounded).is_some_and(|b| b != bounded) {
                 return Err("mixed finite and unbounded domains are unsupported".into());
@@ -588,6 +603,33 @@ impl Compiler {
         Err(LIMIT.into())
     }
 
+    // Keep individual expressions within the model parser's depth bound.
+    // These are exact definitions, never additional degrees of freedom.
+    fn block_sum(&mut self, terms: &[String]) -> Result<String> {
+        if terms.len() <= 6 || !self.share_entries {
+            return Ok(format!("({})", terms.join("+")));
+        }
+        let mut blocks = Vec::new();
+        for group in terms.chunks(6) {
+            let name = self.fresh_name()?;
+            self.definitions
+                .push(format!("let {name}={}", group.join("+")));
+            blocks.push(name);
+        }
+        Ok(format!("({})", blocks.join("+")))
+    }
+
+    // Only lift ratios if every summand of each denominator and every
+    // numerator is a declared strictly positive coordinate.
+    fn positive_ratio<'a>(&self, term: &'a str) -> Option<(&'a str, &'a str)> {
+        let (x, d) = term.split_once('/')?;
+        let (inner, "") = call(d).ok()? else {
+            return None;
+        };
+        (self.positive.contains(x) && inner.split('+').all(|v| self.positive.contains(v)))
+            .then_some((x, d))
+    }
+
     // Only at the outside of a continuous extremum can a bound replace
     // the inner min/max. Keep all restrictions on the original coordinates.
     fn target(
@@ -598,6 +640,31 @@ impl Compiler {
         maximum: bool,
         finite: bool,
     ) -> Result<String> {
+        if !self.positive.is_empty() && s.contains('/') {
+            if let Some((body, "")) = s
+                .trim()
+                .strip_prefix("sum")
+                .and_then(|tail| call(tail).ok())
+            {
+                if let Some(terms) = self.aggregate(body, 1)? {
+                    let Some(pairs) = terms
+                        .iter()
+                        .map(|t| self.positive_ratio(t))
+                        .collect::<Option<Vec<_>>>()
+                    else {
+                        return self.indexed_sum(body, terms);
+                    };
+                    let mut names = vec![];
+                    for (x, d) in pairs {
+                        let u = self.fresh_name()?;
+                        facts.push(format!("{u}*{d}={x}"));
+                        names.push(u);
+                    }
+                    rows.push(format!("positive {}", names.join(",")));
+                    return Ok(names.join("+"));
+                }
+            }
+        }
         let name = if maximum { "min" } else { "max" };
         if let Some(tail) = s
             .trim()
@@ -665,6 +732,23 @@ impl Compiler {
         }
         Ok(expression)
     }
+    fn indexed_sum(&mut self, body: &str, terms: Vec<String>) -> Result<String> {
+        let block = terms.len() > 6
+            && self
+                .interaction
+                .as_ref()
+                .is_some_and(|pattern| body.matches(pattern).nth(1).is_some());
+        let terms = terms
+            .into_iter()
+            .map(|t| format!("({t})"))
+            .collect::<Vec<_>>();
+        if block {
+            self.block_sum(&terms)
+        } else {
+            Ok(format!("({})", terms.join("+")))
+        }
+    }
+
     fn function(&mut self, id: &str, body: &str, depth: usize) -> Result<String> {
         if self.complete_sequence.as_deref() == Some(body.trim())
             && matches!(
@@ -690,18 +774,21 @@ impl Compiler {
         }
         if matches!(id, "sum" | "product") {
             if let Some(terms) = self.aggregate(body, depth)? {
+                if id == "sum" {
+                    return self.indexed_sum(body, terms);
+                }
                 return Ok(format!(
                     "({})",
                     terms
                         .into_iter()
                         .map(|t| format!("({t})"))
                         .collect::<Vec<_>>()
-                        .join(if id == "sum" { "+" } else { "*" })
+                        .join("*")
                 ));
             }
         }
         if !self.matrices.is_empty()
-            && matches!(id, "trace" | "det" | "frobenius2")
+            && matches!(id, "trace" | "det" | "frobenius2" | "permanent")
             && !self.names.contains(id)
         {
             return self.matrix_expression(id, body);
