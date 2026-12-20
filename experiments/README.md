@@ -1,5 +1,23 @@
 # Learning from observations
 
+## What do metric data determine about a figure?
+
+```sh
+nietslov run metric-data --output figures
+```
+
+No external dependencies. Scale a right triangle, equal-area box
+constraints, two points on a tangent circle, two disks, a rectangle
+and a pair of triangle centers. Independent controls use side sums,
+AM-GM, reflection, diameters and diagonal or edge midpoints.
+
+All 42 responses agreed with their controls and replayed natively.
+No proof was produced at zero work. The previous statement reader
+answered none. Across seven release runs of 420 JSONL requests, median
+statement time rose from 11.2 to 74.0 ms including solving and proof
+construction. Identical compiled inputs returned identical evidence.
+Their median time increased from 58.4 to 62.6 ms during concurrent work.
+
 ## Which assignments obey the local constraints on a labeled graph?
 
 ```sh

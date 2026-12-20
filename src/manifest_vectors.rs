@@ -78,6 +78,17 @@ impl Compiler {
                     .collect::<Vec<_>>()
                     .join("+")
             }
+            ("orient", [p, q, r]) => {
+                let mut planar = |s: &str| -> Result<[String; 2]> {
+                    self.vector(s, depth)?
+                        .try_into()
+                        .map_err(|_| "orientation requires two dimensions".into())
+                };
+                let [a, b] = planar(p)?;
+                let [c, d] = planar(q)?;
+                let [e, f] = planar(r)?;
+                format!("({c}-{a})*({f}-{b})-({e}-{a})*({d}-{b})")
+            }
             ("dot" | "distance2" | "inverse_distance", [x, y]) => {
                 let xs = self.vector(x, depth)?;
                 let ys = self.vector(y, depth)?;

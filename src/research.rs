@@ -291,6 +291,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::observation_tables),
     },
     Experiment {
+        name: "metric-data",
+        title: "What do metric data determine about a figure?",
+        requires: &[],
+        native: Some(experiments::metric_data),
+    },
+    Experiment {
         name: "coefficient-statements",
         title: "Which coefficients follow from the equations at zero?",
         requires: &[],
