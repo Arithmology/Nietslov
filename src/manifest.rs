@@ -17,6 +17,24 @@ pub const SCHEMA: &str = "nietslov/manifest/v1";
 const MAX_BYTES: usize = 2_097_152;
 type Names<T> = IndexMap<String, T>;
 
+// Iterate increasing k-tuples without expanding any powerset.
+fn subsets(n: usize, k: usize, mut visit: impl FnMut(&[usize]) -> Option<()>) -> Option<()> {
+    if k == 0 || k > n {
+        return None;
+    }
+    let mut set = (0..k).collect::<Vec<_>>();
+    loop {
+        visit(&set)?;
+        let Some(i) = (0..k).rev().find(|&i| set[i] < n - k + i) else {
+            return Some(());
+        };
+        set[i] += 1;
+        for j in i + 1..k {
+            set[j] = set[j - 1] + 1;
+        }
+    }
+}
+
 /// One of two disjoint inputs. Prose is the entire problem in the first
 /// form and retained solely for comparison in the second.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]

@@ -315,6 +315,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::polynomial_observations),
     },
     Experiment {
+        name: "matrix-relations",
+        title: "What do matrix relations and rank conditions determine?",
+        requires: &[],
+        native: Some(experiments::matrix_relations),
+    },
+    Experiment {
         name: "coefficient-statements",
         title: "Which coefficients follow from the equations at zero?",
         requires: &[],

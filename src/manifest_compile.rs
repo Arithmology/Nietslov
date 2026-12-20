@@ -34,6 +34,8 @@ struct Compiler {
     definitions: Vec<String>,
     share_entries: bool,
     finite: bool,
+    matrix_image: bool,
+    matrix_equations: bool,
     symmetric: IndexSet<String>,
     matrices: Names<matrix::Grid>,
     auxiliary: Vec<(String, String)>,
@@ -339,7 +341,12 @@ impl Compiler {
             && d.unknowns
                 .values()
                 .all(|u| matches!(u,Unknown::Scalar(Domain::Named(t)) if t=="rational"));
-        // The integer equation reader has single-letter coordinates.
+        // The image and integer equation readers use single-letter coordinates.
+        self.matrix_image = matches!(d.goal, Goal::Image(_))
+            && d.unknowns.values().all(|u|matches!(u, Unknown::Object(Object::Matrix{domain:Domain::Named(t),..})|Unknown::Scalar(Domain::Named(t)) if t=="real"))
+            && d.unknowns
+                .values()
+                .any(|u| matches!(u, Unknown::Object(Object::Matrix { .. })));
         let mut letters = ('a'..='z').filter(|&x| x != 'i');
         for (id, x) in &d.unknowns {
             let real;
@@ -488,7 +495,12 @@ impl Compiler {
                     cells.insert(point, shared);
                     continue;
                 }
-                let key = if matches!(d.goal, Goal::Count(_))
+                let key = if self.matrix_image && !point.is_empty() {
+                    letters
+                        .find(|x| !self.names.contains(&x.to_string()))
+                        .ok_or(LIMIT)?
+                        .to_string()
+                } else if matches!(d.goal, Goal::Count(_))
                     && matches!(dom,Domain::Named(s) if TYPES.contains(&s.as_str()))
                 {
                     letters.next().ok_or(LIMIT)?.to_string()
@@ -992,6 +1004,18 @@ impl Compiler {
                 return Ok(tests);
             }
         }
+        if !self.matrices.is_empty() {
+            if let Some((id, _)) = s.split_once('(') {
+                let id = id.trim();
+                if matches!(id, "minors_zero" | "matrix_equal") && !self.names.contains(id) {
+                    let (body, rest) = call(s[id.len()..].trim_start())?;
+                    if !rest.is_empty() {
+                        return Err("unexpected matrix condition suffix".into());
+                    }
+                    return self.matrix_condition(id, body);
+                }
+            }
+        }
         let (a, op, b) = comparison(s).ok_or("expected a comparison")?;
         Ok(vec![format!(
             "{}{op}{}",
@@ -1243,7 +1267,7 @@ pub(super) fn declaration(d: &Declaration) -> Result<String> {
             };
             format!("Count {} over {domain} integers", equations(&c)?)
         }
-        Goal::Image(s) if all("real") || all("rational") => {
+        Goal::Image(s) if all("real") || all("rational") || c.matrix_image => {
             format!("Image {} given {}", c.expr(s, 0)?, equations(&c)?)
         }
         Goal::Solve(x) if named(x) && all("real") => {
