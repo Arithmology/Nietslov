@@ -4,6 +4,8 @@
 use super::{model, theory, Expr, Goal, Problem, LIMIT};
 #[path = "goal_cover.rs"]
 mod cover;
+#[path = "goal_descent.rs"]
+mod descent;
 #[path = "goal_draw.rs"]
 mod draw;
 pub use draw::{
@@ -205,6 +207,7 @@ pub(in crate::goal) enum Plan {
     Axes(Space),
     Sums(prefix::Prefixes),
     Cover(cover::Cover),
+    Descent(descent::Family),
     Draw(draw::Draw),
     Factored(Box<super::factored::Graph>),
 }
@@ -234,6 +237,7 @@ impl Plan {
                 (result, _) => result,
             },
             Self::Cover(c) => c.count(left, usage),
+            Self::Descent(d) => d.count(p, left),
             Self::Draw(s) => s.solve(left, trace, usage),
             Self::Factored(g) => g.solve(p, left, trace, usage),
         }
@@ -244,6 +248,7 @@ impl Plan {
             Self::Axes(s) => s.proof(p, a, work),
             Self::Sums(s) => s.proof(p, a),
             Self::Draw(s) => s.proof(a),
+            Self::Descent(_) => Err("integer descent has no Lean export".into()),
             Self::Cover(_) => Err("exact cover has no Lean export".into()),
             Self::Factored(_) => Err("factored search has no Lean export".into()),
         }
@@ -321,6 +326,8 @@ pub(super) fn read(body: &str) -> Result<Problem> {
     let (fold, query) = observation(goal.trim(), &mut tests)?;
     let mut names = vec![];
     let mut axes = vec![];
+    let mut domains = [""; 8];
+    let mut wide = false;
     let mut rows = vec![];
     for s in facts.split(';').map(str::trim) {
         if let Some(c) = s.strip_prefix("where ") {
@@ -341,12 +348,24 @@ pub(super) fn read(body: &str) -> Result<Problem> {
             rows.push(s.to_string());
             continue;
         };
-        let xs = values(domain.trim())?;
+        let xs = match values(domain.trim()) {
+            Ok(xs) => xs,
+            Err(e)
+                if e == LIMIT && matches!(fold, Fold::Count) && choice == Choice::Independent =>
+            {
+                // Defer this interval without materializing its positions.
+                // The ordinary fold below never sees a deferred axis.
+                wide = true;
+                vec![]
+            }
+            Err(e) => return Err(e),
+        };
         let ids = ids.split(',').map(str::trim).collect::<Vec<_>>();
         if names.len() + ids.len() > 8 {
             return Err(LIMIT.into());
         }
         for (i, &id) in ids.iter().enumerate() {
+            domains[names.len()] = domain.trim();
             names.push(id);
             rows.push(format!("{id}:real"));
             axes.push(Axis {
@@ -368,6 +387,26 @@ pub(super) fn read(body: &str) -> Result<Problem> {
     // A named attribute must be computed from the bound positions. Never
     // assign arbitrary probability mass to an unresolved continuous input.
     let parsed = theory::expand(&rows.join("; "), &names).and_then(|s| model::read(&s));
+    if wide {
+        if !bare || axes.iter().any(|a| a.choice != Choice::Independent) {
+            return Err(LIMIT.into());
+        }
+        let mut p = parsed.map_err(|_| LIMIT)?;
+        if p.vars.len() != names.len() || p.rows.len() != atoms || !p.guards.is_empty() {
+            return Err(LIMIT.into());
+        }
+        let ranges = p
+            .vars
+            .iter()
+            .map(|name| names.iter().position(|v| v == name).map(|i| domains[i]))
+            .collect::<Option<Vec<_>>>()
+            .ok_or(LIMIT)?;
+        p.space = Some(Plan::Descent(
+            descent::Family::compile(&p, &ranges, filters).ok_or(LIMIT)?,
+        ));
+        p.task = Goal::Measure;
+        return Ok(p);
+    }
     let (mut p, deferred) = match parsed {
         Ok(p) => (p, None),
         Err(reason) if bare => {

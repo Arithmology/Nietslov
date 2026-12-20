@@ -321,6 +321,8 @@ mod sum_streams;
 mod target_reductions;
 #[path = "transfer.rs"]
 mod transfer;
+#[path = "vieta_descent.rs"]
+mod vieta_descent;
 pub use absence::absence;
 pub use affine_witnesses::study as affine_witnesses;
 pub use arithmetic::arithmetic;
@@ -401,6 +403,7 @@ pub use statement_recovery::study as statement_recovery;
 pub use sum_streams::study as sum_streams;
 pub use target_reductions::study as target_reductions;
 pub use transfer::transfer;
+pub use vieta_descent::study as vieta_descent;
 
 fn q(i: i32) -> Rational {
     Rational::from_integer(i.into())

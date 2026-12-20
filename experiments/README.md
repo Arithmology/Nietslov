@@ -1,5 +1,35 @@
 # Learning from observations
 
+## Can descending one coordinate count a finite integer variety?
+
+```sh
+nietslov run vieta-descent --output descent
+```
+
+The [study](vieta_descent.rs) compares search on sorted solutions with
+direct enumeration of labeled tuples in three to seven dimensions.
+It varies the product coefficient, imposes asymmetric ranges, and
+compares unrestricted, ordered and unequal coordinates. All 90
+counts matched. Each certificate replayed and each interrupted
+search stopped without an answer.
+
+Release comparison against `b90bf77` at the default budget. Median
+times include startup across five alternating batches after warmup.
+
+| Requests | Answered | Total work | Median ms |
+| --- | ---: | ---: | ---: |
+| 90 direct controls | 52 → 90 | 753,603 → 10,527 | 74.6 → 23.5 |
+| 240 reordered and rescaled cases | 85 → 240 | 639,167 → 10,182 | 92.3 → 37.1 |
+
+The second control independently enumerates the short ranges and
+solves a single quadratic for the remaining coordinate. It includes
+disjunctions, unequal lower bounds and up to eight coordinates.
+The first prototype recognized only 92 of these 240 because it
+required declaration order to match polynomial order. Matching range
+endpoints by variable name recovered the others. All previously
+answered counts were unchanged. Native replay rejected all 330
+altered counts.
+
 ## Can adjacent fractions bound an unbounded integer search?
 
 ```sh

@@ -725,6 +725,40 @@ at a time using the original intervals and domain entries. The exporter
 requires each retained prefix to have a conservative range spanning
 at most 16 integers. This limits proof size independently of search.
 
+#### Positive integer ranges and Vieta descent
+
+```sh
+nietslov construct '{"problem":"Space a,b,c in 1..96; where a^2+b^2+c^2=3*a*b*c; count"}'
+```
+
+A `count` over three through eight independent positive integer ranges
+can exceed 64 entries per range when a mandatory equality reduces to
+the Markov–Hurwitz equation ∑ xᵢ² = k ∏ xᵢ with k a positive integer.
+The example counts 34 labeled triples. Adding `a<=b & b<=c` leaves
+seven. Endpoints are signed 32-bit integers. All other filters are
+checked on the labeled solutions. An equality inside a disjunction
+alone cannot generate the search. Ordinary input and model limits apply.
+
+Sort a solution and call its last two coordinates y ≤ z. For each
+coordinate t, replacing it by the sum of all other squares divided
+by t gives the other positive integer root of its quadratic. Replacing
+a nonmaximum strictly exceeds the maximum. Only a unique maximum can
+decrease. Thus each sorted nonminimal tuple has exactly one smaller
+parent. Repeated coordinates generate the same child only once.
+
+At a minimal tuple let h be k times the product of the first n−2
+entries and S their square sum. Both roots of
+`t² − hy t + S + y²` must be at least y, with z the smaller one.
+Their sum and product imply h ≥ 3 and (h−2)y² ≤ S ≤ (n−2)y².
+This bounds the prefix product and y independently of the input
+ranges. From these finitely many roots, follow increasing replacements
+until the sorted upper bounds exclude the entire branch. Lower bounds
+and other filters affect only the final labelings.
+
+Work charges prefix visits, candidate y values, sorted tuples and
+partial labelings. Native verification recomputes the count. There is
+no Lean export for this reduction.
+
 #### Exact covers
 
 A binary position can represent a choice that meets several requirements.
