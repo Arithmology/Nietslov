@@ -1,5 +1,30 @@
 # Learning from observations
 
+## Can a generated family reuse an existing finite search?
+
+```sh
+nietslov run finite-families --output families
+```
+
+No external dependencies. Twelve questions compare statement intake with
+independent controls. Enumerate subsets and triples, compare commuting
+permutations directly, and explore graphs by walking edges. For repeated
+labels enumerate physical draws or weight subsets of positions by the
+number of ways to fill them. On the small board, a straight tromino
+leaves a straight row which the bent piece cannot fill.
+
+The previous release answered 0/12 from the statements. All 12 now agree
+with the controls and replay natively. Zero work gives no proofs.
+Over nine alternating release batches of 120 JSONL requests, median
+statement time rose from 7.44 to 30.08 ms including search. Submitting
+the same compiled problems took 25.04 and 25.24 ms respectively and
+produced byte-identical replies.
+
+For long frequency sums, a chain of running totals let the engine merge
+equivalent partial samples. Independent blocks left more live counts
+and exhausted the table budget on cases the chain could complete.
+Repeated references to the same family and label share their definition.
+
 ## Which finite observations determine a conditional statistic?
 
 ```sh

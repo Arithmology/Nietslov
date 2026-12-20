@@ -161,6 +161,65 @@ fn tickets(head: &str, rest: &str) -> Option<Declaration> {
     Some(sample.declaration(constraints, goal))
 }
 
+// Equal physical labels have unequal probability when their copies
+// differ in number. Keep those copies as separate draw positions.
+pub(super) fn matching(head: &str, rest: &str) -> Option<Declaration> {
+    let (i, head) = head.split_once(" tokens marked ")?;
+    if i.len() != 1 || !i.as_bytes()[0].is_ascii_alphabetic() {
+        return None;
+    }
+    let range = head.strip_prefix(&format!("{i} for {i}=1,"))?;
+    let labels = read::number(
+        range
+            .strip_prefix("2,")
+            .unwrap_or(range)
+            .strip_prefix("...,")?,
+    )?;
+    let (draws, q) = rest
+        .strip_prefix("draw ")?
+        .split_once(" times uniformly with replacement. given ")?;
+    let (appeared, q) = q.split_once(" labels appeared, what is the probability that ")?;
+    let appeared = match appeared {
+        "both" => 2,
+        _ => read::number(appeared.strip_prefix("all ")?)?,
+    };
+    let (op, pairs) =
+        super::bound(q.strip_suffix(" unordered pairs of draw positions have equal labels")?)?;
+    let count = read::number(draws)?;
+    if labels < 2
+        || labels != appeared
+        || count < labels
+        || count > compile::AXES
+        || labels * count > compile::VALUES
+    {
+        return None;
+    }
+    let domain = Domain::Values(
+        (1..=labels)
+            .flat_map(|i| std::iter::repeat_n(i as i64, i))
+            .collect(),
+    );
+    // Each occupied label with multiplicity m contributes m(m-1)/2.
+    // The total multiplicity equals the number of draws.
+    let mut constraints = Vec::new();
+    let mut squares = Vec::new();
+    for i in 1..=labels {
+        let freq = format!("frequency(x,{i})");
+        constraints.push(Constraint::Formula(format!("{freq}>0")));
+        squares.push(format!("{freq}^2"));
+    }
+    let bound = 2 * i64::from(pairs) + count as i64;
+    let event = format!("{}{op}{bound}", squares.join("+"));
+    Some(
+        Sample {
+            count,
+            domain,
+            sampling: None,
+        }
+        .declaration(constraints, Goal::Probability(event)),
+    )
+}
+
 pub(super) fn infer(head: &str, rest: &str) -> Option<Declaration> {
     if let Some(groups) = head.strip_prefix("an urn has ") {
         urn(groups, &rest.to_ascii_lowercase())

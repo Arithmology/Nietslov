@@ -374,6 +374,9 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
     let Some(sample) = sample(head) else {
         // Keep the case of sorted labels and their later references.
         let (original, query) = normalized.split_once(". ")?;
+        if let Some(labels) = read::prefix(original, &["a bag contains "]) {
+            return population::matching(labels, rest);
+        }
         return population::infer(head, query)
             .or_else(|| words::infer(head, rest))
             .or_else(|| named::infer(original, query));

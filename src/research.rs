@@ -441,6 +441,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::finite_transitions),
     },
     Experiment {
+        name: "finite-families",
+        title: "Which finite structures can be counted through incidence and composition?",
+        requires: &[],
+        native: Some(experiments::finite_families),
+    },
+    Experiment {
         name: "neighbor-statistics",
         title: "Which assignments obey the local constraints on a labeled graph?",
         requires: &[],

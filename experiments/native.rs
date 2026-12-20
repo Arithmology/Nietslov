@@ -283,6 +283,8 @@ mod expression_closure;
 mod factored_search;
 #[path = "finite_expressions.rs"]
 mod finite_expressions;
+#[path = "finite_families.rs"]
+mod finite_families;
 #[path = "finite_frontiers.rs"]
 mod finite_frontiers;
 #[path = "finite_goals.rs"]
@@ -502,6 +504,7 @@ pub use exploration::exploration;
 pub use expression_closure::study as expression_closure;
 pub use factored_search::study as factored_search;
 pub use finite_expressions::study as finite_expressions;
+pub use finite_families::study as finite_families;
 pub use finite_frontiers::study as finite_frontiers;
 pub use finite_goals::study as finite_goals;
 pub use finite_moments::study as finite_moments;

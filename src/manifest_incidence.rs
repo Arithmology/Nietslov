@@ -2,6 +2,9 @@
 //! contributes once to every requirement it meets.
 use super::*;
 
+#[path = "manifest_families.rs"]
+mod families;
+
 fn sum(items: impl IntoIterator<Item = String>) -> String {
     items.into_iter().collect::<Vec<_>>().join("+")
 }
@@ -347,6 +350,9 @@ fn family(s: &str) -> Option<Declaration> {
 }
 
 pub(super) fn infer(s: &str) -> Option<Declaration> {
+    if let Some(d) = families::infer(s) {
+        return Some(d);
+    }
     if let Some(s) = prefix(s, &["how many "]) {
         if let Some((size, rest)) = s.split_once(" arrays use each of the integers ") {
             return equal_lines(size, rest);
