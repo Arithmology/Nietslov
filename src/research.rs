@@ -237,6 +237,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::simplex_bounds),
     },
     Experiment {
+        name: "exact-covers",
+        title: "Which requirements remain after a selection?",
+        requires: &[],
+        native: Some(experiments::exact_covers),
+    },
+    Experiment {
         name: "finite-orders",
         title: "Can incidences and costs reveal the objects being ordered?",
         requires: &[],

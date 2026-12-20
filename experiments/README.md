@@ -1,5 +1,35 @@
 # Learning from observations
 
+## Can remaining requirements determine the count?
+
+```sh
+nietslov run exact-covers --output covers
+```
+
+The [study](exact_covers.rs) counts pairings with four or five copies of
+each choice. Two independent bipartite components give a squared factorial
+control. Complete graphs on even and odd numbers of vertices give a
+double factorial control and zero respectively. Each pair contributes
+its own choice of copy. All 30 answers matched and replayed natively.
+The study also checks interrupted search and exhausted table space.
+
+Release comparison against `22e95df` used 10 million work units per
+request and the default table budget. Times include startup and are
+medians of five alternating study runs and three extra batches after
+warmup. The previous release declined every study input at its size limit.
+
+| Requests | Answered | Total work | Peak retained bytes | Median ms |
+| --- | ---: | ---: | ---: | ---: |
+| 30 study questions | 0 → 30 | 0 → 17,445,318 | 0 → 3,199,440 | 7.5 → 73.0 |
+| 27 grid and pairing requests | 22 → 27 | 6,408,600 → 7,748,890 | 33,551,076 → 33,551,076 | 636.4 → 632.6 |
+
+An earlier prototype took precedence over existing folds and solved
+only 25 of the 27 requests. Keeping the original folds first preserved
+every previous answer and its resource report. A separate subset
+calculation checked 160 systems with repeated choices, unused positions
+and inconsistent requirements. All matched and all 160 altered counts
+failed native verification.
+
 ## Can incidence reveal a hidden order?
 
 ```sh

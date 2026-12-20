@@ -1,20 +1,11 @@
 //! Recover a permutation from incidence alone. A path through all
 //! vertices and a transitive orientation have the same prefix operation.
 use super::{Answer, Domain, Goal, Graph, ResourceUsage, Result, EXHAUSTED, OVERFLOW};
+use crate::goal::bits;
 use num_traits::ToPrimitive;
 use std::collections::BTreeSet;
 
 type Mask = u128;
-fn bits(mut mask: Mask) -> impl Iterator<Item = usize> {
-    std::iter::from_fn(move || {
-        if mask == 0 {
-            return None;
-        }
-        let i = mask.trailing_zeros() as usize;
-        mask &= mask - 1;
-        Some(i)
-    })
-}
 
 pub(super) struct Order {
     costs: Vec<Vec<i128>>,

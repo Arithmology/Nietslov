@@ -201,6 +201,8 @@ mod determinant_bounds;
 mod draw_reductions;
 #[path = "equivalence.rs"]
 mod equivalence;
+#[path = "exact_covers.rs"]
+mod exact_covers;
 #[path = "exact_observations.rs"]
 mod exact_observations;
 #[path = "exact_scalars.rs"]
@@ -335,6 +337,7 @@ pub use definition_closure::study as definition_closure;
 pub use determinant_bounds::study as determinant_bounds;
 pub use draw_reductions::study as draw_reductions;
 pub use equivalence::study as equivalence;
+pub use exact_covers::study as exact_covers;
 pub use exact_observations::study as exact_observations;
 pub use exact_scalars::study as exact_scalars;
 pub use exploration::exploration;

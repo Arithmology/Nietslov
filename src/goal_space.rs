@@ -2,6 +2,8 @@
 //! that leave identical coefficient vectors and available positions have
 //! indistinguishable continuations. Keep their combined multiplicity.
 use super::{model, theory, Expr, Goal, Problem, LIMIT};
+#[path = "goal_cover.rs"]
+mod cover;
 #[path = "goal_draw.rs"]
 mod draw;
 pub use draw::{
@@ -202,14 +204,16 @@ enum Fold {
 pub(in crate::goal) enum Plan {
     Axes(Space),
     Sums(prefix::Prefixes),
+    Cover(cover::Cover),
     Draw(draw::Draw),
     Factored(Box<super::factored::Graph>),
 }
 impl Plan {
     pub(in crate::goal) fn replay_budget(&self) -> usize {
         match self {
-            Self::Draw(_) | Self::Factored(_) => 100_000_000_000u64.min(usize::MAX as u64) as usize,
-            _ => crate::goal::DEFAULT_BUDGET,
+            Self::Axes(_) => crate::goal::DEFAULT_BUDGET,
+            Self::Sums(s) if s.cover.is_none() => crate::goal::DEFAULT_BUDGET,
+            _ => 100_000_000_000u64.min(usize::MAX as u64) as usize,
         }
     }
 
@@ -222,7 +226,14 @@ impl Plan {
     ) -> Result<Answer> {
         match self {
             Self::Axes(s) => s.solve(p, left, trace, usage),
-            Self::Sums(s) => s.solve(left, trace, usage),
+            Self::Sums(s) => match (s.solve(left, trace, usage), &s.cover) {
+                (Err(e), Some(c)) if e == "table budget exhausted" => {
+                    usage.required_table_bytes = None;
+                    c.count(left, usage)
+                }
+                (result, _) => result,
+            },
+            Self::Cover(c) => c.count(left, usage),
             Self::Draw(s) => s.solve(left, trace, usage),
             Self::Factored(g) => g.solve(p, left, trace, usage),
         }
@@ -233,6 +244,7 @@ impl Plan {
             Self::Axes(s) => s.proof(p, a, work),
             Self::Sums(s) => s.proof(p, a),
             Self::Draw(s) => s.proof(a),
+            Self::Cover(_) => Err("exact cover has no Lean export".into()),
             Self::Factored(_) => Err("factored search has no Lean export".into()),
         }
     }
@@ -290,11 +302,15 @@ fn observation(s: &str, tests: &mut Vec<String>) -> Result<(Fold, String)> {
     Ok((fold, body.into()))
 }
 
+pub(super) fn large_cover(body: &str) -> Result<Problem> {
+    prefix::read(body, true)
+}
+
 pub(super) fn extended(body: &str) -> Result<Problem> {
     if body.trim_start().starts_with("draw ") {
         draw::read(body)
     } else {
-        prefix::read(body)
+        prefix::read(body, false)
     }
 }
 

@@ -725,6 +725,30 @@ at a time using the original intervals and domain entries. The exporter
 requires each retained prefix to have a conservative range spanning
 at most 16 integers. This limits proof size independently of search.
 
+#### Exact covers
+
+A binary position can represent a choice that meets several requirements.
+For example, in `Space a,b,c in 0..1; where a+b=1 & b+c=1; count`
+one may choose `b` alone or both `a` and `c`. When each distinct sum
+requires exactly one selection, the input can contain up to 4,096 binary
+positions, 128 distinct sums, 512 comparisons and 2 MiB of text. The same
+sum can have separate upper and lower bounds meeting at one. A name may
+occur only once per sum. Each domain contains zero and one exactly once.
+
+The solver groups choices covering the same requirements and retains
+their multiplicity. It factors disconnected groups and doubles the
+count for each unused position. Within a group it picks the uncovered
+requirement with the fewest compatible choices and branches on these
+choices. The remaining requirements determine all future choices.
+The table budget covers the incidence lists and up to 262,144 cached
+counts. Work charges visits and scans of candidate choices. Exhaustion
+never returns a partial count.
+
+Existing small folds retain precedence. An eligible prefix fold can
+also use this reduction if its table cannot fit. Native verification
+recomputes the count. The dedicated large cover path has no Lean export.
+See the [installed study](../experiments/exact_covers.rs).
+
 #### Balanced draws
 
 ```sh

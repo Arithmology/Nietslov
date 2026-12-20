@@ -632,8 +632,11 @@ pub(super) fn prepare(text: &str, deferred: &mut Deferred) -> Result<Problem> {
 
 fn ordinary(text: &str, deferred: &mut Deferred) -> Result<Problem> {
     if text.len() > 1024 {
-        if text.len() <= 16384 {
+        if text.len() <= 2_097_152 {
             if let Some(body) = text.trim().strip_prefix("Space ") {
+                if text.len() > 16384 {
+                    return space::large_cover(body).map_err(|_| LIMIT.into());
+                }
                 return space::extended(body).map_err(|_| LIMIT.into());
             }
         }
