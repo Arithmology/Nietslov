@@ -80,6 +80,7 @@ pub enum ProjectionBound {
     SignChanges,
     Quartic,
     DiophantineTriple,
+    SquareSum,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -96,6 +97,9 @@ pub enum BoundIdentity {
     BalancedProduct,
     FiniteImage,
     Mediants,
+    Support {
+        fourth_powers: bool,
+    },
     CompleteProjection {
         rule: ProjectionBound,
         axis: usize,
