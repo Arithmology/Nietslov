@@ -28,10 +28,13 @@ mod finite;
 #[path = "goal_input.rs"]
 mod input;
 pub(crate) use input::parts;
+#[path = "goal_operator.rs"]
+mod identities;
 #[path = "goal_projection.rs"]
 mod projection;
 #[path = "goal_square_forms.rs"]
 mod square_forms;
+pub(crate) use identities::{coefficients as operator_coefficients, request as operator_request};
 pub use projection::{Projection, QuadraticWitness};
 #[path = "goal_resources.rs"]
 mod resources;
@@ -136,6 +139,12 @@ pub enum BoundIdentity {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Answer {
+    PolynomialIdentity {
+        value: String,
+        coefficients: Vec<String>,
+        order: usize,
+        weights: Vec<String>,
+    },
     Value {
         value: String,
     },
@@ -330,7 +339,7 @@ pub struct ReductionSearch {
     pub counterexample: Option<Counterexample>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Default, Serialize)]
 pub struct Discovery {
     /// A one-sided deduction when the original question remains open.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -704,6 +713,9 @@ pub fn discover_with_resources(problem: &str, limits: Resources) -> Discovery {
 }
 
 fn automatic(problem: &str, usage: &mut ResourceUsage) -> Discovery {
+    if let Some(result) = identities::discover(problem, usage.limits.work) {
+        return result;
+    }
     let mut result = search_all(problem, usage);
     // Keep existing dense proofs. An unresolved small model may have
     // lost its pair structure when the polynomial reader expanded it.
@@ -933,6 +945,9 @@ fn search(
 
 /// Run the original solver without searching for intermediate observations.
 pub fn discover_direct(problem: &str, budget: usize) -> Discovery {
+    if let Some(result) = identities::discover(problem, budget) {
+        return result;
+    }
     direct_search(
         problem,
         &mut input::parse(problem),
@@ -943,7 +958,9 @@ pub fn discover_direct(problem: &str, budget: usize) -> Discovery {
 
 pub fn discover_direct_with_resources(problem: &str, limits: Resources) -> Discovery {
     let mut usage = ResourceUsage::new(limits);
-    let mut result = direct_search(problem, &mut input::parse(problem), limits.work, &mut usage);
+    let mut result = identities::discover(problem, limits.work).unwrap_or_else(|| {
+        direct_search(problem, &mut input::parse(problem), limits.work, &mut usage)
+    });
     result.resources = Some(usage);
     result
 }
@@ -954,21 +971,7 @@ fn direct_search(
     initial: usize,
     usage: &mut ResourceUsage,
 ) -> Discovery {
-    let mut result = Discovery {
-        partial: None,
-        reduction_search: None,
-        resources: None,
-        factorization: None,
-        goal: None,
-        interpretation: None,
-        clauses: vec![],
-        unit: None,
-        work: 0,
-        trials: vec![],
-        root_search: None,
-        reason: None,
-        certificate: None,
-    };
+    let mut result = Discovery::default();
     let p = match parsed {
         Ok(p) => p,
         Err(e) => {
@@ -1526,6 +1529,9 @@ impl Certificate {
     }
 
     fn replay(&self, limits: Option<Resources>) -> Result<()> {
+        if let Some(c) = self.polynomial_identity()? {
+            return c.check_budget(limits.unwrap_or_default().work);
+        }
         if let Some(proof) = &self.composition {
             return self
                 .composed(proof, false, limits.unwrap_or_default().work)
@@ -1566,6 +1572,9 @@ impl Certificate {
 
     fn export(&self, limits: Option<Resources>) -> Result<String> {
         let work = limits.unwrap_or_default().work;
+        if let Some(c) = self.polynomial_identity()? {
+            return c.lean_with_budget(work);
+        }
         if let Some(proof) = &self.composition {
             return self.composed(proof, true, work);
         }
@@ -1602,6 +1611,9 @@ impl Certificate {
         };
         let mut proof = "grind".to_string();
         let rhs = match &self.answer {
+            Answer::PolynomialIdentity { .. } => {
+                return Err("unexpected polynomial identity".into())
+            }
             Answer::QuadraticBranches { .. }
             | Answer::NestedPreimages { .. }
             | Answer::RadicalPairs { .. } => return roots::branch_proof(&p, &self.answer),

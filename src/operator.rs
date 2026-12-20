@@ -122,6 +122,10 @@ struct System {
 }
 
 impl System {
+    fn work(&self, n: usize) -> usize {
+        (n * (self.rows.len() + n + 1)).max(1)
+    }
+
     fn live(&self) -> Vec<usize> {
         (0..self.query.len())
             .filter(|&j| !self.query[j].is_zero() || self.rows.iter().any(|r| !r[j].is_zero()))
@@ -207,7 +211,7 @@ pub fn discover(problem: &Problem, budget: usize) -> Result<Discovery> {
     }
     let m = s.rows.len();
     // Even the empty factorization has to establish a zero observation.
-    let work = (n * (m + n + 1)).max(1);
+    let work = s.work(n);
     if work > budget {
         return unknown(0, "budget exhausted");
     }
@@ -277,11 +281,18 @@ pub fn discover(problem: &Problem, budget: usize) -> Result<Discovery> {
 impl Certificate {
     /// Check a witness and a spanning identity without factoring or searching.
     pub fn verify(&self) -> bool {
-        self.check().is_ok()
+        self.check(usize::MAX).is_ok()
     }
 
-    fn check(&self) -> Result<System> {
+    pub(crate) fn check_budget(&self, budget: usize) -> Result<()> {
+        self.check(budget).map(drop)
+    }
+
+    fn check(&self, budget: usize) -> Result<System> {
         let s = self.problem.compile()?.ok_or("missing degree bound")?;
+        if budget != usize::MAX && s.work(s.live().len()) > budget {
+            return Err("budget exhausted".into());
+        }
         if self.schema != SCHEMA
             || self.order != s.order
             || self.weights.len() != s.rows.len()
@@ -336,7 +347,11 @@ impl Certificate {
     /// Prove existence and a common observation over all finitely supported
     /// Taylor sequences. The proof recomputes each row from the original terms.
     pub fn lean_source(&self) -> Result<String> {
-        let s = self.check()?;
+        self.lean_with_budget(usize::MAX)
+    }
+
+    pub(crate) fn lean_with_budget(&self, budget: usize) -> Result<String> {
+        let s = self.check(budget)?;
         let n = s.query.len();
         let k = self.order;
         let b = n - k;

@@ -291,6 +291,8 @@ mod gram_volumes;
 mod hidden_relations;
 #[path = "histories.rs"]
 mod histories;
+#[path = "identity_statements.rs"]
+mod identity_statements;
 #[path = "implications.rs"]
 mod implications;
 #[path = "implicit_quantities.rs"]
@@ -458,6 +460,7 @@ pub use gram_projections::study as gram_projections;
 pub use gram_volumes::study as gram_volumes;
 pub use hidden_relations::study as hidden_relations;
 pub use histories::histories;
+pub use identity_statements::study as identity_statements;
 pub use implications::implications;
 pub use implicit_quantities::study as implicit_quantities;
 pub use induction::induction;

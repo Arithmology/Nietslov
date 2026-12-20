@@ -556,7 +556,39 @@ Lean export for these Gram certificates is unavailable.
 
 ### Functions and sequences
 
-For an unknown univariate polynomial declare the coefficient field and
+When the question gives an identity for every rational argument, omit
+the degree. For example, submit the original statement or its equations.
+
+```yaml
+version: 1
+statement: "A rational polynomial f satisfies f(x+1)-f(x)=2x+1 and f(0)=3. Find f(5/2)."
+```
+
+```yaml
+version: 1
+unknowns:
+  f: {type: polynomial, field: rational}
+constraints:
+  - {forall: {x: rational}, require: "f(x+1)-f(x)=2*x+1"}
+  - "f(0)=3"
+goal: {find: "f(5/2)"}
+```
+
+Both give 37/4. Use one rational polynomial and one unfiltered identity.
+The left side is a sum of rational multiples of calls at shifted arguments,
+including ordinary derivatives such as `f''(x-1/2)`. The right side is a
+polynomial in the bound argument. Extra conditions and the requested
+expression use calls at rational points. A missing degree bound, inconsistent
+conditions or a varying answer leaves the question open.
+
+The compiled goal is `Polynomial operator ` followed by the JSON
+[operator problem](#unknown-polynomial-functions), with the same limits.
+The `polynomial_identity` answer includes a witness, inferred order and
+weights for the observation. Native and Lean replay check the same proof.
+Try `nietslov describe manifest | jq '.identity_example' | nietslov agent`
+or `nietslov run identity-statements --output identities`.
+
+For a polynomial with a stated degree, declare the coefficient field and
 exactly one of `degree` and `max_degree`. Both accept integers from 0 to 7.
 A polynomial over `real` or `rational` supports value observations, including
 nested calls and ordinary derivatives written with primes. Determination

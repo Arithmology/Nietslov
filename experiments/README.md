@@ -1,5 +1,27 @@
 # Learning from observations
 
+## Can a polynomial identity supply its own degree bound?
+
+```sh
+nietslov run identity-statements --output identities
+```
+
+No external dependencies. Vary a shift and two coefficients of a hidden
+quadratic. Compare its independently evaluated observations with questions
+giving only a forward difference, centered second difference or mixed
+derivative and shift. In twelve cases a free constant cancels from the
+requested difference. The engine gets no degree or coefficients of the
+unknown polynomial. The existing operator solver infers a bound, checks
+consistency and proves which observations are fixed.
+
+Direct text and the preceding manifest reader each answered 0/48.
+All 48 inferred answers matched the controls, replayed natively and
+remained unanswered with zero work. In seven fresh release JSONL processes
+per mode, each repeating all 48 inputs ten times, median statement time
+rose from 17.1 to 46.4 ms including proofs. Precompiled operator requests
+took 37.6 and 33.4 ms respectively. All their answers, witnesses and proofs
+were unchanged. These timings include startup and vary under concurrent load.
+
 ## Do repeated labels preserve conditional probabilities?
 
 ```sh
