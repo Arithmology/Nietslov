@@ -3471,6 +3471,56 @@ An incomplete cover yields no certificate. Native replay regenerates
 the cover, the value and the whole Gram matrix from the original model.
 Lean export is unavailable for this graph.
 
+### Certifying a least-squares matrix fit
+
+```sh
+nietslov describe construct | jq '.rank_approximation_example' | nietslov agent
+nietslov run rank-approximation --output fits
+```
+
+Ask for the minimum of the sum of squared residuals of AB against
+a rectangular integer target T. A and B have independent, unrestricted
+real entries, inner dimension k, and at least two rows of A and two
+columns of B. The advertised rank-one example returns 25.
+
+Each residual is a dot product minus a constant, in either orientation.
+A zero target may be omitted. Within a corner cell the variables of a
+row share an incidence list, as do the variables of a column. Follow
+the pairings across that row and column to order the factors. Require
+distinct coordinates, one occurrence of every cell, and every pairing
+in every cell. These checks cover transposition, renaming and reordered
+terms. An incomplete rectangle or an inconsistent pairing cannot prove
+a bound.
+
+For discovery, pivot on the residual column with greatest squared norm.
+Project that direction out of every column and retain the coefficients.
+Try the transposed problem if necessary. This rational search may miss
+a best fit. The `rank_fit` identity carries the chosen orientation and
+an assignment to the original variables. Replay checks the original
+loss and a global bound independently of pivot selection.
+
+Let G = TTᵀ. A competing product has column space of dimension at
+most k. For the orthogonal projection Q onto that space, its squared
+loss is at least tr(G) − tr(QG). If λ ≥ 0 and R and R + λI − G
+are positive semidefinite, then
+
+    tr(QG) ≤ tr(QR) + λ tr(Q) ≤ tr(R) + kλ.
+
+For a submitted fit Z = AB, a zero loss is already optimal. Otherwise
+require the columns of A to be nonzero and mutually orthogonal. Set
+D = AᵀA and H = BBᵀ. A trial λ uses each diagonal entry minus
+the sum of absolute off-diagonal entries in the same row of HD,
+taking the minimum of these row differences. Exact symmetric
+elimination checks H − λD⁻¹ and R + λI − G, where
+
+    R = A(H − λD⁻¹)Aᵀ = ZZᵀ − λAD⁻¹Aᵀ.
+
+The first check proves R positive semidefinite. Since AD⁻¹Aᵀ has
+trace k, the resulting lower bound is tr(G) − tr(ZZᵀ). The submitted
+loss must equal this bound. A negative trial, failed matrix check
+or work stop gives no conclusion from this orientation. Native
+verification is available. Lean export is unavailable for this identity.
+
 ### Certifying symmetric cubic extrema
 
 ```sh

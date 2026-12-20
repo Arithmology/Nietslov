@@ -16,6 +16,8 @@ mod cubic;
 mod hankel;
 #[path = "goal_packing.rs"]
 mod packing;
+#[path = "goal_rank.rs"]
+mod rank;
 #[path = "goal_ratios.rs"]
 mod ratios;
 use std::collections::{BTreeMap, BTreeSet};
@@ -320,6 +322,9 @@ impl Graph {
                 return Err("invalid centered trace".into());
             }
             return Ok(());
+        }
+        if let Identity::RankFit { transpose } = id {
+            return self.check_fit(p, a, transpose, left);
         }
         if id == Identity::Hankel {
             return self.check_coefficient(p, a, left);

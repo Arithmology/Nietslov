@@ -117,6 +117,7 @@
     "polynomial_lifts_example": {"operation":"construct","problem":"Model natural x,y; x*(x-3)=0; y=x^2+x; maximum y"},
     "square_sum_example": {"operation":"construct","problem":"Model natural x,y; 4*(2*x)*(2*x+1)*(4*x+1)=6*y^2; maximum x+y"},
     "cubic_moments_example": {"operation":"construct","problem":"Model real a,b,c,d; a+b+c+d=0; a^2+b^2+c^2+d^2=12; maximum (a^3+b^3+c^3+d^3)^2"},
+    "rank_approximation_example": {"operation":"construct","problem":"Model real a,b,x,y; minimum (a*x-4)^2+(a*y+3)^2+(b*x-6)^2+(b*y-8)^2"},
     "coefficient_bounds_example": {"operation":"construct","problem":"Model real a,b,c,d,e,f,g,h; a^2+e^2=1; a*b+b*a+e*f+f*e=0; a*c+c*a+b*b+e*g+g*e+f*f=14; a*d+d*a+b*c+c*b+e*h+h*e+f*g+g*f=0; b*d+d*b+c*c+f*h+h*f+g*g=49; c*d+d*c+g*h+h*g=0; d*d+h*h=36; maximum b^2+f^2"},
     "gram_projections_example": {"operation":"construct","problem":"Model real a,b,c,d; (a-b)^2<=2; (c-a)^2<=2; (a-d)^2<=2; (b-c)^2<=2; (b-d)^2<=2; (c-d)^2<=2; maximum (a-b)^2+(a-c)^2+(d-a)^2+(b-c)^2+(b-d)^2+(c-d)^2"},
     "gram_volumes_example": {"operation":"construct","problem":"Model real a,b,c,d,e,f; a^2+b^2=1; c^2+d^2=1; e^2+f^2=1; maximum det([[a-e,b-f],[c-e,d-f]])^2/4"},

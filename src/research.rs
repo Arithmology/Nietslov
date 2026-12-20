@@ -351,6 +351,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::cubic_moments),
     },
     Experiment {
+        name: "rank-approximation",
+        title: "Can a projection certify a least-squares matrix fit?",
+        requires: &[],
+        native: Some(experiments::rank_approximation),
+    },
+    Experiment {
         name: "coefficient-bounds",
         title: "Can a convolution prove a sharp coefficient bound?",
         requires: &[],

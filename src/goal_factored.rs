@@ -91,6 +91,7 @@ impl Graph {
     pub(in crate::goal) fn retry_extremum(&self, task: Goal) -> bool {
         self.geometric_candidate(task)
             || self.support_candidate()
+            || self.fit_candidate(task)
             || task == Goal::Maximum && (self.coefficient_candidate() || self.trace_candidate())
     }
 
@@ -291,6 +292,9 @@ impl Graph {
             return Ok(a);
         }
         if let Some(a) = self.projector(p.task, left)? {
+            return Ok(a);
+        }
+        if let Some(a) = self.rank_fit(p, left)? {
             return Ok(a);
         }
         if let Some(a) = self.cubic_support(p, left)? {
