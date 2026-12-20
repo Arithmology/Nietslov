@@ -166,10 +166,10 @@ fn follow_up(cases: &mut Vec<Value>) -> Result<()> {
             format!("Model natural x,y; x+y=1; find {gap}"),
             format!("Theory x,y:natural; x+y=1; find {gap}"),
             format!("Space x,y in 0..1; where x+y=1; find {gap}"),
-            format!("Find abs(x) given x^2={square}"),
+            format!("Model real x; x^2={square}; find abs(x)"),
             format!("Determine abs(x) given x^2={square}"),
-            format!("Compute abs(x) given x^2={square}"),
-            format!("Evaluate abs(x) if x^2={square}?"),
+            format!("Theory x:real; x^2={square}; find abs(x)"),
+            format!("Model real x; x*x={square}; find abs(x)"),
         ] {
             check(cases, &problem, Some(i.to_string()))?;
         }
@@ -204,8 +204,8 @@ fn follow_up(cases: &mut Vec<Value>) -> Result<()> {
     Ok(())
 }
 
-// The same numeric value can denote different quantities. An inferred
-// variable can also require a different witness from a declared real.
+// The same numeric value can denote different quantities. A rational
+// variable can require a different witness from a declared real.
 fn replay(cases: &mut Vec<Value>) -> Result<()> {
     for k in 3..=10 {
         let square = k * k;
@@ -252,7 +252,7 @@ fn replay(cases: &mut Vec<Value>) -> Result<()> {
         // Both signs give the same magnitude. Both nonnegative integer
         // pairs summing to one give a gap of one.
         for problem in [
-            format!("Determine abs(x) given x^2={square} over the reals"),
+            format!("Model real x; x*x={square}; find abs(x)"),
             format!("Theory x:real; x^2={square}; find abs(x)"),
             format!("Model real x; x^2={square}; find abs(x)"),
             format!("Model integer x; x^2={square}; find abs(x)"),

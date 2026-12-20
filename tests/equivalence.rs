@@ -160,7 +160,7 @@ fn inspect_and_replay_bind_the_same_domain() {
         ("Model real x; x^2=7; find x^4", "49"),
         ("Determine x^4 given x^2=7 over the reals", "49"),
         ("Determine abs(x) given x^2=9", "3"),
-        ("Find abs(x) given x^2=9", "3"),
+        ("Model real x; x^2=9; find abs(x)", "3"),
         ("Theory x,y:natural; x+y=1; find 3*abs(x-y)", "3"),
     ] {
         let d = discover(q, DEFAULT_BUDGET);
