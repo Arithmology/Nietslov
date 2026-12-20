@@ -755,6 +755,37 @@ and explicit polynomial families with independent coefficients.
 It checks lengths, stated degree, substitutions and any nonzero
 leading coefficient before emitting a declaration.
 
+### Metric observations
+
+`orient(A,B,C)` accepts three planar coordinates or indexed vectors.
+It computes the determinant of the two differences from A. The sign
+gives orientation and the squared area is `orient(A,B,C)^2/4`.
+
+```yaml
+version: 1
+goal:
+  evaluate: "orient((0,0),(0,3),(4,0))"
+```
+
+This order gives −12. Reversing the last two points gives 12.
+
+```sh
+nietslov describe manifest | jq '.metric_example' | nietslov agent
+nietslov run metric-data --output figures
+```
+
+The statement reader accepts rational points, ordinary lines and
+perpendiculars, equidistance, right triangle measurements and positive
+box dimensions. It checks that two lines have a unique intersection
+before adding their equations. For a disk or ball of radius R to contain
+one of radius r, the center distance squared must be at most (R−r)²
+and R must be at least r. The reader retains both conditions.
+
+A circle or sphere whose center has one coordinate equal to the radius
+can also ask for all possible radii. To infer a positive radius directly
+from the equations, at least one stated point must have a positive
+coordinate along that axis.
+
 ### Integer relations
 
 A square condition can be stated without naming a root.

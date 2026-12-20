@@ -225,9 +225,17 @@ fn circle(s: &str, q: &str) -> Option<Declaration> {
     Some(d)
 }
 
+#[path = "manifest_lines.rs"]
+mod lines;
+#[path = "manifest_shapes.rs"]
+mod shapes;
+
 pub(super) fn infer(s: &str) -> Option<Declaration> {
     let (facts, q) = s.rsplit_once(". ")?;
-    observed(facts, q).or_else(|| circle(facts, q))
+    observed(facts, q)
+        .or_else(|| circle(facts, q))
+        .or_else(|| shapes::infer(facts, q))
+        .or_else(|| lines::infer(facts, q))
 }
 
 #[cfg(test)]

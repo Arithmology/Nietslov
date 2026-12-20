@@ -339,6 +339,8 @@ mod matrix_observations;
 mod matrix_statements;
 #[path = "measured_objects.rs"]
 mod measured_objects;
+#[path = "metric_data.rs"]
+mod metric_data;
 #[path = "moment_quadrature.rs"]
 mod moment_quadrature;
 #[path = "named_samples.rs"]
@@ -508,6 +510,7 @@ pub use matching_bounds::study as matching_bounds;
 pub use matrix_observations::study as matrix_observations;
 pub use matrix_statements::study as matrix_statements;
 pub use measured_objects::study as measured_objects;
+pub use metric_data::study as metric_data;
 pub use moment_quadrature::study as moment_quadrature;
 pub use named_samples::study as named_samples;
 pub use necessity::study as necessity;
