@@ -357,6 +357,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::state_values),
     },
     Experiment {
+        name: "execution-plans",
+        title: "Can independent calculations and replay keep their smallest useful plans?",
+        requires: &[],
+        native: Some(experiments::execution_plans),
+    },
+    Experiment {
         name: "integer-simplices",
         title: "Which integer edge tuples realize a tetrahedron?",
         requires: &[],

@@ -639,6 +639,12 @@ pub(super) struct Deferred {
 }
 
 pub(super) fn prepare(text: &str, deferred: &mut Deferred) -> Result<Problem> {
+    // Whitespace around a finite request must not choose its evaluator.
+    let text = if text.len() <= 2_097_152 && text.trim_start().starts_with("Space ") {
+        text.trim()
+    } else {
+        text
+    };
     let result = ordinary(text, deferred);
     // Shared finite expressions (for example max) can be outside the
     // ordinary grammar even when the entire request is short.

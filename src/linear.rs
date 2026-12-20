@@ -168,7 +168,131 @@ fn factor_over<A: Arithmetic>(
 
 /// Express rows and optional queries using the earliest independent input rows.
 pub fn factor(rows: &[Vec<Rational>], queries: &[Vec<Rational>]) -> Result<Factor<Rational>> {
+    let n = rows.first().map_or(0, Vec::len);
+    if n >= 16 && rows.len() >= 16 {
+        if !rows.iter().chain(queries).all(|row| row.len() == n) {
+            return Err("inconsistent row widths".into());
+        }
+        if let Some(blocks) = components(rows, n) {
+            return factor_blocks(rows, queries, blocks);
+        }
+    }
     factor_over(Exact, rows, queries)
+}
+
+#[derive(Default)]
+struct Block {
+    cols: Vec<usize>,
+    rows: Vec<usize>,
+}
+
+// Each nonzero row connects its columns. Queries can span several
+// components without coupling the choice of independent input rows.
+fn components(rows: &[Vec<Rational>], n: usize) -> Option<Vec<Block>> {
+    fn root(parent: &mut [usize], mut j: usize) -> usize {
+        while parent[j] != j {
+            parent[j] = parent[parent[j]];
+            j = parent[j];
+        }
+        j
+    }
+    let mut parent: Vec<_> = (0..n).collect();
+    let mut count = n;
+    let mut active = Vec::new();
+    for (i, row) in rows.iter().enumerate() {
+        let mut cols = row
+            .iter()
+            .enumerate()
+            .filter(|(_, x)| !x.is_zero())
+            .map(|(j, _)| j);
+        let Some(first) = cols.next() else { continue };
+        active.push((i, first));
+        let r = root(&mut parent, first);
+        for j in cols {
+            let other = root(&mut parent, j);
+            if other != r {
+                parent[other] = r;
+                count -= 1;
+                if count == 1 {
+                    return None;
+                }
+            }
+        }
+    }
+    let mut blocks = IndexMap::<usize, Block>::new();
+    for (i, first) in active {
+        blocks
+            .entry(root(&mut parent, first))
+            .or_default()
+            .rows
+            .push(i);
+    }
+    // Columns that vanish on every input need only one query check.
+    for j in 0..n {
+        let r = root(&mut parent, j);
+        let key = if blocks.contains_key(&r) { r } else { n };
+        blocks.entry(key).or_default().cols.push(j);
+    }
+    Some(blocks.into_values().collect())
+}
+
+fn factor_blocks(
+    rows: &[Vec<Rational>],
+    queries: &[Vec<Rational>],
+    blocks: Vec<Block>,
+) -> Result<Factor<Rational>> {
+    let mut ports = vec![];
+    let mut parts = vec![];
+    for block in blocks {
+        let restrict = |row: &Vec<Rational>| {
+            block
+                .cols
+                .iter()
+                .map(|&j| row[j].clone())
+                .collect::<Vec<_>>()
+        };
+        let local = block
+            .rows
+            .iter()
+            .map(|&i| restrict(&rows[i]))
+            .collect::<Vec<_>>();
+        let projected = queries.iter().map(restrict).collect::<Vec<_>>();
+        let mut part = factor_over(Exact, &local, &projected)?;
+        for i in &mut part.ports {
+            *i = block.rows[*i];
+        }
+        ports.extend_from_slice(&part.ports);
+        parts.push((block.rows, part));
+    }
+    ports.sort_unstable();
+    let mut weights = vec![vec![Rational::zero(); ports.len()]; rows.len()];
+    let mut answers = vec![Some(vec![Rational::zero(); ports.len()]); queries.len()];
+    for (indices, part) in parts {
+        let slots = part
+            .ports
+            .iter()
+            .map(|p| ports.binary_search(p).unwrap())
+            .collect::<Vec<_>>();
+        let scatter = |dst: &mut Vec<Rational>, src: Vec<Rational>| {
+            for (&j, v) in slots.iter().zip(src) {
+                dst[j] = v;
+            }
+        };
+        for (i, row) in indices.into_iter().zip(part.weights) {
+            scatter(&mut weights[i], row);
+        }
+        for (dst, src) in answers.iter_mut().zip(part.queries) {
+            match (dst.as_mut(), src) {
+                (Some(out), Some(row)) => scatter(out, row),
+                _ => *dst = None,
+            }
+        }
+    }
+    Ok(Factor {
+        ports,
+        weights,
+        queries: answers,
+    })
 }
 /// The caller supplies the field characteristic. A non-unit pivot is an error.
 pub fn factor_mod(rows: &[Vec<Int>], queries: &[Vec<Int>], modulus: &Int) -> Result<Factor<Int>> {

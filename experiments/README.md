@@ -3934,3 +3934,54 @@ single-line inputs retained identical replies. Across seven release
 batches of 180 zero-budget JSONL requests, median time for the blocks
 rose from 6.6 to 22.4 ms as they began compiling. The single-line
 controls took 21.6 and 21.1 ms.
+
+## Can discovery and replay reuse independent work?
+
+```sh
+nietslov run execution-plans --output plans
+nietslov describe construct | jq '.orbit_replay_example' | nietslov agent
+```
+
+The experiment has no external dependencies. The second command uses
+`jq` to run the threshold case alone. Compare the sum of eight disjoint binary
+pair products with and without a redundant guard and require an
+attaining assignment. The maximum is eight at all ones. Four equal
+pairs over four positions admit 4⁴ assignments. For diameter 13,
+check three work limits against independent labeled enumeration,
+the Cayley–Menger determinant and vertex relabeling. A block diagonal
+matrix of 32 copies of 2I + J must give identity weights. Every probe
+bisects 64 rows even with 63 fixed factors. The report times the
+public calls separately from these checks.
+
+Compared with `78a843b`, both the unguarded maximum and its witness
+fell from 65,536 work units to 48, matching the guarded value.
+The count of 9,888 orbits uses 6,248 units and 3,276 table bytes
+at default work, 13⁶ − 1 and 13⁶. Previously the last case needed
+38,296,752 bytes and default replay failed. On a tied optimum the
+frontier preserves the first assignment in the old enumeration order.
+
+Release comparison on an Apple M1 Max, median process CPU time over
+nine alternating pairs. Use the compiled questions in the primary
+`cases` arrays of `conditional-samples`, `cyclic-positions`,
+`finite-families`, `finite-frontiers`, `finite-transitions`,
+`indexed-sums`, `integer-simplices` and `state-values`. Time
+`discover_with_resources` at default limits including parsing and
+certificate construction. Time `linear::factor` on prepared rows and
+`Sweep::next_probe` on prepared tables. Exclude transport and replay.
+
+| Workload | Previous | New |
+|---|---:|---:|
+| 210 questions | 181.51 ms | 56.26 ms |
+| 8 integer simplices | 70.56 ms | 7.89 ms |
+| 36 conditional samples | 70.90 ms | 6.55 ms |
+| 256 × 256 block matrix | 42.75 ms | 4.26 ms |
+| One dense 32 × 32 block | 7.44 ms | 7.30 ms |
+| 63 fixed factors, one active | 64.95 µs | 18.88 µs |
+| One active factor alone | 19.21 µs | 18.99 µs |
+
+The dense block and single active factor showed little change.
+All 210 questions and four extended simplex counts at 20 million
+units retained identical answers and certificates. All replayed.
+The 104 available Lean sources matched byte for byte. No case needed
+more work or table space. Labeled diameter 5 now fits default work.
+Labeled diameter 6 still needs 22,932 units.

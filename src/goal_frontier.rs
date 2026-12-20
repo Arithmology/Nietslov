@@ -13,6 +13,7 @@ mod streams;
 
 #[derive(Clone, Copy)]
 pub(super) enum Measure {
+    Count,
     Sum,
     Expectation,
     Probability(usize), // first event row, after the conditioning rows
@@ -302,7 +303,8 @@ struct Total {
 }
 
 impl Total {
-    fn add(&mut self, goal: Goal, parent: Self, delta: i128, weight: i128) -> Result<()> {
+    // Report improvements so only the winning prefix needs to be copied.
+    fn add(&mut self, goal: Goal, parent: Self, delta: i128, weight: i128) -> Result<bool> {
         if matches!(goal, Goal::Minimum | Goal::Maximum) {
             let v = parent.value.checked_add(delta).ok_or(OVERFLOW)?;
             if self.count == 0
@@ -313,8 +315,9 @@ impl Total {
                 }
             {
                 self.value = v;
+                self.count = 1;
+                return Ok(true);
             }
-            self.count = 1;
         } else {
             self.count = parent
                 .count
@@ -329,7 +332,7 @@ impl Total {
                 .and_then(|v| self.value.checked_add(v))
                 .ok_or(OVERFLOW)?;
         }
-        Ok(())
+        Ok(false)
     }
 }
 
@@ -345,33 +348,51 @@ impl Program {
         goal: Goal,
         left: &mut usize,
         usage: &mut ResourceUsage,
-    ) -> Result<Total> {
+    ) -> Result<(Total, Vec<i128>)> {
         let row_size = |width| size_of::<(Vec<i128>, Total)>() + width * size_of::<i128>();
         usage.table(row_size(0))?;
         let mut states = IndexMap::from([(vec![], Total { count: 1, value: 0 })]);
         let mut x = vec![0; self.order.len()];
         let mut regs = registers(g);
         let mut before: &[Id] = &[];
+        // Keep domain positions in reverse declaration order, matching
+        // enumeration (axis zero changes fastest) even if the plan reorders
+        // the axes. This keeps old certificates valid on a tie.
+        let mut prefixes = Vec::<u32>::new();
+        let mut children = Vec::new();
         for (&j, stage) in self.order.iter().zip(&self.stages) {
             let Domain::Finite(xs) = &g.domains[j] else {
                 unreachable!()
             };
             let mut choices = IndexMap::new();
-            for &v in xs {
-                *choices.entry(i128::from(v)).or_insert(0i128) += 1;
+            for (pos, &v) in xs.iter().enumerate() {
+                choices
+                    .entry(i128::from(v))
+                    .or_insert((0i128, pos as u32))
+                    .0 += 1;
             }
             let mut next = IndexMap::<Vec<i128>, Total>::new();
             let mut tables = usage.tables();
-            tables.reserve(states.len() * row_size(before.len()))?;
-            let bytes = row_size(stage.keep.len());
+            let depth = prefixes.len() / states.len();
+            let slot = self.order[..depth].iter().filter(|&&i| i > j).count();
+            tables.reserve(
+                states.len() * row_size(before.len()) + size_of_val(prefixes.as_slice()),
+            )?;
+            let bytes = row_size(stage.keep.len())
+                + if g.witness {
+                    (depth + 1) * size_of::<u32>()
+                } else {
+                    0
+                };
+            children.clear();
             let mut key = Vec::with_capacity(stage.keep.len());
             // Only a whole layer can yield a smaller question. Leave
             // unused work available for independent one-sided bounds.
             if states.len() > *left / choices.len() {
                 return Err(EXHAUSTED.into());
             }
-            for (row, &total) in &states {
-                'choice: for (&v, &weight) in &choices {
+            for (parent, (row, &total)) in states.iter().enumerate() {
+                'choice: for (&v, &(weight, pos)) in &choices {
                     *left -= 1;
                     for (&id, &val) in before.iter().zip(row) {
                         regs[id] = val;
@@ -388,31 +409,53 @@ impl Program {
                     let delta = accumulate(&stage.objective, &regs, 0)?;
                     key.clear();
                     key.extend(stage.keep.iter().map(|&id| regs[id]));
-                    let entry = if let Some(t) = next.get_mut(&key) {
-                        t
+                    let (i, entry) = if let Some((i, _, t)) = next.get_full_mut(&key) {
+                        (i, t)
                     } else {
                         tables.reserve(bytes)?;
-                        next.entry(key.clone()).or_default()
+                        let i = next.len();
+                        if g.witness {
+                            children.resize(children.len() + depth + 1, 0);
+                        }
+                        (i, next.entry(key.clone()).or_default())
                     };
-                    entry.add(goal, total, delta, weight)?;
+                    let improved = entry.add(goal, total, delta, weight)?;
+                    if g.witness && entry.value == total.value + delta {
+                        let prefix = &prefixes[parent * depth..(parent + 1) * depth];
+                        let winner = &mut children[i * (depth + 1)..(i + 1) * (depth + 1)];
+                        let candidate = prefix[..slot].iter().chain([&pos]).chain(&prefix[slot..]);
+                        if improved || candidate.cmp(winner.iter()).is_lt() {
+                            winner[..slot].copy_from_slice(&prefix[..slot]);
+                            winner[slot] = pos;
+                            winner[slot + 1..].copy_from_slice(&prefix[slot..]);
+                        }
+                    }
                 }
             }
             if next.is_empty() {
-                return Ok(Total::default());
+                return Ok((Total::default(), vec![]));
             }
+            std::mem::swap(&mut prefixes, &mut children);
             states = next;
             before = &stage.keep;
         }
-        Ok(states[0])
+        for (j, pos) in prefixes.into_iter().rev().enumerate() {
+            let Domain::Finite(xs) = &g.domains[j] else {
+                unreachable!()
+            };
+            x[j] = xs[pos as usize].into();
+        }
+        Ok((states[0], x))
     }
 }
 
 pub(super) fn solve(
     g: &Graph,
-    goal: Goal,
+    p: &super::Problem,
     left: &mut usize,
     usage: &mut ResourceUsage,
 ) -> Option<Result<Answer>> {
+    let goal = p.task;
     if !g.distinct.is_empty() || g.nodes.iter().any(|node| matches!(node, Node::Det(_))) {
         return None;
     }
@@ -421,7 +464,13 @@ pub(super) fn solve(
         let Domain::Finite(xs) = d else { return None };
         size = size.saturating_mul(xs.len());
     }
-    if g.measure.is_none() && (g.rows.is_empty() || size <= DEFAULT_BUDGET) {
+    if g.measure.is_none() && size <= DEFAULT_BUDGET {
+        return None;
+    }
+    if g.measure.is_none()
+        && g.rows.is_empty()
+        && (goal == Goal::Count || !matches!(g.nodes[g.target], Node::Binary('+' | '-', _, _)))
+    {
         return None;
     }
     let mut allowance = PLAN_LIMIT;
@@ -440,7 +489,7 @@ pub(super) fn solve(
     } else {
         terms(g, vec![(g.target, 1)], &mut allowance)?
     };
-    if goal == Goal::Maximum {
+    if goal == Goal::Maximum && !g.witness {
         if let Some(result) = selection::maximize(g, &forms, &objective, left, usage) {
             return Some(result);
         }
@@ -484,13 +533,14 @@ pub(super) fn solve(
         }
     }
     Some((|| {
-        let result = plan.run(g, goal, left, usage)?;
+        let (result, point) = plan.run(g, goal, left, usage)?;
         let mut count = result.count;
         let mut v = result.value;
         if let Some(Measure::Probability(first)) = g.measure {
             v = count;
             count = schedule(g, &forms[..first], &[], plan.order)
                 .run(g, Goal::Count, left, usage)?
+                .0
                 .count;
         }
         if goal == Goal::Count {
@@ -500,6 +550,9 @@ pub(super) fn solve(
         }
         if count == 0 && !matches!(g.measure, Some(Measure::Sum)) {
             return Err("empty conditioning space".into());
+        }
+        if g.witness {
+            return Ok(super::assignment(p, v, &point, None));
         }
         let value = if matches!(
             g.measure,

@@ -59,6 +59,8 @@ struct Factor {
 #[derive(Clone)]
 pub struct Sweep {
     factors: Vec<Factor>,
+    active: Vec<usize>,
+    fixed_mass: Nat,
     width: usize,
 }
 
@@ -89,7 +91,36 @@ impl Sweep {
                 table: Arc::new(Table { rows, columns }),
             });
         }
-        Ok(Self { factors, width })
+        let mut sweep = Self {
+            active: (0..factors.len()).collect(),
+            fixed_mass: Nat::one(),
+            factors,
+            width,
+        };
+        sweep.retire_resolved();
+        Ok(sweep)
+    }
+
+    // A fixed response multiplies every partition by the same mass.
+    // Keep the original factor for observations and reconstruction.
+    fn retire_resolved(&mut self) {
+        self.active.retain(|&i| {
+            let f = &self.factors[i];
+            if let [j] = f.live.as_slice() {
+                self.fixed_mass *= f.table.rows[*j];
+                false
+            } else {
+                true
+            }
+        });
+    }
+
+    fn weighted(&self, mut split: Split) -> Split {
+        if !self.fixed_mass.is_one() {
+            split.worst *= &self.fixed_mass;
+            split.sum_squares *= &self.fixed_mass * &self.fixed_mass;
+        }
+        split
     }
 
     pub fn remaining(&self) -> Nat {
@@ -124,6 +155,7 @@ impl Sweep {
             f.live
                 .retain(|&i| f.table.rows.get_index(i).unwrap().0[probe] == a);
         }
+        self.retire_resolved();
         Ok(())
     }
 
@@ -132,7 +164,8 @@ impl Sweep {
     fn partition(&self, probe: usize, bins: &mut Vec<usize>) -> Split {
         let mut worst = Nat::one();
         let mut sum_squares = Nat::one();
-        for f in &self.factors {
+        for &i in &self.active {
+            let f = &self.factors[i];
             let (codes, n) = &f.table.columns[probe];
             bins.clear();
             bins.resize(*n, 0);
@@ -153,7 +186,7 @@ impl Sweep {
         if probe >= self.width {
             return Err("probe outside response table".into());
         }
-        Ok(self.partition(probe, &mut Vec::new()))
+        Ok(self.weighted(self.partition(probe, &mut Vec::new())))
     }
 
     /// Predict every column of each factor once the behavior is identified.
@@ -168,7 +201,7 @@ impl Sweep {
 
     /// None means every remaining row agrees on every possible probe.
     pub fn next_probe(&self, objective: Objective) -> Option<Split> {
-        if self.factors.iter().all(|f| f.live.len() == 1) {
+        if self.active.is_empty() {
             return None;
         }
         let mut best = None;
@@ -177,6 +210,6 @@ impl Sweep {
             self.partition(probe, &mut bins)
                 .consider(&mut best, objective);
         }
-        best
+        best.map(|s| self.weighted(s))
     }
 }
