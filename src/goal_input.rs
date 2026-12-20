@@ -642,7 +642,7 @@ fn ordinary(text: &str, deferred: &mut Deferred) -> Result<Problem> {
         if text.len() <= 2_097_152 {
             if let Some(body) = text.trim().strip_prefix("Space ") {
                 if text.len() > 16384 {
-                    return space::large_cover(body).map_err(|_| LIMIT.into());
+                    return space::large_count(body).map_err(|_| LIMIT.into());
                 }
                 return space::extended(body).map_err(|_| LIMIT.into());
             }

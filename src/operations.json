@@ -118,6 +118,7 @@
     "square_sum_example": {"operation":"construct","problem":"Model natural x,y; 4*(2*x)*(2*x+1)*(4*x+1)=6*y^2; maximum x+y"},
     "gram_volumes_example": {"operation":"construct","problem":"Model real a,b,c,d,e,f; a^2+b^2=1; c^2+d^2=1; e^2+f^2=1; maximum det([[a-e,b-f],[c-e,d-f]])^2/4"},
     "integer_support_example": {"operation":"construct","problem":"Model natural a,b,c; a*b+c^2=0; maximum 7*a*b+3*c"},
+    "edge_counts_example": {"operation":"construct","problem":"Space e0,e3,e9,e2,e7,e8,e4,e5,e6,e1 in 0..1; where e3+e2+e0+e5>0 & e5+e6+e9+e1>0 & e0+e7+e4+e9>0 & e6+e1+e0+e5+e7+e4>0 & e9+e3+e4+e8+e5+e1>0 & e7+e2+e4+e6+e3+e1>0 & e7+e6+e4+e0+e8+e3+e2+e5+e9+e1=4 & e9+e5+e3+e2+e4+e7>0 & e1+e2+e8+e7>0 & e2+e6+e4+e0+e5+e8>0 & e9+e2+e3+e1+e0+e6>0 & e8+e0+e4+e1+e2+e9>0 & e4+e8+e6+e3>0 & e5+e2+e9+e8+e6+e7>0 & e8+e5+e0+e3+e1+e7>0 & e3+e6+e7+e9+e8+e0>0; count"},
     "complete_projection_example": {"operation":"construct","problem":"Model natural x,y; (x^3-27)*(x^3-125)=0; y=x^2+2; maximum 3*y-x"},
     "ratio_sum_example": {"operation":"construct","problem":"Model positive r,s,t,a,b,c; 2*r*(c+b)=a; s*(c+a)=b; 3*c=(b+a)*t; minimum 6*r+3*s+t"},
     "determinant_extremum_example": {"operation":"construct","problem":"Space t0,t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11,t12,t13,t14,t15 in 0..1; maximum det([[t0,t1,t2,t3],[t4,t5,t6,t7],[t8,t9,t10,t11],[t12,t13,t14,t15]])"},

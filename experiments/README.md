@@ -1,5 +1,38 @@
 # Learning from observations
 
+## Can incidence determine an edge count?
+
+```sh
+nietslov run edge-counts --output edges
+```
+
+The [study](edge_counts.rs) checks 44 pairs of simultaneous statistics
+by decoding every Prüfer word on five through eight vertices. Four
+coloring problems use an independent enumeration of all 32,768 colorings
+on six vertices and containment for larger graphs. Each answer must
+replay, reject an altered count and stop one work unit below completion.
+
+Paired release batches against `aa6d1d0`. Each time includes process
+startup and one pass over identical JSONL requests. Times vary under load.
+
+| Inputs | Work limit | Answered | Seconds |
+|---|---:|---:|---:|
+| Study | 16,384 | 36 → 48 / 48 | 0.371 → 0.009 |
+| Study | 2,000,000 | 48 → 48 / 48 | 0.757 → 0.009 |
+| Permutations and larger cliques | 16,384 | 30 → 48 / 52 | 0.579 → 0.032 |
+| Same | 2,000,000 | 42 → 52 / 52 | 1.672 → 0.034 |
+| Varied edge subsets and colorings | 16,384 | 187 → 196 / 216 | 0.968 → 0.064 |
+| Same | 2,000,000 | 192 → 216 / 216 | 1.049 → 0.069 |
+
+The last two sets are additional development controls. The first
+prototype lost four earlier answers at the default limit. Complementing
+large totals and precomputing the edges that would exceed each exponent
+recovered all four. Some small instances cost more work. Total charged
+work on the 216 controls at the larger limit rose from 700,920 to
+4,389,136 including the newly completed cases. All 268 extra counts
+matched, replayed and rejected alterations. Another 3,663 earlier
+requests retained byte-identical responses.
+
 ## Which positive coordinates can contribute to the optimum?
 
 ```sh

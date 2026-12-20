@@ -297,6 +297,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::integer_support),
     },
     Experiment {
+        name: "edge-counts",
+        title: "Can edge incidence certify counts without listing assignments?",
+        requires: &[],
+        native: Some(experiments::edge_counts),
+    },
+    Experiment {
         name: "complete-projections",
         title: "Can a bound on the number of positive solutions certify a complete projection?",
         requires: &[],

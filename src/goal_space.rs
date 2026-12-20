@@ -14,6 +14,8 @@ pub use draw::{
 };
 #[path = "goal_space_fields.rs"]
 mod fields;
+#[path = "goal_incidence.rs"]
+mod incidence;
 #[path = "goal_prefix_count.rs"]
 mod prefix;
 use crate::{
@@ -207,6 +209,7 @@ pub(in crate::goal) enum Plan {
     Axes(Space),
     Sums(prefix::Prefixes),
     Cover(cover::Cover),
+    Edges(incidence::Edges),
     Descent(descent::Family),
     Draw(draw::Draw),
     Factored(Box<super::factored::Graph>),
@@ -237,6 +240,7 @@ impl Plan {
                 (result, _) => result,
             },
             Self::Cover(c) => c.count(left, usage),
+            Self::Edges(e) => e.count(left, usage),
             Self::Descent(d) => d.count(p, left),
             Self::Draw(s) => s.solve(left, trace, usage),
             Self::Factored(g) => g.solve(p, left, trace, usage),
@@ -249,6 +253,7 @@ impl Plan {
             Self::Sums(s) => s.proof(p, a),
             Self::Draw(s) => s.proof(a),
             Self::Descent(_) => Err("integer descent has no Lean export".into()),
+            Self::Edges(_) => Err("edge counts have no Lean export".into()),
             Self::Cover(_) => Err("exact cover has no Lean export".into()),
             Self::Factored(_) => Err("factored search has no Lean export".into()),
         }
@@ -307,7 +312,7 @@ fn observation(s: &str, tests: &mut Vec<String>) -> Result<(Fold, String)> {
     Ok((fold, body.into()))
 }
 
-pub(super) fn large_cover(body: &str) -> Result<Problem> {
+pub(super) fn large_count(body: &str) -> Result<Problem> {
     prefix::read(body, true)
 }
 
