@@ -578,6 +578,29 @@ A subset uses `pick`. Independent positions allow repeats. A fair die with
 no explicit labels uses 1 through its number of faces. Weighted draws,
 unspecified replacement and unsupported extra clauses fall back unchanged.
 
+An ordered draw binds each name to one sampled position. Keep the case,
+order and replacement rule explicit. Use the same names in conditions and
+observations. The probability of an event is measured among assignments
+that pass every condition. If there are none, the probability or mean is
+undefined.
+
+```sh
+nietslov describe manifest | jq '.named_sample_example' | nietslov agent
+nietslov run named-samples --output selections
+```
+
+A uniform permutation fills every position without replacement. Random
+task orders assign slot numbers to the named tasks. A separation compares
+signed differences at that distance only. For slots at positions i and j, the
+inclusive span is `abs(i-j)+1`. There are `max(0,abs(i-j)-1)` slots strictly
+between them. An absolute difference measures distance, while explicit
+subtraction preserves its sign.
+
+For an unordered subset, increasing indices in the sorted set
+keep each choice exactly once. Two independent panels have separate subset
+draws, so a member may occur in both. Distinct scores identify members.
+For even samples the median averages the two central scores.
+
 For binary strings and independent fair bits or coin flips, a forbidden
 run applies to each consecutive window. A line ends at its last position.
 A labeled circle includes the edge back to its first position and counts

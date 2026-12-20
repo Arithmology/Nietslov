@@ -4,6 +4,8 @@ use super::{
     compile, read, Axes, Constraint, Declaration, Domain, Goal, Object, Sampling, Unknown,
 };
 
+#[path = "manifest_named.rs"]
+mod named;
 #[path = "manifest_population.rs"]
 mod population;
 #[path = "manifest_words.rs"]
@@ -17,6 +19,24 @@ struct Sample {
 
 fn integer(s: &str) -> Option<i32> {
     s.parse().ok()
+}
+
+fn bound(test: &str) -> Option<(&'static str, i32)> {
+    let (prefix, op) = [
+        ("at most ", "<="),
+        ("at least ", ">="),
+        ("less than ", "<"),
+        ("greater than ", ">"),
+        ("exactly ", "="),
+        ("", "="),
+    ]
+    .into_iter()
+    .find(|(p, _)| test.starts_with(p))?;
+    let value = &test[prefix.len()..];
+    Some((
+        op,
+        integer(value).or_else(|| i32::try_from(read::number(value)?).ok())?,
+    ))
 }
 
 fn interval(s: &str) -> Option<(i32, i32)> {
@@ -155,6 +175,14 @@ impl Sample {
             "have an even sum" | "an even sum" => return self.expression("sum", Some((2, 0))),
             _ => {}
         }
+        if let Some(test) = s.strip_prefix("largest member minus smallest member ") {
+            let (op, k) = bound(test)?;
+            return Some(format!(
+                "({}-{}){op}{k}",
+                self.statistic("maximum")?,
+                self.statistic("minimum")?
+            ));
+        }
         if let Some(value) = s.strip_prefix("sum to ") {
             return Some(format!("{}={}", self.statistic("sum")?, integer(value)?));
         }
@@ -180,16 +208,8 @@ impl Sample {
             "odd" => self.expression(stat, Some((2, 1))),
             _ => {
                 let x = self.statistic(stat)?;
-                let (prefix, op) = [
-                    ("at least ", ">="),
-                    ("at most ", "<="),
-                    ("greater than ", ">"),
-                    ("less than ", "<"),
-                    ("", "="),
-                ]
-                .into_iter()
-                .find(|(prefix, _)| test.starts_with(prefix))?;
-                Some(format!("{x}{op}{}", integer(&test[prefix.len()..])?))
+                let (op, k) = bound(test)?;
+                Some(format!("{x}{op}{k}"))
             }
         }
     }
@@ -201,7 +221,24 @@ impl Sample {
         s.split(" and ")
             .flat_map(|x| x.split(" with "))
             .map(|item| {
-                let condition = item.strip_prefix("contain ").unwrap_or(item);
+                let condition = read::prefix(item, &["contain ", "have "]).unwrap_or(item);
+                // Pick enumerates increasing indices. set() orders the distinct
+                // values, so the middle index is also the middle value.
+                if condition == "no three distinct members in arithmetic progression"
+                    && matches!(self.sampling, Some(Sampling::Pick))
+                {
+                    let axis = format!("1..{}", self.count);
+                    return Some(Constraint::Each {
+                        forall: [
+                            ("i".into(), axis.clone()),
+                            ("j".into(), axis.clone()),
+                            ("k".into(), axis),
+                        ]
+                        .into(),
+                        filter: Some("i<j & j<k".into()),
+                        require: "x(i)+x(k)!=2*x(j)".into(),
+                    });
+                }
                 if matches!(
                     condition,
                     "no two consecutive integers" | "no two consecutive elements"
@@ -219,7 +256,9 @@ impl Sample {
                         require: "abs(x(i)-x(j))!=1".into(),
                     })
                 } else {
-                    let test = self.event(item)?;
+                    let test = self
+                        .event(item)
+                        .or_else(|| self.event(item.strip_prefix("have ")?))?;
                     remaining = remaining.checked_sub(test.len())?;
                     Some(Constraint::Formula(test))
                 }
@@ -304,6 +343,7 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
     if !first.eq_ignore_ascii_case("how")
         && !first.eq_ignore_ascii_case("draw")
         && !first.eq_ignore_ascii_case("place")
+        && !first.eq_ignore_ascii_case("choose")
         && !first.eq_ignore_ascii_case("an")
         && read::number(first).is_none()
     {
@@ -319,14 +359,16 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
         let Some((sample, predicate)) = subset(s) else {
             return words::count(s);
         };
-        let facts = sample.filters(predicate)?;
+        let facts = sample.filters(&predicate.replace(", and ", " and ").replace(", ", " and "))?;
         return Some(sample.declaration(facts, Goal::Count("x".into())));
     }
     let (head, rest) = lower.split_once(". ")?;
     let Some(sample) = sample(head) else {
         // Keep the case of sorted labels and their later references.
-        return population::infer(head, normalized.split_once(". ")?.1)
-            .or_else(|| words::infer(head, rest));
+        let (original, query) = normalized.split_once(". ")?;
+        return population::infer(head, query)
+            .or_else(|| words::infer(head, rest))
+            .or_else(|| named::infer(original, query));
     };
     if head.contains(" labeled registers ") {
         let facts =

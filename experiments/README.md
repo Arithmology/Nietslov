@@ -1,5 +1,24 @@
 # Learning from observations
 
+## Can one sampling law govern both the condition and the observation?
+
+```sh
+nietslov run named-samples --output selections
+```
+
+No external dependencies. For populations of four to six, enumerate
+pairs and triples of distinct labels directly. Compare a conditional
+squared difference on a draw, the count of subsets avoiding an arithmetic
+progression and the disjointness of two independent subsets conditioned
+on equal medians. For two-person panels, comparing totals is an
+independent test for equality of the medians.
+
+All nine answers matched enumeration and passed native replay. The
+previous reader answered none. Over nine alternating release runs of
+90 requests, median statement time including proof generation went
+from 5.29 ms to 12.56 ms. The same compiled requests took 10.27 ms
+and 10.11 ms and returned byte-identical replies.
+
 ## Which observations follow from the whole sequence?
 
 ```sh

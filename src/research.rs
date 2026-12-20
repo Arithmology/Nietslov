@@ -363,6 +363,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::ordered_lines),
     },
     Experiment {
+        name: "named-samples",
+        title: "Can one sampling law govern both the condition and the observation?",
+        requires: &[],
+        native: Some(experiments::named_samples),
+    },
+    Experiment {
         name: "binary-words",
         title: "Do the endpoints of a finite sample touch?",
         requires: &[],
