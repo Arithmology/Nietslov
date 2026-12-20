@@ -942,6 +942,37 @@ nietslov describe manifest | jq '.series_example' | nietslov agent
 nietslov run coefficient-statements --output series
 ```
 
+### Polynomial integrals and coefficients
+
+Use `integral(expression,t,a,b)` for a definite integral with exact
+rational endpoints. Use `coefficient(expression,t,k)` for a nonnegative
+power, including an index bound by `forall`. The bound variable must
+be a fresh single letter. These observations can appear in the same
+declaration as polynomial evaluations and derivatives.
+
+```yaml
+version: 1
+unknowns:
+  g: {type: polynomial, field: real, max_degree: 1}
+constraints:
+  - "coefficient(g(t),t,1)=3"
+  - "integral(g(t),t,0,2)=8"
+goal: {find: "g(3)"}
+```
+
+This returns 10. The integral and the point value refer to the same
+polynomial. The compiler shares coefficient variables, integrates
+each power exactly and collects terms. An isolated definite integral
+keeps the integrand and bounds for the calculus proof. With polynomial
+observations the degree limit is 12. Each expanded integrand or
+coefficient expression can involve at most 16 scalar coordinates
+including the formal variable. Ordinary expression limits still apply.
+
+```sh
+nietslov describe manifest | jq '.integral_example' | nietslov agent
+nietslov run polynomial-observations --output observations
+```
+
 ### Functions and sequences
 
 When the question gives an identity for every rational argument, omit
@@ -977,7 +1008,7 @@ Try `nietslov describe manifest | jq '.identity_example' | nietslov agent`
 or `nietslov run identity-statements --output identities`.
 
 For a polynomial with a stated degree, declare the coefficient field and
-exactly one of `degree` and `max_degree`. Both accept integers from 0 to 7.
+exactly one of `degree` and `max_degree`. The default degree limit is 7.
 A polynomial over `real` or `rational` supports value observations, including
 nested calls and ordinary derivatives written with primes. Determination
 uses a polynomial identity and a rational witness. The rational field

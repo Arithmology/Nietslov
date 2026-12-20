@@ -1,5 +1,29 @@
 # Learning from observations
 
+## What can integrals and coefficient observations determine?
+
+```sh
+nietslov run polynomial-observations --output observations
+```
+
+No external dependencies. At six different scales, check definite
+integrals, coefficient cancellation, the bending energy of a clamped
+spline, velocity bounds from a sum of squares, weighted derivative
+energy and approximation error. Independent values come from direct
+integration, interpolation, Bernstein's inequality on unit projections
+and orthogonality of Legendre polynomials.
+
+The previous statement reader answered 0/36. All 36 inferred answers
+matched and replayed. Zero work produced no proofs. On identical
+compiled inputs 30 replies were unchanged. The other six previously
+stopped without a bound when a cross product carried a factor of two.
+Both releases gave the same answers as the new proofs on expanding
+those products into the two orders.
+
+Across seven release runs of 360 JSONL requests, median statement time
+increased from 8.8 to 197.2 ms including discovery and proof construction.
+Compiled requests increased from 91.9 to 112.9 ms with six more proofs.
+
 ## What can coordinate measurements and fixed endpoints determine?
 
 ```sh

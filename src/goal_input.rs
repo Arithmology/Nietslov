@@ -507,6 +507,26 @@ fn notation(s: &str) -> Result<String> {
         .replace('÷', "/"))
 }
 
+pub(crate) fn polynomial_terms(
+    s: &str,
+    names: &[String],
+) -> Result<(polynomial::Terms, crate::Int)> {
+    if names.len() > u16::BITS as usize {
+        return Err(LIMIT.into());
+    }
+    let symbols = names
+        .iter()
+        .enumerate()
+        .map(|(i, x)| (x.clone(), model::Object::Scalar(Expr::Variable(i))))
+        .collect();
+    let mut checks = vec![];
+    let expr = model::read_expr(s, &symbols, &mut checks, ReadMode::Shared)?;
+    if !checks.is_empty() {
+        return Err(SYNTAX.into());
+    }
+    expr.compile(names.len())
+}
+
 fn definitions(header: &str, checks: &mut Vec<Check>) -> Result<Vec<Definition>> {
     let mut defs: Vec<Definition> = Vec::new();
     let header = notation(header)?

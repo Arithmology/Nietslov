@@ -1,0 +1,174 @@
+//! Linear observations on exact polynomials. Project onto one power or
+//! integrate termwise, leaving the other scalar coordinates symbolic.
+use super::*;
+use crate::Rational as Q;
+use num_traits::{One, Zero};
+
+pub(super) fn needed(d: &Declaration) -> bool {
+    let uses = |s: &str| {
+        s.match_indices('(').any(|(i, _)| {
+            let id = s[..i]
+                .trim_end()
+                .rsplit(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+                .next()
+                .unwrap_or_default();
+            matches!(id, "integral" | "coefficient")
+                && !d.unknowns.contains_key(id)
+                && !d.given.contains_key(id)
+        })
+    };
+    d.constraints.iter().any(|c| match c {
+        Constraint::Formula(s) | Constraint::Each { require: s, .. } => uses(s),
+    }) || matches!(&d.goal,Goal::Minimum(s)|Goal::Maximum(s)|Goal::Find(s) if uses(s))
+}
+
+enum Observation {
+    Coefficient(usize),
+    Integral(Q, Q),
+}
+
+impl Observation {
+    fn weight(&self, k: usize) -> Result<Q> {
+        if k > 128 {
+            return Err(LIMIT.into());
+        }
+        Ok(match self {
+            Self::Coefficient(j) => {
+                if *j == k {
+                    Q::one()
+                } else {
+                    Q::zero()
+                }
+            }
+            Self::Integral(a, b) => {
+                let n = k as i32 + 1;
+                (b.pow(n) - a.pow(n)) / crate::Int::from(n)
+            }
+        })
+    }
+}
+
+impl Compiler {
+    // A standalone definite integral has a direct calculus proof. Keep
+    // its integrand and limits visible in the proof request.
+    pub(super) fn definite(&mut self, s: &str) -> Result<Option<String>> {
+        let Some(t) = s
+            .trim()
+            .strip_prefix("integral")
+            .map(str::trim_start)
+            .filter(|t| t.starts_with('('))
+        else {
+            return Ok(None);
+        };
+        let (body, rest) = call(t)?;
+        if !rest.is_empty() {
+            return Ok(None);
+        }
+        let args = goal::parts(body, ',')?;
+        let [expr, x, a, b] = args.as_slice() else {
+            return Ok(None);
+        };
+        let x = x.trim();
+        if x.len() != 1 || !self.names.is_empty() {
+            return Ok(None);
+        }
+        self.bind(x)?;
+        let endpoint = |s: &str| {
+            s.trim()
+                .parse::<Q>()
+                .map_err(|_| "expected rational endpoint")
+        };
+        let (a, b) = (endpoint(a)?, endpoint(b)?);
+        self.numbers.insert(x.into(), x.into());
+        let expr = self.expr(expr, 1)?;
+        self.numbers.shift_remove(x);
+        Ok(Some(format!("Integrate {expr} d{x} from {a} to {b}")))
+    }
+
+    pub(super) fn functional(&mut self, id: &str, args: &[&str], depth: usize) -> Result<String> {
+        let bound = |s: &str| {
+            let value = self.numbers.get(s.trim()).map_or(s.trim(), String::as_str);
+            if value.len() > 48 {
+                return Err(LIMIT.to_string());
+            }
+            value
+                .parse::<Q>()
+                .map_err(|_| "expected rational endpoint".into())
+        };
+        let (body, var, op) = match (id, args) {
+            ("coefficient", [s, v, k]) => (
+                *s,
+                v.trim(),
+                Observation::Coefficient(self.integer(k, 0)?.try_into().map_err(|_| INDEX)?),
+            ),
+            ("integral", [s, v, a, b]) => {
+                (*s, v.trim(), Observation::Integral(bound(a)?, bound(b)?))
+            }
+            _ => return Err("invalid polynomial observation".into()),
+        };
+        self.bind(var)?;
+        if var.len() != 1 || self.numbers.contains_key(var) {
+            return Err("expected a fresh single-letter polynomial variable".into());
+        }
+        self.numbers.insert(var.into(), var.into());
+        let expanded = self.expr(body, depth);
+        self.numbers.shift_remove(var);
+        let expanded = expanded?;
+        let mut names = IndexSet::from([var.to_string()]);
+        for s in expanded.split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
+            if s.starts_with(|c: char| c.is_ascii_alphabetic()) {
+                names.insert(s.into());
+            }
+        }
+        let names = names.into_iter().collect::<Vec<_>>();
+        // A quantified coefficient comparison reads its polynomial once.
+        // Include the binder because it determines the first coordinate.
+        let key = format!("{var}:{expanded}");
+        if !self.expansions.contains_key(&key) {
+            let terms = goal::polynomial_terms(&expanded, &names)?;
+            self.charge(terms.0.len() * (names.len() + 1))?;
+            self.expansions.insert(key.clone(), terms);
+        }
+        let (terms, den) = &self.expansions[&key];
+        let mut result = BTreeMap::new();
+        let mut weights = BTreeMap::new();
+        for (m, c) in terms {
+            let k = m[0];
+            let w = match weights.entry(k) {
+                std::collections::btree_map::Entry::Vacant(e) => e.insert(op.weight(k)?),
+                std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
+            };
+            if !w.is_zero() {
+                *result.entry(&m[1..]).or_insert_with(Q::zero) +=
+                    Q::new(c.clone(), den.clone()) * &*w;
+            }
+        }
+        let mut sum = vec![];
+        for (m, c) in result.into_iter().rev() {
+            if c.is_zero() {
+                continue;
+            }
+            let mut product = vec![];
+            if !c.is_one() {
+                product.push(format!("({c})"));
+            }
+            for (name, &k) in names.iter().skip(1).zip(m) {
+                match k {
+                    0 => {}
+                    1 => product.push(name.clone()),
+                    _ => product.push(format!("{name}^{k}")),
+                }
+            }
+            sum.push(if product.is_empty() {
+                "1".into()
+            } else {
+                product.join("*")
+            });
+        }
+        Ok(if sum.is_empty() {
+            "0".into()
+        } else {
+            format!("({})", sum.join("+"))
+        })
+    }
+}

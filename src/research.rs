@@ -309,6 +309,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::linear_measurements),
     },
     Experiment {
+        name: "polynomial-observations",
+        title: "What can integrals and coefficient observations determine?",
+        requires: &[],
+        native: Some(experiments::polynomial_observations),
+    },
+    Experiment {
         name: "coefficient-statements",
         title: "Which coefficients follow from the equations at zero?",
         requires: &[],

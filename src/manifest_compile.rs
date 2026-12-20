@@ -1,5 +1,7 @@
 //! Lower only declarations. Verbatim statements never pass through here.
 use super::*;
+#[path = "manifest_functionals.rs"]
+mod functionals;
 #[path = "manifest_matrix.rs"]
 mod matrix;
 #[path = "manifest_series.rs"]
@@ -37,6 +39,8 @@ struct Compiler {
     auxiliary: Vec<(String, String)>,
     vectors: Names<(usize, usize)>,
     polynomials: Names<u8>,
+    coefficients: Names<Vec<String>>,
+    expansions: Names<(crate::polynomial::Terms, crate::Int)>,
     maps: Names<String>,
     numbers: Names<String>,
     domains: Names<String>,
@@ -324,6 +328,11 @@ impl Compiler {
         let mut finite = None;
         let mut size = 0;
         let mut fresh = 0;
+        let expand = d
+            .unknowns
+            .values()
+            .any(|u| matches!(u, Unknown::Object(Object::Polynomial { .. })))
+            && functionals::needed(d);
         // An unrestricted image proves coverage in characteristic zero
         // and gives a rational witness for each resulting value.
         let rational_image = matches!(d.goal, Goal::Image(_))
@@ -398,11 +407,23 @@ impl Compiler {
                         (None, Some(n)) => (*n, "<="),
                         _ => return Err("choose degree or max_degree".into()),
                     };
-                    if n > 7 {
+                    if n > 12 || (!expand && n > 7) {
                         return Err("polynomial degree limit".into());
                     }
                     self.polynomials.insert(id.clone(), n);
-                    rows.push(format!("poly {id} {sign}{n}"));
+                    if expand {
+                        size += usize::from(n) + 1;
+                        if size > AXES {
+                            return Err(LIMIT.into());
+                        }
+                        let c = (0..=n)
+                            .map(|_| self.fresh_name())
+                            .collect::<Result<Vec<_>>>()?;
+                        rows.push(format!("real {}", c.join(",")));
+                        self.coefficients.insert(id.clone(), c);
+                    } else {
+                        rows.push(format!("poly {id} {sign}{n}"));
+                    }
                     continue;
                 }
                 Unknown::Scalar(Domain::Named(q)) if q == "rational" => {
@@ -674,6 +695,9 @@ impl Compiler {
             return self.matrix_expression(id, body);
         }
         let args = goal::parts(body, ',')?;
+        if matches!(id, "integral" | "coefficient") && !self.names.contains(id) {
+            return self.functional(id, &args, depth);
+        }
         if !self.names.contains(id)
             && (!self.vectors.is_empty() || args.iter().any(|a| a.trim_start().starts_with('(')))
         {
@@ -682,7 +706,7 @@ impl Compiler {
             }
         }
         let base = id.trim_end_matches(char::from(39));
-        if id != base {
+        if id != base || self.coefficients.contains_key(base) {
             let degree = *self
                 .polynomials
                 .get(base)
@@ -701,14 +725,18 @@ impl Compiler {
                 } else {
                     format!("{weight}*")
                 };
-                let power = if k == order {
+                let power = if k == order || (x == "1" && self.coefficients.contains_key(base)) {
                     String::new()
                 } else if x == "0" {
                     continue;
                 } else {
                     format!("*({x})^{}", k - order)
                 };
-                terms.push(format!("{factor}{base}[{k}]{power}"));
+                let coef = self
+                    .coefficients
+                    .get(base)
+                    .map_or_else(|| format!("{base}[{k}]"), |c| c[k].clone());
+                terms.push(format!("{factor}{coef}{power}"));
             }
             return Ok(format!("({})", terms.join("+")));
         }
@@ -820,6 +848,11 @@ impl Compiler {
             return Err("missing operand".into());
         }
         self.charge(out.len())?;
+        if depth == 0 && !self.coefficients.is_empty() && out.starts_with('(') {
+            if let Ok((body, "")) = call(&out) {
+                return Ok(body.to_string());
+            }
+        }
         Ok(out)
     }
 
@@ -1076,6 +1109,14 @@ pub(super) fn declaration(d: &Declaration) -> Result<String> {
         && !rows.is_empty()
         && matches!(d.goal, Goal::Find(_) | Goal::Maximum(_) | Goal::Minimum(_));
     let mut tests = IndexSet::new();
+    for (id, cs) in &c.coefficients {
+        if let Unknown::Object(Object::Polynomial {
+            degree: Some(k), ..
+        }) = &d.unknowns[id]
+        {
+            tests.insert(format!("{}!=0", cs[*k as usize]));
+        }
+    }
     for constraint in &d.constraints {
         if let Constraint::Formula(s) = constraint {
             if s.trim().starts_with("is_square(") {
@@ -1190,9 +1231,10 @@ pub(super) fn declaration(d: &Declaration) -> Result<String> {
         return Ok(request);
     }
     let request = match &d.goal {
-        Goal::Evaluate(s) if rows.is_empty() && facts.is_empty() => {
-            format!("Evaluate {}", c.expr(s, 0)?)
-        }
+        Goal::Evaluate(s) if rows.is_empty() && facts.is_empty() => match c.definite(s)? {
+            Some(request) => request,
+            None => format!("Evaluate {}", c.expr(s, 0)?),
+        },
         Goal::Count(x) if !finite && named(x) && (all("positive_integer") || all("natural")) => {
             let domain = if all("positive_integer") {
                 "positive"
