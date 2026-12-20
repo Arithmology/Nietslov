@@ -782,13 +782,24 @@ impl Compiler {
                 return self.contains_all(body);
             }
         }
-        for kind in ["not all_equal", "all_different"] {
+        for (kind, order) in [
+            ("not all_equal", None),
+            ("all_different", None),
+            ("strictly_increasing", Some("<")),
+            ("strictly_decreasing", Some(">")),
+            ("nondecreasing", Some("<=")),
+            ("nonincreasing", Some(">=")),
+        ] {
             if let Some(tail) = s
                 .strip_prefix(kind)
                 .filter(|s| s.trim_start().starts_with('('))
             {
                 let (body, rest) = call(tail.trim_start())?;
                 if !rest.trim().is_empty() {
+                    if order.is_some() {
+                        // An indexed unknown may have the same name.
+                        break;
+                    }
                     return Err("unexpected predicate suffix".into());
                 }
                 let mut args = if let Some(cells) = self
@@ -807,8 +818,17 @@ impl Compiler {
                 if args.len() < 2 {
                     return Err("expected at least two arguments".into());
                 }
-                args.sort();
                 let mut tests = vec![];
+                if let Some(op) = order {
+                    // Adjacent comparisons imply the whole chain. Do not
+                    // sort or drop ties in an ordered list of observations.
+                    for pair in args.windows(2) {
+                        self.charge(pair[0].len() + pair[1].len() + op.len())?;
+                        tests.push(format!("{}{op}{}", pair[0], pair[1]));
+                    }
+                    return Ok(tests);
+                }
+                args.sort();
                 if kind == "all_different" {
                     for (i, x) in args.iter().enumerate() {
                         for y in &args[..i] {

@@ -4,6 +4,8 @@
 use super::*;
 #[path = "manifest_aggregates.rs"]
 mod aggregates;
+#[path = "manifest_arrays.rs"]
+mod arrays;
 #[path = "manifest_euclidean.rs"]
 mod euclidean;
 #[path = "manifest_functions.rs"]
@@ -578,4 +580,5 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
         .or_else(|| roots(&s))
         .or_else(|| euclidean::infer(&s))
         .or_else(|| matrices::infer(&s))
+        .or_else(|| arrays::infer(&s))
 }

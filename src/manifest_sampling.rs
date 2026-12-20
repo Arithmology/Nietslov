@@ -29,7 +29,7 @@ fn range((lo, hi): (i32, i32)) -> Domain {
 
 // Only consecutive increasing runs have an implicit interior. Explicit
 // members must be unique, since sampling duplicate tickets has different odds.
-fn set(s: &str) -> Option<Domain> {
+pub(super) fn set(s: &str) -> Option<Domain> {
     let items = s.split(',').map(str::trim).collect::<Vec<_>>();
     match items.as_slice() {
         [first, "...", last] | [first, _, "...", last] => {
