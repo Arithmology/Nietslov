@@ -386,6 +386,32 @@ valid problem beyond the current search limits. Check `status` and
   declarations return errors. Search can return `unknown`. Budget follows
   `construct`. There is no strategy, result or proof field in the input.
 
+### Observing repeated labels
+
+A finite sample chooses positions. In a population `[7,7,9]` there are
+three equally likely positions. Both copies of 7 contribute independently
+to the mass of that label. `contains_all(f,a,b)` asks whether each named
+value occurs at least once among the entries of `f`. Repeating a requested
+value has no effect. Use the predicate in a constraint to condition a
+sample, or as the probability goal to observe an event.
+
+```yaml
+version: 1
+unknowns:
+  f: {type: function, from: 1..2, to: [7,7,9], sampling: draw}
+constraints: ["contains_all(f,7)"]
+goal: {probability: "contains_all(f,7,9)"}
+```
+
+Four of the six ordered draws contain both labels, so the probability
+is `2/3`. The statement reader accepts explicit ticket labels and uniform
+subsets, optionally with a nondecreasing list of names for the sorted
+labels. An urn statement must supply the counts of each color, the draw
+size, uniformity and the replacement rule. Unknown qualifications leave
+the original question intact.
+
+### Inferring finite ranges
+
 For integer counts with inequalities, sums, expectations and probabilities,
 the compiler can infer finite ranges from required comparisons. For example,
 the constraints `-2<=p`, `p<q` and `q<=4` on integers bound both variables.

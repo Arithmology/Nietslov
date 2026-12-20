@@ -9,7 +9,7 @@ mod functions;
 #[path = "manifest_matrix_read.rs"]
 mod matrices;
 
-fn prefix<'a>(s: &'a str, choices: &[&str]) -> Option<&'a str> {
+pub(super) fn prefix<'a>(s: &'a str, choices: &[&str]) -> Option<&'a str> {
     choices.iter().find_map(|x| {
         s.get(..x.len())?
             .eq_ignore_ascii_case(x)
@@ -112,7 +112,7 @@ fn domain(s: &str) -> Option<(&str, &str, bool)> {
     }
 }
 
-fn scalars(ids: &[&str], kind: &str, nonzero: bool) -> Declaration {
+pub(super) fn scalars(ids: &[&str], kind: &str, nonzero: bool) -> Declaration {
     let unknowns = ids
         .iter()
         .map(|&id| (id.to_owned(), Unknown::Scalar(Domain::Named(kind.into()))))
@@ -136,7 +136,7 @@ fn scalars(ids: &[&str], kind: &str, nonzero: bool) -> Declaration {
 
 // Standard juxtaposition is unambiguous only for declared single letters.
 // Do not join space-separated words or accept prose as an expression.
-fn formula(d: &Declaration, s: &str) -> Option<String> {
+pub(super) fn formula(d: &Declaration, s: &str) -> Option<String> {
     let s = s.trim();
     let mut out = String::new();
     let mut last = ' ';
