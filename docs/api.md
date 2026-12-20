@@ -71,7 +71,7 @@ increasing a budget.
 | `successor_sweep` | `sites`, optional `observations`, `objective`, `probes` | Count distinct reachability behaviors and choose a seed. |
 | `closure` | `sites` or `model="current"`, optional `observations`, `queries`, `budget` | Exact bounds, settled reading verdicts and the next distinguishing probe. |
 | `matches` | `terms`, `values` | Whether a reading contains all the supplied conflict terms. |
-| `factor` | `rows`, optional `queries`, `modulus` | Independent row indices, reconstruction weights and coordinates for each query. A query outside the span gives `null`. Supply a prime modulus for integer rows over a finite field. |
+| `factor` | `rows`, optional `queries`, `modulus` | Earliest independent row indices, reconstruction weights and coordinates for each query. Rational rows can split by disjoint column support. Queries may span blocks. A query outside the span gives `null`. Supply a prime modulus for integer rows over a finite field. |
 | `nullspace` | `rows` | Pivot and free columns, with one rational solution to the homogeneous system per free column. |
 | `binary_span` | `rows` of nonnegative integers | Echelon basis over GF(2), keyed by leading bit. Each integer encodes one row. |
 | `join` | `sites`, `tables` as for `decode` | All distinct compatible assignments including hidden variables. |
@@ -686,8 +686,10 @@ establish optimality and recheck all original constraints. A directed
 cycle with indexed residue costs uses one binary variable `eItJ` per
 arc from position I to J, numbered from zero in increasing city order.
 The ones in the example give a single closed tour. Recovery walks the
-optimal path table backwards. Other finite objectives can require full
-enumeration. A value alone never fulfills an assignment request.
+optimal path table backwards. A finite frontier can also retain an
+attaining prefix per live row. Its storage counts against the table
+limit and the final example is checked on the original expressions.
+Other finite objectives can require full enumeration.
 The factored search supports native replay only.
 
 ```sh
@@ -2408,8 +2410,8 @@ axes have the same multiplicity in the numerator and denominator.
 Use `goal::discover_with_resources` in Rust, or send the
 `finite_frontier_example` from `describe construct` to the agent.
 The existing certificate stores the original question and the exact
-count or value. Native verification rebuilds the calculation. There is
-no Lean export for these graphs.
+count or value. Native verification rebuilds the calculation. Questions
+read directly as factored graphs have no Lean export.
 
 A short formula can still require too many polynomial coefficients.
 The reader checks the limit of 128 slots, one per output plus one per
@@ -2417,7 +2419,16 @@ stored monomial, before committing to a coefficient table. If the
 expanded table is too wide, the engine can evaluate the same sum,
 expectation, event or extremum using its original factors. For example,
 the seven binary factors in `finite_product_example` expand to 128
-terms before the output slot. Smaller tables keep their usual path.
+terms before the output slot.
+
+An ordinary `Space` with independent axes can also execute a shared
+integer graph while retaining its original expressions for Lean export.
+The compiler bounds the intermediates and aggregate before taking this
+path. It accepts total integer operations including minimum, maximum,
+absolute value and remainder of a nonnegative dividend by a positive
+constant. Partial operations and wider arithmetic retain their original
+evaluation and domain checks. Surrounding whitespace does not select
+an evaluator within the finite input limit.
 
 For a large constrained product the engine tries to forget each
 variable after its last use. It compares declaration order, expression
@@ -2432,10 +2443,12 @@ equalities. A union counts an assignment once even if several equalities
 hold. An empty conditioning space has count and sum zero. Its conditional
 means, probabilities and extrema are undefined.
 
-This reduction applies to factored finite measurements and constrained
-counts and extrema larger than 16,384 tuples. Complete distinctness
-groups and determinants keep their own paths. Small counts and extrema
-retain direct enumeration. A transition costs one work unit per distinct
+This reduction applies to factored finite measurements, large constrained
+counts and extrema, and large additive extrema even without constraints.
+Ordinary counts dominated by local tests can merge prefixes even below
+16,384 tuples. Other small counts and extrema retain direct enumeration.
+Complete distinctness groups and determinants keep their own paths.
+A transition costs one work unit per distinct
 axis value and incoming state. Both live tables count toward the storage
 limit. There is no guarantee of a narrow frontier. An incomplete layer,
 a table limit or signed 128-bit overflow supplies no answer. A separate
@@ -2525,7 +2538,9 @@ export for this path.
 
 Work covers graph setup, group composition, block construction and
 candidate block pairs. The table allowance covers retained block rows
-and labels. If the proof obligations fail, the ordinary product limit
+and labels. Above 16,384 tuples, increasing the work allowance to the
+product size keeps the interval scan eligible during discovery and
+replay. If the proof obligations fail, the ordinary product limit
 still applies. A stopped scan supplies no count. An independently
 verified bound may still be available.
 
@@ -3797,7 +3812,9 @@ minimizes the largest b. With `objective="mean"` every row combination has
 equal weight, so the expected remaining count is `sum_squares / remaining`,
 where `sum_squares` sums b² over answers. Both scores factor across
 independent tables. The solver multiplies the local results using arbitrary
-precision. Work per sweep depends on the individual tables. Ties go to the
+precision. Once a table has only one distinct response left, its
+multiplicity scales the selected scores once. Only unresolved tables
+participate in comparing probes. Ties go to the
 lowest column. The scores optimize one step.
 
 Pass `column` to score just one probe. An `ask` splits the population.

@@ -24,9 +24,9 @@ use crate::{
     Int, Rational as Q, Result,
 };
 use fields::Fields;
-use indexmap::{map::Entry, IndexMap};
+use indexmap::{map::raw_entry_v1::RawEntryMut, map::RawEntryApiV1, IndexMap};
 use num_traits::Zero;
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, hash::BuildHasher};
 
 const BAD: &str = "invalid finite space";
 const EMPTY: &str = "empty conditioning space";
@@ -195,7 +195,7 @@ impl Predicate {
     }
 }
 
-enum Fold {
+pub(super) enum Fold {
     Count,
     Probability(Predicate),
     Expectation,
@@ -514,14 +514,14 @@ impl Step {
             powers,
         })
     }
-    fn apply(&self, coeffs: &[Int], pos: usize) -> Vec<Int> {
-        let mut row = vec![Int::zero(); self.width];
+    fn apply(&self, coeffs: &[Int], pos: usize, row: &mut Vec<Int>) {
+        row.clear();
+        row.resize(self.width, Int::zero());
         for (&(j, k), c) in self.slots.iter().zip(coeffs) {
             if !c.is_zero() {
                 row[j] += c * &self.powers[pos][k]
             }
         }
-        row
     }
 }
 
@@ -565,6 +565,41 @@ fn polynomials(p: &Problem) -> Result<impl Iterator<Item = &Terms>> {
 }
 
 impl Space {
+    // Keep the dense reader and its original expressions for proof export.
+    // Only independent, total integer calculations can use the shared DAG.
+    fn integer_plan(&self, p: &Problem) -> Option<(super::factored::Graph, Goal)> {
+        if self.axes.iter().any(|a| a.choice != Choice::Independent)
+            || !p.guards.is_empty()
+            || matches!(self.fold, Fold::Find)
+        {
+            return None;
+        }
+        let (tests, target) = if let Some(fields) = &self.deferred {
+            (fields.tests.as_slice(), &fields.target)
+        } else {
+            // A model without equations has a synthetic zero row. Any
+            // actual model equations still need the ordinary proof path.
+            if !p.original[..self.fixed]
+                .iter()
+                .all(|e| matches!(e, Expr::Number(v) if v.is_zero()))
+            {
+                return None;
+            }
+            (&p.original[self.fixed..], &p.target.as_ref()?.0)
+        };
+        if self.filters.is_empty()
+            && !matches!(self.fold, Fold::Sum | Fold::Expectation)
+            && !(matches!(self.fold, Fold::Probability(_)) && tests.len() > 1)
+        {
+            return None;
+        }
+        let mut domains = vec![&[][..]; self.axes.len()];
+        for axis in &self.axes {
+            domains[axis.coordinate] = axis.values.as_slice();
+        }
+        super::factored::Graph::from_axes(&domains, tests, &self.filters, &self.fold, target)
+    }
+
     fn distribution(
         &self,
         polys: &[&Terms],
@@ -603,24 +638,35 @@ impl Space {
             let filters = early.get(i).map_or(&[][..], Vec::as_slice);
             let mut next = States::new();
             let mut bytes = 0usize;
+            // Only a new state takes ownership of the scratch row.
+            let mut child = (0, Vec::new());
             for ((used, row), weight) in states {
                 for (j, mask) in axis.choices(used) {
                     *left = left.checked_sub(1).ok_or("budget exhausted")?;
-                    let child = step.apply(&row, j);
+                    child.0 = mask;
+                    step.apply(&row, j, &mut child.1);
                     if filters
                         .iter()
-                        .all(|(p, k)| p.test(&|_| child[*k].cmp(&Int::ZERO)))
+                        .all(|(p, k)| p.test(&|_| child.1[*k].cmp(&Int::ZERO)))
                     {
-                        match next.entry((mask, child)) {
-                            Entry::Occupied(mut slot) => *slot.get_mut() += weight,
-                            Entry::Vacant(slot) => {
+                        let hash = next.hasher().hash_one(&child);
+                        match next
+                            .raw_entry_mut_v1()
+                            .from_key_hashed_nocheck(hash, &child)
+                        {
+                            RawEntryMut::Occupied(mut slot) => *slot.get_mut() += weight,
+                            RawEntryMut::Vacant(slot) => {
                                 bytes = bytes
-                                    .checked_add(entry_bytes(&slot.key().1))
+                                    .checked_add(entry_bytes(&child.1))
                                     .ok_or("table size overflow")?;
                                 usage.table(
                                     previous.checked_add(bytes).ok_or("table size overflow")?,
                                 )?;
-                                slot.insert(weight);
+                                slot.insert_hashed_nocheck(
+                                    hash,
+                                    std::mem::take(&mut child),
+                                    weight,
+                                );
                             }
                         }
                     }
@@ -640,6 +686,10 @@ impl Space {
         trace: &mut Vec<Trial>,
         usage: &mut ResourceUsage,
     ) -> Result<Answer> {
+        if let Some((graph, goal)) = self.integer_plan(p) {
+            let task = Problem::observation(goal, p.vars.clone());
+            return graph.solve(&task, left, trace, usage);
+        }
         if let Some(fields) = &self.deferred {
             return fields.solve(self, left, trace, usage);
         }
