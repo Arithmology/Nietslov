@@ -19,6 +19,8 @@ pub use consequence::{
 };
 #[path = "goal_images.rs"]
 mod images;
+#[path = "goal_orbit_intervals.rs"]
+mod intervals;
 #[path = "goal_sublevel.rs"]
 mod sublevel;
 #[path = "goal_volume.rs"]
@@ -449,6 +451,11 @@ impl Graph {
     }
 
     fn finite(&self, p: &Problem, left: &mut usize, usage: &mut ResourceUsage) -> Result<Answer> {
+        if p.task == Goal::Count {
+            if let Some(plan) = intervals::Plan::discover(self, *left) {
+                return plan.count(left, usage);
+            }
+        }
         let mut size = 1usize;
         for d in &self.domains {
             let Domain::Finite(values) = d else {

@@ -58,6 +58,7 @@ pub(super) fn binary(op: char, a: Expr, b: Expr) -> Expr {
 
 const LIMIT: &str = "expression limit";
 pub(in crate::goal) const EXPR_SIZE: usize = 512;
+const EXPANSION_TERMS: usize = 4096;
 const SYNTAX: &str = "unsupported expression";
 
 impl Expr {
@@ -204,16 +205,16 @@ impl Expr {
         let join =
             |op: char, (a, na, ta): (Value, usize, usize), (b, nb, tb): (Value, usize, usize)| {
                 let mut terms = if op == '*' { ta * tb } else { ta + tb };
-                if na + nb > EXPR_SIZE || (op == '*' && terms > 4096) {
+                if na + nb > EXPR_SIZE || (op == '*' && terms > EXPANSION_TERMS) {
                     return Err(LIMIT.to_string());
                 }
                 let expr = json!([op, a, b]);
-                if terms > 4096 {
+                if terms > EXPANSION_TERMS {
                     // Both summands are already bounded. Addition can merge
                     // like terms without creating any cross products.
                     let n = (u16::BITS - self.variables().leading_zeros()) as usize;
                     terms = polynomial::exact(n, &expr)?.0.len().max(1);
-                    if terms > 4096 {
+                    if terms > EXPANSION_TERMS {
                         return Err(LIMIT.to_string());
                     }
                 }
@@ -616,7 +617,12 @@ pub(super) struct Deferred {
 
 pub(super) fn prepare(text: &str, deferred: &mut Deferred) -> Result<Problem> {
     let result = ordinary(text, deferred);
-    if result.as_ref().is_err_and(|e| e == LIMIT) {
+    // Shared finite expressions (for example max) can be outside the
+    // ordinary grammar even when the entire request is short.
+    if result.as_ref().is_err_and(|e| {
+        e == LIMIT
+            || (e == SYNTAX && text.trim().starts_with("Space ") && text.trim().ends_with("count"))
+    }) {
         if let Ok(p) = factored::read(text.trim()) {
             return Ok(p);
         }

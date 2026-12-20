@@ -189,6 +189,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::factored_search),
     },
     Experiment {
+        name: "orbit-intervals",
+        title: "Can a change of orbit order turn a finite count into interval lengths?",
+        requires: &[],
+        native: Some(experiments::orbit_intervals),
+    },
+    Experiment {
         name: "power-windows",
         title: "Can modular constraints keep a minimum search within a small table?",
         requires: &[],
