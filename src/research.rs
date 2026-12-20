@@ -273,6 +273,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::sum_streams),
     },
     Experiment {
+        name: "coordinate-statements",
+        title: "Can coordinate observations preserve every possible value?",
+        requires: &[],
+        native: Some(experiments::coordinate_statements),
+    },
+    Experiment {
         name: "aggregate-statements",
         title: "Can a group of unnamed entries or coordinates determine an observation?",
         requires: &[],

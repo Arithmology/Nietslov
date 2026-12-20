@@ -13,7 +13,23 @@ fn dot(xs: &[String], ys: &[String]) -> String {
 }
 
 impl Compiler {
-    fn vector(&mut self, s: &str) -> Result<Vec<String>> {
+    fn vector(&mut self, s: &str, depth: usize) -> Result<Vec<String>> {
+        if s.trim().starts_with('(') {
+            let (body, rest) = call(s.trim())?;
+            let terms = goal::parts(body, ',')?;
+            if !rest.is_empty() || !(2..=32).contains(&terms.len()) {
+                return Err("expected 2 to 32 coordinates".into());
+            }
+            return terms
+                .into_iter()
+                .map(|t| {
+                    if t.trim().is_empty() {
+                        return Err(VECTOR.into());
+                    }
+                    Ok(format!("({})", self.expr(t, depth)?))
+                })
+                .collect();
+        }
         let (id, arg) = s.trim().split_once('(').ok_or(VECTOR)?;
         let i = self.integer(arg.strip_suffix(')').ok_or(VECTOR)?, 0)?;
         self.point(id, i)
@@ -30,7 +46,12 @@ impl Compiler {
         (1..=n).map(|i| self.point(id, i as i64)).collect()
     }
 
-    pub(super) fn vector_expression(&mut self, id: &str, args: &[&str]) -> Result<Option<String>> {
+    pub(super) fn vector_expression(
+        &mut self,
+        id: &str,
+        args: &[&str],
+        depth: usize,
+    ) -> Result<Option<String>> {
         let e = match (id, args) {
             ("norm2", [x]) => {
                 let x = x.trim();
@@ -49,7 +70,7 @@ impl Compiler {
                             })
                             .collect()
                     } else {
-                        self.vector(x)?
+                        self.vector(x, depth)?
                     };
                 coordinates
                     .into_iter()
@@ -58,8 +79,8 @@ impl Compiler {
                     .join("+")
             }
             ("dot" | "distance2" | "inverse_distance", [x, y]) => {
-                let xs = self.vector(x)?;
-                let ys = self.vector(y)?;
+                let xs = self.vector(x, depth)?;
+                let ys = self.vector(y, depth)?;
                 if xs.len() != ys.len() {
                     return Err("vector dimension mismatch".into());
                 }
