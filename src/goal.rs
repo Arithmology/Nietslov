@@ -87,6 +87,9 @@ pub enum ProjectionBound {
 #[serde(rename_all = "snake_case")]
 pub enum BoundIdentity {
     Hankel,
+    RankFit {
+        transpose: bool,
+    },
     Linear,
     Contacts,
     Tangent,
@@ -1322,6 +1325,7 @@ impl Certificate {
                 | Answer::Extremum {
                     identity: Some(
                         BoundIdentity::Hankel
+                            | BoundIdentity::RankFit { .. }
                             | BoundIdentity::CenteredTrace
                             | BoundIdentity::CubicSupport
                     ),
@@ -1435,6 +1439,7 @@ impl Certificate {
                 identity:
                     Some(
                         id @ (BoundIdentity::Hankel
+                        | BoundIdentity::RankFit { .. }
                         | BoundIdentity::CenteredTrace
                         | BoundIdentity::CubicSupport
                         | BoundIdentity::Capacity { .. }

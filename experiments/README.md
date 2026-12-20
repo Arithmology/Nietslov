@@ -562,6 +562,20 @@ and no extrema. All 36 requests now have matching answers and native
 replays. The original six retain their dense proofs. See the
 [dual checks and limitations](../docs/api.md#proving-affine-bounds-by-duality).
 
+## Can a projection certify a least-squares matrix fit?
+
+```sh
+nietslov run rank-approximation --output fits
+```
+
+The [experiment](rank_approximation.rs) uses ten rectangular targets
+with orthogonal columns, rotating pairs of coordinates and varying the
+inner dimension. Dropping the shortest columns gives an independent
+attainable loss. The solver receives only scalar products in a real
+model and must prove optimality. Each certificate must replay within
+the discovery budget and reject the feasible zero product at its true
+loss. See the [projection argument](../docs/api.md#certifying-a-least-squares-matrix-fit).
+
 ## Can symmetry reduce cubic extrema to multiplicities?
 
 ```sh
