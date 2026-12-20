@@ -676,6 +676,17 @@ pub(super) struct Observation {
     moments: bool,
 }
 
+impl Observation {
+    // Declared real coordinates need no extra domain interpretation.
+    // Keep the original plans available for discovery and old proofs.
+    fn real_model(&self) -> bool {
+        self.problem.real_coordinates
+            && self.problem.guards.is_empty()
+            && self.problem.checks.is_empty()
+            && self.problem.finite.is_none()
+    }
+}
+
 // Keep the real-domain qualifier tied to the only composition plan that
 // proves it. Search and replay must agree on the original domain.
 pub(super) fn read(text: &str) -> Result<Observation> {
@@ -696,16 +707,21 @@ pub(super) fn discover(
     observation: Observation,
     left: &mut usize,
 ) -> Result<(Answer, Composition)> {
-    if observation.moments {
-        let (answer, _) = moments::reduce(observation, left, None, false)?;
-        return Ok((
-            answer,
-            Composition {
-                reductions: vec![],
-                plan: Plan::Moments,
-                steps: vec![],
-            },
-        ));
+    if observation.moments || observation.real_model() {
+        match moments::reduce(&observation, left, None, false) {
+            Ok((answer, _)) => {
+                return Ok((
+                    answer,
+                    Composition {
+                        reductions: vec![],
+                        plan: Plan::Moments,
+                        steps: vec![],
+                    },
+                ))
+            }
+            Err(e) if observation.moments || e == "budget exhausted" => return Err(e),
+            Err(_) => (),
+        }
     }
     let Observation {
         problem: mut p,
@@ -759,14 +775,14 @@ impl Composition {
         mut left: usize,
     ) -> Result<String> {
         let observation = read(text)?;
-        if observation.moments != (self.plan == Plan::Moments) {
+        if observation.moments && self.plan != Plan::Moments {
             return Err(INVALID.into());
         }
         if self.plan == Plan::Moments {
-            if !self.steps.is_empty() {
+            if !self.steps.is_empty() || (!observation.moments && !observation.real_model()) {
                 return Err(INVALID.into());
             }
-            let (answer, proof) = moments::reduce(observation, &mut left, Some(claimed), emit)?;
+            let (answer, proof) = moments::reduce(&observation, &mut left, Some(claimed), emit)?;
             return if &answer == claimed {
                 Ok(proof)
             } else {

@@ -351,6 +351,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::state_values),
     },
     Experiment {
+        name: "model-moments",
+        title: "Can complete power sums bypass a common denominator?",
+        requires: &[],
+        native: Some(experiments::model_moments),
+    },
+    Experiment {
         name: "coefficient-statements",
         title: "Which coefficients follow from the equations at zero?",
         requires: &[],

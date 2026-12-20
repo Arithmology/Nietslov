@@ -747,6 +747,20 @@ the original text to the general reader. Real models with single-letter
 variables, equations and explicit exclusions of zero can also use quotient
 proofs. All denominator checks remain in force.
 
+### Power sums over real coordinates
+
+Given one power sum of each degree from 1 through the number of
+coordinates, a model with two to four unrestricted real coordinates can
+use Newton's identities to recover the multiset. The proof verifies
+a witness, evaluates every denominator and includes multiplicities.
+This also applies to a direct `Model real` request for the same
+separable sum. Sign restrictions and finite domains keep their
+existing checks.
+
+```sh
+nietslov describe manifest | jq '.power_sum_example' | nietslov agent
+```
+
 ### Values from mixtures and state transitions
 
 In a finite zero-sum game a single row distribution determines the
