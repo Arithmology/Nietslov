@@ -231,6 +231,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::simplex_bounds),
     },
     Experiment {
+        name: "sum-streams",
+        title: "Can ordered streams count equal sums without storing every pair?",
+        requires: &[],
+        native: Some(experiments::sum_streams),
+    },
+    Experiment {
         name: "finite-frontiers",
         title: "Which partial assignments leave the same finite question?",
         requires: &[],

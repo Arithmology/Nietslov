@@ -1,5 +1,34 @@
 # Learning from observations
 
+## Can ordered streams count equal sums without storing every pair?
+
+```sh
+nietslov run sum-streams --output streams
+```
+
+The [experiment](sum_streams.rs) varies the domain on three families.
+Diagonal lengths in a square control the three-variable count and their
+squared lengths control the four-variable count. Jacobi's four-square
+formula controls a nonlinear family with signed domains. Only the
+experiment uses these controls. Native replay checked all 60 answers.
+One fewer work unit or one byte below the reported peak stopped both
+discovery and replay.
+
+Nine alternating release measurements after warmup against `a78d0e7`
+used the same default work and storage limits, including startup.
+
+| Requests | Answered before → after | Total work | Peak retained bytes | Median ms |
+| --- | ---: | ---: | ---: | ---: |
+| Previously answered | 20 → 20 | 230,850 → 65,620 | 13,600 → 10,944 | 14.6 → 16.5 |
+| Whole study | 20 → 60 | 505,252 → 379,458 | 95,680 → 17,152 | 30.4 → 29.0 |
+
+The previously answered subset took longer despite fewer visits. Timing
+varied under concurrent builds. The improvement is in coverage and space.
+The original 20 certificates were identical. Further checks covered
+90 signed and repeated domains by enumeration and 108 polynomial queries
+by independent counts. The latter went from 16 to 43 answers. The
+remaining 65 exhausted the work budget.
+
 ## Which partial assignments leave the same finite question?
 
 ```sh
