@@ -17,6 +17,8 @@ mod consequence;
 pub use consequence::{
     Bound as PartialBound, Direction as BoundDirection, Step as BoundStep, SCHEMA as BOUND_SCHEMA,
 };
+#[path = "goal_cube.rs"]
+mod cube;
 #[path = "goal_frontier.rs"]
 mod frontier;
 #[path = "goal_images.rs"]
@@ -64,6 +66,11 @@ enum Domain {
     Finite(Vec<i32>),
 }
 
+enum Counting {
+    Choices(implications::Choices),
+    Cycle(cube::Cycle),
+}
+
 #[derive(Default)]
 pub(in crate::goal) struct Graph {
     nodes: IndexSet<Node>,
@@ -74,7 +81,7 @@ pub(in crate::goal) struct Graph {
     measure: Option<frontier::Measure>,
     search: Option<sublevel::Search>,
     images: Option<images::Images>,
-    choices: Option<implications::Choices>,
+    count: Option<Counting>,
 }
 
 impl Graph {
@@ -415,10 +422,17 @@ pub(in crate::goal) fn read(s: &str) -> Result<Problem> {
             }
         }
     };
+    if task == Goal::Count && finite {
+        g.count = cube::Cycle::compile(&g).map(Counting::Cycle);
+    }
     if s.len() > 16384 || g.rows.len() > 512 {
         match task {
             Goal::Measure => return Err(LIMIT.into()),
-            Goal::Count => g.choices = Some(implications::Choices::compile(&g).ok_or(LIMIT)?),
+            Goal::Count if g.count.is_none() => {
+                g.count = Some(Counting::Choices(
+                    implications::Choices::compile(&g).ok_or(LIMIT)?,
+                ))
+            }
             _ => {}
         }
     }
@@ -581,8 +595,10 @@ impl Graph {
 
     fn finite(&self, p: &Problem, left: &mut usize, usage: &mut ResourceUsage) -> Result<Answer> {
         if p.task == Goal::Count {
-            if let Some(plan) = &self.choices {
-                return plan.count(left, usage);
+            match &self.count {
+                Some(Counting::Choices(plan)) => return plan.count(left, usage),
+                Some(Counting::Cycle(plan)) => return plan.count(left, usage),
+                None => {}
             }
             if let Some(plan) = intervals::Plan::discover(self, *left) {
                 return plan.count(left, usage);

@@ -5,6 +5,42 @@ use serde_json::{json, Value};
 use std::hint::black_box;
 use std::time::Instant;
 
+fn check_count(
+    cases: &mut Vec<Value>,
+    problem: String,
+    expected: usize,
+    limits: crate::goal::Resources,
+) -> Result<()> {
+    use crate::goal::{discover_with_resources, Answer};
+    let r = discover_with_resources(&problem, limits);
+    let mut c = r.certificate.ok_or("count missing")?;
+    if c.problem != problem
+        || !matches!(&c.answer,Answer::Count{count} if count==&expected.to_string())
+        || !c.verify_with_resources(limits)?
+    {
+        return Err("incorrect count".into());
+    }
+    let short = crate::goal::Resources {
+        work: r.work - 1,
+        ..limits
+    };
+    if c.verify_with_resources(short).is_ok()
+        || discover_with_resources(&problem, short)
+            .certificate
+            .is_some()
+    {
+        return Err("interrupted proof accepted".into());
+    }
+    cases.push(json!({"problem":problem,"expected":expected,"certificate":c,"work":r.work,"limits":limits}));
+    c.answer = Answer::Count {
+        count: (expected + 1).to_string(),
+    };
+    if c.verify_with_resources(limits)? {
+        return Err("modified count accepted".into());
+    }
+    Ok(())
+}
+
 /// A domain with a single excluded address forces a chain of decisions.
 /// Counts and membership have a direct arithmetic control at every depth.
 pub fn depth() -> Result<Value> {
@@ -201,6 +237,8 @@ mod conditional_choices;
 mod conditioned_spaces;
 #[path = "constructions.rs"]
 mod constructions;
+#[path = "cyclic_words.rs"]
+mod cyclic_words;
 #[path = "definition_closure.rs"]
 mod definition_closure;
 #[path = "determinant_bounds.rs"]
@@ -363,6 +401,7 @@ pub use conditional_access::study as conditional_access;
 pub use conditional_choices::study as conditional_choices;
 pub use conditioned_spaces::study as conditioned_spaces;
 pub use constructions::study as constructions;
+pub use cyclic_words::study as cyclic_words;
 pub use definition_closure::study as definition_closure;
 pub use determinant_bounds::study as determinant_bounds;
 pub use draw_reductions::study as draw_reductions;

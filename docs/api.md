@@ -849,6 +849,25 @@ coefficients. The existing small folds retain precedence. Native
 verification repeats the reduction. There is no dedicated Lean export.
 See the [installed study](../experiments/edge_counts.rs).
 
+#### Cycles through binary words
+
+For a finite binary count, sums of squared differences give Hamming
+distances. The engine can recover groups of coordinates belonging to
+one word when each pair is required to differ. It checks every axis
+matching, including consistency around cycles. Distance one must be
+required along a single cycle through all positions. Bit equalities
+can fix any subset of one word. All other constraints must be covered.
+
+The current mask fits all words of lengths two through five. Translate
+the selected word to zero and order the coordinate changes to search
+one representative per axis permutation. Multiply by the orderings and
+the allowed translations. Labels are retained, so reversing a traversal
+counts separately. Work covers reconstruction, visits and candidate
+steps. The search table stores one 32-bit neighbor mask per word.
+Native verification repeats the calculation. There is no Lean export.
+See `cyclic_words_example` in `nietslov describe construct` and the
+[installed study](../experiments/cyclic_words.rs).
+
 #### Counts with conditional choices
 
 Suppose disjoint groups of binary variables each sum to one. Then
