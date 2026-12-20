@@ -1,5 +1,25 @@
 # Learning from observations
 
+## Can polynomial observations retain their pairing through inference?
+
+```sh
+nietslov run observation-tables --output tables
+```
+
+No external dependencies. For seven scales, compare the uniform error
+of a line, a weighted regression, two simultaneous observations and the
+second iterate of a quadratic. Midpoint symmetry bounds the uniform
+error. Weighted residuals are orthogonal to the two affine basis terms.
+In the remaining controls use linear extrapolation and evaluate a known
+quartic directly.
+
+The previous statement reader answered 0/28. All 28 new answers agreed
+with the controls and replayed natively. Zero work produced no proofs.
+In seven release runs of 280 JSONL requests, median statement time
+increased from 7.0 ms to 87.8 ms including proof construction. On
+identical compiled inputs the medians were 87.4 and 81.1 ms, with
+identical responses. The timings include concurrent work.
+
 ## Which integer relations determine a count or extremum?
 
 ```sh

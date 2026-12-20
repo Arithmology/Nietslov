@@ -568,7 +568,23 @@ impl Compiler {
                         facts.push(format!("{u}>0"));
                     }
                     rows.push(format!("real {u}"));
-                    facts.extend(terms.iter().map(|t| format!("{u}{op}{t}")));
+                    for term in &terms {
+                        // For an upper bound both signs must fit. A lower
+                        // bound on an absolute value has different semantics.
+                        if !maximum {
+                            if let Some(tail) =
+                                term.strip_prefix("abs").filter(|s| s.starts_with('('))
+                            {
+                                let (body, rest) = call(tail)?;
+                                if rest.is_empty() {
+                                    facts.push(format!("({body})<={u}"));
+                                    facts.push(format!("-({body})<={u}"));
+                                    continue;
+                                }
+                            }
+                        }
+                        facts.push(format!("{u}{op}{term}"))
+                    }
                     return Ok(u);
                 }
             }
