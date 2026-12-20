@@ -73,11 +73,35 @@ impl Map {
         let y = v.nth_root(self.degree);
         (y.pow(self.degree) == v).then_some(y)
     }
+
+    // With t = h x^p, t(t+1)(2t+1)/6 = hb y^degree/(6a).
+    // If the ratio is a rational square the integral left side is a
+    // perfect square. Watson bounds the number of positive t by two.
+    fn square_sum(&self) -> Option<(u64, u32)> {
+        let [(j, s), (l, t)] = self.higher.as_slice() else {
+            return None;
+        };
+        if !self.c.is_zero()
+            || !self.a.is_positive()
+            || *j != 2 * self.power
+            || *l != 3 * self.power
+            || self.degree % 2 != 0
+        {
+            return None;
+        }
+        let (h, r) = s.div_rem(&(&self.a * 3u8));
+        if !h.is_positive() || !r.is_zero() || *t != &self.a * h.pow(2) * 2u8 {
+            return None;
+        }
+        let product = &h * &self.b * &self.a * 6u8;
+        (product.sqrt().pow(2) == product).then_some((h.to_u64()?, self.power))
+    }
 }
 
 enum Bound<'a> {
     Signs(Vec<(u32, &'a Int)>, usize),
     Quartic(&'a Map),
+    SquareSum((u64, u32)),
     Extension([&'a Map; 3]),
 }
 
@@ -149,13 +173,14 @@ impl<'a> Bound<'a> {
                 }
             }
         }
-        None
+        maps.iter().find_map(Map::square_sum).map(Self::SquareSum)
     }
 
     fn rule(&self) -> ProjectionBound {
         match self {
             Self::Signs(..) => ProjectionBound::SignChanges,
             Self::Quartic(_) => ProjectionBound::Quartic,
+            Self::SquareSum(_) => ProjectionBound::SquareSum,
             Self::Extension(_) => ProjectionBound::DiophantineTriple,
         }
     }
@@ -170,7 +195,7 @@ impl<'a> Bound<'a> {
             {
                 1
             }
-            Self::Quartic(_) => 2,
+            Self::Quartic(_) | Self::SquareSum(_) => 2,
         }
     }
 
@@ -184,8 +209,24 @@ impl<'a> Bound<'a> {
                     .sum::<Int>()
                     .is_zero(),
                 Self::Quartic(m) => positive(m),
+                Self::SquareSum(_) => {
+                    let t = Int::from(x);
+                    let v = &t * (&t + 1u8) * (&t * 2u8 + 1u8) / 6u8;
+                    v.sqrt().pow(2) == v
+                }
                 Self::Extension(ms) => ms.iter().all(|m| positive(m)),
             }
+    }
+
+    // A bound may apply before an injective change of variables.
+    // First saturate the bound in that larger space. Only then
+    // require a preimage on the original integer coordinate.
+    fn preimage(&self, t: u64) -> Option<u64> {
+        let Self::SquareSum((h, power)) = self else {
+            return Some(t);
+        };
+        let x = (t / h).nth_root(*power);
+        (x.pow(*power) * h == t).then_some(x)
     }
 
     fn discover(&self, left: &mut usize) -> Result<Option<Vec<u64>>> {
@@ -207,7 +248,7 @@ impl<'a> Bound<'a> {
                     }
                     i
                 }
-                Self::Quartic(_) => i,
+                Self::Quartic(_) | Self::SquareSum(_) => i,
                 Self::Extension([m, ..]) => {
                     let Some(a) = m.a.to_u64() else {
                         return Ok(None);
@@ -286,7 +327,11 @@ pub(super) fn derive(
         let mut best: Option<(Q, Vec<Q>)> = None;
         // The theorems count positive solutions. Also test zero and
         // the only possible omitted quartic base for y=0 (x=1).
-        let candidates: BTreeSet<_> = roots.iter().copied().chain([0, 1]).collect();
+        let candidates: BTreeSet<_> = roots
+            .iter()
+            .filter_map(|&t| bound.preimage(t))
+            .chain([0, 1])
+            .collect();
         'points: for v in candidates {
             charge(
                 left,

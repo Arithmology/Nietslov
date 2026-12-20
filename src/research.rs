@@ -285,6 +285,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::polynomial_lifts),
     },
     Experiment {
+        name: "integer-support",
+        title: "Which positive coordinates can contribute to the optimum?",
+        requires: &[],
+        native: Some(experiments::integer_support),
+    },
+    Experiment {
         name: "complete-projections",
         title: "Can a bound on the number of positive solutions certify a complete projection?",
         requires: &[],

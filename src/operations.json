@@ -114,6 +114,8 @@
     "integer_rays_example": {"operation":"construct","problem":"Model natural u,v; v>1; u^2=1+15*v^2; maximum 5-2*v"},
     "vieta_descent_example": {"operation":"construct","problem":"Space a,b,c in 1..96; where a^2+b^2+c^2=3*a*b*c; count"},
     "polynomial_lifts_example": {"operation":"construct","problem":"Model natural x,y; x*(x-3)=0; y=x^2+x; maximum y"},
+    "square_sum_example": {"operation":"construct","problem":"Model natural x,y; 4*(2*x)*(2*x+1)*(4*x+1)=6*y^2; maximum x+y"},
+    "integer_support_example": {"operation":"construct","problem":"Model natural a,b,c; a*b+c^2=0; maximum 7*a*b+3*c"},
     "complete_projection_example": {"operation":"construct","problem":"Model natural x,y; (x^3-27)*(x^3-125)=0; y=x^2+2; maximum 3*y-x"},
     "ratio_sum_example": {"operation":"construct","problem":"Model positive r,s,t,a,b,c; 2*r*(c+b)=a; s*(c+a)=b; 3*c=(b+a)*t; minimum 6*r+3*s+t"},
     "determinant_extremum_example": {"operation":"construct","problem":"Space t0,t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11,t12,t13,t14,t15 in 0..1; maximum det([[t0,t1,t2,t3],[t4,t5,t6,t7],[t8,t9,t10,t11],[t12,t13,t14,t15]])"},

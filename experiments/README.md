@@ -1,5 +1,36 @@
 # Learning from observations
 
+## Which positive coordinates can contribute to the optimum?
+
+```sh
+nietslov run integer-support --output support
+```
+
+The [study](integer_support.rs) compares bounds before and after
+changing coordinates. A finite square scan checks 36 scaled sums
+on a short interval. It provides no information outside that interval.
+The engine must independently check two positive witnesses in the
+larger coordinate before taking exact preimages. The other 48
+controls exercise exclusions by signs or by fourth powers. All
+answers require attainment and all interrupted searches abstain.
+See [the named mathematical inputs](../docs/api.md#which-coordinates-can-be-positive)
+for the scope of native replay.
+
+Release comparison against `222d741` with default limits. Timings
+include startup and are medians of five alternating batches after
+warmup.
+
+| Requests | Answered | Total work | Median ms |
+| --- | ---: | ---: | ---: |
+| 84 study questions | 0 → 84 | 30,180 → 35,352 | 21.10 → 18.13 |
+| 510 additional requests | 0 → 510 | 155,780 → 185,480 | 66.64 → 71.65 |
+
+The additional checks vary scale, orientation, powers, and support.
+All 594 certificates replayed. Verification rejected all 594 altered
+values. Other controls remove a necessary positivity assumption,
+change the coefficient powers, exclude the witness or omit one
+of the intermediate roots.
+
 ## Does each projected root lift through the entire polynomial?
 
 ```sh

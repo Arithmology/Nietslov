@@ -2877,7 +2877,7 @@ For example, when x(x−3) = 0 and y = x² + x, both (0,0) and (3,12)
 must be checked before certifying a maximum. An older certificate
 accepting the first point alone fails native replay.
 
-Three rules currently provide bounds on positive solutions.
+Four rules currently provide bounds on positive solutions.
 
 * `sign_changes` counts changes of sign in a univariate polynomial in x,
   after collecting terms in degree order. Descartes' rule bounds the
@@ -2898,6 +2898,17 @@ Three rules currently provide bounds on positive solutions.
   It obtains a candidate by inverting a square, without using the
   closed form of the extension.
 
+* `square_sum` bounds a transformed coordinate t = h x^p with positive
+  integers h,p. The engine reconstructs the scale and checks all
+  coefficients. The equation must imply t(t+1)(2t+1)/6 = r² y^(2q)
+  for a positive rational r and positive integer q. The left side is
+  integral, so a rational square here is an integer square. By
+  [Watson's square pyramid result](https://mathworld.wolfram.com/CannonballProblem.html)
+  at most two positive t qualify. The certificate stores two distinct
+  positive **t** values found by search. Replay checks both, then takes
+  only exact preimages under h x^p. A missing preimage eliminates just
+  that t. The search has to saturate the bound before that filtering.
+
 The probe stops at the caller's work limit or 16,384 candidate indices.
 A failed probe cannot establish absence or completeness. Native replay
 checks the theorem hypotheses and each submitted root directly. It
@@ -2906,6 +2917,33 @@ in a quartic. It lifts the candidates, applies every equation and guard,
 and recomputes the original objective on all surviving points. The
 published bounds are trusted mathematical inputs. There is no Lean
 export for these applications.
+
+### Which coordinates can be positive?
+
+```sh
+nietslov construct '{"problem":"Model natural a,b,c; a*b+c^2=0; maximum 7*a*b+3*c"}'
+```
+
+For up to eight nonnegative integer coordinates the `support` identity
+can bound a polynomial by its constant term. In this example a product
+and a square are nonnegative, so both vanish. The reduction tests
+which sets of positive coordinates are possible. Such a set determines
+exactly which monomials vanish. A one-sided sum with a nonzero term
+cannot equal zero. Strict, weak and nonzero guards also exclude
+incompatible signs. Mixed signs alone cannot exclude a set.
+
+When `fourth_powers` is true the proof also uses
+[Fermat's descent, Theorem 3.1](https://kconrad.math.uconn.edu/ross2007/descent.pdf#page=5).
+It excludes simultaneous positivity in U⁴ + V⁴ = W². After division by
+a common factor the integer coefficients and all variable exponents
+must themselves give the indicated powers. This result is a trusted
+input to native replay.
+
+For every remaining set, each nonconstant term that could improve
+the claimed optimum must vanish. The solver tries the zero-one
+representative for attainment and checks the original objective,
+equations and guards at an actual point. Failure to find a point
+leaves the claim open. This identity has no Lean export.
 
 ### Eliminating positive ratios
 

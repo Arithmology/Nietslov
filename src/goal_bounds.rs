@@ -32,6 +32,8 @@ mod separation;
 mod simplex;
 #[path = "goal_sos.rs"]
 mod sos;
+#[path = "goal_support.rs"]
+mod support;
 #[path = "goal_symmetric.rs"]
 mod symmetric;
 
@@ -425,7 +427,10 @@ impl Problem {
                 if let Some(answer) = cardinality::mediants(self, left)? {
                     return Ok(answer);
                 }
-                cardinality::derive(self, left, None)?.ok_or(e)
+                if let Some(a) = cardinality::derive(self, left, None)? {
+                    return Ok(a);
+                }
+                support::derive(self, left)?.ok_or(e)
             }
             result => result,
         }
@@ -578,6 +583,7 @@ impl Problem {
                 simplex::derive(self, left)?.ok_or(INVALID)?.answer(self)
             }
             BoundIdentity::SumOfSquares => sos::derive(self, left)?.ok_or(INVALID)?.answer(self),
+            BoundIdentity::Support { .. } => support::derive(self, left)?.ok_or(INVALID)?,
             BoundIdentity::Mediants => cardinality::mediants(self, left)?.ok_or(INVALID)?,
             BoundIdentity::CompleteProjection { .. } => {
                 cardinality::derive(self, left, Some(*id))?.ok_or(INVALID)?
@@ -737,7 +743,11 @@ impl Problem {
         }
         if matches!(
             identity,
-            Some(BoundIdentity::CompleteProjection { .. } | BoundIdentity::Mediants)
+            Some(
+                BoundIdentity::CompleteProjection { .. }
+                    | BoundIdentity::Mediants
+                    | BoundIdentity::Support { .. }
+            )
         ) {
             return Err("integer projection has no Lean export".into());
         }
