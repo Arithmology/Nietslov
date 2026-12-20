@@ -43,6 +43,7 @@ struct Compiler {
     indices: Names<i64>,
     cells: Names<BTreeMap<Vec<i64>, String>>,
     used: IndexSet<String>,
+    complete_sequence: Option<String>,
     visits: usize,
     predicates: usize,
     bytes: usize,
@@ -596,6 +597,28 @@ impl Compiler {
         Ok(expression)
     }
     fn function(&mut self, id: &str, body: &str, depth: usize) -> Result<String> {
+        if self.complete_sequence.as_deref() == Some(body.trim())
+            && matches!(
+                id,
+                "total"
+                    | "sum"
+                    | "product"
+                    | "mean"
+                    | "avg"
+                    | "sumsq"
+                    | "pvar"
+                    | "svar"
+                    | "min"
+                    | "max"
+                    | "range"
+                    | "median"
+            )
+        {
+            let series = body.trim();
+            self.used.insert(series.to_string());
+            self.used.extend(self.cells[series].values().cloned());
+            return Ok(format!("{id}({series})"));
+        }
         if matches!(id, "sum" | "product") {
             if let Some(terms) = self.aggregate(body, depth)? {
                 return Ok(format!(

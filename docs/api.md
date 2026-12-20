@@ -786,6 +786,27 @@ A single sequence supports `real`, `integer`, `natural`, `positive` or
 last requested position or at the optional explicit `through` position,
 up to 64. No assertion about later terms follows from the proof.
 
+For a statistic of the entire sequence give its final index explicitly.
+For instance, this sample variance is 10.
+
+```yaml
+version: 1
+unknowns:
+  y: {type: sequence, domain: integer, initial: [2], index: j, through: 5, rule: "y(j)=y(j-1)+2"}
+goal: {find: "svar(y)"}
+```
+
+Use `svar` for sample variance and `pvar` for population variance.
+Other complete observations include `sum`, `sumsq`, `product`, `min`,
+`max`, `mean`, `range` and `median`. A recurrence still needs a defined
+prefix for every access. Equations that couple earlier and later entries
+with boundary conditions use a function and quantified equations.
+
+```sh
+nietslov describe manifest | jq '.statistics_example' | nietslov agent
+nietslov run indexed-statistics --output statistics
+```
+
 A complete table of 9 to 64 function equations can exceed the ordinary
 model row limit. For a value query the compiler can recover a sequence
 when each entry is determined from earlier entries in index order.

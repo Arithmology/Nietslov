@@ -48,7 +48,9 @@ impl Compiler {
             .map(|j| (vec![j as i64], format!("{id}({j})")))
             .collect();
         self.cells.insert(id.to_string(), cells);
+        self.complete_sequence = seq.through.map(|_| id.into());
         let target = self.expr(expr, 0)?;
+        self.complete_sequence = None;
         let mut terms = seq.initial.iter().map(i64::to_string).collect::<Vec<_>>();
         let cells = self.cells.shift_remove(id).unwrap();
         let last = cells
@@ -70,10 +72,20 @@ impl Compiler {
             terms.push(self.expr(rhs, 0)?);
             self.cells[id].insert(vec![j as i64], format!("{id}({j})"));
         }
+        // Each access has now been checked at every step. For whole
+        // sequence observations keep a single recurrence in the model when possible.
+        let mut rule = terms.join(",");
+        if self.used.contains(id) && offset == 0 && d.given.is_empty() {
+            let mut step = Self::default();
+            step.numbers.insert(seq.index.clone(), "i".into());
+            step.maps.insert(id.into(), String::new());
+            if let Ok(body) = step.expr(rhs, 0) {
+                rule = format!("{}|{body}", terms[..seq.initial.len()].join(","));
+            }
+        }
         let model = format!(
-            "Model seq {} {id} {length}={}; find {target}",
-            seq.domain,
-            terms.join(",")
+            "Model seq {} {id} {length}={rule}; find {target}",
+            seq.domain
         );
         if model.len() > MAX_BYTES {
             return Err(LIMIT.into());
