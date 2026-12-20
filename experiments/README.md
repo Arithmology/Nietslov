@@ -1,5 +1,24 @@
 # Learning from observations
 
+## Do the endpoints of a finite sample touch?
+
+```sh
+nietslov run binary-words --output words
+```
+
+No external dependencies. Count strings with no consecutive zeros
+and find the conditional mean number of changes. For lengths four
+through six, compare a line with a labeled circle. The independent
+control enumerates assignments and appends the first bit only for
+circles. The reader expresses the same observations with indexed sums.
+
+The prior reader answered 0/12. All 12 answers matched enumeration
+and passed native replay. Separate Lean checks on the compiled problems
+passed for all 12. In nine alternating release runs of 120 requests,
+median statement time went from 6.33 ms to 23.42 ms including discovery.
+The identical compiled problems took 19.48 ms and 19.77 ms, with
+byte-identical replies.
+
 ## Do arithmetic questions preserve endpoints and alternatives?
 
 ```sh

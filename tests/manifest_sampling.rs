@@ -18,6 +18,11 @@ fn sampling_order_and_filters_survive_replay() {
         ("Draw two integers uniformly without replacement from 2 through 4. What is the probability that their values are distinct?",Some("draw"),"1"),
         ("Two independent fair three-sided dice are labeled 2 through 4. Given that their sum is odd, what is the expected smallest roll?",None,"5/2"),
         ("Two fair three-sided dice are independent. Given that their values are distinct and sum to 4, what is the expected largest value?",None,"3"),
+        ("How many binary strings of length 4 have no consecutive ones?", None, "8"),
+        ("How many labeled circular binary strings of length 4 have no consecutive ones?", None, "7"),
+        ("Five independent fair coin flips have at least one tail and no consecutive tails. Conditional on these facts, what is the expected number of heads?", None, "10/3"),
+        ("Four independent fair bits. What is the probability of exactly 3 changes between adjacent positions?", None, "1/8"),
+        ("Place six independent fair bits at labeled positions around a circle. Condition on at least 2 zeros and no four consecutive zeros, including across the join. What is the expected number of edges joining different bits?", None, "39/11"),
     ];
     for (text, law, expected) in cases {
         let m = statement(text);
@@ -58,10 +63,26 @@ fn unsupported_clauses_leave_the_entire_question_untouched() {
         "Draw two integers uniformly with replacement from 1 through 5. Given that their sum is odd and prime, what is the expected largest value?",
         "Draw two integers uniformly without replacement from 1 through 5. What is the expected smallest value? Exclude pairs with 4.",
         "How many 999999999999999999999-element subsets of {1,...,8} sum to 16?",
+        "How many circular binary strings of length 6 have no consecutive ones?",
+        "How many binary strings of length 6 have no consecutive ones, including across the join?",
+        "How many binary strings of length 6 have no zero consecutive zeros?",
+        "Four pairwise independent fair bits. What is the expected number of ones?",
+        "Four independent fair bits. Condition on exactly 2 tails. What is the expected number of ones?",
+        "Four independent fair coin flips. Condition on no consecutive tails or exactly 2 heads. What is the expected number of heads?",
+        "Place 5 independent fair bits at labeled positions around a circle. What is the expected number of changes between adjacent positions? Ignore the last edge.",
     ];
     for text in cases {
         let m = statement(text);
         assert_eq!(m.compile().unwrap(), text);
         assert!(m.discover(DEFAULT_BUDGET).unwrap().inferred.is_none());
     }
+}
+
+#[test]
+fn an_impossible_condition_has_no_mean() {
+    // Every change of bit on a circle must be undone before returning.
+    let m = statement("Place five independent fair bits at labeled positions around a circle. Condition on exactly 3 changes between adjacent positions. What is the expected number of zeros?");
+    let d = m.discover(DEFAULT_BUDGET).unwrap();
+    assert!(d.inferred.is_some());
+    assert!(d.certificate().is_none());
 }

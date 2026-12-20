@@ -550,6 +550,20 @@ A subset uses `pick`. Independent positions allow repeats. A fair die with
 no explicit labels uses 1 through its number of faces. Weighted draws,
 unspecified replacement and unsupported extra clauses fall back unchanged.
 
+For binary strings and independent fair bits or coin flips, a forbidden
+run applies to each consecutive window. A line ends at its last position.
+A labeled circle includes the edge back to its first position and counts
+rotations as distinct assignments when their labels differ. Circles need
+at least three positions and windows must fit within one traversal.
+Heads and ones use 1, tails and zeros use 0. A squared difference counts
+a change between neighbors. Occurrence counts and changes can be observed
+or used to condition the sample. Empty conditional samples yield no answer.
+
+```sh
+nietslov describe manifest | jq '.word_example' | nietslov agent
+echo '{"operation":"manifest","manifest":{"version":1,"statement":"Five independent fair coin flips. Condition on no consecutive tails. What is the probability of exactly three heads?"}}' | nietslov agent
+```
+
 When the entire statement cannot be read in this form, discovery passes
 the original text to the general reader. Real models with single-letter
 variables, equations and explicit exclusions of zero can also use quotient
