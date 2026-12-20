@@ -297,6 +297,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::metric_data),
     },
     Experiment {
+        name: "finite-moments",
+        title: "What can moments and partial independence determine?",
+        requires: &[],
+        native: Some(experiments::finite_moments),
+    },
+    Experiment {
         name: "coefficient-statements",
         title: "Which coefficients follow from the equations at zero?",
         requires: &[],

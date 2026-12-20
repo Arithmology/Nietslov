@@ -8,6 +8,18 @@ fn list(s: &str) -> Vec<&str> {
         .collect()
 }
 
+pub(super) fn ordinal(p: &str) -> Option<usize> {
+    Some(
+        [
+            "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth",
+            "tenth", "eleventh", "twelfth",
+        ]
+        .iter()
+        .position(|&x| x == p)?
+            + 1,
+    )
+}
+
 pub(super) fn powers(d: &mut Declaration, s: &str) -> Option<()> {
     let (exponents, values) = s
         .strip_prefix("sums of ")?
@@ -18,13 +30,7 @@ pub(super) fn powers(d: &mut Declaration, s: &str) -> Option<()> {
         return None;
     }
     for (p, value) in powers.into_iter().zip(values) {
-        let n = [
-            "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth",
-            "tenth", "eleventh", "twelfth",
-        ]
-        .iter()
-        .position(|&x| x == p)?
-            + 1;
+        let n = ordinal(p)?;
         let terms = d
             .unknowns
             .keys()

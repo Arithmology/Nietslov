@@ -91,7 +91,7 @@ fn consequences(basis: &[Row], n: usize) -> String {
                 .unwrap_or_default()
         };
         let fact = format!(
-            "    have r{i} : {} = 0 := by grind (ringSteps := 12000)\n",
+            "    have r{i} : {} = 0 := by grind (ringSteps := 500000)\n",
             format_poly(&r.f)
         );
         if pure && m[j] == 2 && n > 2 {
@@ -512,7 +512,7 @@ fn conclude(
             p.order_claim(),
             query.lean()
         ),
-        &format!("by\n    intro guards h\n{proof}    grind (ringSteps := 12000)"),
+        &format!("by\n    intro guards h\n{proof}    grind (ringSteps := 500000)"),
     )?;
     Ok((answer, format!("{HEADER}{th}\n#print axioms certified\n")))
 }
