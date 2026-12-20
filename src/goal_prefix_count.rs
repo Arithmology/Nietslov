@@ -7,7 +7,7 @@ use crate::Nat;
 use indexmap::{IndexMap, IndexSet};
 use std::collections::{hash_map::Entry, BTreeMap, HashMap};
 
-fn charge(left: &mut usize, amount: usize) -> Result<()> {
+pub(super) fn charge(left: &mut usize, amount: usize) -> Result<()> {
     *left = left.checked_sub(amount).ok_or("budget exhausted")?;
     Ok(())
 }
@@ -39,14 +39,15 @@ pub(in crate::goal::input) fn read(body: &str, large: bool) -> Result<Problem> {
     let mut domains = Vec::new();
     let mut bounds = BTreeMap::new();
     let mut atoms = 0;
+    let mut strict = false;
     for s in facts.split(';').map(str::trim) {
         if let Some(tests) = s.strip_prefix("where ") {
             for atom in tests.split('&') {
                 atoms += 1;
-                if atoms > 512 {
+                if atoms > 16384 {
                     return Err(LIMIT.into());
                 }
-                let (lhs, op, rhs) = [">=", "<=", "="]
+                let (lhs, op, rhs) = [">=", "<=", "=", ">", "<"]
                     .into_iter()
                     .find_map(|op| atom.split_once(op).map(|(a, b)| (a, op, b)))
                     .ok_or(BAD)?;
@@ -60,11 +61,12 @@ pub(in crate::goal::input) fn read(body: &str, large: bool) -> Result<Problem> {
                     return Err(BAD.into());
                 }
                 let (lo, hi) = bounds.entry(key).or_insert((i64::MIN, i64::MAX));
-                if op != "<=" {
-                    *lo = (*lo).max(k);
+                strict |= matches!(op, ">" | "<");
+                if !matches!(op, "<=" | "<") {
+                    *lo = (*lo).max(k + i64::from(op == ">"));
                 }
-                if op != ">=" {
-                    *hi = (*hi).min(k);
+                if !matches!(op, ">=" | ">") {
+                    *hi = (*hi).min(k - i64::from(op == "<"));
                 }
             }
         } else {
@@ -86,11 +88,19 @@ pub(in crate::goal::input) fn read(body: &str, large: bool) -> Result<Problem> {
     if domains.is_empty() || bounds.is_empty() {
         return Err(BAD.into());
     }
-    let cover = Cover::compile(&domains, &bounds);
+
     let mut p = Problem::observation(
         Goal::Measure,
         names.into_iter().map(str::to_string).collect(),
     );
+    // Keep the existing prefix proofs when the input fits. Try
+    // incidence on constraints outside that grammar or its limits.
+    let edges = super::incidence::Edges::read(&domains, &bounds);
+    if strict || atoms > 512 || large && domains.len() <= 256 {
+        p.space = Some(super::Plan::Edges(edges.ok_or(LIMIT)?));
+        return Ok(p);
+    }
+    let cover = Cover::compile(&domains, &bounds);
     // The existing graph path handles up to 256 axes on short input.
     // Leave those questions with it, including earlier resource limits.
     if domains.len() > 256 {
@@ -108,7 +118,8 @@ pub(in crate::goal::input) fn read(body: &str, large: bool) -> Result<Problem> {
                 .entry(key[..j].to_vec())
                 .or_insert((i64::MIN, i64::MAX));
             if bounds.len() > 512 {
-                return Err(LIMIT.into());
+                p.space = Some(super::Plan::Edges(edges.ok_or(LIMIT)?));
+                return Ok(p);
             }
         }
     }

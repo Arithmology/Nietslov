@@ -759,6 +759,38 @@ Work charges prefix visits, candidate y values, sorted tuples and
 partial labelings. Native verification recomputes the count. There is
 no Lean export for this reduction.
 
+#### Complete graph incidence
+
+For a count over independent binary variables, sums of distinct names
+can identify edges. A candidate labeling must place every variable on
+one vertex pair, with exactly one variable per pair. Neither names nor
+the order of the constraints supply a proof. See `edge_counts_example`
+in `nietslov describe construct`.
+
+* If the total is n−1 and each nontrivial cut has a positive sum,
+  the selected edges form a spanning tree. The solver constructs every
+  cut from the vertex stars. It checks all other restrictions as exact
+  sums, with up to eight such marks, including marks on cuts. By the
+  [weighted matrix-tree theorem](https://web.stanford.edu/~lindrew/18.212.pdf#page=90)
+  the desired count is a coefficient of a Laplacian minor. A large
+  requested exponent can be replaced by its complement on n−1 edges.
+  The determinant expansion retains only degrees up to those requested.
+* To exclude a two-coloring, each of two families must forbid every
+  monochromatic clique of its size in its color. Co-occurrences
+  suggest stars. After checking the labeling, the solver verifies the
+  number of distinct supports and their vertex sets. It applies the
+  [Ramsey upper bound with the parity improvement](https://math.mit.edu/~apost/courses/18.204_2018/ramsey-numbers.pdf#page=4).
+  Only a contradiction permits disregarding further restrictions.
+
+This reduction accepts up to 2 MiB and 16,384 comparisons. It tries
+trees on 4–13 vertices and coloring exclusions on up to 22 vertices
+with clique sizes 3–8. Additional restrictions can prevent recognition.
+Work covers the incidence checks and coefficient computation. The table
+limit covers the degree masks and determinant table, capped at 2²²
+coefficients. The existing small folds retain precedence. Native
+verification repeats the reduction. There is no dedicated Lean export.
+See the [installed study](../experiments/edge_counts.rs).
+
 #### Exact covers
 
 A binary position can represent a choice that meets several requirements.
