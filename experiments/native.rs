@@ -311,6 +311,8 @@ mod interactions;
 mod inverse_images;
 #[path = "joints.rs"]
 mod joints;
+#[path = "labelled_samples.rs"]
+mod labelled_samples;
 #[path = "latin_rectangles.rs"]
 mod latin_rectangles;
 #[path = "matching_bounds.rs"]
@@ -466,6 +468,7 @@ pub use integer_support::study as integer_support;
 pub use interactions::interactions;
 pub use inverse_images::study as inverse_images;
 pub use joints::joints;
+pub use labelled_samples::study as labelled_samples;
 pub use latin_rectangles::study as latin_rectangles;
 pub use matching_bounds::study as matching_bounds;
 pub use matrix_observations::study as matrix_observations;

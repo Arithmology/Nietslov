@@ -1,5 +1,24 @@
 # Learning from observations
 
+## Do repeated labels preserve conditional probabilities?
+
+```sh
+nietslov run labelled-samples --output labels
+```
+
+No external dependencies. Across five populations the experiment draws
+ordered pairs with and without replacement and chooses unordered triples
+of tickets. A separate loop enumerates physical positions, filters observations
+and checks the resulting probabilities and conditional means. Direct search
+returned 0/15. Statement manifests solved 15/15 with native replay.
+
+For a finite sample with labels `x(i)`, the product of `x(i) - a` is zero
+exactly when at least one label equals `a`. One equality per required label
+tests their joint presence. Conditioning restricts the sample before its
+probability is taken. Sorting the population by label permutes its positions
+and induces a bijection on subsets. Choosing positions in increasing order
+then gives the sorted labels while preserving every physical choice.
+
 ## Can integer comparisons establish a finite domain?
 
 ```sh

@@ -309,6 +309,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::integer_domains),
     },
     Experiment {
+        name: "labelled-samples",
+        title: "Do conditional observations preserve repeated labels?",
+        requires: &[],
+        native: Some(experiments::labelled_samples),
+    },
+    Experiment {
         name: "finite-samples",
         title: "Can a statement preserve sampling order, replacement and conditional events?",
         requires: &[],

@@ -4,6 +4,9 @@ use super::{
     compile, read, Axes, Constraint, Declaration, Domain, Goal, Object, Sampling, Unknown,
 };
 
+#[path = "manifest_population.rs"]
+mod population;
+
 struct Sample {
     count: usize,
     domain: Domain,
@@ -111,7 +114,7 @@ impl Sample {
         self.expression(s, None)
     }
 
-    fn expression(&self, s: &str, residue: Option<(i32, u8)>) -> Option<String> {
+    fn expression(&self, s: &str, residue: Option<(i32, i32)>) -> Option<String> {
         let kind = match s.strip_prefix("the ").unwrap_or(s) {
             "sum" => "sum",
             "product" => "product",
@@ -129,14 +132,14 @@ impl Sample {
         };
         // Divisibility is invariant under negation, as are both residues
         // modulo two. Never reflect a general remainder.
-        if let Some((divisor, bit)) = residue {
-            if divisor <= 0 || (bit != 0 && divisor != 2) {
+        if let Some((divisor, remainder)) = residue {
+            if !(0..divisor).contains(&remainder) {
                 return None;
             }
-            if self.can_be_negative(kind) {
+            if (remainder == 0 || divisor == 2) && self.can_be_negative(kind) {
                 x = format!("abs({x})")
             }
-            x = format!("mod({x},{divisor})={bit}");
+            x = format!("mod({x},{divisor})={remainder}");
         }
         Some(x)
     }
@@ -146,8 +149,8 @@ impl Sample {
             "their values are distinct"
             | "the entries are distinct"
             | "the entries are pairwise distinct" => return Some("all_different(x)".into()),
-            "have an odd sum" => return self.expression("sum", Some((2, 1))),
-            "have an even sum" => return self.expression("sum", Some((2, 0))),
+            "have an odd sum" | "an odd sum" => return self.expression("sum", Some((2, 1))),
+            "have an even sum" | "an even sum" => return self.expression("sum", Some((2, 0))),
             _ => {}
         }
         if let Some(value) = s.strip_prefix("sum to ") {
@@ -163,7 +166,13 @@ impl Sample {
                 Some((integer(n)?, 0)),
             );
         }
-        let (stat, test) = s.split_once(" is ")?;
+        let (stat, test) = s.split_once(" is ").or_else(|| {
+            s.split_once(' ')
+                .filter(|(_, r)| r.starts_with("at least ") || r.starts_with("at most "))
+        })?;
+        if let Some((residue, divisor)) = test.split_once(" modulo ") {
+            return self.expression(stat, Some((integer(divisor)?, integer(residue)?)));
+        }
         match test {
             "even" => self.expression(stat, Some((2, 0))),
             "odd" => self.expression(stat, Some((2, 1))),
@@ -234,6 +243,14 @@ fn subset(s: &str) -> Option<(Sample, &str)> {
     ))
 }
 
+fn replacement(how: &str) -> Option<Option<Sampling>> {
+    match how {
+        "with replacement" => Some(None),
+        "without replacement" => Some(Some(Sampling::Draw)),
+        _ => None,
+    }
+}
+
 fn sample(head: &str) -> Option<Sample> {
     let draw = head.strip_prefix("draw ");
     let (n, body) = draw.unwrap_or(head).split_once(' ')?;
@@ -246,11 +263,7 @@ fn sample(head: &str) -> Option<Sample> {
         let (how, span) = body
             .strip_prefix("integers uniformly ")?
             .split_once(" from ")?;
-        sampling = match how {
-            "with replacement" => None,
-            "without replacement" => Some(Sampling::Draw),
-            _ => return None,
-        };
+        sampling = replacement(how)?;
         range(interval(span)?)
     } else if let Some(span) = body.strip_prefix("labeled registers each contain an integer from ")
     {
@@ -288,6 +301,7 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
     let first = body.split_ascii_whitespace().next()?;
     if !first.eq_ignore_ascii_case("how")
         && !first.eq_ignore_ascii_case("draw")
+        && !first.eq_ignore_ascii_case("an")
         && read::number(first).is_none()
     {
         return None;
@@ -304,7 +318,10 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
         return Some(sample.declaration(facts, Goal::Count("x".into())));
     }
     let (head, rest) = lower.split_once(". ")?;
-    let sample = sample(head)?;
+    let Some(sample) = sample(head) else {
+        // Keep the case of sorted labels and their later references.
+        return population::infer(head, normalized.split_once(". ")?.1);
+    };
     if head.contains(" labeled registers ") {
         let facts =
             sample.filters(rest.strip_suffix(". how many register settings are possible")?)?;

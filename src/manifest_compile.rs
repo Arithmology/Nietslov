@@ -12,6 +12,7 @@ use std::collections::BTreeMap;
 const LIMIT: &str = "manifest expansion limit";
 const INDEX: &str = "expected an exact bounded integer index";
 const DOMAIN: &str = "expected a nonempty integer domain";
+pub(super) const VALUES: usize = 65536;
 pub(super) const AXES: usize = 4096;
 const TYPES: &[&str] = &[
     "real",
@@ -103,7 +104,7 @@ fn name(s: &str) -> Result<()> {
 }
 
 fn values(xs: &[i64]) -> Result<String> {
-    if xs.is_empty() || xs.len() > 65536 {
+    if xs.is_empty() || xs.len() > VALUES {
         return Err(DOMAIN.into());
     }
     Ok(format!("{xs:?}"))
@@ -728,8 +729,44 @@ impl Compiler {
         Ok(out)
     }
 
+    // Each required label must be a root of the product over positions.
+    // The test observes the sample and never changes its multiplicities.
+    fn contains_all(&mut self, body: &str) -> Result<Vec<String>> {
+        let parts = goal::parts(body, ',')?;
+        let [id, labels @ ..] = parts.as_slice() else {
+            return Err("expected a function and labels".into());
+        };
+        let cells = self
+            .cells
+            .get(id.trim())
+            .filter(|f| !f.contains_key(&vec![]) && !labels.is_empty())
+            .ok_or("expected a function and labels")?;
+        let names = cells.values().cloned().collect::<Vec<_>>();
+        self.used.extend(names.iter().cloned());
+        let mut tests = Vec::new();
+        for label in labels {
+            let v = self.expr(label, 0)?;
+            let mut terms = Vec::new();
+            for name in &names {
+                self.charge(name.len() + v.len() + 8)?;
+                terms.push(format!("({name}-({v}))"));
+            }
+            tests.push(format!("{}=0", terms.join("*")));
+        }
+        Ok(tests)
+    }
+
     fn predicate(&mut self, s: &str) -> Result<Vec<String>> {
         let s = s.trim();
+        if let Some(tail) = s
+            .strip_prefix("contains_all")
+            .filter(|s| s.trim_start().starts_with('('))
+        {
+            let (body, rest) = call(tail.trim_start())?;
+            if rest.trim().is_empty() {
+                return self.contains_all(body);
+            }
+        }
         for kind in ["not all_equal", "all_different"] {
             if let Some(tail) = s
                 .strip_prefix(kind)
