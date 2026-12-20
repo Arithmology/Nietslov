@@ -529,8 +529,9 @@ impl Graph {
         match task {
             Goal::Minimum => self.energy_candidate() || self.projector_candidate(task),
             Goal::Maximum => {
-                matches!(self.nodes[self.target], Node::Power(_, 2))
-                    && self.projector_candidate(task)
+                self.selection_candidate()
+                    || matches!(self.nodes[self.target], Node::Power(_, 2))
+                        && self.projector_candidate(task)
             }
             _ => false,
         }

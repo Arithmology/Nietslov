@@ -199,6 +199,8 @@ pub use sweeps::{sweep_closures, sweep_histories, sweep_joints, sweep_scale, swe
 
 #[path = "absence.rs"]
 mod absence;
+#[path = "active_sphere.rs"]
+mod active_sphere;
 #[path = "affine_caps.rs"]
 mod affine_caps;
 #[path = "affine_witnesses.rs"]
@@ -392,6 +394,7 @@ mod transfer;
 #[path = "vieta_descent.rs"]
 mod vieta_descent;
 pub use absence::absence;
+pub use active_sphere::study as active_sphere;
 pub use affine_caps::study as affine_caps;
 pub use affine_witnesses::study as affine_witnesses;
 pub use arithmetic::arithmetic;

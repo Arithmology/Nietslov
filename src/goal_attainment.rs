@@ -298,6 +298,9 @@ impl Graph {
             }
         }
         if p.task == Goal::Maximum {
+            if let Some(a) = self.active_sphere(p, left)? {
+                return Ok(Some(a));
+            }
             if let Some(a) = self.packing(left, None)? {
                 return Ok(Some(a));
             }
@@ -325,6 +328,15 @@ impl Graph {
         id: Identity,
         left: &mut usize,
     ) -> Result<()> {
+        if matches!(
+            id,
+            Identity::SphericalSelection | Identity::KissingBound { .. }
+        ) {
+            if self.active_sphere(p, left)?.as_ref() != Some(a) {
+                return Err("invalid spherical selection".into());
+            }
+            return Ok(());
+        }
         if id == Identity::CubicSupport {
             if self.cubic_support(p, left)?.as_ref() != Some(a) {
                 return Err("invalid support bound".into());

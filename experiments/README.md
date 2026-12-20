@@ -1,5 +1,33 @@
 # Learning from observations
 
+## Which weighted points fit on a sphere?
+
+```sh
+nietslov run active-sphere --output selections
+```
+
+No external dependencies. Twelve configurations vary the radius, number
+of sites, separation and dimension. Control cardinalities use the site
+count, simplexes, signed axes, the circle bound and the published
+[three](https://arxiv.org/abs/math/0410324) and
+[four](https://annals.math.princeton.edu/2008/168-1/p01) dimensional
+kissing theorems. Rewards increase by one across sites. The study checks
+the sum of the largest feasible rewards, native replay, alteration and
+interruption. The theorem-backed cases test reduction and construction.
+
+Release medians over six alternating pairs against `ca4ff9a`. Additional controls randomize
+weights, radii, names, order and sides of comparisons. Independent exact
+radical arithmetic checks every norm, pair constraint and weighted reward.
+
+| Workload at default work | Answered | Seconds |
+|---|---:|---:|
+| Installed study | 0 → 12 / 12 | 0.0085 → 0.0110 |
+| Varied controls | 0 → 90 / 90 | 0.0422 → 0.0649 |
+
+The additional proofs cost time. All returned answers replayed. Native
+verification rejected all 90 changed answers. Both releases left 50
+damaged configurations unanswered.
+
 ## Can transitivity recover a labeled order?
 
 ```sh

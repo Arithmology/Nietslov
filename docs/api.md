@@ -849,6 +849,49 @@ coefficients. The existing small folds retain precedence. Native
 verification repeats the reduction. There is no dedicated Lean export.
 See the [installed study](../experiments/edge_counts.rs).
 
+#### Weighted selections on a sphere
+
+For at least three sites with the same positive squared radius, require a
+binary selector per site by `b^2=b` over the reals. Each pair must have a
+squared distance at least `c*b_i*b_j` with common positive integer `c`.
+Maximize a positively weighted sum of all selectors, using integer weights.
+The engine matches coordinate axes and recovers which selector belongs
+to each point from all incident pairs. Repeated, missing or inconsistent
+pairs prevent this reduction.
+
+Normalize the required squared distance by the squared radius to get
+`g`. A selected set of size `m` can carry the largest `m` rewards in any
+order. Unselected sites may repeat a point. The certificate gives
+original coordinates and all selector values. Each coordinate is an
+integer multiple of one fixed square root per axis. This keeps the
+norms and pair distances rational. Native replay reconstructs the
+bound and witness. There is no Lean export.
+
+- For `g > 2`, all off-diagonal inner products are negative. An affine
+  dependence would give disjoint convex combinations with a common
+  value, whose squared norm would be negative. Thus `m <= d+1`. The
+  nonnegative squared norm of the sum gives `m(g-2) <= g`. A centered
+  simplex attains the smaller bound. Beyond the diameter one site fits.
+- For `g <= 2`, signed axes give up to `2d` sites. With
+  `s = 1-g/2`, an off-diagonal product `t` satisfies
+  `t^2 <= s + (s-1)t`. Sum and apply the trace bound
+  `tr(G^2) >= m^2/d` and the nonnegative sum of Gram entries to get
+  `m(1/d-s) <= g`. A bound that leaves room for more sites is insufficient.
+- For `g <= 1`, try a triangle and its antipodes in two dimensions,
+  or signed pairs of coordinate axes divided by the square root of two
+  in higher dimensions. Fitting every site proves optimality immediately.
+  At `g = 1` the circle bound follows by summing consecutive angles.
+  When a higher-dimensional contact bound is needed, the identity
+  `kissing_bound` records the dimension. The verifier assumes the
+  published optimality theorems for [three dimensions](https://arxiv.org/abs/math/0410324)
+  and [four dimensions](https://annals.math.princeton.edu/2008/168-1/p01).
+  It checks the reduction and attainment. It does not reprove those theorems.
+
+Other successful cases use `spherical_selection`. Unsupported separations,
+incomplete matches and exhausted budgets yield no proof from this method.
+See `active_sphere_example` in `nietslov describe construct` and the
+[installed study](../experiments/active_sphere.rs).
+
 #### Counts of order relations
 
 A binary space can encode a relation by one bit for each directed

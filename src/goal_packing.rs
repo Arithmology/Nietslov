@@ -4,6 +4,8 @@
 use super::{integer, spend, Answer, Domain, Graph, Int, Node, Result};
 use std::collections::BTreeSet;
 
+#[path = "goal_active_sphere.rs"]
+mod active_sphere;
 #[path = "goal_energy.rs"]
 mod energy;
 #[path = "goal_projector.rs"]
@@ -15,6 +17,8 @@ struct Sphere {
     n: usize,
     d: usize,
     radius_squared: i128,
+    points: Vec<Vec<usize>>,
+    edges: Vec<(usize, usize)>,
 }
 
 impl Graph {
@@ -101,6 +105,7 @@ impl Graph {
         // must agree with those labels, even if the terms were reordered.
         let mut axis: Vec<_> = (0..owner.len()).collect();
         let mut pairs = BTreeSet::new();
+        let mut edges = vec![];
         let mut links = vec![];
         for id in bounds {
             let terms = self.split(id, '+', left)?;
@@ -137,14 +142,27 @@ impl Graph {
                 }
                 links.push((x, y));
             }
+            let Some(pair) = pair else { return Ok(None) };
             if !pairs.insert(pair) {
                 return Ok(None);
             }
+            edges.push(pair);
         }
         if links.iter().any(|&(x, y)| axis[x] != axis[y]) {
             return Ok(None);
         }
+        let mut points = vec![vec![]; n];
+        for (x, id) in owner.into_iter().enumerate() {
+            if let Some(i) = id {
+                points[i].push(x);
+            }
+        }
+        for point in &mut points {
+            point.sort_unstable_by_key(|&x| axis[x]);
+        }
         Ok(Some(Sphere {
+            points,
+            edges,
             n,
             d,
             radius_squared,
@@ -163,6 +181,7 @@ impl Graph {
             n,
             d,
             radius_squared,
+            ..
         }) = self.sphere(left)?
         else {
             return Ok(None);

@@ -570,6 +570,8 @@ impl Problem {
             | BoundIdentity::Hankel
             | BoundIdentity::RankFit { .. }
             | BoundIdentity::CenteredTrace
+            | BoundIdentity::SphericalSelection
+            | BoundIdentity::KissingBound { .. }
             | BoundIdentity::CubicSupport
             | BoundIdentity::Linear
             | BoundIdentity::Determinant

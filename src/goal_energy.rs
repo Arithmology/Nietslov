@@ -81,6 +81,7 @@ impl Graph {
             n,
             d,
             radius_squared,
+            ..
         }) = self.coordinates(levels, distances, &aux, left)?
         else {
             return Ok(None);
