@@ -405,6 +405,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::assignment_tables),
     },
     Experiment {
+        name: "incidence-rows",
+        title: "Which labeled choices satisfy the same incidence constraints?",
+        requires: &[],
+        native: Some(experiments::incidence_rows),
+    },
+    Experiment {
         name: "neighbor-statistics",
         title: "Which assignments obey the local constraints on a labeled graph?",
         requires: &[],

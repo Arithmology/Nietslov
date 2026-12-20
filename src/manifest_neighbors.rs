@@ -3,6 +3,9 @@
 use super::*;
 use indexmap::IndexSet;
 
+#[path = "manifest_incidence.rs"]
+mod incidence;
+
 type Edges<'a> = Vec<(&'a str, &'a str)>;
 
 fn neighbors<'a>(edges: &Edges<'a>, x: &str) -> Vec<&'a str> {
@@ -302,7 +305,9 @@ pub(super) fn infer(s: &str) -> Option<Declaration> {
         }
         return grid((r, c), Some(ask));
     }
-    let body = prefix(s, &["orient every edge of the labeled "])?;
+    let Some(body) = prefix(s, &["orient every edge of the labeled "]) else {
+        return incidence::infer(s);
+    };
     let (size, condition) = body.split_once(" periodic square grid so that ")?;
     let (enter, leave) = condition
         .strip_suffix(" leave at every vertex. How many orientations are possible")?

@@ -586,6 +586,32 @@ nietslov describe manifest | jq '.neighbor_example' | nietslov agent
 nietslov run neighbor-statistics --output neighbors
 ```
 
+For labeled grids the reader can count assignments of consecutive
+integers with a common line sum, impose bounds on every ordered row
+and column prefix, and maximize the number of binary entries equal to
+one when two distinct rows or columns share at most one occupied site.
+A draw uses each integer exactly once. Rotations and reflections remain
+distinct when the statement counts them separately.
+
+A binary choice can cover several requirements. For dominoes both
+cells must be covered once. For a pair of equal labels at a fixed
+separation the choice covers the label and both positions. For a game
+it covers the match and contributes a win to one team. A placement of
+nonattacking queens filling the shorter axis uses equality on that
+axis and at most one on other lines. Large instances can still exceed
+the finite expression or search limits.
+
+Fixed-size subsets can also index restrictions. A family with pairwise
+intersection and empty common intersection excludes disjoint pairs and
+requires a selected set omitting each point. To forbid a monochromatic
+clique in a labeled two-coloring, each vertex subset of the stated size
+must contain at least one edge of each color.
+
+```sh
+nietslov describe manifest | jq '.incidence_example' | nietslov agent
+nietslov run incidence-rows --output choices
+```
+
 For a finite decision table each row can choose a column, or it can
 distribute a stated supply under exact column demands. Use nonnegative
 real shipments and balanced totals for transport. A depot assignment
@@ -1781,8 +1807,9 @@ nietslov verify --verifier lean - < groups/certificate0.json
 ```
 
 The example counts 2,592 assignments. A single `draw` must use every
-position once. Define one `let` sum and equate the other sums to it
-with `where` and `&`. Each sum uses two to five distinct names. Positions
+position once. Use `where` and `&` to equate the sums directly or through a
+shared `let` sum. The equalities must connect all sums into one group.
+Each sum uses two to five distinct names. Positions
 with equal values remain distinguishable. The extended reader accepts
 at most 25 positions and 16,384 input bytes.
 
