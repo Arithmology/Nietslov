@@ -153,7 +153,7 @@ pub(super) fn read_expr(
         symbols: Some(symbols),
         checks,
         left: if mode == super::ReadMode::Shared {
-            160
+            256
         } else {
             48
         },

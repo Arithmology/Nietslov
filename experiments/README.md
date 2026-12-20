@@ -1,5 +1,32 @@
 # Learning from observations
 
+## Which partial assignments leave the same finite question?
+
+```sh
+nietslov run finite-frontiers --output frontiers
+```
+
+The [experiment](finite_frontiers.rs) varies the number of binary axes
+from 13 through 24. It measures the average size of independent sets on
+a cycle, balanced signed sums, coverage of triples, a product under pair
+constraints and cyclic implications. Independent counts and extrema
+supply controls only. All answers replayed natively. Removing one work
+unit from each discovery left all 60 without a certificate.
+
+| Same 60 requests, default work | Answered | Total work | Median elapsed |
+| --- | ---: | ---: | ---: |
+| `e3472b5` | 6 | 73,728 | 12.0 ms |
+| [Finite frontier](../docs/api.md#finding-a-finite-frontier) | 60 | 81,458 | 16.2 ms |
+
+Nine release batches per revision included process startup. The extra
+work and time cover 54 additional answers. The six old certificates
+were identical. In separate checks, 480 generated queries over signed,
+repeated and mixed domains improved from 240 to 480 exact results.
+An initial order heuristic ran out of table space on six of those
+queries. Considering the order in shared expressions recovered all six.
+Another 420 reordered and perturbed cases agreed with independent
+controls. All 900 forged answers failed native replay.
+
 ## Can a few integer witnesses exhaust an unbounded problem?
 
 ```sh

@@ -619,10 +619,10 @@ pub(super) fn prepare(text: &str, deferred: &mut Deferred) -> Result<Problem> {
     let result = ordinary(text, deferred);
     // Shared finite expressions (for example max) can be outside the
     // ordinary grammar even when the entire request is short.
-    if result.as_ref().is_err_and(|e| {
-        e == LIMIT
-            || (e == SYNTAX && text.trim().starts_with("Space ") && text.trim().ends_with("count"))
-    }) {
+    if result
+        .as_ref()
+        .is_err_and(|e| e == LIMIT || (e == SYNTAX && text.trim().starts_with("Space ")))
+    {
         if let Ok(p) = factored::read(text.trim()) {
             return Ok(p);
         }

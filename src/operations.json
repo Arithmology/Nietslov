@@ -105,6 +105,7 @@
     "partial_sums_example": {"operation":"construct","problem":"Space a,b,c,d,e,f,g,h,j,k,l,m in 0..1; where a+b+c+d+e+f+g+h+j+k+l+m=5; count"},
     "simplex_bounds_example": {"operation":"construct","problem":"Model nonnegative x,y,z; x+y+z=1; maximum 4*x*y+x+3"},
     "reductions_example": {"operation":"construct","problem":"Model real x,y; x^2+4*y^2=25; x*y=6; x>0; find x^3+8*y^3"},
+    "finite_frontier_example": {"operation":"construct","problem":"Space x in [-2,-2,3]; a,b,c,d,e,f,g,h,j,k,l,m,n,o in 0..1; let t=max(0,x^2-5); where x+a<4; probability t>0"},
     "complete_projection_example": {"operation":"construct","problem":"Model natural x,y; (x^3-27)*(x^3-125)=0; y=x^2+2; maximum 3*y-x"},
     "ratio_sum_example": {"operation":"construct","problem":"Model positive r,s,t,a,b,c; 2*r*(c+b)=a; s*(c+a)=b; 3*c=(b+a)*t; minimum 6*r+3*s+t"},
     "determinant_extremum_example": {"operation":"construct","problem":"Space t0,t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11,t12,t13,t14,t15 in 0..1; maximum det([[t0,t1,t2,t3],[t4,t5,t6,t7],[t8,t9,t10,t11],[t12,t13,t14,t15]])"},
