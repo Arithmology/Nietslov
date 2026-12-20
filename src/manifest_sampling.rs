@@ -21,7 +21,7 @@ fn integer(s: &str) -> Option<i32> {
     s.parse().ok()
 }
 
-fn bound(test: &str) -> Option<(&'static str, i32)> {
+pub(super) fn bound(test: &str) -> Option<(&'static str, i32)> {
     let (prefix, op) = [
         ("at most ", "<="),
         ("at least ", ">="),

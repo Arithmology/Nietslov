@@ -141,10 +141,13 @@ impl Graph {
         // Each summand keeps the normal depth and atom limits.
         if result.as_ref().is_err_and(|e| e == LIMIT) && !s.contains(['{', '}']) {
             let parts = space::parts(s, '+')?;
-            let square = (parts.len() == 1)
-                .then(|| s.trim().strip_prefix('(')?.strip_suffix(")^2"))
+            // Indexed aggregates enclose the sum as a whole. Splitting
+            // the interior still checks that every term is balanced.
+            let group = (parts.len() == 1)
+                .then(|| s.trim().strip_prefix('('))
                 .flatten();
-            let parts = match square {
+            let square = group.and_then(|t| t.strip_suffix(")^2"));
+            let parts = match square.or_else(|| group?.strip_suffix(')')) {
                 Some(inner) => space::parts(inner, '+')?,
                 None => parts,
             };
