@@ -31,6 +31,27 @@ fn arguments(op: &str, args: &[String]) -> Result<Value> {
             Ok(json!({"certificate":parse(raw)?,"verifier":verifier}))
         }
         ("lean_source", [flag, raw]) if flag == "--raw" => Ok(json!({"certificate":parse(raw)?})),
+        ("manifest", [raw, flags @ ..]) => {
+            let text = if raw == "-" {
+                io::read_to_string(io::stdin()).map_err(|e| e.to_string())?
+            } else if raw.trim_start().starts_with('{') {
+                raw.clone()
+            } else {
+                std::fs::read_to_string(raw).map_err(|e| e.to_string())?
+            };
+            if flags.is_empty() && text.trim_start().starts_with('{') {
+                if let Ok(v) = serde_json::from_str::<Value>(&text) {
+                    if v.get("manifest").is_some() {
+                        return Ok(v);
+                    }
+                }
+            }
+            match flags {
+                [] => Ok(json!({"manifest":text})),
+                [flag, n] if flag == "--budget" => Ok(json!({"manifest":text,"budget":parse(n)?})),
+                _ => Err("expected manifest FILE [--budget N]".into()),
+            }
+        }
         ("decode", _) => {
             let mut request = json!({});
             let mut args = args;

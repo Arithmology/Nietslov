@@ -1,5 +1,29 @@
 # Learning from observations
 
+## What does a declaration buy over a verbatim request?
+
+```sh
+nietslov run problem-manifests --output strings
+```
+
+No external dependencies. Twelve questions count binary strings of lengths
+3 through 8 with a forbidden separation of one or two. The experiment
+compares untouched prose, an indexed declaration and explicit coordinates.
+Enumeration of bit masks supplies an independent control after discovery.
+
+Prose yielded 0/12. Both mathematical forms returned 12/12 correct counts,
+with identical search work and successful native replay. A budget one unit
+short gave no certificate in all 12 cases. This gain measures what the
+declaration can express. The prose reader is unchanged.
+
+Release comparison with `6360a0a` on Apple silicon, median of seven fresh
+JSONL sessions per form, 100 passes over the 12 cases per session including
+startup and output. Prose went from 8.9 to 9.5 ms, explicit coordinates
+from 115.2 to 115.4 ms. Declarations including input and compiled evidence
+took 138.8 ms (20% more than the previous explicit form). The old release
+had no declaration interface. All 3,663 separate regression responses
+remained byte-identical.
+
 ## Which weighted points fit on a sphere?
 
 ```sh

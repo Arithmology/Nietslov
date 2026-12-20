@@ -27,6 +27,7 @@ pub use composition::{Composition, Plan as CompositionPlan, Reduction, Split as 
 mod finite;
 #[path = "goal_input.rs"]
 mod input;
+pub(crate) use input::parts;
 #[path = "goal_projection.rs"]
 mod projection;
 #[path = "goal_square_forms.rs"]

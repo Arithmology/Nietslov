@@ -7,6 +7,7 @@ use std::{path::Path, sync::LazyLock};
 static OPERATIONS: LazyLock<Value> = LazyLock::new(|| {
     let mut catalog: Value =
         serde_json::from_str(include_str!("operations.json")).expect("invalid operation catalog");
+    catalog["manifest"]["schema"] = crate::manifest::schema();
     catalog["construct"]["types"] = json!(crate::goal::THEORY_TYPES);
     catalog["construct"]["objects"] = json!(crate::goal::OBJECT_TYPES);
     catalog["construct"]["dimensions"] = json!(crate::goal::MEASURE_TYPES);
