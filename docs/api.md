@@ -759,6 +759,33 @@ Work charges prefix visits, candidate y values, sorted tuples and
 partial labelings. Native verification recomputes the count. There is
 no Lean export for this reduction.
 
+#### Maximum binary selections
+
+For `Space` with independent binary variables, the objective can be
+the sum of all variables. The [study](../experiments/binary_selections.rs)
+uses these restrictions, also shown by `binary_selections_example` in
+`nietslov describe construct`.
+
+* A sum of distinct variables can require at most one, at least one,
+  or exactly one. Pair conflicts give a graph of compatible choices.
+  A proper coloring bounds every clique from above. If a requirement
+  is still unmet, at least one of its remaining members must be used.
+  The search branches on the requirement with the fewest options.
+* A sum of distinct products of two variables can allow at most one.
+  Each pair must occur once, and the graph of products must split
+  into complete blocks. The solver prepares the valid subsets of each
+  block once. Selecting k members costs k(k−1)/2 product rows.
+  Balancing the remaining block sizes gives a lower bound on cost.
+  The search tries totals from largest to smallest and rejects any
+  repeated use of a row, conflict or unmet requirement.
+
+Limits are 128 variables, 128 lower bounds, 128 product rows and 12
+variables per product block. Other shapes can still use the finite
+expression solver. The table limit covers the incidence masks and
+block choices. The work limit covers preparation, search and the final
+check of the winning assignment against the original expressions.
+Native replay repeats this argument. There is no Lean export.
+
 #### Complete graph incidence
 
 For a count over independent binary variables, sums of distinct names

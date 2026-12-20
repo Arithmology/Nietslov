@@ -175,6 +175,8 @@ mod auxiliary_questions;
 mod backward_questions;
 #[path = "balanced_draws.rs"]
 mod balanced_draws;
+#[path = "binary_selections.rs"]
+mod binary_selections;
 #[path = "blindspots.rs"]
 mod blindspots;
 #[path = "certified_reductions.rs"]
@@ -342,6 +344,7 @@ pub use attained_optima::study as attained_optima;
 pub use auxiliary_questions::study as auxiliary_questions;
 pub use backward_questions::study as backward_questions;
 pub use balanced_draws::study as balanced_draws;
+pub use binary_selections::study as binary_selections;
 pub use blindspots::blindspots;
 pub use certified_reductions::study as certified_reductions;
 pub use complete_projections::study as complete_projections;

@@ -303,6 +303,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::edge_counts),
     },
     Experiment {
+        name: "binary-selections",
+        title: "How large can a selection be under competing capacity and coverage requirements?",
+        requires: &[],
+        native: Some(experiments::binary_selections),
+    },
+    Experiment {
         name: "complete-projections",
         title: "Can a bound on the number of positive solutions certify a complete projection?",
         requires: &[],

@@ -6,6 +6,8 @@ use crate::{goal::DEFAULT_BUDGET, Rational};
 use indexmap::IndexMap;
 use std::collections::BTreeMap;
 
+#[path = "goal_selection.rs"]
+mod selection;
 #[path = "goal_sum_streams.rs"]
 mod streams;
 
@@ -438,6 +440,11 @@ pub(super) fn solve(
     } else {
         terms(g, vec![(g.target, 1)], &mut allowance)?
     };
+    if goal == Goal::Maximum {
+        if let Some(result) = selection::maximize(g, &forms, &objective, left, usage) {
+            return Some(result);
+        }
+    }
     let mut plan = schedule(g, &forms, &objective, (0..g.domains.len()).collect());
     if goal == Goal::Count && streams::independent(g, &plan) {
         return Some(streams::count(g, &plan, left, usage));
