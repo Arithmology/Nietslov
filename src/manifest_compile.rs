@@ -4,6 +4,8 @@ use super::*;
 mod functionals;
 #[path = "manifest_matrix.rs"]
 mod matrix;
+#[path = "manifest_permutations.rs"]
+pub(super) mod permutations;
 #[path = "manifest_series.rs"]
 mod series;
 #[path = "manifest_vectors.rs"]
@@ -32,6 +34,7 @@ const FUNCTIONS: &[&str] = &[
 #[derive(Default)]
 struct Compiler {
     definitions: Vec<String>,
+    frequencies: BTreeMap<(String, i64), String>,
     share_entries: bool,
     positive: IndexSet<String>,
     interaction: Option<String>,
@@ -606,14 +609,21 @@ impl Compiler {
     // Keep individual expressions within the model parser's depth bound.
     // These are exact definitions, never additional degrees of freedom.
     fn block_sum(&mut self, terms: &[String]) -> Result<String> {
-        if terms.len() <= 6 || !self.share_entries {
+        if terms.len() <= 6 || !(self.share_entries || self.finite) {
             return Ok(format!("({})", terms.join("+")));
         }
-        let mut blocks = Vec::new();
+        let mut blocks = Vec::<String>::new();
         for group in terms.chunks(6) {
             let name = self.fresh_name()?;
+            // Carry the prefix in finite spaces. Independent blocks
+            // would require keeping all partial counts in the frontier.
+            let prefix = if self.finite {
+                blocks.pop().map(|x| x + "+").unwrap_or_default()
+            } else {
+                String::new()
+            };
             self.definitions
-                .push(format!("let {name}={}", group.join("+")));
+                .push(format!("let {name}={prefix}{}", group.join("+")));
             blocks.push(name);
         }
         Ok(format!("({})", blocks.join("+")))
@@ -750,6 +760,31 @@ impl Compiler {
     }
 
     fn function(&mut self, id: &str, body: &str, depth: usize) -> Result<String> {
+        // A finite integer equals the requested mark iff its squared
+        // distance is zero. Keep each block a definition, not an axis.
+        if self.finite && id == "frequency" && !self.names.contains(id) {
+            let (family, mark) = body
+                .split_once(',')
+                .ok_or("expected frequency(family,mark)")?;
+            let mark = self.integer(mark, 0)?;
+            let key = (family.trim().to_owned(), mark);
+            if let Some(total) = self.frequencies.get(&key) {
+                return Ok(total.clone());
+            }
+            let table = self.cells.get(&key.0).ok_or("unknown collection")?;
+            if table.is_empty() || table.keys().any(|k| k.len() != 1) {
+                return Err("expected one indexed family".into());
+            }
+            let terms = table
+                .values()
+                .map(|v| format!("max(0,1-({v}-({mark}))^2)"))
+                .collect::<Vec<_>>();
+            self.used.extend(table.values().cloned());
+            self.charge(terms.iter().map(String::len).sum())?;
+            let total = self.block_sum(&terms)?;
+            self.frequencies.insert(key, total.clone());
+            return Ok(total);
+        }
         if self.complete_sequence.as_deref() == Some(body.trim())
             && matches!(
                 id,
@@ -1215,6 +1250,14 @@ pub(super) fn declaration(d: &Declaration) -> Result<String> {
         return c.sequence(d, id, seq);
     }
     let (mut rows, mut finite) = c.declare(d)?;
+    if let [Constraint::Formula(f)] = d.constraints.as_slice() {
+        if let Some(word) = f
+            .strip_prefix("compose(")
+            .and_then(|s| s.strip_suffix(")=identity"))
+        {
+            return permutations::compile(&c, d, word);
+        }
+    }
     c.finite = finite;
     c.share_entries = !finite
         && !rows.is_empty()
@@ -1382,6 +1425,7 @@ pub(super) fn declaration(d: &Declaration) -> Result<String> {
                 _ => return Err("unsupported goal for these domains".into()),
             };
             let kind = if finite {
+                rows.extend(c.definitions);
                 if !facts.is_empty() {
                     rows.push(format!("where {}", facts.join(" & ")))
                 }

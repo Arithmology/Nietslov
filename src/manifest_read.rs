@@ -621,6 +621,11 @@ fn roots(s: &str) -> Option<Declaration> {
 }
 
 pub(super) fn infer(text: &str) -> Option<Declaration> {
+    if text.len() <= 4096 {
+        if let Some(s) = prefix(text, &["for permutations "]) {
+            return compile::permutations::infer(s);
+        }
+    }
     let s = match normalize(text) {
         Some(s) => s,
         None => return euclidean::subscripts(text).or_else(|| measurements::subscripted(text)),

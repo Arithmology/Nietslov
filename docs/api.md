@@ -637,6 +637,35 @@ nietslov describe manifest | jq '.transition_example' | nietslov agent
 nietslov run finite-transitions --output transitions
 ```
 
+For a one-dimensional finite integer family, `frequency(x,k)` counts
+positions with value `k`. Equal labels keep their physical multiplicities
+when sampling. For example, 17 independent draws from `[-2,-2,3]` have
+expected frequency `34/3` for `-2`. Given the appearance of every label,
+the reader can ask about equal unordered pairs of positions. A label
+occurring `m` times contributes `m(m-1)/2` pairs.
+
+For a count over permutations, declare each as a function sampled by
+`draw` from and to the same integer range. Use a single constraint such
+as `compose(P,Q,P^-1,Q^-1)=identity` with `{"count":"all"}`. The rightmost
+factor acts first. The reader also accepts a stated bracket definition.
+The compiler checks bijectivity and uses transposition for inverses.
+
+Other supported statements include the maximum size of a set of tuples
+over a prime field with no distinct zero-sum triple, marked spanning trees
+with a degree constraint, two-terminal connectivity with independent
+fair edge retention, and tilings of a labeled rectangle with one of each
+free polyomino of a given order through six. Translations, rotations and
+reflections produce placements. Identical placements count once.
+The numbers of cuts, placements or matrix entries can exceed declaration
+or search limits. A stopped search gives no proof. Lean export depends
+on the underlying proof method.
+
+```sh
+nietslov describe manifest | jq '.frequency_example' | nietslov agent
+nietslov describe manifest | jq '.family_example' | nietslov agent
+nietslov run finite-families --output families
+```
+
 For a finite decision table each row can choose a column, or it can
 distribute a stated supply under exact column demands. Use nonnegative
 real shipments and balanced totals for transport. A depot assignment
