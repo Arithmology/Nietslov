@@ -568,6 +568,8 @@ impl Problem {
             BoundIdentity::Contacts => return contacts::check(self, a, left).map(drop),
             BoundIdentity::Constant
             | BoundIdentity::Hankel
+            | BoundIdentity::CenteredTrace
+            | BoundIdentity::CubicSupport
             | BoundIdentity::Linear
             | BoundIdentity::Determinant
             | BoundIdentity::Sublevel

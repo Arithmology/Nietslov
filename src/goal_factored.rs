@@ -85,6 +85,12 @@ pub(in crate::goal) struct Graph {
 }
 
 impl Graph {
+    pub(in crate::goal) fn retry_extremum(&self, task: Goal) -> bool {
+        self.geometric_candidate(task)
+            || self.support_candidate()
+            || task == Goal::Maximum && (self.coefficient_candidate() || self.trace_candidate())
+    }
+
     fn intern(&mut self, e: Expr) -> Result<Id> {
         let n = match e {
             // Scalar symbols, including let definitions, point into this arena.
@@ -119,11 +125,21 @@ impl Graph {
         // Each summand keeps the normal depth and atom limits.
         if result.as_ref().is_err_and(|e| e == LIMIT) && !s.contains(['{', '}']) {
             let parts = space::parts(s, '+')?;
+            let square = (parts.len() == 1)
+                .then(|| s.trim().strip_prefix('(')?.strip_suffix(")^2"))
+                .flatten();
+            let parts = match square {
+                Some(inner) => space::parts(inner, '+')?,
+                None => parts,
+            };
             if parts.len() > 1 {
                 let mut sum = self.summand(parts[0], symbols)?;
                 for term in &parts[1..] {
                     let x = self.summand(term, symbols)?;
                     sum = self.nodes.insert_full(Node::Binary('+', sum, x)).0;
+                }
+                if square.is_some() {
+                    sum = self.nodes.insert_full(Node::Power(sum, 2)).0;
                 }
                 return Ok(sum);
             }
@@ -272,6 +288,12 @@ impl Graph {
             return Ok(a);
         }
         if let Some(a) = self.projector(p.task, left)? {
+            return Ok(a);
+        }
+        if let Some(a) = self.cubic_support(p, left)? {
+            return Ok(a);
+        }
+        if let Some(a) = self.centered_trace(p, left)? {
             return Ok(a);
         }
         if let Some(a) = self.coefficient_bound(p, left)? {

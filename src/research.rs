@@ -339,6 +339,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::ratio_sums),
     },
     Experiment {
+        name: "cubic-moments",
+        title: "Can symmetry reduce cubic extrema to multiplicities?",
+        requires: &[],
+        native: Some(experiments::cubic_moments),
+    },
+    Experiment {
         name: "coefficient-bounds",
         title: "Can a convolution prove a sharp coefficient bound?",
         requires: &[],
