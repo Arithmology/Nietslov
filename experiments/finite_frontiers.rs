@@ -20,6 +20,22 @@ fn cycle_mean(n: usize) -> String {
 
 pub fn study() -> Result<Value> {
     let mut cases = vec![];
+    let mut check = |problem: String, expected: String| -> Result<()> {
+        let result = discover(&problem, DEFAULT_BUDGET);
+        let c = result.certificate.as_ref().ok_or("projection missing")?;
+        if !matches!(&c.answer, Answer::Value{value}|Answer::Count{count:value} if value==&expected)
+            || c.problem != problem
+            || !c.verify()
+        {
+            return Err("invalid finite projection".into());
+        }
+        let short = discover(&problem, result.work - 1);
+        if short.certificate.is_some() {
+            return Err("interrupted projection certified".into());
+        }
+        cases.push(json!({"problem":problem,"expected":expected,"certificate":c,"work":result.work,"interrupted":short.reason}));
+        Ok(())
+    };
     for n in 13..=24 {
         let v = (0..n).map(|i| format!("x{i}")).collect::<Vec<_>>();
         let names = v.join(",");
@@ -79,19 +95,23 @@ pub fn study() -> Result<Value> {
         ];
         for (question, expected) in controls {
             let problem = format!("Space {names} in 0..1; {question}");
-            let result = discover(&problem, DEFAULT_BUDGET);
-            let c = result.certificate.as_ref().ok_or("projection missing")?;
-            if !matches!(&c.answer, Answer::Value{value}|Answer::Count{count:value} if value==&expected)
-                || c.problem != problem
-                || !c.verify()
-            {
-                return Err("invalid finite projection".into());
-            }
-            let short = discover(&problem, result.work - 1);
-            if short.certificate.is_some() {
-                return Err("interrupted projection certified".into());
-            }
-            cases.push(json!({"problem":problem,"expected":expected,"certificate":c,"work":result.work,"interrupted":short.reason}));
+            check(problem, expected)?;
+        }
+    }
+    // A product of n binomials has 2^n terms. On binary axes its
+    // sum separates into n copies of the same two-point sum.
+    for n in 6..=8 {
+        let v = (0..n).map(|i| format!("x{i}")).collect::<Vec<_>>();
+        for k in 1..=4usize {
+            let product = v
+                .iter()
+                .map(|x| format!("({k}+{x})"))
+                .collect::<Vec<_>>()
+                .join("*");
+            check(
+                format!("Space {} in 0..1; sum {product}", v.join(",")),
+                (2 * k + 1).pow(n).to_string(),
+            )?;
         }
     }
     Ok(json!({"answered":cases.len(),"cases":cases}))

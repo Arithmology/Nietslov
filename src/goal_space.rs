@@ -435,6 +435,13 @@ pub(super) fn read(body: &str) -> Result<Problem> {
     for (axis, name) in axes.iter_mut().zip(names) {
         axis.coordinate = p.vars.iter().position(|v| v == name).ok_or(BAD)?;
     }
+    // Check the coefficient table while the reader can still choose
+    // the expression graph. A short product can expand past the limit.
+    if let Some(fields) = &deferred {
+        check_width(fields.polynomials())?;
+    } else {
+        check_width(polynomials(&p)?)?;
+    }
     p.task = Goal::Measure;
     p.space = Some(Plan::Axes(Space {
         axes,
@@ -543,6 +550,20 @@ impl Axis {
     }
 }
 
+fn check_width<'a>(polys: impl Iterator<Item = &'a Terms>) -> Result<()> {
+    if polys.map(|p| 1 + p.len()).sum::<usize>() > 128 {
+        return Err(LIMIT.into());
+    }
+    Ok(())
+}
+
+fn polynomials(p: &Problem) -> Result<impl Iterator<Item = &Terms>> {
+    let (_, target, _) = p.target.as_ref().ok_or(BAD)?;
+    Ok(std::iter::once(target)
+        .chain(p.rows.iter().map(|(ts, _)| ts))
+        .chain(p.guards.iter().map(|g| g.finite().0)))
+}
+
 impl Space {
     fn distribution(
         &self,
@@ -551,9 +572,6 @@ impl Space {
         early: &[Vec<(&Predicate, usize)>],
         usage: &mut ResourceUsage,
     ) -> Result<(States, usize)> {
-        if polys.len() + polys.iter().map(|p| p.len()).sum::<usize>() > 128 {
-            return Err(LIMIT.into());
-        }
         let mut terms = vec![];
         let mut initial = vec![];
         for (i, p) in polys.iter().enumerate() {
@@ -625,16 +643,14 @@ impl Space {
         if let Some(fields) = &self.deferred {
             return fields.solve(self, left, trace, usage);
         }
-        let (_, terms, den) = p.target.as_ref().ok_or(BAD)?;
+        let (_, _, den) = p.target.as_ref().ok_or(BAD)?;
         if den.bits() > 1024
             || p.rows.iter().any(|(_, d)| d.bits() > 1024)
             || p.guards.iter().any(|g| g.finite().1.bits() > 1024)
         {
             return Err(LIMIT.into());
         }
-        let mut polys = vec![terms];
-        polys.extend(p.rows.iter().map(|(ts, _)| ts));
-        polys.extend(p.guards.iter().map(|g| g.finite().0));
+        let polys = polynomials(p)?.collect::<Vec<_>>();
         let distribution = self.distribution(&polys, left, &[], usage)?;
         self.aggregate(
             distribution,

@@ -122,6 +122,10 @@ impl Fields {
         })
     }
 
+    pub(super) fn polynomials(&self) -> impl Iterator<Item = &Terms> {
+        self.columns.iter().map(|(terms, _)| terms)
+    }
+
     pub(super) fn solve(
         &self,
         space: &Space,
@@ -129,11 +133,7 @@ impl Fields {
         trace: &mut Vec<Trial>,
         usage: &mut crate::goal::ResourceUsage,
     ) -> Result<Answer> {
-        let polys = self
-            .columns
-            .iter()
-            .map(|(terms, _)| terms)
-            .collect::<Vec<_>>();
+        let polys = self.polynomials().collect::<Vec<_>>();
         let distribution = space.distribution(&polys, left, &self.filters(space), usage)?;
         // Charge the complete set of classes before evaluating any partial
         // operation so the budget never depends on hash iteration order.
