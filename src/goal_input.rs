@@ -35,6 +35,7 @@ mod scalar;
 mod space;
 pub(super) use list::{Order, SORT};
 pub(super) use scalar::{scalar_value, Check};
+pub(crate) use space::parts;
 pub(super) use space::Plan as Space;
 pub use space::{
     draw_reduction, partition_proof, partition_proof_with_resources, DrawReduction, PartitionProof,

@@ -54,7 +54,7 @@ pub(super) enum Predicate {
     Atom(usize, &'static str),
 }
 
-pub(super) fn parts(s: &str, separator: char) -> Result<Vec<&str>> {
+pub(crate) fn parts(s: &str, separator: char) -> Result<Vec<&str>> {
     let mut depth = 0usize;
     let mut start = 0;
     let mut xs = vec![];

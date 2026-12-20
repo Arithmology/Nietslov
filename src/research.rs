@@ -273,6 +273,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::sum_streams),
     },
     Experiment {
+        name: "problem-manifests",
+        title: "Can indexed declarations recover finite counts without supplied coordinates?",
+        requires: &[],
+        native: Some(experiments::problem_manifests),
+    },
+    Experiment {
         name: "finite-frontiers",
         title: "Which partial assignments leave the same finite question?",
         requires: &[],

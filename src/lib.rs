@@ -10,6 +10,7 @@ pub mod history;
 pub mod induction;
 pub mod interactions;
 pub mod linear;
+pub mod manifest;
 pub mod operator;
 pub mod relation;
 pub mod renewal;

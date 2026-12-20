@@ -826,9 +826,16 @@ fn goal_resources(value: &V) -> Result<crate::goal::Resources> {
 }
 
 pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
+    if op == "verify"
+        && args.get("manifest").is_some()
+        && args["certificate"]["schema"] != crate::manifest::SCHEMA
+    {
+        return Err("expected a manifest certificate".into());
+    }
     if matches!(op, "verify" | "lean_source")
         && args.get("budget").is_some()
         && args["certificate"]["schema"] != crate::goal::SCHEMA
+        && args["certificate"]["schema"] != crate::manifest::SCHEMA
         && args["certificate"]["schema"] != crate::goal::BOUND_SCHEMA
     {
         return Err("replay budgets require a goal certificate".into());
@@ -917,6 +924,29 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
             }
             out
         }
+        "manifest" => {
+            let m = crate::manifest::Manifest::from_value(&args["manifest"])?;
+            let limits = optional(args, "budget", goal_resources)?.unwrap_or_default();
+            let d = if args["budget"].is_object() {
+                m.discover_with_resources(limits)?
+            } else {
+                m.discover(limits.work)?
+            };
+            let mut answer = json!(d.result);
+            answer["compiled"] = V::String(d.compiled);
+            answer["answer"] = answer["certificate"]["answer"].clone();
+            answer["status"] = json!(if d.result.certificate.is_some() {
+                "found"
+            } else {
+                "unknown"
+            });
+            if d.result.certificate.is_some() {
+                let proof = answer["certificate"].take();
+                answer["certificate"] =
+                    json!({"schema":crate::manifest::SCHEMA,"manifest":m,"proof":proof});
+            }
+            answer
+        }
         "construct" if args["problem"].is_string() => {
             let limits = optional(args, "budget", goal_resources)?.unwrap_or_default();
             let problem = args["problem"].as_str().unwrap();
@@ -998,8 +1028,16 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
             let limits = optional(args, "budget", goal_resources)?.unwrap_or_default();
             json!({"valid":b.verify(limits.work)?,"verifier":"native","direction":b.direction,"value":b.value,"scope":"bound"})
         }
-        "verify" | "lean_source" if args["certificate"]["schema"] == crate::goal::SCHEMA => {
-            let raw = &args["certificate"];
+        "verify" | "lean_source"
+            if args["certificate"]["schema"] == crate::goal::SCHEMA
+                || args["certificate"]["schema"] == crate::manifest::SCHEMA =>
+        {
+            let wrapped = args["certificate"]["schema"] == crate::manifest::SCHEMA;
+            let raw = if wrapped {
+                &args["certificate"]["proof"]
+            } else {
+                &args["certificate"]
+            };
             let composed = raw.get("composition").is_some();
             if composed || raw.get("projection").is_some() {
                 // Bound the tree before allocating a typed copy. Even a
@@ -1036,8 +1074,23 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
                 let mut left = if composed { 262144 } else { 65536 };
                 admit(raw, &mut left, 0)?;
             }
-            let c: crate::goal::Certificate = serde::Deserialize::deserialize(raw)
-                .map_err(|e: serde_json::Error| e.to_string())?;
+            let (c, bound) = if wrapped {
+                let outer: crate::manifest::Certificate =
+                    serde::Deserialize::deserialize(&args["certificate"])
+                        .map_err(|e: serde_json::Error| e.to_string())?;
+                let expected = optional(args, "manifest", crate::manifest::Manifest::from_value)?;
+                let bound = outer.bound(expected.as_ref())?;
+                if !bound && op == "lean_source" {
+                    return Err("manifest proof mismatch".into());
+                }
+                (outer.proof, bound)
+            } else {
+                (
+                    serde::Deserialize::deserialize(raw)
+                        .map_err(|e: serde_json::Error| e.to_string())?,
+                    true,
+                )
+            };
             let limits = optional(args, "budget", goal_resources)?;
             if op == "lean_source" {
                 return Ok(V::String(match limits {
@@ -1046,15 +1099,21 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
                 }));
             }
             let verifier = args.get("verifier").map_or(Some("native"), V::as_str);
-            let valid = match (verifier, limits) {
-                (Some("native"), limits) => c.verify_native(limits)?,
-                (Some("lean"), None) => crate::lean::verify_goal(&c)?,
-                (Some("lean"), Some(limits)) => {
-                    crate::lean::verify_goal_with_resources(&c, limits)?
-                }
-                _ => return Err("expected verifier native or lean".into()),
-            };
-            json!({"problem":c.problem,"answer":c.answer,"verifier":verifier,"valid":valid})
+            let valid = bound
+                && match (verifier, limits) {
+                    (Some("native"), limits) => c.verify_native(limits)?,
+                    (Some("lean"), None) => crate::lean::verify_goal(&c)?,
+                    (Some("lean"), Some(limits)) => {
+                        crate::lean::verify_goal_with_resources(&c, limits)?
+                    }
+                    _ => return Err("expected verifier native or lean".into()),
+                };
+            let mut verdict =
+                json!({"problem":c.problem,"answer":c.answer,"verifier":verifier,"valid":valid});
+            if wrapped {
+                verdict["manifest"] = args["certificate"]["manifest"].clone();
+            }
+            verdict
         }
         "verify" | "lean_source" if args["certificate"]["schema"] == "nietslov/family/v1" => {
             let c = parse_family(&args["certificate"])?;

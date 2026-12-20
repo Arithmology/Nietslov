@@ -61,6 +61,7 @@ increasing a budget.
 | `reduce` | `branches`, `through`, `depth`, optional `extra`, `budget`, or `certificate` and `starts` | [Discover or apply reductions](#reducing-whole-progressions) to smaller starts. |
 | `partition_proof` | `problem`, optional `scope`, `budget`, `check` | [Partition search proof](#checking-the-partition-search) for an algorithm, one subtotal or the entire draw. |
 | `draw_reduction` | `problem`, optional `check` | [Reduction of a balanced draw](#certifying-a-draw-reduction) to a count of representatives, with self-contained Lean source. |
+| `manifest` | `manifest`, optional `budget` | [Original question or declaration](#problem-manifests) with compiled input and replayable proof. |
 | `construct` | `problem`, optional `budget`, `strategy` | [Exact result](#asking-for-a-mathematical-result) for text, [unknown polynomial](#unknown-polynomial-functions) for operators or [infinite family](#discovering-infinite-families) for power sums. Includes evidence or an inconclusive outcome. |
 | `certify` | `seeds`, `updates`, `target`, optional `budget` | A [portable limit certificate](#portable-certificates). |
 | `verify` | `certificate`, optional `verifier` | Checked problem, verifier (`native` by default or `lean`) and `valid`. |
@@ -320,6 +321,80 @@ filling unused positions with zeros. The engine declines if no leading
 order is found through 12, r exceeds 12, the budget is insufficient, the
 conditions conflict, the target varies, or any result rational exceeds
 4,096 bytes.
+
+## Problem manifests
+
+Pass one YAML or JSON document to `nietslov manifest FILE [--budget N]`.
+Use `-` for stdin. `nietslov describe manifest` includes the JSON Schema
+for the document and a runnable request. An agent passes the document as
+an object or string. Only the CLI opens a file.
+
+```sh
+echo '{"operation":"manifest","manifest":{"version":1,"statement":"What is the sum of 18 and 9?"}}' | nietslov agent
+```
+
+With only `version` and `statement`, the complete text goes to the reader
+unchanged. This is the mode to use when measuring unassisted discovery.
+Alternatively give the mathematical objects, conditions and a single goal.
+In this form an optional `statement` records provenance. The conditions
+and goal carry the mathematical meaning.
+
+```yaml
+version: 1
+given: {I: 1..n, n: 4, colors: [1, 2]}
+unknowns:
+  c: {type: function, from: I, to: colors}
+constraints:
+  - forall: {a: I, b: I}
+    where: a+b <= n
+    require: not all_equal(c(a), c(b), c(a+b))
+goal: {count: c}
+```
+
+Two colorings satisfy this condition. Repeated summands are allowed.
+The compiler creates the coordinates, substitutes exact indices, removes
+duplicate tests and chooses the native problem form. It can produce a
+valid problem beyond the current search limits. Check `status` and
+`reason` and retain `compiled` even for an inconclusive search.
+
+- Give integer constants, rational strings such as `"-1/3"`, inclusive
+  ranges or lists of integers. Lists retain repeated sampling positions.
+  Index sets require distinct entries. Named constants can be used in range
+  endpoints. Names start with an ASCII letter, use letters, digits and
+  underscores and have at most 24 characters.
+- A scalar unknown takes a finite domain, `real`, `positive`, `nonnegative`,
+  `integer`, `natural` (includes zero) or `positive_integer`. Functions
+  take one or several index sets, such as `from: [I, J]` with `m(i,j)`.
+  Finite choices are independent by default. Function field `sampling`
+  can request `draw` for ordered sampling without replacement or `pick`
+  for subsets in increasing source position order.
+- Use explicit `+ - * / ^`, parentheses, comparisons `= != < <= > >=`,
+  `all_different(...)`, `not all_equal(...)` and indexed expressions such
+  as `"sum(i in I: c(i)^2)"` and `"product(i in I: c(i))"`. A condition
+  is a comparison or a quantified `require`. The optional `where` filters
+  indices by comparisons joined with `&`. Index arithmetic is checked
+  signed 64-bit arithmetic with exact division and positive modulus `%`.
+  Unknown-dependent indices, shadowing and entirely empty filters fail.
+- Use `evaluate` for a closed expression, `find` for a determined value,
+  `minimum` or `maximum` for optimization. Finite spaces also accept `sum`,
+  `expectation`, `probability` and `count`. Count `all` or name the only
+  unknown. Some unbounded positive or nonnegative integer equations admit
+  counts. Real equations on single-letter variables accept `image` of
+  an expression and `solve` for the sole variable or `all`.
+- Version 1 rejects mixed finite and unbounded domains. Up to eight
+  indices per binder, 4,096 coordinates and 2 MiB of compiled text are
+  allowed, subject to expansion and native solver limits. Invalid
+  declarations return errors. Search can return `unknown`. Budget follows
+  `construct`. There is no strategy, result or proof field in the input.
+
+Rust applications can use `manifest::Manifest::parse`, `compile`, `discover`,
+`discover_with_resources` and `Discovery::certificate`. Use
+`Certificate::verify_against` or supply both `certificate` and the original
+`manifest` to `verify`. Replay recompiles the enclosed input, checks the
+exact problem and verifies the inner goal proof. Supplying the original also
+checks provenance. Lean checks the mathematical proof after the same Rust
+compilation check. Neither verifier establishes that a supplied declaration
+faithfully translates a prose statement. Report these modes separately.
 
 ## Asking for a mathematical result
 

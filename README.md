@@ -2,6 +2,10 @@
 
 **A standalone Rust engine for finding and using exact representations of observations.**
 
+Submit a [versioned problem manifest](docs/api.md#problem-manifests) in YAML
+or JSON to ask a question in its original wording or declare its objects,
+constraints and goal.
+
 Give Nietslov a stream of readings. It finds which sites you need to keep
 observing to reconstruct the others. Supply laws that relate the sites and
 it can explain why a new reading is impossible. For binary sites that settle

@@ -41,6 +41,12 @@
     "returns": "The original problem, forced total, number of eligible subsets, symmetry multiplicity and self-contained Lean source. With check, reduction_verified concerns only the reduction.",
     "example": {"operation":"draw_reduction","problem":"Space draw a,b,c,d,e,f,g,h,j from 1..9; let t=a+b+c; where d+e+f=t & g+h+j=t & a+d+g=t & b+e+h=t & c+f+j=t & a+e+j=t & c+e+g=t; count"}
   },
+  "manifest": {
+    "required": ["manifest"], "optional": ["budget"],
+    "usage": "Pass a version 1 object or YAML/JSON document string. Use statement alone for verbatim discovery, or declare given, unknowns, constraints and a single goal. In a declaration, statement is provenance. Use nietslov manifest FILE or - for stdin. Budget follows construct.",
+    "returns": "Compiled problem, status, answer, work, diagnostic evidence and a replayable manifest certificate when found. Verify recompiles the declaration. Compare the returned manifest with the original input.",
+    "example": {"operation":"manifest","manifest":{"version":1,"given":{"I":"1..3"},"unknowns":{"f":{"type":"function","from":"I","to":"0..1"}},"constraints":["sum(i in I: f(i))=1"],"goal":{"count":"f"}}}
+  },
   "construct": {
     "reading": "Use budget 0 to inspect a translation before search. Omit grouping commas in prose. Commas in explicit lists separate entries.",
     "required": ["problem"], "optional": ["budget","strategy"],
@@ -157,14 +163,14 @@
     "example": {"operation":"certify","seeds":[0],"updates":[["1/3",0],["1/3","2/3"]],"target":"1/4"}
   },
   "verify": {
-    "required": ["certificate"], "optional": ["verifier","budget"],
-    "usage": "Check a certificate from certify, construct, reduce or questions without search. Choose native (default) or lean (requires Lean 4.37.1 on PATH). Both check composed goals and polynomial operators end to end. For goal certificates only, budget accepts work or the resource object from construct for native replay. Lean kernel limits are separate. A nietslov/bound/v1 partial deduction accepts a native replay budget and returns scope bound with the direction and value.",
+    "required": ["certificate"], "optional": ["verifier","budget","manifest"],
+    "usage": "Check a certificate from manifest, certify, construct, reduce or questions without search. Supply manifest to check the original input too. Choose native (default) or lean (requires Lean 4.37.1 on PATH). Both check composed goals and polynomial operators end to end. For goal and manifest certificates, budget accepts work or the resource object from construct for native replay. Lean kernel limits are separate. A nietslov/bound/v1 partial deduction accepts a native replay budget and returns scope bound with the direction and value.",
     "returns": "The checked problem, verifier and valid flag. False rejects the witness. A missing or inconclusive verifier is an error.",
     "example": {"operation":"verify","certificate":{"schema":"nietslov/affine-limit/v1","problem":{"seeds":["1"],"updates":[["1/2","0"]],"target":"0"},"witness":{"interval":["0","1"],"points":["0"],"cycle":[0],"suffix":[]}}}
   },
   "lean_source": {
     "required": ["certificate"], "optional": ["budget"],
-    "usage": "Export a certificate from certify, construct, reduce or questions to a self-contained Lean 4.37.1 file without running Lean. For goal certificates only, budget accepts work or the resource object from construct for native replay. Lean kernel limits are separate.",
+    "usage": "Export a certificate from manifest, certify, construct, reduce or questions to a self-contained Lean 4.37.1 file without running Lean. For goal and manifest certificates, budget accepts work or the resource object from construct for native replay. Lean kernel limits are separate.",
     "returns": "Lean source proving the certified claim if the witness is accepted.",
     "example": {"operation":"lean_source","certificate":{"schema":"nietslov/affine-limit/v1","problem":{"seeds":["1"],"updates":[["1/2","0"]],"target":"0"},"witness":{"interval":["0","1"],"points":["0"],"cycle":[0],"suffix":[]}}}
   },

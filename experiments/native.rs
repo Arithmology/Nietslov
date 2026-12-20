@@ -347,6 +347,8 @@ mod polynomial_operators;
 mod polynomial_sums;
 #[path = "power_windows.rs"]
 mod power_windows;
+#[path = "problem_manifests.rs"]
+mod problem_manifests;
 #[path = "product_bounds.rs"]
 mod product_bounds;
 #[path = "quadratic_contacts.rs"]
@@ -470,6 +472,7 @@ pub use polynomial_lifts::study as polynomial_lifts;
 pub use polynomial_operators::study as polynomial_operators;
 pub use polynomial_sums::study as polynomial_sums;
 pub use power_windows::study as power_windows;
+pub use problem_manifests::study as problem_manifests;
 pub use product_bounds::study as product_bounds;
 pub use quadratic_contacts::study as quadratic_contacts;
 pub use quadratic_sections::study as quadratic_sections;
