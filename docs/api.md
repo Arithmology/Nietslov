@@ -433,6 +433,58 @@ the original text to the general reader. Real models with single-letter
 variables, equations and explicit exclusions of zero can also use quotient
 proofs. All denominator checks remain in force.
 
+### Functions and sequences
+
+For an unknown univariate polynomial declare the coefficient field and
+exactly one of `degree` and `max_degree`. Both accept integers from 0 to 7.
+A polynomial over `real` or `rational` supports value observations, including
+nested calls and ordinary derivatives written with primes. Determination
+uses a polynomial identity and a rational witness. The rational field
+requires a `find` goal. A missing rational witness can leave a question open.
+
+```yaml
+version: 1
+unknowns:
+  p: {type: polynomial, field: real, max_degree: 2}
+constraints: ["p(0)=3", "p'(0)=2", "p''(0)=2"]
+goal: {find: "p(p(0))"}
+```
+
+The answer is 18. For a known unary function put the definition in
+`given`, for example `g: {parameter: z, formula: "z^2-6"}`. Use a
+single-letter function and parameter. Evaluate a closed expression
+or solve a real equation involving these definitions.
+
+```yaml
+version: 1
+unknowns:
+  b:
+    type: sequence
+    domain: integer
+    initial: [2, 1]
+    index: j
+    rule: b(j+2)=b(j+1)+b(j)
+goal: {find: "b(6)"}
+```
+
+The answer is 11. The initial values are integers starting at position
+one. Each subsequent term must refer only to earlier positions. The
+index in the rule is set so the first update follows the initial terms.
+A single sequence supports `real`, `integer`, `natural`, `positive` or
+`nonnegative` entries. The query checks a finite prefix, ending at the
+last requested position or at the optional explicit `through` position,
+up to 64. No assertion about later terms follows from the proof.
+
+A complete table of 9 to 64 function equations can exceed the ordinary
+model row limit. For a value query the compiler can recover a sequence
+when each entry is determined from earlier entries in index order.
+All equations must be used. An additional constraint, repeated definition
+or cycle blocks this reading.
+
+The statement reader accepts corresponding questions with explicit
+polynomial data, unary composition, absolute-value equations and
+one-based recurrences. Inspect `inferred` before reusing a reading.
+
 ## Asking for a mathematical result
 
 ```sh

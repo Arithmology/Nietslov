@@ -17,6 +17,32 @@ correct answers with native replay. Each case checks that a new clause
 prevents reuse of the original certificate and that a smaller work allowance
 leaves the search uncertified.
 
+## Can a question give a function directly?
+
+```sh
+nietslov run function-statements --output functions
+```
+
+No external dependencies. Thirty interpolation questions vary the
+abscissas, coefficients and requested evaluations. Ten inverse questions
+exercise nested squares and the two quadratic branches of an absolute
+value equation. Five sequences test the explicit two-term recurrence.
+Controls use the generating polynomial, exact real preimages and the
+sixth term as a linear combination of the initial pair. A square inner
+offset gives rational squared preimages. The first control incorrectly
+expected the nested radical form in this case. The corrected control
+computes the reduced squares directly.
+
+All 45 statements produced the expected result with native replay,
+up from 0 at `73d47c2`. The available direct mathematical requests
+already gave 45/45. A further eight equation tables check recovery of
+successive odd sums against the square of the index.
+
+On Apple silicon, median of seven fresh release JSONL sessions with
+ten passes over 45 questions, the earlier statement path took 11.2 ms
+for unresolved requests. Explicit models took 47.7 ms. The new statement
+path took 52.9 ms including inference, solving and proof output.
+
 ## Can a question supply its own declaration?
 
 ```sh

@@ -279,6 +279,8 @@ mod finite_observations;
 mod finite_orders;
 #[path = "finite_samples.rs"]
 mod finite_samples;
+#[path = "function_statements.rs"]
+mod function_statements;
 #[path = "goal_discovery.rs"]
 mod goal_discovery;
 #[path = "gram_projections.rs"]
@@ -442,6 +444,7 @@ pub use finite_goals::study as finite_goals;
 pub use finite_observations::study as finite_observations;
 pub use finite_orders::study as finite_orders;
 pub use finite_samples::study as finite_samples;
+pub use function_statements::study as function_statements;
 pub use goal_discovery::study as goal_discovery;
 pub use gram_projections::study as gram_projections;
 pub use gram_volumes::study as gram_volumes;

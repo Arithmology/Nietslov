@@ -1,5 +1,7 @@
 //! Lower only declarations. Verbatim statements never pass through here.
 use super::*;
+#[path = "manifest_series.rs"]
+mod series;
 use indexmap::IndexSet;
 use std::collections::BTreeMap;
 
@@ -22,6 +24,8 @@ const FUNCTIONS: &[&str] = &[
 
 #[derive(Default)]
 struct Compiler {
+    polynomials: Names<u8>,
+    maps: Names<String>,
     numbers: Names<String>,
     domains: Names<String>,
     names: IndexSet<String>,
@@ -220,11 +224,33 @@ impl Compiler {
         for (id, g) in &d.given {
             if !self.numbers.contains_key(id) {
                 let v = match g {
+                    Given::Map { .. } => continue,
                     Given::Values(xs) => values(xs)?,
                     Given::Exact(s) => self.domain(s)?,
                     _ => unreachable!(),
                 };
                 self.domains.insert(id.clone(), v);
+            }
+        }
+        for (id, g) in &d.given {
+            if let Given::Map { parameter, formula } = g {
+                name(parameter)?;
+                if parameter.len() != 1
+                    || id.len() != 1
+                    || parameter == id
+                    || d.given.contains_key(parameter)
+                {
+                    return Err("unary functions require distinct single-letter names".into());
+                }
+                self.cells.insert(
+                    parameter.clone(),
+                    BTreeMap::from([(vec![], parameter.clone())]),
+                );
+                let body = self.expr(formula, 0)?;
+                self.cells.shift_remove(parameter);
+                self.used.clear();
+                self.maps
+                    .insert(id.clone(), format!("{id}({parameter})={body}"));
             }
         }
         Ok(())
@@ -247,6 +273,33 @@ impl Compiler {
         let mut letters = ('a'..='z').filter(|&x| x != 'i');
         for (id, x) in &d.unknowns {
             let (axes, dom, sampling) = match x {
+                Unknown::Object(Object::Sequence(_)) => return Err("expected one sequence".into()),
+                Unknown::Object(Object::Polynomial {
+                    degree,
+                    max_degree,
+                    field,
+                }) => {
+                    // A polynomial determination proves the value on the
+                    // full locus and gives a rational witness. An extremum
+                    // on the reals need not be attained over the rationals.
+                    if *field == Field::Rational && !matches!(d.goal, Goal::Find(_)) {
+                        return Err("rational polynomial observations require find".into());
+                    }
+                    if finite.replace(false) == Some(true) || id == "i" {
+                        return Err("invalid polynomial domain".into());
+                    }
+                    let (n, sign) = match (degree, max_degree) {
+                        (Some(n), None) => (*n, ""),
+                        (None, Some(n)) => (*n, "<="),
+                        _ => return Err("choose degree or max_degree".into()),
+                    };
+                    if n > 7 {
+                        return Err("polynomial degree limit".into());
+                    }
+                    self.polynomials.insert(id.clone(), n);
+                    rows.push(format!("poly {id} {sign}{n}"));
+                    continue;
+                }
                 Unknown::Scalar(dom) => (vec![], dom, None),
                 Unknown::Object(Object::Function { from, to, sampling }) => {
                     let axes = match from {
@@ -375,6 +428,43 @@ impl Compiler {
             }
         }
         let args = goal::parts(body, ',')?;
+        let base = id.trim_end_matches(char::from(39));
+        if id != base {
+            let degree = *self
+                .polynomials
+                .get(base)
+                .ok_or("only polynomials have derivatives")? as usize;
+            let order = id.len() - base.len();
+            if args.len() != 1 || order > degree {
+                return Err("invalid derivative".into());
+            }
+            let x = self.expr(args[0], depth)?;
+            self.charge(x.len() * degree)?;
+            let mut terms = vec![];
+            for k in order..=degree {
+                let weight = (k - order + 1..=k).product::<usize>();
+                let factor = if weight == 1 {
+                    String::new()
+                } else {
+                    format!("{weight}*")
+                };
+                let power = if k == order {
+                    String::new()
+                } else if x == "0" {
+                    continue;
+                } else {
+                    format!("*({x})^{}", k - order)
+                };
+                terms.push(format!("{factor}{base}[{k}]{power}"));
+            }
+            return Ok(format!("({})", terms.join("+")));
+        }
+        if self.polynomials.contains_key(id) || self.maps.contains_key(id) {
+            if args.len() != 1 {
+                return Err("expected one argument".into());
+            }
+            return Ok(format!("{id}({})", self.expr(args[0], depth)?));
+        }
         if FUNCTIONS.contains(&id) || id.is_empty() {
             if id.is_empty() && args.len() != 1 {
                 return Err("unexpected comma".into());
@@ -435,6 +525,7 @@ impl Compiler {
                 .bytes()
                 .take_while(|c| c.is_ascii_alphanumeric() || *c == b'_')
                 .count();
+            let n = n + s[n..].bytes().take_while(|b| *b == 39).count();
             let id = &s[..n];
             s = s[n..].trim_start();
             if s.starts_with('(') {
@@ -571,6 +662,9 @@ impl Compiler {
 pub(super) fn declaration(d: &Declaration) -> Result<String> {
     let mut c = Compiler::default();
     c.givens(d)?;
+    if let Some((id, Unknown::Object(Object::Sequence(seq)))) = d.unknowns.first() {
+        return c.sequence(d, id, seq);
+    }
     let (mut rows, finite) = c.declare(d)?;
     let mut tests = IndexSet::new();
     for constraint in &d.constraints {
@@ -594,6 +688,9 @@ pub(super) fn declaration(d: &Declaration) -> Result<String> {
         }
     }
     let facts = tests.into_iter().collect::<Vec<_>>();
+    if let Some(model) = c.ordered(d, &facts) {
+        return Ok(model);
+    }
     let all = |kind: &str| {
         d.unknowns
             .values()
@@ -656,6 +753,17 @@ pub(super) fn declaration(d: &Declaration) -> Result<String> {
             format!("{kind} {}", rows.join("; "))
         }
         _ => return Err("expected unknowns or a closed evaluation".into()),
+    };
+    let request = if c.maps.is_empty() {
+        request
+    } else {
+        if !matches!(d.goal, Goal::Solve(_) | Goal::Evaluate(_)) {
+            return Err("defined maps require solve or evaluate".into());
+        }
+        format!(
+            "Let {}. {request}",
+            c.maps.into_values().collect::<Vec<_>>().join("; ")
+        )
     };
     if request.len() > MAX_BYTES {
         return Err(LIMIT.into());

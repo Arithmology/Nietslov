@@ -7,8 +7,7 @@ use crate::{
 use serde_json::{json, Value};
 
 pub fn study() -> Result<Value> {
-    let mut cases = vec![];
-    let mut direct = 0;
+    let mut questions = vec![];
     for n in 3..=8 {
         // The unordered pair is fixed by its sum and product. For fixed
         // sum, the minimum square sum is attained at equal entries.
@@ -38,36 +37,47 @@ pub fn study() -> Result<Value> {
                 n * n - 2,
             ),
         ] {
-            let input = Manifest::Statement {
-                version: 1,
-                statement: text.clone(),
-            };
-            let old = goal::discover(&text, DEFAULT_BUDGET);
-            let d = input.discover(DEFAULT_BUDGET)?;
-            let c = d.certificate().ok_or("missing statement proof")?;
-            let expected = expected.to_string();
-            let correct = |a: &Answer| matches!(a,Answer::Determined{value,..}|Answer::Count{count:value}|Answer::Extremum{value,..} if value==&expected);
-            if let Some(previous) = &old.certificate {
-                if !correct(&previous.answer) || !previous.verify() {
-                    return Err("invalid control".into());
-                }
-                direct += 1;
-            }
-            if d.inferred.is_none()
-                || !correct(&c.proof.answer)
-                || !c.verify_against(&input, None)?
-            {
-                return Err(format!("invalid inferred declaration for {text}"));
-            }
-            let short = input.discover(0)?;
-            if short.certificate().is_some() {
-                return Err("unfunded statement proof".into());
-            }
-            cases.push(
-                json!({"statement":text,"expected":expected,"inferred":d.inferred,
-                "control":old,"work":d.result.work,"certificate":c}),
-            );
+            questions.push((text, json!(expected.to_string())));
         }
+    }
+    compare(questions)
+}
+
+pub(super) fn compare(questions: Vec<(String, Value)>) -> Result<Value> {
+    let mut cases = Vec::new();
+    let mut direct = 0;
+    for (text, expected) in questions {
+        let input = Manifest::Statement {
+            version: 1,
+            statement: text.clone(),
+        };
+        let old = goal::discover(&text, DEFAULT_BUDGET);
+        let d = input.discover(DEFAULT_BUDGET)?;
+        let c = d.certificate().ok_or("missing statement proof")?;
+        let correct = |a: &Answer| match a {
+            Answer::Determined { value, .. }
+            | Answer::Value { value }
+            | Answer::Count { count: value }
+            | Answer::Extremum { value, .. } => expected == value.as_str(),
+            _ => json!(a) == expected,
+        };
+        if let Some(previous) = &old.certificate {
+            if !correct(&previous.answer) || !previous.verify() {
+                return Err("invalid control".into());
+            }
+            direct += 1;
+        }
+        if d.inferred.is_none() || !correct(&c.proof.answer) || !c.verify_against(&input, None)? {
+            return Err(format!("invalid inferred declaration for {text}"));
+        }
+        let short = input.discover(0)?;
+        if short.certificate().is_some() {
+            return Err("unfunded statement proof".into());
+        }
+        cases.push(
+            json!({"statement":text,"expected":expected,"inferred":d.inferred,
+                "control":old,"work":d.result.work,"certificate":c}),
+        );
     }
     Ok(json!({"direct":direct,"inferred":cases.len(),"cases":cases}))
 }
