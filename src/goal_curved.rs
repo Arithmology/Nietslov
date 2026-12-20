@@ -131,7 +131,7 @@ fn tangent(p: &Problem, target: &Terms) -> Option<Bound> {
         scale = Q::one() / (step.abs() * &two);
     }
 
-    let squares = positive_squares(system, n)?;
+    let squares = positive_squares(system, n).filter(|s| s.len() == n)?;
     for (j, m) in constraints.into_iter().zip(point.drain(n..)) {
         residuals.push((j, m * &two));
     }
@@ -145,12 +145,15 @@ fn tangent(p: &Problem, target: &Terms) -> Option<Bound> {
     })
 }
 
-fn positive_squares(mut system: Vec<Vec<Q>>, n: usize) -> Option<Vec<(Q, Vec<Q>)>> {
-    // Exact LDLᵀ decomposition: require positive pivots and keep the
-    // linear forms, so the verifier can check the sum of squares directly.
+pub(super) fn positive_squares(mut system: Vec<Vec<Q>>, n: usize) -> Option<Vec<(Q, Vec<Q>)>> {
+    // Exact LDLᵀ decomposition. A zero pivot in a semidefinite
+    // remainder must have a zero row. Retain all nonzero square terms.
     let mut squares = Vec::new();
     for i in 0..n {
         let d = system[i][i].clone();
+        if d.is_zero() && system[i][i..n].iter().all(Zero::is_zero) {
+            continue;
+        }
         if !d.is_positive() {
             return None;
         }

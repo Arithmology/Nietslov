@@ -225,6 +225,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::partial_sums),
     },
     Experiment {
+        name: "quadratic-sections",
+        title: "Can a bound on a linear subspace certify the original quadratic extremum?",
+        requires: &[],
+        native: Some(experiments::quadratic_sections),
+    },
+    Experiment {
         name: "quadratic-contacts",
         title: "Can touching constraints certify a sharp enclosing radius?",
         requires: LEAN,

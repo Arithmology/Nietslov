@@ -245,7 +245,7 @@ pub(super) fn primitive(cs: &[Q]) -> questions::Poly {
     questions::primitive(cs.iter().map(|q| q.numer() * (&d / q.denom())).collect())
 }
 
-fn candidates(cs: &[Q], left: &mut usize) -> Result<Vec<Q>> {
+pub(super) fn candidates(cs: &[Q], left: &mut usize) -> Result<Vec<Q>> {
     spend(left, cs.len())?;
     match cs.len() {
         2 => Ok(vec![-&cs[0] / &cs[1]]),

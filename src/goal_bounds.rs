@@ -24,6 +24,8 @@ mod curved;
 mod fibre;
 #[path = "goal_ordered.rs"]
 mod ordered;
+#[path = "goal_sections.rs"]
+mod sections;
 #[path = "goal_separation.rs"]
 mod separation;
 #[path = "goal_simplex.rs"]
@@ -377,10 +379,48 @@ impl Problem {
         if let Some(a) = contacts::derive(self, left)? {
             return Ok(a);
         }
+        // Avoid lifting every product into the linear relaxation when
+        // the equations are already affine and a tangent proves the bound.
+        if self.real_coordinates
+            && self.guards.is_empty()
+            && self.affine()
+            && self.target.as_ref().is_some_and(|(_, terms, _)| {
+                terms
+                    .iter()
+                    .filter(|(m, c)| {
+                        m.contains(&2) && c.is_positive() == (self.task == Goal::Minimum)
+                    })
+                    .count()
+                    == self.vars.len()
+                    && terms.iter().all(|(m, _)| m.iter().sum::<usize>() <= 2)
+            })
+        {
+            match curved::derive(self, left).and_then(|b| b.answer(self, left)) {
+                Ok(a) => return Ok(a),
+                Err(e) if e == "budget exhausted" => return Err(e),
+                _ => (),
+            }
+        }
+        // Preserve existing proofs for quartics, including Lean square
+        // identities. For quadratic forms project before lifting products.
+        let quadratic = self
+            .target
+            .as_ref()
+            .is_some_and(|(_, t, _)| t.iter().all(|(m, _)| m.iter().sum::<usize>() == 2));
+        if quadratic {
+            if let Some(a) = sections::derive(self, left)? {
+                return Ok(a);
+            }
+        }
         match self.endpoint(left, trace, None) {
             Err(e) if e != "budget exhausted" => {
                 if let Some(answer) = ordered::derive(self, left, None)? {
                     return Ok(answer);
+                }
+                if !quadratic {
+                    if let Some(a) = sections::derive(self, left)? {
+                        return Ok(a);
+                    }
                 }
                 if let Some(answer) = cardinality::mediants(self, left)? {
                     return Ok(answer);
@@ -510,6 +550,9 @@ impl Problem {
     }
 
     pub(in crate::goal) fn check_bound(&self, a: &Answer, left: &mut usize) -> Result<()> {
+        if matches!(a, Answer::NormalizedExtremum { .. }) {
+            return sections::check(self, a, left);
+        }
         let Answer::Extremum {
             identity: Some(id), ..
         } = a
@@ -675,6 +718,9 @@ impl Problem {
     }
 
     pub(in crate::goal) fn bound_lean(&self, a: &Answer, mut left: usize) -> Result<String> {
+        if matches!(a, Answer::NormalizedExtremum { .. }) {
+            return Err("normalized extremum has no Lean export".into());
+        }
         let Answer::Extremum { identity, .. } = a else {
             return Err(INVALID.into());
         };

@@ -228,6 +228,20 @@ cannot be realized. A separate exact elimination checked the determinants
 of all 16 witnesses. All 1,870 historical replies were unchanged. See
 [the method and limits](../docs/api.md#certifying-determinant-extrema).
 
+## Can a bound on a subspace prove a quadratic extremum?
+
+Run `nietslov run quadratic-sections --output sections`. The
+[study](quadratic_sections.rs) uses the public Rust API and native
+certificate replay. Independent product bounds, comparisons of square
+coefficients and equal-coordinate witnesses give the controls.
+No external solver is required.
+
+At the default work limit the previous release proved one of 13 cases.
+The new release proves nine, preserving the earlier ordered proof.
+The four abstentions cover an irrational endpoint, two unbounded
+objectives and inconsistent equations. The engine makes no claim of
+infeasibility on abstention. See the [derivation and witness format](../docs/api.md#certifying-quadratic-extrema-on-linear-subspaces).
+
 ## Can a few touching constraints prove a global bound?
 
 Run `nietslov run quadratic-contacts --output contacts` with Lean 4.37.1.

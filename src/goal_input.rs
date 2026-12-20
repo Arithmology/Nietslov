@@ -623,6 +623,13 @@ pub(super) fn prepare(text: &str, deferred: &mut Deferred) -> Result<Problem> {
         .as_ref()
         .is_err_and(|e| e == LIMIT || (e == SYNTAX && text.trim().starts_with("Space ")))
     {
+        if text.len() <= 16384 {
+            if let Some(body) = text.trim().strip_prefix("Model ") {
+                if let Ok(p) = model::quadratic(body) {
+                    return Ok(p);
+                }
+            }
+        }
         if let Ok(p) = factored::read(text.trim()) {
             return Ok(p);
         }
