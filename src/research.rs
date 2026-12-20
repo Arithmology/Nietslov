@@ -225,6 +225,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::simplex_bounds),
     },
     Experiment {
+        name: "determinant-bounds",
+        title: "Can row inner products certify a determinant optimum?",
+        requires: &[],
+        native: Some(experiments::determinant_bounds),
+    },
+    Experiment {
         name: "spherical-distances",
         title: "Can a Gram matrix certify an optimal separation without prescribing coordinates?",
         requires: &[],

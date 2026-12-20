@@ -21,6 +21,8 @@ pub use consequence::{
 mod images;
 #[path = "goal_sublevel.rs"]
 mod sublevel;
+#[path = "goal_volume.rs"]
+mod volume;
 
 #[derive(Debug, Serialize)]
 pub struct Factorization {
@@ -166,6 +168,9 @@ impl Graph {
             return Ok(answer);
         }
         if matches!(self.domains[0], Domain::Finite(_)) {
+            if let Some(answer) = self.determinant_extremum(p, left, usage)? {
+                return Ok(answer);
+            }
             return self.finite(p, left, usage);
         }
         if let Some(a) = self.search_sharp(p, left)? {

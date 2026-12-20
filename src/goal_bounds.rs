@@ -497,6 +497,7 @@ impl Problem {
         };
         let expected = match id {
             BoundIdentity::Constant
+            | BoundIdentity::Determinant
             | BoundIdentity::Sublevel
             | BoundIdentity::Capacity { .. }
             | BoundIdentity::Spectral { .. } => return Err(INVALID.into()),

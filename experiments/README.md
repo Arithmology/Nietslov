@@ -1,5 +1,32 @@
 # Learning from observations
 
+## Can a sign matrix realize a candidate Gram determinant?
+
+```sh
+nietslov run determinant-bounds --output volume
+```
+
+The [installed study](determinant_bounds.rs) searches binary maxima and
+sign minima at orders 4 through 11. It compares with
+[OEIS A003432](https://oeis.org/A003432) after accounting for the border.
+Reference values are confined to the experiment. Native replay verified
+all 16 witnesses under 500 million units per question. Reducing the work
+allowance to one unit below each observed search cost left all 16 open.
+
+Five alternating release batches after warmup compared the same queries
+with `9c1bec8`. Other jobs were running. Times include process startup.
+
+| Orders | Work limit per query | Solved before | Solved after | Total work before → after | Median elapsed before → after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 4–11 | 16,384 | 0/16 | 9/16 | 1,500 → 54,136 | 7.6 → 9.9 ms |
+| 6–11 | 500,000,000 | 0/12 | 12/12 | 1,371 → 290,440,447 | 8.5 → 1,164 ms |
+
+The earlier release rejected these products before enumeration. The
+additional work includes proving that large candidate Gram matrices
+cannot be realized. A separate exact elimination checked the determinants
+of all 16 witnesses. All 1,870 historical replies were unchanged. See
+[the method and limits](../docs/api.md#certifying-determinant-extrema).
+
 ## Can distances determine a configuration without choosing coordinates?
 
 ```sh
