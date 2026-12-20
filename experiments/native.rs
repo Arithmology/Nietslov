@@ -403,6 +403,8 @@ mod tangent_arithmetic;
 mod target_reductions;
 #[path = "transfer.rs"]
 mod transfer;
+#[path = "vector_statements.rs"]
+mod vector_statements;
 #[path = "vieta_descent.rs"]
 mod vieta_descent;
 pub use absence::absence;
@@ -508,6 +510,7 @@ pub use sum_streams::study as sum_streams;
 pub use tangent_arithmetic::study as tangent_arithmetic;
 pub use target_reductions::study as target_reductions;
 pub use transfer::transfer;
+pub use vector_statements::study as vector_statements;
 pub use vieta_descent::study as vieta_descent;
 
 fn q(i: i32) -> Rational {

@@ -2,6 +2,8 @@
 //! is intentionally closed. An unconsumed word, ambiguous product or
 //! unsupported qualification leaves the original statement to the reader.
 use super::*;
+#[path = "manifest_euclidean.rs"]
+mod euclidean;
 #[path = "manifest_functions.rs"]
 mod functions;
 
@@ -512,11 +514,15 @@ fn roots(s: &str) -> Option<Declaration> {
 }
 
 pub(super) fn infer(text: &str) -> Option<Declaration> {
-    let s = normalize(text)?;
+    let s = match normalize(text) {
+        Some(s) => s,
+        None => return euclidean::subscripts(text),
+    };
     functions::infer(&s)
         .or_else(|| declared(&s))
         .or_else(|| tuples(&s))
         .or_else(|| ordered_chain(&s))
         .or_else(|| extremum(&s))
         .or_else(|| roots(&s))
+        .or_else(|| euclidean::infer(&s))
 }

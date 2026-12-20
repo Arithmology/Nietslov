@@ -99,6 +99,10 @@ pub struct Sequence {
 #[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Object {
     Sequence(Sequence),
+    Vectors {
+        count: usize,
+        dimension: usize,
+    },
     Polynomial {
         field: Field,
         #[serde(default, skip_serializing_if = "Option::is_none")]

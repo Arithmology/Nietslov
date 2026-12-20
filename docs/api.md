@@ -446,6 +446,47 @@ the original text to the general reader. Real models with single-letter
 variables, equations and explicit exclusions of zero can also use quotient
 proofs. All denominator checks remain in force.
 
+### Vectors and indexed expressions
+
+A `vectors` family declares labeled real vectors, indexed from one.
+A vector can occur in `norm2(v(i))`, `dot(v(i),v(j))`,
+`distance2(v(i),v(j))` or `inverse_distance(v(i),v(j))`. The latter
+requires positive distance. Use `norm2(sum(v))` for the squared norm
+of the vector sum and `gram_det(v)` for the Gram determinant.
+`simplex_volume2(v)` gives the squared volume for exactly d+1 vectors
+in dimension d. Matrix order and exact arithmetic limits still apply.
+
+```yaml
+version: 1
+given: {I: 1..4}
+unknowns:
+  v: {type: vectors, count: 4, dimension: 2}
+constraints:
+  - forall: {i: I}
+    require: norm2(v(i))=1
+goal:
+  minimum: "sum(i in I,j in I: dot(v(i),v(j))^2)"
+```
+
+This example counts all ordered pairs, including diagonal terms, and
+has minimum 8. Multiple indices and `where` filters work in both sums
+and products. A maximum of an indexed minimum can also be expressed as
+`maximum: "min(i in I,j in I where i<j: distance2(v(i),v(j)))"`.
+The corresponding minimum of an indexed maximum is supported too.
+The compiler introduces a common scalar bound and preserves all pair
+restrictions. For example, requiring every distance to be positive
+is equivalent to a positive minimum over the same finite set.
+
+```sh
+nietslov describe manifest | jq '.vectors_example' | nietslov agent
+nietslov run vector-statements --output vectors
+```
+
+Statement inference checks dimensions, labels, pair multiplicity and
+any stated pair count before translation. Unsupported qualifications
+leave the statement intact. The geometric bounds have native replay.
+Lean export for these Gram certificates is unavailable.
+
 ### Functions and sequences
 
 For an unknown univariate polynomial declare the coefficient field and

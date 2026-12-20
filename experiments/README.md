@@ -37,6 +37,31 @@ correct answers with native replay. Each case checks that a new clause
 prevents reuse of the original certificate and that a smaller work allowance
 leaves the search uncertified.
 
+## Can a Euclidean question supply its own coordinates?
+
+```sh
+nietslov run vector-statements --output vectors
+```
+
+No external dependencies. In dimensions two through six, use independent
+sharp constructions. A regular simplex gives the diameter sum, squared
+separation, volume and reciprocal-distance controls. An orthonormal
+basis gives the Gram determinant and its two copies minimize the sum of
+squared inner products. Perpendicular unit vectors and normalized sums
+and differences give the signed product control.
+
+All 35 statements produced the expected result and passed native replay.
+No zero-budget request received a certificate. An initial version wrapped
+the entire sum, hiding its terms from the streaming reader. A positive
+auxiliary variable also missed a small separation problem. Leaving the
+outer sum visible and stating positivity as an inequality recovered both.
+
+On Apple silicon the median of seven fresh release JSONL sessions with
+ten passes over 35 statements rose from 12.1 ms at `b31c3de` for 350
+unresolved requests to 119.3 ms including proof output. Explicit models
+took 80.7 ms and gave the same 35 answers. Additional restrictions and
+unproved bounds can still yield unknown.
+
 ## Can a question give a function directly?
 
 ```sh

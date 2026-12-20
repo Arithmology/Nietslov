@@ -43,8 +43,9 @@
   },
   "manifest": {
     "required": ["manifest"], "optional": ["budget"],
-    "usage": "Pass a version 1 object or YAML/JSON document string. Use statement alone for verbatim discovery, or declare given, unknowns, constraints and a single goal. Declare indexed functions, polynomials and sequences as unknowns or define unary functions in given. In a declaration, statement is provenance. Use nietslov manifest FILE or - for stdin. Required integer comparisons can bound finite counts, sums, expectations and probabilities. Budget follows construct.",
+    "usage": "Pass a version 1 object or YAML/JSON document string. Use statement alone for verbatim discovery, or declare given, unknowns, constraints and a single goal. Declare indexed functions, vectors, polynomials and sequences as unknowns or define unary functions in given. In a declaration, statement is provenance. Use nietslov manifest FILE or - for stdin. Required integer comparisons can bound finite counts, sums, expectations and probabilities. Budget follows construct.",
     "returns": "Compiled problem, optional inferred declaration from a statement, status, answer, work, diagnostic evidence and a replayable manifest certificate when found. Verify recompiles the declaration. Compare the returned manifest with the original input.",
+    "vectors_example": {"operation":"manifest","manifest":{"version":1,"given":{"I":"1..4"},"unknowns":{"v":{"type":"vectors","count":4,"dimension":2}},"constraints":[{"forall":{"i":"I"},"require":"norm2(v(i))=1"}],"goal":{"minimum":"sum(i in I,j in I: dot(v(i),v(j))^2)"}}},
     "example": {"operation":"manifest","manifest":{"version":1,"given":{"I":"1..3"},"unknowns":{"f":{"type":"function","from":"I","to":"0..1"}},"constraints":["sum(i in I: f(i))=1"],"goal":{"count":"f"}}}
   },
   "construct": {

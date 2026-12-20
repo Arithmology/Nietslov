@@ -2,6 +2,8 @@
 use super::*;
 #[path = "manifest_series.rs"]
 mod series;
+#[path = "manifest_vectors.rs"]
+mod vectors;
 use indexmap::IndexSet;
 use std::collections::BTreeMap;
 
@@ -24,6 +26,8 @@ const FUNCTIONS: &[&str] = &[
 
 #[derive(Default)]
 struct Compiler {
+    auxiliary: Vec<(String, String)>,
+    vectors: Names<(usize, usize)>,
     polynomials: Names<u8>,
     maps: Names<String>,
     numbers: Names<String>,
@@ -41,9 +45,23 @@ struct Compiler {
 mod bounds;
 
 fn comparison(s: &str) -> Option<(&str, &'static str, &str)> {
-    ["<=", ">=", "!=", "=", "<", ">"]
-        .into_iter()
-        .find_map(|op| s.split_once(op).map(|(a, b)| (a, op, b)))
+    // A quantified aggregate can contain comparisons in its own filter.
+    let mut depth = 0usize;
+    for (i, ch) in s.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' => depth = depth.checked_sub(1)?,
+            '<' | '>' | '!' | '=' if depth == 0 => {
+                let (lhs, rest) = s.split_at(i);
+                let op = ["<=", ">=", "!=", "=", "<", ">"]
+                    .into_iter()
+                    .find(|op| rest.starts_with(op))?;
+                return Some((lhs, op, &rest[op.len()..]));
+            }
+            _ => {}
+        }
+    }
+    None
 }
 
 fn name(s: &str) -> Result<()> {
@@ -281,7 +299,23 @@ impl Compiler {
         // The integer equation reader has single-letter coordinates.
         let mut letters = ('a'..='z').filter(|&x| x != 'i');
         for (id, x) in &d.unknowns {
+            let real;
             let (axes, dom, sampling) = match x {
+                Unknown::Object(Object::Vectors { count, dimension }) => {
+                    if *count == 0 || *dimension == 0 || count.saturating_mul(*dimension) > AXES {
+                        return Err("invalid vector family size".into());
+                    }
+                    self.vectors.insert(id.clone(), (*count, *dimension));
+                    real = Domain::Named("real".into());
+                    (
+                        vec![
+                            (1..=*count as i64).collect(),
+                            (1..=*dimension as i64).collect(),
+                        ],
+                        &real,
+                        None,
+                    )
+                }
                 Unknown::Object(Object::Sequence(_)) => return Err("expected one sequence".into()),
                 Unknown::Object(Object::Polynomial {
                     degree,
@@ -417,26 +451,23 @@ fn call(s: &str) -> Result<(&str, &str)> {
 impl Compiler {
     fn function(&mut self, id: &str, body: &str, depth: usize) -> Result<String> {
         if matches!(id, "sum" | "product") {
-            if let Some((head, term)) = body.split_once(':') {
-                if let Some((var, axis)) = head.split_once(" in ").filter(|(v, _)| !v.contains('('))
-                {
-                    let var = var.trim();
-                    self.bind(var)?;
-                    let mut terms = vec![];
-                    for n in self.axis(axis.trim())? {
-                        self.indices.insert(var.into(), n);
-                        let x = self.expr(term, depth)?;
-                        self.indices.shift_remove(var);
-                        terms.push(format!("({x})"));
-                    }
-                    return Ok(format!(
-                        "({})",
-                        terms.join(if id == "sum" { "+" } else { "*" })
-                    ));
-                }
+            if let Some(terms) = self.aggregate(body, depth)? {
+                return Ok(format!(
+                    "({})",
+                    terms
+                        .into_iter()
+                        .map(|t| format!("({t})"))
+                        .collect::<Vec<_>>()
+                        .join(if id == "sum" { "+" } else { "*" })
+                ));
             }
         }
         let args = goal::parts(body, ',')?;
+        if !self.vectors.is_empty() && !self.names.contains(id) {
+            if let Some(expr) = self.vector_expression(id, &args)? {
+                return Ok(expr);
+            }
+        }
         let base = id.trim_end_matches(char::from(39));
         if id != base {
             let degree = *self
@@ -627,18 +658,69 @@ impl Compiler {
 
     fn each(
         &mut self,
-        vars: &[(&String, &String)],
+        vars: &[(&str, &str)],
         filter: Option<&str>,
         require: &str,
         tests: &mut IndexSet<String>,
+    ) -> Result<()> {
+        self.for_indices(vars, filter, &mut |c| {
+            c.predicates += 1;
+            for test in c.predicate(require)? {
+                c.charge(test.len())?;
+                tests.insert(test);
+                if tests.len() > 65536 {
+                    return Err(LIMIT.into());
+                }
+            }
+            Ok(())
+        })
+    }
+
+    fn aggregate(&mut self, body: &str, depth: usize) -> Result<Option<Vec<String>>> {
+        let Some((head, term)) = body
+            .split_once(':')
+            .filter(|(h, _)| h.split_once(" in ").is_some_and(|(v, _)| !v.contains('(')))
+        else {
+            return Ok(None);
+        };
+        let (bindings, filter) = head
+            .split_once(" where ")
+            .map_or((head, None), |(x, y)| (x, Some(y)));
+        let vars = bindings
+            .split(',')
+            .map(|s| {
+                s.split_once(" in ")
+                    .map(|(x, y)| (x.trim(), y.trim()))
+                    .ok_or("expected an index domain")
+            })
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        if vars.len() > 8 {
+            return Err(LIMIT.into());
+        }
+        let mut terms = vec![];
+        self.for_indices(&vars, filter, &mut |c| {
+            terms.push(c.expr(term, depth)?);
+            Ok(())
+        })?;
+        if terms.is_empty() {
+            return Err("empty indexed expression".into());
+        }
+        Ok(Some(terms))
+    }
+
+    fn for_indices(
+        &mut self,
+        vars: &[(&str, &str)],
+        filter: Option<&str>,
+        apply: &mut impl FnMut(&mut Self) -> Result<()>,
     ) -> Result<()> {
         self.charge(0)?;
         if let Some(((id, domain), rest)) = vars.split_first() {
             self.bind(id)?;
             for i in self.axis(domain)? {
                 self.indices.insert(id.to_string(), i);
-                self.each(rest, filter, require, tests)?;
-                self.indices.shift_remove(id.as_str());
+                self.for_indices(rest, filter, apply)?;
+                self.indices.shift_remove(*id);
             }
         } else {
             if let Some(filter) = filter {
@@ -651,14 +733,7 @@ impl Compiler {
                     return Ok(());
                 }
             }
-            self.predicates += 1;
-            for test in self.predicate(require)? {
-                self.charge(test.len())?;
-                tests.insert(test);
-                if tests.len() > 65536 {
-                    return Err(LIMIT.into());
-                }
-            }
+            apply(self)?;
         }
         Ok(())
     }
@@ -683,7 +758,10 @@ pub(super) fn declaration(d: &Declaration) -> Result<String> {
                 if forall.is_empty() || forall.len() > 8 {
                     return Err("expected 1 to 8 indices".into());
                 }
-                let vars = forall.iter().collect::<Vec<_>>();
+                let vars = forall
+                    .iter()
+                    .map(|(x, y)| (x.as_str(), y.as_str()))
+                    .collect::<Vec<_>>();
                 let before = c.predicates;
                 c.each(&vars, filter.as_deref(), require, &mut tests)?;
                 if before == c.predicates {
@@ -692,7 +770,7 @@ pub(super) fn declaration(d: &Declaration) -> Result<String> {
             }
         }
     }
-    let facts = tests.into_iter().collect::<Vec<_>>();
+    let mut facts = tests.into_iter().collect::<Vec<_>>();
     if let Some(model) = c.ordered(d, &facts) {
         return Ok(model);
     }
@@ -741,8 +819,14 @@ pub(super) fn declaration(d: &Declaration) -> Result<String> {
         goal if !rows.is_empty() => {
             let target = match goal {
                 Goal::Find(s) => format!("find {}", c.expr(s, 0)?),
-                Goal::Minimum(s) => format!("minimum {}", c.expr(s, 0)?),
-                Goal::Maximum(s) => format!("maximum {}", c.expr(s, 0)?),
+                Goal::Minimum(s) => format!(
+                    "minimum {}",
+                    c.target(s, &mut rows, &mut facts, false, finite)?
+                ),
+                Goal::Maximum(s) => format!(
+                    "maximum {}",
+                    c.target(s, &mut rows, &mut facts, true, finite)?
+                ),
                 Goal::Sum(s) if finite => format!("sum {}", c.expr(s, 0)?),
                 Goal::Expectation(s) if finite => format!("expectation {}", c.expr(s, 0)?),
                 Goal::Probability(s) if finite => {
@@ -757,6 +841,19 @@ pub(super) fn declaration(d: &Declaration) -> Result<String> {
                 }
                 "Space"
             } else {
+                if !c.auxiliary.is_empty() {
+                    let implied: IndexSet<_> =
+                        c.auxiliary.iter().map(|(_, x)| format!("{x}>0")).collect();
+                    facts.retain(|f| !implied.contains(f));
+                    let labels = c
+                        .auxiliary
+                        .iter()
+                        .map(|(u, _)| u.as_str())
+                        .collect::<Vec<_>>()
+                        .join(",");
+                    rows.push(format!("positive {labels}"));
+                    facts.extend(c.auxiliary.into_iter().map(|(u, x)| format!("{x}*{u}^2=1")));
+                }
                 rows.extend(facts);
                 "Model"
             };
