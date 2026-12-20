@@ -2867,9 +2867,17 @@ of the original expression is 76.
 
 The reduction first proves nonnegative integrality of all coordinates.
 It searches for a coordinate x that determines every other coordinate
-through relations of the form b y^q = a x^p + c, with b, p and q
-positive. On the nonnegative integers each such lift is unique when it
-exists. Three rules currently provide bounds on positive solutions.
+through relations of the form b y^q = f(x), with b and q positive and
+f a polynomial with integer coefficients. Each lift uses every power
+of x. The result must divide exactly by b and the quotient must be an
+exact nonnegative qth power. More than one target term, products
+mixing coordinates or extra target coordinates cannot serve as a
+unique lift. The original equation remains a filter in every case.
+For example, when x(x−3) = 0 and y = x² + x, both (0,0) and (3,12)
+must be checked before certifying a maximum. An older certificate
+accepting the first point alone fails native replay.
+
+Three rules currently provide bounds on positive solutions.
 
 * `sign_changes` counts changes of sign in a univariate polynomial in x,
   after collecting terms in degree order. Descartes' rule bounds the
