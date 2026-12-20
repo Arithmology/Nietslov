@@ -219,6 +219,8 @@ mod finite_frontiers;
 mod finite_goals;
 #[path = "finite_observations.rs"]
 mod finite_observations;
+#[path = "finite_orders.rs"]
+mod finite_orders;
 #[path = "goal_discovery.rs"]
 mod goal_discovery;
 #[path = "hidden_relations.rs"]
@@ -340,6 +342,7 @@ pub use finite_expressions::study as finite_expressions;
 pub use finite_frontiers::study as finite_frontiers;
 pub use finite_goals::study as finite_goals;
 pub use finite_observations::study as finite_observations;
+pub use finite_orders::study as finite_orders;
 pub use goal_discovery::study as goal_discovery;
 pub use hidden_relations::study as hidden_relations;
 pub use histories::histories;

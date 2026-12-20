@@ -23,6 +23,8 @@ mod frontier;
 mod images;
 #[path = "goal_orbit_intervals.rs"]
 mod intervals;
+#[path = "goal_orders.rs"]
+mod orders;
 #[path = "goal_sublevel.rs"]
 mod sublevel;
 #[path = "goal_volume.rs"]
@@ -102,6 +104,24 @@ impl Graph {
     }
 
     fn expr(&mut self, s: &str, symbols: &model::Symbols) -> Result<Id> {
+        let result = self.summand(s, symbols);
+        // A long outer sum need not create a deeply nested syntax tree.
+        // Each summand keeps the normal depth and atom limits.
+        if result.as_ref().is_err_and(|e| e == LIMIT) && !s.contains(['{', '}']) {
+            let parts = space::parts(s, '+')?;
+            if parts.len() > 1 {
+                let mut sum = self.summand(parts[0], symbols)?;
+                for term in &parts[1..] {
+                    let x = self.summand(term, symbols)?;
+                    sum = self.nodes.insert_full(Node::Binary('+', sum, x)).0;
+                }
+                return Ok(sum);
+            }
+        }
+        result
+    }
+
+    fn summand(&mut self, s: &str, symbols: &model::Symbols) -> Result<Id> {
         // Bound stack use independently of the size of the whole graph.
         if s.bytes().filter(|b| matches!(b, b'(' | b'{')).count() > 48 || self.nodes.len() > 65536 {
             return Err(LIMIT.into());
@@ -527,6 +547,9 @@ impl Graph {
             if let Some(plan) = intervals::Plan::discover(self, *left) {
                 return plan.count(left, usage);
             }
+        }
+        if let Some(order) = orders::Order::discover(self, p.task, left, usage)? {
+            return order.optimize(p.task, left, usage);
         }
         if let Some(result) = frontier::solve(self, p.task, left, usage) {
             return result;

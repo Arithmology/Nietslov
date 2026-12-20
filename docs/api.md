@@ -1127,6 +1127,38 @@ limit. There is no guarantee of a narrow frontier. An incomplete layer,
 a table limit or signed 128-bit overflow supplies no answer. A separate
 one-sided bound can still be available.
 
+### Recovering a finite order
+
+A factored `Space` can ask for a minimum or maximum over a complete
+order or a directed tour without declaring its vertices. Use
+`goal::discover_with_resources` in Rust. For the CLI or agent, see
+`finite_order_example` under `nietslov describe construct`.
+
+The input axes must be binary, one zero and one one. The objective must
+be affine in the axes. The solver recovers incidence from constraints,
+independently of the names and declaration order.
+
+* For a total order, one axis represents each unordered pair. Two unit
+  inequalities per triple forbid the two cyclic orientations. For
+  instance, `a+b-c>=0 & a+b-c<=1` rules out the two cycles when the
+  three variables compare the first and second objects, the second
+  and third, and the first and third. Fix individual comparisons with
+  equalities. The reconstruction checks every forbidden corner and the
+  consistency of all edge orientations.
+* For a tour, one axis represents each directed edge between distinct
+  vertices. Outgoing and incoming sums at each vertex must be one.
+  Every proper nonempty subset must have an outgoing sum of at least
+  one. The engine reconstructs the two partitions of edges and checks
+  the complete family of cuts, including both directions.
+
+The supported sizes start at five objects. Edge sets must fit in 128
+bits. On each extension, the table retains a best cost for the visited
+set and, for a tour, its last vertex. Work charges affine traversal,
+cut checks and attempted extensions. Native verification reconstructs
+the order and repeats the optimization. There is no Lean export for
+this path. Incomplete constraints may still admit a different finite
+search. Only completed searches can supply a value.
+
 ### Joining equal sums with bounded storage
 
 ```sh

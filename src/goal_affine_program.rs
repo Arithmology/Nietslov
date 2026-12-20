@@ -234,7 +234,12 @@ impl Graph {
     }
     // Accumulate incoming weights before visiting each shared node. Parents
     // have greater indices than children, including references through let.
-    fn form(&self, roots: &[(usize, i32)], width: usize, left: &mut usize) -> Result<Vec<Q>> {
+    pub(in crate::goal::input::factored) fn form(
+        &self,
+        roots: &[(usize, i32)],
+        width: usize,
+        left: &mut usize,
+    ) -> Result<Vec<Q>> {
         let mut row = vec![Q::zero(); width + 1];
         let mut pending = BTreeMap::<usize, Q>::new();
         for &(i, w) in roots {
