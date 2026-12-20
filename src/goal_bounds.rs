@@ -504,6 +504,7 @@ impl Problem {
         };
         let expected = match id {
             BoundIdentity::Constant
+            | BoundIdentity::Linear
             | BoundIdentity::Determinant
             | BoundIdentity::Sublevel
             | BoundIdentity::RatioSum { .. }

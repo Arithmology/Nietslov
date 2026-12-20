@@ -10,8 +10,9 @@ use std::sync::{Condvar, Mutex};
 pub struct Resources {
     /// Total search units across attempts and workers.
     pub work: usize,
-    /// Retained entries in sum, join, finite-space and draw indexes, excluding allocator
-    /// overhead, spare capacity, worker scratch space and other process memory.
+    /// Retained entries in sum, join, finite-space and draw indexes and affine
+    /// program cells. Excludes allocator overhead, spare capacity, variable-size
+    /// rational payloads, worker scratch space and other process memory.
     pub table_bytes: usize,
     /// Upper bound for parallel partition and reciprocal counting. None selects automatically.
     pub workers: Option<NonZeroUsize>,

@@ -74,6 +74,7 @@ pub enum ProjectionBound {
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BoundIdentity {
+    Linear,
     Tangent,
     Discriminant,
     SymmetricVertex,
@@ -610,7 +611,7 @@ impl Problem {
             }
             return finite::solve(self, domain, left, trace, usage).map(Some);
         }
-        if matches!(self.task, Goal::Solutions | Goal::Determine) {
+        if self.space.is_none() && matches!(self.task, Goal::Solutions | Goal::Determine) {
             return self.trial(depth, left, trace);
         }
         if depth != 0 {
@@ -1324,6 +1325,24 @@ impl Certificate {
                     return Err("invalid determinant depth".into());
                 }
                 g.verify_determinant(
+                    &p,
+                    &self.answer,
+                    &mut limit,
+                    &mut ResourceUsage::new(limits),
+                )?;
+                return Ok(p);
+            }
+            if matches!(
+                self.answer,
+                Answer::Extremum {
+                    identity: Some(BoundIdentity::Linear),
+                    ..
+                }
+            ) {
+                if self.depth != 0 {
+                    return Err("invalid affine depth".into());
+                }
+                g.check_linear(
                     &p,
                     &self.answer,
                     &mut limit,

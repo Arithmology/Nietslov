@@ -139,6 +139,21 @@ cannot be realized. A separate exact elimination checked the determinants
 of all 16 witnesses. All 1,870 historical replies were unchanged. See
 [the method and limits](../docs/api.md#certifying-determinant-extrema).
 
+## Can a few constraints certify sharp moment bounds?
+
+Run `nietslov run affine-duality --output moments`. The
+[study](affine_duality.rs) gives the public API one model at a time.
+Probability weights live on 12, 16, 20 or 24 consecutive integer sites
+starting at zero. At three prescribed half-integer means per grid it
+requests both second-moment extrema and an affine observation. The
+independent controls use the chord joining neighboring sites for the
+minimum and the chord joining the two endpoints for the maximum.
+
+At the default allowance the previous release proved six observations
+and no extrema. All 36 requests now have matching answers and native
+replays. The original six retain their dense proofs. See the
+[dual checks and limitations](../docs/api.md#proving-affine-bounds-by-duality).
+
 ## Can a Gram matrix prove an inverse-power energy minimum on a sphere?
 
 Run `nietslov run spherical-energy --output energies`. The

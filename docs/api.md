@@ -394,7 +394,7 @@ Text goals accept a numeric `budget` or an object. Each field is optional.
 | Field | Default | Scope |
 | --- | --- | --- |
 | `work` | 16,384 | Total search units across attempts and workers, up to the host's maximum `usize` |
-| `table_bytes` | 33,554,432 | Retained sum and join entries, ordered row heads and matching pairs, finite-space frontiers and prefix caches, draw masks and incidence tables |
+| `table_bytes` | 33,554,432 | Retained sum and join entries, ordered row heads and matching pairs, finite-space frontiers and prefix caches, draw masks, incidence tables and affine program cells |
 | `workers` | automatic | Positive upper bound on parallel draw workers, also limited by available CPUs and jobs |
 
 The numeric form sets work alone and preserves the existing response shape.
@@ -2855,6 +2855,50 @@ its original order, checks its domain and runs a single exclusion search
 above its absolute determinant. Search and replay both respect work and
 table limits. The existing one-sided bound can survive an interrupted
 search when enough work remains. Lean export is unavailable for this path.
+
+### Proving affine bounds by duality
+
+```sh
+nietslov describe construct | jq '.affine_duality_example' | nietslov agent
+nietslov run affine-duality --output moments
+```
+
+The example minimizes a second moment at mean 9/2 on the sites 0 to 11.
+Equal mass at 4 and 5 gives 41/2. Every integer site satisfies
+`i² ≥ 9i − 20`, so the same number is a lower bound.
+
+For an affine `Model` outside the dense reader, use the same
+`goal::discover_with_resources` API with a `minimum`, `maximum` or `find`
+query. The factored graph accepts real, positive and nonnegative
+coordinates, shared expressions, addition, subtraction and multiplication
+by integer literals. The affine search supports equalities and ordered
+comparisons. It splits each free real into a difference of two nonnegative
+coordinates. Subtract the right expression from the left, add a nonnegative
+slack for ≤ or subtract one for ≥, move the constant to the right, and
+negate rows with negative right sides. This gives `Ax = b, x ≥ 0`.
+Strict constraints are relaxed only for bounding.
+
+An exact two-phase simplex searches for a feasible point and a bound.
+For objective `c·x + d`, let `s` be 1 for a maximum or −1 for a minimum.
+An extremum with `identity: "linear"` carries a rational example and sparse
+`weights` in increasing, zero-based source row order. Native replay
+reconstructs the normalized rows and checks
+`Aᵀw ≥ s c` and `b·w = s (value − d)` directly. Multiplying the first
+inequality by the nonnegative coordinates proves the required bound.
+Substitution into the original graph checks attainment including every
+strict constraint. This check is independent of the simplex pivots.
+
+For `find`, the engine reuses the feasible basis to optimize the opposite
+direction. A `determined` certificate requires matching bounds and a legal
+example. Native replay recomputes both bounds. Neither path exports Lean.
+An unattained boundary point, unsupported expression or exhausted budget
+can leave a goal open even if a different witness exists.
+
+The work allowance covers row construction, matrix cells, scans, pivot
+updates, substitution and dual checks. The table allowance covers retained
+rational cells in the normalized system and, during optimization, the
+dictionary. Variable-length integer payloads and temporary storage are
+outside this figure. Replaying a linear extremum needs only the system.
 
 ### Certifying inverse-power energy on a sphere
 
