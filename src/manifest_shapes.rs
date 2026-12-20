@@ -160,3 +160,89 @@ pub(super) fn infer(s: &str, q: &str) -> Option<Declaration> {
         .or_else(|| tangent(s, q))
         .or_else(|| enclosing(s, q))
 }
+
+// Twice the Gram matrix at the first vertex. With edges in vertex-pair
+// order its determinant equals 288 times the squared volume.
+fn determinant([a, b, c, d, e, f]: [&str; 6]) -> (String, String) {
+    let cross = |a: &str, b: &str, c: &str| format!("({a}^2+{b}^2-{c}^2)");
+    let (p, q, r) = (cross(a, b, d), cross(a, c, e), cross(b, c, f));
+    let g = format!("8*{a}^2*{b}^2*{c}^2+2*{p}*{q}*{r}-2*{a}^2*{r}^2-2*{b}^2*{q}^2-2*{c}^2*{p}^2");
+    (format!("4*{a}^2*{b}^2>{p}^2"), g)
+}
+
+fn integral_diameter() -> Declaration {
+    let edges = ["a", "b", "c", "d", "e", "f"];
+    let mut d = scalars(
+        &["a", "b", "c", "d", "e", "f", "h", "j", "k", "l", "v"],
+        "positive_integer",
+        false,
+    );
+    d.unknowns
+        .insert("t".into(), Unknown::Scalar(Domain::Named("natural".into())));
+    // Heron's products must be strictly positive since the areas
+    // are positive. This also supplies the second leading minor.
+    for ((a, b, c), area) in [
+        (("a", "b", "d"), "h"),
+        (("a", "c", "e"), "j"),
+        (("b", "c", "f"), "k"),
+        (("d", "e", "f"), "l"),
+    ] {
+        d.constraints.push(Constraint::Formula(format!(
+            "({a}+{b}+{c})*({a}+{b}-{c})*({a}+{c}-{b})*({b}+{c}-{a})=16*{area}^2"
+        )));
+    }
+    d.constraints.push(Constraint::Formula(format!(
+        "{}=288*v^2",
+        determinant(edges).1
+    )));
+    d.constraints
+        .extend(edges.iter().map(|x| Constraint::Formula(format!("{x}<=t"))));
+    d.goal = Goal::Minimum("t".into());
+    d
+}
+
+pub(super) fn tetrahedra(s: &str) -> Option<Declaration> {
+    if let Some(q)=prefix(s,&["among nondegenerate Euclidean tetrahedra whose six edge lengths, four face areas and volume are all positive integers, ","among Euclidean tetrahedra with positive integer edge lengths, face areas and volume, "]) {
+        return matches!(q,"what is the least possible length of the longest edge"|"find the minimum diameter").then(integral_diameter);
+    }
+    let (n,s)=prefix(s,&["count the congruence classes of nondegenerate Euclidean tetrahedra with positive integer edge lengths and longest edge exactly "])?.split_once(". Vertices are ")?;
+    let labels = s.strip_suffix(
+        " and mirror images are identified. There are no area or volume integrality conditions",
+    )?;
+    let n = number(n)?;
+    if !(1..=65536).contains(&n) || !matches!(labels, "labeled" | "unlabeled") {
+        return None;
+    }
+    let mut d = scalars(&[], "integer", false);
+    d.unknowns.insert("x".into(), family(6, &format!("1..{n}")));
+    let x = ["x(1)", "x(2)", "x(3)", "x(4)", "x(5)", "x(6)"];
+    // Positive leading minors are necessary and sufficient for a
+    // nondegenerate realization. The edge lengths include both mirrors.
+    let (face, g) = determinant(x);
+    d.constraints.extend(
+        [format!("max({})={n}", x.join(",")), face, format!("{g}>0")].map(Constraint::Formula),
+    );
+    if labels == "unlabeled" {
+        let edge = [[0, 0, 1, 2], [0, 0, 3, 4], [1, 3, 0, 5], [2, 4, 5, 0]];
+        let code = |p: &[usize]| {
+            let mut s = "0".to_string();
+            for i in 0..4 {
+                for j in i + 1..4 {
+                    let v = x[edge[p[i]][p[j]]];
+                    s = format!("({s}*{n}+{v})");
+                }
+            }
+            s
+        };
+        let first = code(&[0, 1, 2, 3]);
+        // Select one edge tuple per vertex orbit. Ties are stabilizers.
+        permutations(4, |p| {
+            if p != [0, 1, 2, 3] {
+                d.constraints
+                    .push(Constraint::Formula(format!("{first}<={}", code(p))));
+            }
+        });
+    }
+    d.goal = Goal::Count("x".into());
+    Some(d)
+}

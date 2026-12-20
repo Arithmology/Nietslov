@@ -335,6 +335,8 @@ mod integer_domains;
 mod integer_rays;
 #[path = "integer_relations.rs"]
 mod integer_relations;
+#[path = "integer_simplices.rs"]
+mod integer_simplices;
 #[path = "integer_support.rs"]
 mod integer_support;
 #[path = "interactions.rs"]
@@ -538,6 +540,7 @@ pub use inferred_declarations::study as inferred_declarations;
 pub use integer_domains::study as integer_domains;
 pub use integer_rays::study as integer_rays;
 pub use integer_relations::study as integer_relations;
+pub use integer_simplices::study as integer_simplices;
 pub use integer_support::study as integer_support;
 pub use interactions::interactions;
 pub use inverse_images::study as inverse_images;

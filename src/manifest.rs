@@ -17,6 +17,22 @@ pub const SCHEMA: &str = "nietslov/manifest/v1";
 const MAX_BYTES: usize = 2_097_152;
 type Names<T> = IndexMap<String, T>;
 
+// Enumerate permutations of a small number of columns or vertices.
+fn permutations(n: usize, mut visit: impl FnMut(&[usize])) {
+    fn walk(p: &mut [usize], i: usize, visit: &mut impl FnMut(&[usize])) {
+        if i == p.len() {
+            visit(p);
+            return;
+        }
+        for j in i..p.len() {
+            p.swap(i, j);
+            walk(p, i + 1, visit);
+            p.swap(i, j);
+        }
+    }
+    walk(&mut (0..n).collect::<Vec<_>>(), 0, &mut visit);
+}
+
 // Iterate increasing k-tuples without expanding any powerset.
 fn subsets(n: usize, k: usize, mut visit: impl FnMut(&[usize]) -> Option<()>) -> Option<()> {
     if k == 0 || k > n {

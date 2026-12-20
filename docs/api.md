@@ -752,6 +752,24 @@ the original text to the general reader. Real models with single-letter
 variables, equations and explicit exclusions of zero can also use quotient
 proofs. All denominator checks remain in force.
 
+### Integer tetrahedra
+
+The manifest reader models positive integer edge lengths by the six
+vertex pairs in lexicographic order. Two positive Gram minors require
+a nondegenerate Euclidean realization. For a fixed longest edge, state
+whether vertices are labeled and whether mirror images are identified.
+Only the identified-mirror convention is supported. Unlabeled counts
+select one edge tuple under all 24 permutations of the vertices.
+
+For the minimum diameter with integral face areas and volume, the
+reader introduces four positive areas and a positive volume. It uses
+Heron's formula on every face and the determinant of twice the Gram
+matrix. The search must prove that every smaller diameter is impossible.
+
+```sh
+nietslov describe manifest | jq '.diameter_example' | nietslov agent
+```
+
 ### Power sums over real coordinates
 
 Given one power sum of each degree from 1 through the number of

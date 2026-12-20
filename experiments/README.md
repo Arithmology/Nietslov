@@ -1,5 +1,27 @@
 # Learning from observations
 
+## Which integer edge tuples realize a tetrahedron?
+
+```sh
+nietslov run integer-simplices --output simplices
+```
+
+No external dependencies. For diameters 1 through 6, enumerate every
+labeled assignment independently, check strict triangle inequalities
+and the Cayley–Menger determinant, then count the vertex orbits.
+For the integral minimum, replay the engine's exclusions and check
+the witness against a separate area formula and the same determinant.
+
+All eight counts through diameter 4 passed at default work, up from
+zero. Across seven release batches of 80 statements, median time rose
+from 5.8 to 653.3 ms including discovery and proofs. Identical compiled
+requests took 644.3 and 643.2 ms with identical replies.
+
+Both unlabeled counts at diameters 5 and 6 passed at default work.
+The labeled counts exhausted that budget. With 20 million units all
+four matched enumeration. The same allowance yielded a replayable
+minimum diameter of 117 with integral areas and volume.
+
 ## What do mixtures and absorbing states determine?
 
 ```sh

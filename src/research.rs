@@ -357,6 +357,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::state_values),
     },
     Experiment {
+        name: "integer-simplices",
+        title: "Which integer edge tuples realize a tetrahedron?",
+        requires: &[],
+        native: Some(experiments::integer_simplices),
+    },
+    Experiment {
         name: "model-moments",
         title: "Can complete power sums bypass a common denominator?",
         requires: &[],
