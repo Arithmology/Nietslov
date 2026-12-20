@@ -95,7 +95,7 @@ fn question(n: usize, k: usize, cycle: bool) -> (String, usize) {
     (p, best.unwrap())
 }
 
-fn permutations(items: &mut [usize], first: usize, visit: &mut impl FnMut(&[usize])) {
+pub(super) fn permutations(items: &mut [usize], first: usize, visit: &mut impl FnMut(&[usize])) {
     if first == items.len() {
         visit(items);
         return;

@@ -120,6 +120,19 @@ fn number(n: i64) -> String {
     }
 }
 
+// Materialize a finite coefficient table using the same index arithmetic
+// as an explicit declaration. Only the supplied indices are in scope.
+pub(super) fn indexed_integer<const N: usize>(s: &str, values: [(&str, i64); N]) -> Option<i64> {
+    let c = Compiler {
+        indices: values
+            .into_iter()
+            .map(|(id, v)| (id.to_owned(), v))
+            .collect(),
+        ..Compiler::default()
+    };
+    c.integer(s, 0).ok()
+}
+
 impl Compiler {
     fn charge(&mut self, n: usize) -> Result<()> {
         self.visits += 1;
@@ -179,6 +192,12 @@ impl Compiler {
         }
         if let Some(x) = s.strip_prefix('-') {
             return next(x)?.checked_neg().ok_or_else(|| INDEX.into());
+        }
+        if let Some((id, k)) = s.split_once('^') {
+            if let Some(x) = self.indices.get(id.trim()) {
+                let k = k.trim().parse::<u32>().map_err(|_| INDEX)?;
+                return x.checked_pow(k).ok_or_else(|| INDEX.into());
+            }
         }
         Err(format!("invalid integer index {s}"))
     }
@@ -1188,6 +1207,8 @@ pub(super) fn declaration(d: &Declaration) -> Result<String> {
         goal if !rows.is_empty() => {
             let target = match goal {
                 Goal::Find(s) => format!("find {}", c.expr(s, 0)?),
+                Goal::Minimizer(s) if finite => format!("minimizer {}", c.expr(s, 0)?),
+                Goal::Maximizer(s) if finite => format!("maximizer {}", c.expr(s, 0)?),
                 Goal::Minimum(s) => format!(
                     "minimum {}",
                     c.target(s, &mut rows, &mut facts, false, finite)?

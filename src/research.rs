@@ -387,6 +387,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::ordered_lines),
     },
     Experiment {
+        name: "assignment-tables",
+        title: "Can assignment and flow questions share a decision table?",
+        requires: &[],
+        native: Some(experiments::assignment_tables),
+    },
+    Experiment {
         name: "neighbor-statistics",
         title: "Which assignments obey the local constraints on a labeled graph?",
         requires: &[],

@@ -372,10 +372,12 @@ valid problem beyond the current search limits. Check `status` and
   as `"sum(i in I: c(i)^2)"` and `"product(i in I: c(i))"`. A condition
   is a comparison or a quantified `require`. The optional `where` filters
   indices by comparisons joined with `&`. Index arithmetic is checked
-  signed 64-bit arithmetic with exact division and positive modulus `%`.
+  signed 64-bit arithmetic with exact division, positive modulus `%` and
+  nonnegative integer powers of a single bound index.
   Unknown-dependent indices, shadowing and entirely empty filters fail.
 - Use `evaluate` for a closed expression, `find` for a determined value,
-  `minimum` or `maximum` for optimization. Finite spaces also accept `sum`,
+  `minimum` or `maximum` for optimization. Finite spaces also accept
+  `minimizer`, `maximizer`, `sum`,
   `expectation`, `probability` and `count`. Count `all` or name the only
   unknown. Some unbounded positive or nonnegative integer equations admit
   counts. Real equations on single-letter variables accept `image` of
@@ -582,6 +584,31 @@ sites to avoid loops or ambiguous parallel edges.
 ```sh
 nietslov describe manifest | jq '.neighbor_example' | nietslov agent
 nietslov run neighbor-statistics --output neighbors
+```
+
+For a finite decision table each row can choose a column, or it can
+distribute a stated supply under exact column demands. Use nonnegative
+real shipments and balanced totals for transport. A depot assignment
+uses the stated site loads, Manhattan distances and exact number of open
+sites. For additive goods the reader preserves the order of items in each
+agent's value row and maximizes the product of their totals. A schedule
+uses positive durations, nonnegative weights and ordered precedence pairs.
+
+Use `minimizer` or `maximizer` on a finite space when the assignment
+itself is required. The answer includes both `value` and an `example`
+mapping each compiled variable to its attaining value. The search must
+establish optimality and recheck all original constraints. A directed
+cycle with indexed residue costs uses one binary variable `eItJ` per
+arc from position I to J, numbered from zero in increasing city order.
+The ones in the example give a single closed tour. Recovery walks the
+optimal path table backwards. Other finite objectives can require full
+enumeration. A value alone never fulfills an assignment request.
+The factored search supports native replay only.
+
+```sh
+nietslov describe manifest | jq '.assignment_example' | nietslov agent
+nietslov describe manifest | jq '.minimizer_example' | nietslov agent
+nietslov run assignment-tables --output choices
 ```
 
 For one finite sample, the reader distinguishes unordered subsets, labeled

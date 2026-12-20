@@ -1,5 +1,31 @@
 # Learning from observations
 
+## Which finite decisions attain the optimum?
+
+```sh
+nietslov run assignment-tables --output choices
+```
+
+No external dependencies. For sizes three through six, enumerate all
+two-agent allocations, individual depot locations, permitted schedules
+and directed tours. For real transport the cheapest routes into each
+destination simultaneously exhaust both supplies. Their prices give a
+lower bound and the corresponding shipments attain it.
+
+A schedule pays each job's own weighted duration, plus the duration of
+every earlier job times the later weight. A tournament with no directed
+triangle orders the jobs. In a tour, one incoming and one outgoing arc
+at every vertex give a cycle cover. An exit from every nonempty proper
+subset forces a single cycle. Follow tight transitions back through the
+optimal path table to recover its arcs, then check every original row.
+
+All 20 answers passed native replay at default work. Direct discovery
+from the same words answered none. In nine alternating release pairs of
+200 requests, median statement time rose from 13.43 ms to 213.54 ms
+including proofs. Compiled value requests took 194.10 ms before and
+165.71 ms after, with byte-identical replies. These are local timings
+under concurrent load.
+
 ## What can moments and partial independence determine?
 
 ```sh

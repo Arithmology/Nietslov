@@ -84,6 +84,7 @@ pub(in crate::goal) struct Graph {
     rows: Vec<(Id, &'static str, Id)>,
     distinct: Vec<Id>,
     target: Id,
+    witness: bool,
     measure: Option<frontier::Measure>,
     search: Option<sublevel::Search>,
     images: Option<images::Images>,
@@ -295,6 +296,11 @@ impl Graph {
             return Ok(answer);
         }
         if matches!(self.domains[0], Domain::Finite(_)) {
+            if self.witness {
+                let answer = self.finite(p, left, usage)?;
+                self.check_example(p, &answer)?;
+                return Ok(answer);
+            }
             if let Some(answer) = self.determinant_extremum(p, left, usage)? {
                 return Ok(answer);
             }
@@ -454,6 +460,14 @@ pub(in crate::goal) fn read(s: &str) -> Result<Problem> {
                 g.expr(target, &symbols)?
             };
             match op {
+                "minimizer" | "maximizer" if finite => {
+                    g.witness = true;
+                    if op == "minimizer" {
+                        Goal::Minimum
+                    } else {
+                        Goal::Maximum
+                    }
+                }
                 "minimum" => Goal::Minimum,
                 "maximum" => Goal::Maximum,
                 "find" if !finite && g.linear_candidate() => Goal::Determine,
@@ -492,6 +506,7 @@ pub(in crate::goal) fn read(s: &str) -> Result<Problem> {
     // A count needs no arithmetic objective. Plain comparisons alone can
     // form a frontier, even when the small finite reader ran out of axes.
     if finite
+        && !g.witness
         && (task != Goal::Count || g.rows.is_empty())
         && g.count.is_none()
         && g.measure.is_none()
@@ -579,6 +594,15 @@ fn determinant(ids: &[Id], values: &[i128]) -> Result<i128> {
 }
 
 fn extremum(p: &Problem, value: i128, x: &[i128]) -> Answer {
+    assignment(p, value, x, Some(crate::goal::BoundIdentity::Sublevel))
+}
+
+fn assignment(
+    p: &Problem,
+    value: i128,
+    x: &[i128],
+    identity: Option<crate::goal::BoundIdentity>,
+) -> Answer {
     Answer::Extremum {
         value: value.to_string(),
         example: p
@@ -588,7 +612,7 @@ fn extremum(p: &Problem, value: i128, x: &[i128]) -> Answer {
             .zip(x.iter().map(i128::to_string))
             .collect(),
         weights: vec![],
-        identity: Some(crate::goal::BoundIdentity::Sublevel),
+        identity,
     }
 }
 
@@ -596,26 +620,38 @@ impl Graph {
     // Re-evaluate the original DAG independently of the projected tables.
     // Reject malformed or infeasible witnesses before expensive replay.
     pub(in crate::goal) fn check_example(&self, p: &Problem, a: &Answer) -> Result<()> {
-        if self.search.is_none() && self.images.is_none() {
+        if !self.witness && self.search.is_none() && self.images.is_none() {
             return Ok(());
         }
-        let bad = "invalid sublevel witness";
+        let bad = if self.witness {
+            "invalid finite witness"
+        } else {
+            "invalid sublevel witness"
+        };
         let Answer::Extremum {
             value,
             example,
             weights,
-            identity: Some(crate::goal::BoundIdentity::Sublevel),
+            identity,
         } = a
         else {
             return Err(bad.into());
         };
-        if !weights.is_empty() || example.len() != p.vars.len() {
+        let expected = (!self.witness).then_some(crate::goal::BoundIdentity::Sublevel);
+        if *identity != expected || !weights.is_empty() || example.len() != p.vars.len() {
             return Err(bad.into());
         }
         let x = p
             .vars
             .iter()
-            .map(|name| example.get(name)?.parse::<i128>().ok().filter(|v| *v >= 0))
+            .zip(&self.domains)
+            .map(|(name, domain)| {
+                let v = example.get(name)?.parse::<i128>().ok()?;
+                match domain {
+                    Domain::Finite(values) => values.contains(&i32::try_from(v).ok()?).then_some(v),
+                    _ => (v >= 0).then_some(v),
+                }
+            })
             .collect::<Option<Vec<_>>>()
             .ok_or(bad)?;
         let mut out = vec![0; self.nodes.len()];
@@ -661,7 +697,11 @@ impl Graph {
             }
         }
         if let Some(order) = orders::Order::discover(self, p.task, left, usage)? {
-            return order.optimize(p.task, left, usage);
+            return order.optimize(p, left, usage);
+        }
+        // A value-only frontier cannot certify an attaining assignment.
+        if self.witness {
+            return self.enumerate(p, left, usage);
         }
         if let Some(result) = frontier::solve(self, p.task, left, usage) {
             // Small frontiers can be far cheaper than enumerating
@@ -683,6 +723,15 @@ impl Graph {
         if self.measure.is_some() {
             return Err(LIMIT.into());
         }
+        self.enumerate(p, left, usage)
+    }
+
+    fn enumerate(
+        &self,
+        p: &Problem,
+        left: &mut usize,
+        usage: &mut ResourceUsage,
+    ) -> Result<Answer> {
         let mut size = 1usize;
         for d in &self.domains {
             let Domain::Finite(values) = d else {
@@ -707,6 +756,7 @@ impl Graph {
         let mut x = vec![0; p.vars.len()];
         let mut count = 0usize;
         let mut best = None;
+        let mut point = vec![];
         for mut k in 0..size {
             *left -= 1;
             for (j, d) in self.domains.iter().enumerate() {
@@ -730,6 +780,9 @@ impl Graph {
                     })
                 {
                     best = Some(v);
+                    if self.witness {
+                        point.clone_from(&x);
+                    }
                 }
             }
         }
@@ -739,6 +792,9 @@ impl Graph {
             });
         }
         let value = best.ok_or("empty conditioning space")?;
+        if self.witness {
+            return Ok(assignment(p, value, &point, None));
+        }
         Ok(Answer::Value {
             value: value.to_string(),
         })
