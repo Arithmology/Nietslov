@@ -117,13 +117,7 @@ pub(super) fn read(body: &str) -> Result<Problem> {
     if names.len() != xs.len() {
         return Err(BAD.into());
     }
-    let (key, first) = clauses
-        .next()
-        .and_then(|s| s.strip_prefix("let "))
-        .and_then(|s| s.split_once('='))
-        .ok_or(BAD)?;
-    let key = model::name(key)?;
-    if names.contains(&key) {
+    if clauses.next_back() != Some("count") {
         return Err(BAD.into());
     }
     let sum = |s: &str| -> Result<Set> {
@@ -137,28 +131,57 @@ pub(super) fn read(body: &str) -> Result<Problem> {
         }
         Ok(mask)
     };
-    let mut blocks = vec![sum(first)?];
-    let width = blocks[0].count_ones() as usize;
-    if !(2..=WIDTH).contains(&width) || clauses.next_back() != Some("count") {
-        return Err(BAD.into());
-    }
+    let mut clauses = clauses.peekable();
+    let binding = if let Some(def) = clauses.peek().and_then(|s| s.strip_prefix("let ")) {
+        let (key, first) = def.split_once('=').ok_or(BAD)?;
+        let key = model::name(key)?;
+        if names.contains(&key) {
+            return Err(BAD.into());
+        }
+        clauses.next();
+        Some((key, sum(first)?))
+    } else {
+        None
+    };
+    // Equalities form an undirected graph on sums. A single common
+    // total is equivalent to the supplied equations only if connected.
+    let mut blocks = binding.map(|(_, set)| set).into_iter().collect::<Vec<_>>();
+    let mut component = vec![0; blocks.len()];
+    let mut width = blocks.first().map_or(0, |set| set.count_ones() as usize);
     for filter in clauses {
         for atom in filter.strip_prefix("where ").ok_or(BAD)?.split('&') {
             let (a, b) = atom.split_once('=').ok_or(BAD)?;
-            let s = sum(if a.trim() == key {
-                b
-            } else if b.trim() == key {
-                a
-            } else {
-                return Err(BAD.into());
-            })?;
-            if s.count_ones() as usize != width {
-                return Err(BAD.into());
+            let mut ids = [0; 2];
+            for (id, text) in ids.iter_mut().zip([a.trim(), b.trim()]) {
+                let set = match binding {
+                    Some((key, value)) if text == key => value,
+                    _ => sum(text)?,
+                };
+                if blocks.is_empty() {
+                    width = set.count_ones() as usize;
+                }
+                if !(2..=WIDTH).contains(&width) || set.count_ones() as usize != width {
+                    return Err(BAD.into());
+                }
+                *id = blocks.iter().position(|&s| s == set).unwrap_or_else(|| {
+                    let i = blocks.len();
+                    blocks.push(set);
+                    component.push(i);
+                    i
+                });
             }
-            if !blocks.contains(&s) {
-                blocks.push(s)
+            let [x, y] = ids.map(|i| component[i]);
+            if x != y {
+                for c in &mut component {
+                    if *c == y {
+                        *c = x;
+                    }
+                }
             }
         }
+    }
+    if blocks.is_empty() || component.iter().any(|&v| v != component[0]) {
+        return Err(BAD.into());
     }
     let shape = classify(&blocks, names.len(), width)?;
     let mut p = Problem::observation(

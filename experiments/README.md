@@ -1,5 +1,30 @@
 # Learning from observations
 
+## Which labeled choices satisfy the same incidence constraints?
+
+```sh
+nietslov run incidence-rows --output choices
+```
+
+No external dependencies. A choice contributes once to each row that
+contains it. Compare counts on two-row boards to the recurrence obtained
+by filling the first column. Enumerate all game outcomes for two league
+sizes, all permutations of nine labels for common line sums, all signed
+three-by-three arrays for prefix bounds and all binary ones for the
+largest support with restricted intersections.
+
+A chain of equalities proves a common sum when the graph on the sums is
+connected. Permuting terms within a sum preserves its vertex. Each draw
+position can occur only once per sum. Disconnected components cannot
+justify one common value.
+
+Direct discovery from the statements answered none. All ten inferred
+answers agreed with independent controls and passed native replay. In
+nine alternating release pairs, 100 statements took a median 6.14 ms
+before and 13.72 ms after, including proof generation. The 80 compiled
+requests already supported by both releases took 9.68 and 10.17 ms,
+respectively, with identical replies.
+
 ## What can integrals and coefficient observations determine?
 
 ```sh
