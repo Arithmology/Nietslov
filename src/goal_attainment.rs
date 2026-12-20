@@ -10,6 +10,8 @@ use num_traits::Zero;
 mod actions;
 #[path = "goal_packing.rs"]
 mod packing;
+#[path = "goal_ratios.rs"]
+mod ratios;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn spend(left: &mut usize, n: usize) -> Result<()> {
@@ -238,6 +240,9 @@ impl Graph {
                 .iter()
                 .all(|d| matches!(d, Domain::Nonnegative | Domain::Positive))
         {
+            if let Some(answer) = self.ratios(p, left)? {
+                return Ok(Some(answer));
+            }
             // In a rectangular system every axis occurs in one group of each orientation.
             for first in 0..self.rows.len() {
                 if let Some(a) = self.sharp(p, Identity::Capacity { first }, left)? {
@@ -273,6 +278,12 @@ impl Graph {
         id: Identity,
         left: &mut usize,
     ) -> Result<()> {
+        if matches!(id, Identity::RatioSum { .. }) {
+            if self.ratios(p, left)?.as_ref() != Some(a) {
+                return Err("invalid ratio bound".into());
+            }
+            return Ok(());
+        }
         if let (Goal::Maximum, Identity::Spectral { width }, Answer::Extremum { example, .. }) =
             (p.task, id, a)
         {

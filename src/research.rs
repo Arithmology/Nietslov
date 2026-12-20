@@ -231,6 +231,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::simplex_bounds),
     },
     Experiment {
+        name: "ratio-sums",
+        title: "Can positive ratios reveal a sharp bound after scaling and permutation?",
+        requires: &[],
+        native: Some(experiments::ratio_sums),
+    },
+    Experiment {
         name: "determinant-bounds",
         title: "Can row inner products certify a determinant optimum?",
         requires: &[],

@@ -499,6 +499,7 @@ impl Problem {
             BoundIdentity::Constant
             | BoundIdentity::Determinant
             | BoundIdentity::Sublevel
+            | BoundIdentity::RatioSum { .. }
             | BoundIdentity::Capacity { .. }
             | BoundIdentity::Spectral { .. } => return Err(INVALID.into()),
             BoundIdentity::OrderedGaps | BoundIdentity::PrincipalMinors => {
