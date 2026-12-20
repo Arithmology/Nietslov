@@ -1,5 +1,24 @@
 # Learning from observations
 
+## What do matrix relations and rank conditions determine?
+
+```sh
+nietslov run matrix-relations --output relations
+```
+
+No external dependencies. Across six scales, test a rectangular array
+with vanishing minors, approximation by a product of two matrices, a
+trace with two possible values, a noncommuting matrix relation and a
+commutative multiplication table. Independent controls use proportional
+rows, discarded singular values, the two diagonal choices, conjugacy
+and the action on an ideal and its quotient.
+
+The previous statement reader answered 0/30. All 30 new answers agreed
+with the controls and replayed. Zero work produced no proofs. Across
+seven release runs of 300 JSONL requests the median increased from 21.8
+to 98.1 ms including proofs. Identical compiled requests took 84.4 and
+80.7 ms with identical replies.
+
 ## Which labeled choices satisfy the same incidence constraints?
 
 ```sh

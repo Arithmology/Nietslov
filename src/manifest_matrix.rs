@@ -57,9 +57,24 @@ impl Compiler {
                 (0..n)
                     .map(|j| {
                         let terms = (0..k)
-                            .map(|h| format!("{}*{}", a[i][h], b[h][j]))
+                            .filter_map(|h| {
+                                let (x, y) = (a[i][h].as_str(), b[h][j].as_str());
+                                // Preserve sparsity in noncommutative relations.
+                                if self.matrix_equations {
+                                    match (x, y) {
+                                        ("0", _) | (_, "0") => return None,
+                                        ("1", s) | (s, "1") => return Some(s.to_owned()),
+                                        _ => {}
+                                    }
+                                }
+                                Some(format!("{x}*{y}"))
+                            })
                             .collect::<Vec<_>>();
-                        format!("({})", terms.join("+"))
+                        match terms.as_slice() {
+                            [] => "0".into(),
+                            [x] if !x.contains('*') => x.clone(),
+                            _ => format!("({})", terms.join("+")),
+                        }
                     })
                     .collect()
             })
@@ -154,8 +169,60 @@ impl Compiler {
         }
         let a = self.matrices.get(s).ok_or(INVALID)?;
         let n = cost(a);
+        if self.matrix_image {
+            self.used.extend(a.iter().flatten().cloned());
+        }
         self.charge(n)?;
         Ok(self.matrices[s].clone())
+    }
+
+    pub(super) fn matrix_condition(&mut self, op: &str, s: &str) -> Result<Vec<String>> {
+        let args = goal::parts(s, ',')?;
+        let [a, b] = args.as_slice() else {
+            return Err(INVALID.into());
+        };
+        self.matrix_equations |= op == "matrix_equal";
+        let a = self.matrix(a, 0, 0)?;
+        if op == "matrix_equal" {
+            let b = self.matrix(b, 0, 0)?;
+            if shape(&a) != shape(&b) {
+                return Err(SHAPE.into());
+            }
+            return Ok(a
+                .into_iter()
+                .flatten()
+                .zip(b.into_iter().flatten())
+                .filter(|(x, y)| x != y)
+                .map(|(x, y)| format!("{x}={y}"))
+                .collect());
+        }
+        let k = usize::try_from(self.integer(b, 0)?).map_err(|_| SHAPE)?;
+        let (m, n) = shape(&a);
+        if !(1..=4.min(m).min(n)).contains(&k) || self.finite {
+            return Err("expected real minors of order 1 through 4".into());
+        }
+        // Choose increasing row and column subsets independently.
+        let mut facts = vec![];
+        subsets(m, k, |rr| {
+            subsets(n, k, |cc| {
+                if facts.len() >= AXES {
+                    return None;
+                }
+                let minor = rr
+                    .iter()
+                    .map(|&i| cc.iter().map(|&j| a[i][j].clone()).collect())
+                    .collect::<Grid>();
+                self.charge(cost(&minor) + 16).ok()?;
+                facts.push(if k == 1 {
+                    format!("{}=0", minor[0][0])
+                } else {
+                    format!("det({})=0", render(&minor))
+                });
+                Some(())
+            })
+        })
+        .ok_or(LIMIT)?;
+        Ok(facts)
     }
 
     pub(super) fn matrix_expression(&mut self, id: &str, body: &str) -> Result<String> {
@@ -163,7 +230,7 @@ impl Compiler {
         let (name, e) = s
             .split_once('^')
             .map_or((s, None), |(a, b)| (a.trim(), Some(b.trim())));
-        if id == "trace" && !self.finite {
+        if id == "trace" && !self.finite && !self.matrix_image {
             if let Some(a) = self.matrices.get(name).filter(|a| a.len() == a[0].len()) {
                 let n = a.len();
                 if let Some(k) = e
@@ -225,7 +292,7 @@ impl Compiler {
         }
         if id == "det" {
             // Finite filters accept scalar arithmetic on entries.
-            if self.finite && n == 2 {
+            if (self.finite || self.matrix_image) && n == 2 {
                 return Ok(format!("({}*{}-{}*{})", a[0][0], a[1][1], a[0][1], a[1][0]));
             }
             // The determinant reuses entries. Bind nontrivial expressions

@@ -713,6 +713,37 @@ assignments. For a known layout use `given: {M: {entries: [[u, 2], [2, w]]}}`
 with `u` and `w` declared separately in `unknowns`. Entries are integers
 or names of scalar unknowns.
 
+Require matrix equality with `matrix_equal(A*B,B*A)`. Each pair of
+corresponding entries must agree. Products retain their order.
+For real matrices, `minors_zero(T,k)` imposes rank strictly below
+`k` by setting every square minor of that order to zero. Orders 1
+through 4 are supported, subject to shape and expansion limits.
+
+```yaml
+version: 1
+given:
+  T: {entries: [[1, 2, a], [2, b, 12]]}
+unknowns: {a: real, b: real}
+constraints: ["minors_zero(T,2)"]
+goal: {find: "a+b"}
+```
+
+This returns 10. The first column fixes the ratio between rows, so
+the other columns determine both missing entries. For an `image` goal,
+real matrix entries use distinct scalar coordinates, shared only where
+symmetry requires it. The equation reader's single-letter limit applies.
+
+For a unital commutative algebra, a complete multiplication table gives
+one matrix per nonunit basis element. The columns record its products
+with the ordered basis. Associativity is equivalent to commutation of
+these matrices. Their traces and determinants use the same operations
+as explicit matrices.
+
+```sh
+nietslov describe manifest | jq '.minors_example' | nietslov agent
+nietslov run matrix-relations --output relations
+```
+
 Use `trace`, `det` and the squared Frobenius norm `frobenius2` on
 matrix expressions. Write products explicitly and in order, for example
 `frobenius2(A*B-B*A)`. Sums, differences, left integer factors and

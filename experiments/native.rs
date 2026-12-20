@@ -343,6 +343,8 @@ mod linear_measurements;
 mod matching_bounds;
 #[path = "matrix_observations.rs"]
 mod matrix_observations;
+#[path = "matrix_relations.rs"]
+mod matrix_relations;
 #[path = "matrix_statements.rs"]
 mod matrix_statements;
 #[path = "measured_objects.rs"]
@@ -522,6 +524,7 @@ pub use latin_rectangles::study as latin_rectangles;
 pub use linear_measurements::study as linear_measurements;
 pub use matching_bounds::study as matching_bounds;
 pub use matrix_observations::study as matrix_observations;
+pub use matrix_relations::study as matrix_relations;
 pub use matrix_statements::study as matrix_statements;
 pub use measured_objects::study as measured_objects;
 pub use metric_data::study as metric_data;

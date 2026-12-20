@@ -256,24 +256,6 @@ fn games(n: &str, s: &str) -> Option<Declaration> {
     })
 }
 
-// Iterate increasing k-tuples without expanding any powerset.
-fn subsets(n: usize, k: usize, mut visit: impl FnMut(&[usize]) -> Option<()>) -> Option<()> {
-    if k == 0 || k > n {
-        return None;
-    }
-    let mut set = (0..k).collect::<Vec<_>>();
-    loop {
-        visit(&set)?;
-        let Some(i) = (0..k).rev().find(|&i| set[i] < n - k + i) else {
-            return Some(());
-        };
-        set[i] += 1;
-        for j in i + 1..k {
-            set[j] = set[j - 1] + 1;
-        }
-    }
-}
-
 fn colorings(colors: &str, s: &str) -> Option<Declaration> {
     let (a, b) = colors.split_once(" and ")?;
     if a.eq_ignore_ascii_case(b)

@@ -1,5 +1,9 @@
 //! Read a shape, a complete list of matrix observations and one query.
 use super::*;
+#[path = "manifest_left_action.rs"]
+mod actions;
+#[path = "manifest_matrix_relations.rs"]
+mod relations;
 
 fn label(s: &str) -> Option<&str> {
     (s.len() == 1 && s.as_bytes()[0].is_ascii_alphabetic()).then_some(s)
@@ -335,10 +339,16 @@ fn bounded(s: &str) -> Option<Declaration> {
 }
 
 pub(super) fn infer(s: &str) -> Option<Declaration> {
-    if !s.contains("matri") {
+    if s.contains(" algebra ") {
+        return actions::infer(s);
+    }
+    if !s.contains("matri") && !s.contains(" array ") {
         return None;
     }
-    if let Some(d) = bounded(s).or_else(|| extremal(s)) {
+    if let Some(d) = bounded(s)
+        .or_else(|| extremal(s))
+        .or_else(|| relations::infer(s))
+    {
         return Some(d);
     }
     let (head, q) = split(s, &[". ", ", what is ", ", find ", ", determine "])?;
