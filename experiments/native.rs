@@ -195,6 +195,8 @@ mod composable_search;
 mod composed_observations;
 #[path = "conditional_access.rs"]
 mod conditional_access;
+#[path = "conditional_choices.rs"]
+mod conditional_choices;
 #[path = "conditioned_spaces.rs"]
 mod conditioned_spaces;
 #[path = "constructions.rs"]
@@ -358,6 +360,7 @@ pub use complete_roots::study as complete_roots;
 pub use composable_search::study as composable_search;
 pub use composed_observations::study as composed_observations;
 pub use conditional_access::study as conditional_access;
+pub use conditional_choices::study as conditional_choices;
 pub use conditioned_spaces::study as conditioned_spaces;
 pub use constructions::study as constructions;
 pub use definition_closure::study as definition_closure;

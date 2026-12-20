@@ -849,6 +849,35 @@ coefficients. The existing small folds retain precedence. Native
 verification repeats the reduction. There is no dedicated Lean export.
 See the [installed study](../experiments/edge_counts.rs).
 
+#### Counts with conditional choices
+
+Suppose disjoint groups of binary variables each sum to one. Then
+`a*x+b*y+c*z` is a Boolean lookup if `a+b+c=1`. Its value is the
+entry paired with the selected variable. An omitted entry gives zero.
+A term containing two different members of one group also vanishes.
+The solver tries both factors of the first term to recover a selector
+group. Multiple live entries for a single selector prevent this
+interpretation.
+
+An equality between two such sums becomes implications in both
+directions. Each true product on the left forces the entry chosen on
+the right, and conversely. Indexing the implications by their premises
+lets each new selection trigger just the relevant checks. Once these
+consequences are exhausted, the search branches on an unassigned group.
+Every branch fixes one distinct choice. A contradiction contributes zero.
+
+All variables must belong to exactly one group. The reduction supports
+up to 128 variables and 262,144 units for expanding sums and building
+the implication index. Existing small counts keep their earlier solver.
+If its frontier table cannot fit, propagation can use the remaining work
+and the released memory. For larger count inputs, up to 2 MiB, the full
+system must compile before admission. Table bytes cover the group masks
+and indexed implications. Work includes construction and all triggered
+rule scans. Incomplete searches give no count. Native replay reconstructs
+the implications. There is no Lean export. See `conditional_choices_example`
+in `nietslov describe construct` and the [study](../experiments/conditional_choices.rs).
+
+
 #### Exact covers
 
 A binary position can represent a choice that meets several requirements.

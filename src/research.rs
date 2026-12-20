@@ -315,6 +315,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::affine_caps),
     },
     Experiment {
+        name: "conditional-choices",
+        title: "Can implications count functions under composition constraints?",
+        requires: &[],
+        native: Some(experiments::conditional_choices),
+    },
+    Experiment {
         name: "complete-projections",
         title: "Can a bound on the number of positive solutions certify a complete projection?",
         requires: &[],
