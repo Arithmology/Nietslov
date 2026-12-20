@@ -384,7 +384,6 @@ impl Problem {
         // Avoid lifting every product into the linear relaxation when
         // the equations are already affine and a tangent proves the bound.
         if self.real_coordinates
-            && self.guards.is_empty()
             && self.affine()
             && self.target.as_ref().is_some_and(|(_, terms, _)| {
                 terms
@@ -397,7 +396,12 @@ impl Problem {
                     && terms.iter().all(|(m, _)| m.iter().sum::<usize>() <= 2)
             })
         {
-            match curved::derive(self, left).and_then(|b| b.answer(self, left)) {
+            let bound = if self.guards.is_empty() {
+                curved::derive(self, left)
+            } else {
+                curved::faces(self, left, None)
+            };
+            match bound.and_then(|b| b.answer(self, left)) {
                 Ok(a) => return Ok(a),
                 Err(e) if e == "budget exhausted" => return Err(e),
                 _ => (),
@@ -559,7 +563,9 @@ impl Problem {
             return sections::check(self, a, left);
         }
         let Answer::Extremum {
-            identity: Some(id), ..
+            identity: Some(id),
+            weights,
+            ..
         } = a
         else {
             return Frame::new(self, left)?.check(a, left);
@@ -600,6 +606,9 @@ impl Problem {
             }
             BoundIdentity::SymmetricVertex => {
                 symmetric::vertex(self, left)?.ok_or(INVALID)?.answer(self)
+            }
+            BoundIdentity::Tangent if !weights.is_empty() => {
+                curved::faces(self, left, Some(weights))?.answer(self, left)?
             }
             BoundIdentity::Tangent | BoundIdentity::Discriminant => {
                 curved::derive(self, left)?.answer(self, left)?
@@ -823,6 +832,9 @@ impl Problem {
                 BoundIdentity::SumOfSquares => sos::derive(self, &mut left)?
                     .ok_or(INVALID)?
                     .proof(self, &diff),
+                BoundIdentity::Tangent if !weights.is_empty() => {
+                    curved::faces(self, &mut left, Some(weights))?.proof(self, &diff)
+                }
                 _ => curved::derive(self, &mut left)?.proof(self, &diff),
             };
             return Ok((diff, steps));
