@@ -205,6 +205,8 @@ mod active_sphere;
 mod affine_caps;
 #[path = "affine_witnesses.rs"]
 mod affine_witnesses;
+#[path = "aggregate_statements.rs"]
+mod aggregate_statements;
 #[path = "affine.rs"]
 mod arithmetic;
 #[path = "attained_optima.rs"]
@@ -417,6 +419,7 @@ pub use absence::absence;
 pub use active_sphere::study as active_sphere;
 pub use affine_caps::study as affine_caps;
 pub use affine_witnesses::study as affine_witnesses;
+pub use aggregate_statements::study as aggregate_statements;
 pub use arithmetic::arithmetic;
 pub use attained_optima::study as attained_optima;
 pub use auxiliary_questions::study as auxiliary_questions;

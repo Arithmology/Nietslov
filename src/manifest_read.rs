@@ -2,6 +2,8 @@
 //! is intentionally closed. An unconsumed word, ambiguous product or
 //! unsupported qualification leaves the original statement to the reader.
 use super::*;
+#[path = "manifest_aggregates.rs"]
+mod aggregates;
 #[path = "manifest_euclidean.rs"]
 mod euclidean;
 #[path = "manifest_functions.rs"]
@@ -86,6 +88,19 @@ fn domain(s: &str) -> Option<(&str, &str, bool)> {
     let nonnegative = prefix(body, &["nonnegative "]);
     let nonzero = prefix(body, &["nonzero "]);
     body = positive.or(nonnegative).or(nonzero).unwrap_or(body);
+    if positive.is_none() && nonnegative.is_none() {
+        if let Some(rest) = prefix(
+            body,
+            &[
+                "rational numbers ",
+                "rational number ",
+                "rationals ",
+                "rational ",
+            ],
+        ) {
+            return Some((rest, "rational", nonzero.is_some()));
+        }
+    }
     if let Some(rest) = prefix(body, &["real numbers ", "real number ", "reals ", "real "]) {
         Some((
             rest,
@@ -199,8 +214,8 @@ fn aggregate(d: &Declaration, s: &str) -> Option<String> {
     let lhs = match kind {
         "sum" | "total" => ids.cloned().collect::<Vec<_>>().join("+"),
         "product" => ids.cloned().collect::<Vec<_>>().join("*"),
-        "sum of squares" | "sum of cubes" => {
-            let p = if kind.ends_with("squares") { 2 } else { 3 };
+        "sum of squares" | "squared norm" | "sum of cubes" => {
+            let p = if kind.ends_with("cubes") { 3 } else { 2 };
             ids.map(|x| format!("{x}^{p}"))
                 .collect::<Vec<_>>()
                 .join("+")
@@ -221,8 +236,21 @@ fn aggregate(d: &Declaration, s: &str) -> Option<String> {
 }
 
 fn conditions(d: &mut Declaration, s: &str) -> Option<()> {
+    if s.starts_with("sums of ") {
+        return aggregates::powers(d, s);
+    }
+    // A named family of equations is descriptive only when the text
+    // also supplies the individual relations in full.
+    let s = prefix(s, &["the "])
+        .and_then(|tail| {
+            let tail = optional(tail, &["following ", "alternating "]);
+            let tail = optional(tail, &["exchange ", "polynomial ", "linear "]);
+            prefix(tail, &["relations ", "equations "])
+        })
+        .unwrap_or(s);
     for row in s.replace(", and ", ",").replace(" and ", ",").split(',') {
-        let x = aggregate(d, row.trim()).or_else(|| formula(d, row))?;
+        let row = optional(row.trim(), &["checksum ", "calibration checksum "]);
+        let x = aggregate(d, row).or_else(|| formula(d, row))?;
         d.constraints.push(Constraint::Formula(x));
     }
     Some(())
@@ -272,6 +300,10 @@ fn objective(s: &str) -> Option<(Objective, &str)> {
 
 fn conclusion(d: &mut Declaration, question: &str) -> Option<()> {
     let (goal, expr) = objective(question)?;
+    if let Some(result) = aggregates::expression(d, optional(expr, &["the "])) {
+        d.goal = goal(result);
+        return Some(());
+    }
     let expr = if let Some(product) = expr.strip_prefix("product ") {
         // A named product lists its factors explicitly and exactly once.
         if product.len() != d.unknowns.len() || !d.unknowns.keys().all(|id| product.contains(id)) {
@@ -290,7 +322,15 @@ fn declared(s: &str) -> Option<Declaration> {
     let count = s
         .split_once(' ')
         .and_then(|(n, rest)| Some((number(n)?, rest)));
+    let group = optional(
+        optional(s, &["a ", "an "]),
+        &["unknown ", "hidden ", "lost "],
+    )
+    .split_once(" of ")
+    .and_then(|(label, rest)| Some((tuple_size(&format!("{label}s"))?, rest)));
+    let count = count.or(group);
     let (body, kind, nonzero) = domain(count.map_or(s, |(_, rest)| rest))?;
+    let body = optional(body, &["readings ", "entries ", "measurements "]);
     let (fields, rest) = split(
         body,
         &[
@@ -445,7 +485,11 @@ fn tuples(s: &str) -> Option<Declaration> {
     let right = right
         .strip_suffix(". Entries may repeat")
         .or_else(|| right.strip_suffix("? Entries may repeat"))
+        .or_else(|| right.strip_suffix("? Repetitions are allowed"))
         .unwrap_or(right);
+    if let Some(d) = aggregates::anonymous(n, kind, right) {
+        return Some(d);
+    }
     let (expression, total) = split(right, &[" summing to ", " sum to "])?;
     let term = match expression {
         "reciprocals" => "1/x(j)",
@@ -473,6 +517,9 @@ fn extremum(s: &str) -> Option<Declaration> {
     let (goal, body) = objective(s)?;
     if !matches!(goal(String::new()), Goal::Minimum(_) | Goal::Maximum(_)) {
         return None;
+    }
+    if let Some(d) = euclidean::extremum(goal, body) {
+        return Some(d);
     }
     if let Some((expr, scope)) = body.split_once(" over ") {
         let (scope, facts) = split(scope, &[" subject to ", " satisfying ", " with "])?;
