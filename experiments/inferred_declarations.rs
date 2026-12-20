@@ -58,6 +58,7 @@ pub(super) fn compare(questions: Vec<(String, Value)>) -> Result<Value> {
             Answer::Determined { value, .. }
             | Answer::Value { value }
             | Answer::Count { count: value }
+            | Answer::GramExtremum { value, .. }
             | Answer::Extremum { value, .. } => expected == value.as_str(),
             _ => json!(a) == expected,
         };
