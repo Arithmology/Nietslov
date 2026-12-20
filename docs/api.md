@@ -2628,6 +2628,53 @@ A weighted endpoint after reductions has no final `projection`. Its
 equalities have been added. Replay checks each equality before adding it.
 Lean derives these steps locally from the original assumptions.
 
+### Certifying determinant extrema
+
+```sh
+nietslov describe construct
+nietslov construct '{"problem":"Space a,b,c,d,e,f,g,h,j,k,l,m,n,o,p,q in 0..1; maximum det([[a,b,c,d],[e,f,g,h],[j,k,l,m],[n,o,p,q]])"}'
+nietslov run determinant-bounds --output volume
+```
+
+This maximum is 3. An `extremum` answer with identity `determinant`
+gives an actual matrix by variable name. The finite model must have
+independent entries with a common binary or sign domain and no other
+constraints. Small products that fit the default work allowance keep
+the Cartesian search. Existing value-only certificates remain valid.
+
+The engine borders a binary matrix B with ones after replacing its
+entries by 1 − 2B. Row subtraction multiplies the absolute determinant
+by 2 per original row. Conversely, row and column sign changes normalize
+any sign matrix to this form. Swapping two rows gives either orientation.
+
+For a sign matrix X of order n, every row inner product is n minus twice
+a Hamming distance. An odd row length allows row signs to force even
+distances. At even order, three pairwise distances have even sum and the
+first nonzero product of a new row can be made positive. These constraints
+preserve at least one ordering and choice of signs for every absolute
+determinant. The search chooses a lexicographically maximal lower triangle,
+ordering entries by magnitude and then sign. A transposition improving a
+prefix rules it out. Future rows cannot have a larger prefix than the
+current one.
+
+Row subtraction makes every determinant a multiple of 2^(n−1).
+Starting at Hadamard's bound, the search tries these multiples in
+descending order. For a leading principal Gram block of determinant D
+and adjugate A, appending inner products v gives the new determinant
+nD − vᵀAv. Every further extension multiplies it by at most n.
+Every remaining row has to pass that test against the same leading block,
+so its list of possible prefixes can be shared by all descendants.
+
+For a complete positive definite Gram matrix G, the determinant must be
+a square. To establish realizability, search for n sign columns satisfying
+Xᵀ adj(G) X = det(G) I. This implies XXᵀ = G. See
+[Orrick's work on Gram enumeration](https://arxiv.org/abs/math/0401179)
+for related methods. Native replay evaluates the submitted matrix in
+its original order, checks its domain and runs a single exclusion search
+above its absolute determinant. Search and replay both respect work and
+table limits. The existing one-sided bound can survive an interrupted
+search when enough work remains. Lean export is unavailable for this path.
+
 ### Certifying optimal separation on a sphere
 
 ```sh

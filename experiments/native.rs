@@ -190,6 +190,8 @@ mod conditioned_spaces;
 mod constructions;
 #[path = "definition_closure.rs"]
 mod definition_closure;
+#[path = "determinant_bounds.rs"]
+mod determinant_bounds;
 #[path = "draw_reductions.rs"]
 mod draw_reductions;
 #[path = "equivalence.rs"]
@@ -310,6 +312,7 @@ pub use conditional_access::study as conditional_access;
 pub use conditioned_spaces::study as conditioned_spaces;
 pub use constructions::study as constructions;
 pub use definition_closure::study as definition_closure;
+pub use determinant_bounds::study as determinant_bounds;
 pub use draw_reductions::study as draw_reductions;
 pub use equivalence::study as equivalence;
 pub use exact_observations::study as exact_observations;

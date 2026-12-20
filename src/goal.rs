@@ -75,6 +75,7 @@ pub enum BoundIdentity {
     BalancedProduct,
     FiniteImage,
     Sublevel,
+    Determinant,
     OrderedGaps,
     PrincipalMinors,
     Constant,
@@ -1255,6 +1256,24 @@ impl Certificate {
             if export {
                 return Err("factored search has no Lean export".into());
             }
+            if matches!(
+                self.answer,
+                Answer::Extremum {
+                    identity: Some(BoundIdentity::Determinant),
+                    ..
+                }
+            ) {
+                if self.depth != 0 {
+                    return Err("invalid determinant depth".into());
+                }
+                g.verify_determinant(
+                    &p,
+                    &self.answer,
+                    &mut limit,
+                    &mut ResourceUsage::new(limits),
+                )?;
+                return Ok(p);
+            }
             if matches!(self.answer, Answer::GramExtremum { .. }) {
                 if self.depth != 0
                     || p.task != Goal::Maximum
@@ -1295,7 +1314,13 @@ impl Certificate {
             p.finite = Some(finite::Domain::Inferred);
             answer = p.at(0, &mut limit, &mut vec![], &mut usage);
         }
-        if answer?.as_ref() != Some(&self.answer) {
+        let answer = answer?;
+        // Earlier finite enumerations recorded just the optimal value.
+        if matches!((&self.answer,&answer),(Answer::Value{value},Some(Answer::Extremum{identity:Some(BoundIdentity::Determinant),value:v,..})) if value==v)
+        {
+            return Ok(p);
+        }
+        if answer.as_ref() != Some(&self.answer) {
             return Err("answer does not follow".into());
         }
         Ok(p)
