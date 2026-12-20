@@ -2664,6 +2664,53 @@ A weighted endpoint after reductions has no final `projection`. Its
 equalities have been added. Replay checks each equality before adding it.
 Lean derives these steps locally from the original assumptions.
 
+### Proving an integer projection is complete
+
+```sh
+nietslov construct '{"problem":"Model natural x,y; (x^3-27)*(x^3-125)=0; y=x^2+2; maximum 3*y-x"}'
+```
+
+A short list of solutions to a subsystem suffices if its size reaches a
+proved upper bound. The `complete_projection` identity records the rule,
+the coordinate index, and one or two distinct positive values in
+increasing order. In the example the expanded polynomial has two sign
+changes, and both 3 and 5 are roots. Each fixes y uniquely. The maximum
+of the original expression is 76.
+
+The reduction first proves nonnegative integrality of all coordinates.
+It searches for a coordinate x that determines every other coordinate
+through relations of the form b y^q = a x^p + c, with b, p and q
+positive. On the nonnegative integers each such lift is unique when it
+exists. Three rules currently provide bounds on positive solutions.
+
+* `sign_changes` counts changes of sign in a univariate polynomial in x,
+  after collecting terms in degree order. Descartes' rule bounds the
+  number of positive roots by this count. The current representation
+  accepts one or two sign changes.
+* `quartic` uses [Akhtari, Theorem 1.1](https://arxiv.org/abs/0903.1742)
+  for a X⁴ − b Y² = 1 with a,b positive integers. There are at most two
+  positive pairs. The bound is one for b = 1 and nonsquare a > 2. A
+  right side of 2 also gives a bound of one for odd positive a,b.
+  See [Togbé and Yuan, Lemmas 2.1–2.3](https://web.math.pmf.unizg.hr/glasnik/46.2/46%282%29-04.pdf).
+  X and Y may themselves be positive integer powers of the coordinates.
+* `diophantine_triple` uses [Dujella, Theorem 1](https://dujella.github.io/pdf/pdeb1.pdf).
+  For integral k ≥ 2 at most one positive integer d makes all three
+  of (k−1)d+1, (k+1)d+1 and 4kd+1 squares. The pairwise products
+  of k−1, k+1, 4k plus one are k², (2k−1)² and (2k+1)². A repeated
+  element would require consecutive positive squares. The solver
+  recovers d = h x^p for a common positive integer h from the slopes.
+  It obtains a candidate by inverting a square, without using the
+  closed form of the extension.
+
+The probe stops at the caller's work limit or 16,384 candidate indices.
+A failed probe cannot establish absence or completeness. Native replay
+checks the theorem hypotheses and each submitted root directly. It
+also tests x = 0, and x = 1 to cover the possible zero second coordinate
+in a quartic. It lifts the candidates, applies every equation and guard,
+and recomputes the original objective on all surviving points. The
+published bounds are trusted mathematical inputs. There is no Lean
+export for these applications.
+
 ### Eliminating positive ratios
 
 ```sh
