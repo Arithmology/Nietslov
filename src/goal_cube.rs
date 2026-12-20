@@ -1,6 +1,6 @@
 //! Count bijections of a cycle onto binary words, with unit Hamming
 //! distance along each edge. Every input comparison must be accounted for.
-use super::{Answer, Domain, Graph, Node, ResourceUsage, Result, EXHAUSTED};
+use super::{Answer, Graph, Node, ResourceUsage, Result, EXHAUSTED};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) struct Cycle {
@@ -14,13 +14,7 @@ impl Cycle {
         // Each bit in the search mask denotes one whole word.
         let d = (2..=5).find(|&d| d << d == g.domains.len())?;
         let n = 1 << d;
-        if !g.distinct.is_empty()
-            || g.rows.len() < n * (n - 1) / 2
-            || !g
-                .domains
-                .iter()
-                .all(|domain| matches!(domain,Domain::Finite(v)if matches!(&v[..],[0,1]|[1,0])))
-        {
+        if !g.distinct.is_empty() || g.rows.len() < n * (n - 1) / 2 || !g.binary_axes() {
             return None;
         }
         const LIMIT: usize = 262_144;

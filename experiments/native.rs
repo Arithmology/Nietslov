@@ -321,6 +321,8 @@ mod observation_bounds;
 mod observations;
 #[path = "orbit_intervals.rs"]
 mod orbit_intervals;
+#[path = "order_relations.rs"]
+mod order_relations;
 #[path = "ordered_representations.rs"]
 mod ordered_representations;
 #[path = "partial_sums.rs"]
@@ -449,6 +451,7 @@ pub use observables::study as observables;
 pub use observation_bounds::study as observation_bounds;
 pub use observations::observations;
 pub use orbit_intervals::study as orbit_intervals;
+pub use order_relations::study as order_relations;
 pub use ordered_representations::study as ordered_representations;
 pub use partial_sums::study as partial_sums;
 pub use partition_proofs::study as partition_proofs;

@@ -1,7 +1,7 @@
 //! Compile equations between sums of products into implications.
 //! An exactly-one selector makes a sum a Boolean lookup. Each term
 //! on one side implies the selected entry on the other, in both directions.
-use super::{Answer, Domain, Graph, Node, ResourceUsage, Result, EXHAUSTED};
+use super::{Answer, Graph, Node, ResourceUsage, Result, EXHAUSTED};
 use crate::goal::bits;
 
 type Set = u128;
@@ -37,12 +37,7 @@ fn lookup(groups: &[Set], terms: &[(usize, usize)]) -> Option<Vec<(Set, Set)>> {
 impl Choices {
     pub(super) fn compile(g: &Graph) -> Option<Self> {
         let n = g.domains.len();
-        if n > 128
-            || !g
-                .domains
-                .iter()
-                .all(|d| matches!(d,Domain::Finite(v)if matches!(&v[..],[0,1]|[1,0])))
-        {
+        if n > 128 || !g.binary_axes() {
             return None;
         }
         let mut groups = vec![0; n];

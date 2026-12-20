@@ -849,6 +849,31 @@ coefficients. The existing small folds retain precedence. Native
 verification repeats the reduction. There is no dedicated Lean export.
 See the [installed study](../experiments/edge_counts.rs).
 
+#### Counts of order relations
+
+A binary space can encode a relation by one bit for each directed
+pair of distinct labels. Opposite bits must sum to at most one
+(or have zero product), or every opposite sum must be exactly one.
+Transitive closure requires every implication `x*y<=z`. The equivalent
+`x+y<=1+z` also works. The engine reconstructs the labels from directed
+triangles, checks every conclusion in both orientations, and requires
+all comparisons to be accounted for. Names and declaration order carry
+no information. The supported range is three through twelve labels.
+
+Total orders correspond to permutations. For partial orders,
+inclusion-exclusion over nonempty subsets of maximal elements removes
+at least three labels across successive selections. The engine counts
+extensions of the remaining orders by their downward closed subsets.
+It merges isomorphic bases using the least predecessor list over
+topological orders, retaining all label multiplicities. This is a
+count of labeled relations, including the empty relation when allowed.
+
+The table limit covers the retained levels, ideals and signed terms.
+Work covers recognition, canonical ordering, ideal generation and
+placement counts. Native replay recomputes the count. There is no
+Lean export. See `order_relations_example` in
+`nietslov describe construct` and the [study](../experiments/order_relations.rs).
+
 #### Counts from row and column exclusions
 
 For independent finite positions sharing a set of distinct values,
