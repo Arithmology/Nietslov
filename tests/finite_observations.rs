@@ -21,22 +21,22 @@ fn solved(q: &str) -> Certificate {
 fn lists_compose_and_preserve_multiplicity() {
     for (q, v) in [
         ("Determine median(x,2,3) given x=1", "2"),
-        ("Find the average of 6, 6, and -9", "1"),
+        ("Find mean(6, 6,-9)", "1"),
         ("Evaluate mean(median(-3,4,0,2), range(7,3,7,-1))", "9/2"),
-        ("Find the median of [4, -2, 4, 8, 1]", "4"),
+        ("Find median(4, -2, 4, 8, 1)", "4"),
         ("Compute max(-2/7,1/3)-min(2,-3/5)", "14/15"),
-        ("Find the population variance of 1, 1 and 4", "2"),
-        ("What is the sample variance of 1, 1 and 4?", "3"),
+        ("Find pvar(1, 1,4)", "2"),
+        ("Evaluate svar(1, 1,4)", "3"),
         ("Evaluate pvar(45)", "0"),
-        ("Find the sum of squares of 3, 4 and 5", "50"),
-        ("Find the product of -4, 2, and 7", "-56"),
+        ("Find sumsq(3, 4,5)", "50"),
+        ("Find product(-4, 2,7)", "-56"),
         ("Let f(t)=mean(t,t+2). Find f(f(4))", "6"),
         ("Evaluate dot([2,5],[mean(1,3),4])", "24"),
         (r"Evaluate $12.5\% \times 16$", "2"),
-        ("What is 12.5% of 16?", "2"),
-        ("Compute 35% of 80 + 20% of 15", "31"),
-        ("Find the mean of 10%, 15% and 35%.", "1/5"),
-        ("If x+y=10, what is the mean of x, y, and 2?", "4"),
+        ("Evaluate 12.5%*16?", "2"),
+        ("Compute 35%*80 + 20%*15", "31"),
+        ("Find mean(10%, 15%,35%)", "1/5"),
+        ("If x+y=10, find mean(x, y,2)", "4"),
     ] {
         assert_eq!(json!(solved(q).answer)["value"], v, "{q}");
     }
@@ -62,7 +62,7 @@ fn the_same_input_form_feeds_different_representations() {
         assert!(fake.lean_source().is_err());
     }
     for (q, key, result) in [
-        ("Solve 25% of x=13", "values", json!({"x":"52"})),
+        ("Solve 25%*x=13", "values", json!({"x":"52"})),
         ("Solve mean(a,7,10)=6", "values", json!({"a":"1"})),
         (
             "Solve product(z-5,z+4)=0",
@@ -128,7 +128,7 @@ fn a_convention_or_constraint_cannot_disappear() {
 fn lean_rechecks_centered_deviations_and_order() {
     for q in [
         "Determine svar(r,s,t) given r-s=2; s-t=2",
-        "Find the median of [4, -2, 4, 8, 1]",
+        "Find median(4, -2, 4, 8, 1)",
         "Compute max(-2/7,1/3)-min(2,-3/5)",
         "Evaluate pvar(median(2,5,-4),4)",
         "Solve mean(a,7,10)=6",

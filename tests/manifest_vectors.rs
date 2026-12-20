@@ -81,19 +81,3 @@ fn filters_bind_only_inside_an_aggregate() {
     m["unknowns"]["Y"] = json!({"type":"vectors","count":1,"dimension":3});
     assert!(Manifest::from_value(&m).unwrap().compile().is_err());
 }
-
-#[test]
-fn unsupported_qualifiers_never_disappear() {
-    for s in [
-        "Four distinct points in the plane may coincide. Find the greatest sum of squared distances over the 6 unordered pairs.",
-        "Five points on the unit sphere in 4 dimensions. Find the smallest sum of squared distances over the 9 unordered pairs.",
-        "Five points on the unit sphere in 4 dimensions. Find the smallest sum of squared distances over all ordered pairs excluding the diagonal.",
-        "Four unit vectors u₁ through u₃ in 2 dimensions. Minimize the sum of squared inner products over all ordered pairs, including the diagonal.",
-        "Let a,b,c,d be unit vectors in 2 dimensions. Maximize the square of (a+b)·c+(a-b)·e.",
-        "Let a,b,c,d be unit vectors in 2 dimensions. Maximize the square of (a+b)·c+(a-b)·d with a=b.",
-        "4 points on the unit sphere in 2 dimensions. Find the greatest squared 2-dimensional volume of their convex hull."
-    ]{
-        let m=Manifest::Statement{version:1,statement:s.into()};
-        assert_eq!(m.compile().unwrap(),s);
-    }
-}

@@ -4,7 +4,7 @@ use crate::{
     goal::{self, Answer},
     Result,
 };
-use num_rational::Ratio;
+
 use serde_json::{json, Value};
 
 fn full_law(n: usize, k: usize, direction: &str) -> Result<Value> {
@@ -48,39 +48,22 @@ fn full_law(n: usize, k: usize, direction: &str) -> Result<Value> {
 }
 
 pub fn study() -> Result<Value> {
-    let mut cases = Vec::new();
-    for k in 1i64..=6 {
-        let q = Ratio::<i64>::new;
-        let v = |p: Ratio<i64>| json!(p.to_string());
-        // Positions -1 and 2, masses k and k+1.
-        let m = |j| k * (-1i64).pow(j) + (k + 1) * 2i64.pow(j);
-        cases.push((format!("A measure consists of two atoms at distinct real positions a and b with unknown positive masses c and d. Its moments of orders 0,1,2,3 are respectively {},{},{},{}. Find its fifth moment.",m(0),m(1),m(2),m(3)),json!(m(5).to_string())));
-        // A Bernoulli mean fixes both masses.
-        let p = q(1, k + 2);
-        let b = q(1, 1) - p;
-        cases.push((format!("Let A and B be independent and identically distributed on {{0,1}}. Given E[A]={p}, what is the least possible probability that A=B? Individual masses may vanish."),v(p*p+b*b)));
-        // X^4 <= k^2 X^2. Put 1/4 at each endpoint and 1/2 at zero.
-        cases.push((format!("A probability measure on [-{k},{k}] has at most three atoms. Its first three raw moments are 0,{},0 in order. What is its largest possible fourth moment?",q(k*k,2)),v(q(k.pow(4),2))));
-        // Each component has working probability p.
-        let a = p * p;
-        cases.push((format!("Three independent components J,K,L each have a working probability strictly between 0 and 1. The probabilities of both working in pools JK, KL, LJ are respectively {a}, {a}, {a}. Find the probability that exactly two of the three work."),v(a*b*3)));
-        // Conditional success probabilities 1/3 and 2/3 in two classes.
-        let e = |j| p * q(1, 3i64.pow(j)) + b * q(2i64.pow(j), 3i64.pow(j));
-        let ys = [1, 1, 1, 2, 2, 2, 3].map(|j| e(j).to_string()).join(", ");
-        cases.push((format!("Three binary readings J,K,L are conditionally independent given a binary latent class. Class and conditional outcome probabilities are strictly positive. The expectations of J,K,L,JK,JL,KL,JKL respectively are {ys}. What is the probability that two independent subjects belong to different latent classes?"),v(p*b*2)));
-    }
+    let mut result =
+        super::declarations::compare(include_str!("declarations/finite-moments.jsonl"))?;
     let mut controls = Vec::new();
     for n in 2..=5 {
         for k in 0..=n {
             for direction in ["minimum", "maximum"] {
-                let control = full_law(n, k, direction)?;
-                let text=format!("{n} unbiased bits are pairwise independent. Find the {direction} probability that exactly {k} of the {n} are one.");
-                cases.push((text, control["value"].clone()));
-                controls.push(control);
+                controls.push(full_law(n, k, direction)?);
             }
         }
     }
-    let mut result = super::inferred_declarations::compare(cases)?;
+    let rows = result["cases"].as_array().unwrap();
+    for (row, law) in rows[rows.len() - controls.len()..].iter().zip(&controls) {
+        if row["expected"] != law["value"] {
+            return Err("joint law mismatch".into());
+        }
+    }
     result["joint_laws"] = json!(controls);
     Ok(result)
 }

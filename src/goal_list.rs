@@ -19,47 +19,6 @@ pub(super) fn fragments(s: &str) -> impl Iterator<Item = &str> {
     })
 }
 
-pub(super) fn request(s: &str) -> Option<String> {
-    let s = s.strip_prefix("the ").unwrap_or(s);
-    if let Some(request) = super::matrix::request(s) {
-        return Some(request);
-    }
-    let (label, data) = s.split_once(" of ")?;
-    let (label, data) = match (label, data.strip_prefix("squares of ")) {
-        ("sum", Some(xs)) => ("sum of squares", xs),
-        _ => (label, data),
-    };
-    let op = match label {
-        "greatest common divisor" => "gcd",
-        "least common multiple" => "lcm",
-        "square root" => "sqrt",
-        "absolute value" => "abs",
-        "factorial" => "factorial",
-        "sum" => "sum",
-        "product" => "product",
-        "mean" | "average" | "arithmetic mean" => "mean",
-        "population variance" => "pvar",
-        "sample variance" => "svar",
-        "median" => "median",
-        "minimum" => "min",
-        "maximum" => "max",
-        "range" => "range",
-        "sum of squares" => "sumsq",
-        _ => return None,
-    };
-    let data = data.trim();
-    let data = data
-        .strip_prefix('$')
-        .and_then(|s| s.strip_suffix('$'))
-        .unwrap_or(data);
-    let data = data
-        .strip_prefix('[')
-        .and_then(|s| s.strip_suffix(']'))
-        .unwrap_or(data);
-    let items = data.replace(", and ", ",").replace(" and ", ",");
-    Some(format!("{op}({items})"))
-}
-
 fn fold(op: char, xs: Vec<Expr>) -> Result<Expr> {
     xs.into_iter()
         .reduce(|a, b| binary(op, a, b))

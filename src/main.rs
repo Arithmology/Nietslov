@@ -17,7 +17,7 @@ fn parse(raw: &str) -> Result<Value> {
     } else {
         raw
     };
-    serde_json::from_str(text).map_err(|e| e.to_string())
+    api::parse_request(text)
 }
 
 fn arguments(op: &str, args: &[String]) -> Result<Value> {
@@ -31,7 +31,7 @@ fn arguments(op: &str, args: &[String]) -> Result<Value> {
             Ok(json!({"certificate":parse(raw)?,"verifier":verifier}))
         }
         ("lean_source", [flag, raw]) if flag == "--raw" => Ok(json!({"certificate":parse(raw)?})),
-        ("manifest", [raw, flags @ ..]) => {
+        ("manifest" | "compile_manifest", [raw, flags @ ..]) => {
             let text = if raw == "-" {
                 io::read_to_string(io::stdin()).map_err(|e| e.to_string())?
             } else if raw.trim_start().starts_with('{') {
@@ -42,7 +42,7 @@ fn arguments(op: &str, args: &[String]) -> Result<Value> {
             if flags.is_empty() && text.trim_start().starts_with('{') {
                 if let Ok(v) = serde_json::from_str::<Value>(&text) {
                     if v.get("manifest").is_some() {
-                        return Ok(v);
+                        return api::parse_request(&text);
                     }
                 }
             }
@@ -85,9 +85,7 @@ fn arguments(op: &str, args: &[String]) -> Result<Value> {
     }
 }
 fn response(session: &mut Session, text: &str) -> Value {
-    let result = serde_json::from_str(text)
-        .map_err(|e| e.to_string())
-        .and_then(|req| session.execute(&req));
+    let result = api::parse_request(text).and_then(|req| session.execute(&req));
     match result {
         Ok(value) => {
             let mut answer = json!({"ok":true});

@@ -760,8 +760,10 @@ impl<'a> Model<'a> {
     }
 
     fn statement(&mut self, s: &'a str) -> Result<()> {
-        let inferred = s.strip_prefix("inferred real ");
-        let (head, rest) = match inferred {
+        let rational = s
+            .strip_prefix("rational ")
+            .or_else(|| s.strip_prefix("inferred real "));
+        let (head, rest) = match rational {
             Some(names) => ("real", names),
             None => s.split_once(' ').unwrap_or((s, "")),
         };
@@ -799,10 +801,10 @@ impl<'a> Model<'a> {
                 for key in rest.split(',') {
                     let k = name(key)?;
                     let x = self.variable(k.to_owned())?;
-                    // Inferred slots are real but require a rational witness.
+                    // Rational slots require a rational witness.
                     self.domain(head, &x)?;
                     self.reals +=
-                        usize::from(matches!(head, "real" | "nonnegative") && inferred.is_none());
+                        usize::from(matches!(head, "real" | "nonnegative") && rational.is_none());
                     self.register(k, Object::Scalar(x))?;
                 }
                 Ok(())

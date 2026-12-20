@@ -7,7 +7,7 @@ fn error(e: impl ToString) -> PyErr {
     PyValueError::new_err(e.to_string())
 }
 fn parse(raw: &str) -> PyResult<Value> {
-    serde_json::from_str(raw).map_err(error)
+    nietslov::api::parse_request(raw).map_err(error)
 }
 
 #[pyfunction]

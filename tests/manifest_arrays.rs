@@ -16,14 +16,11 @@ fn check(m: Value, expected: &str) -> Value {
             == true
     };
     assert!(valid(&m));
-    assert!(!valid(&json!({"version":1,"statement":"Add another row."})));
+    assert!(!valid(&json!({"version":1,"goal":{"evaluate":"1"}})));
     let input = Manifest::parse(&m.to_string()).unwrap();
     let work = a["work"].as_u64().unwrap() as usize;
     assert!(input.discover(work - 1).unwrap().certificate().is_none());
-    if let Some(inferred) = a.get("inferred") {
-        let direct = Manifest::parse(&inferred.to_string()).unwrap();
-        assert_eq!(a["compiled"], direct.compile().unwrap());
-    }
+    assert_eq!(a["compiled"], input.compile().unwrap());
     a
 }
 
@@ -55,52 +52,15 @@ fn rows_and_columns_count_distinct_labeled_positions() {
     // Weakly increasing rows are forced to be constant by three
     // strictly increasing entries per column drawn from three symbols.
     check(
-        json!({"version":1,"statement":"How many 3 by 3 arrays of symbols 0 through 2 have weakly increasing rows and strictly increasing columns?"}),
+        json!({"version":1,"unknowns":{"A":{"type":"matrix","rows":3,"columns":3,"domain":"0..2","symmetric":false}},"constraints":[{"forall":{"i":"1..3"},"require":"nondecreasing(A(i,1),A(i,2),A(i,3))"},{"forall":{"i":"1..3"},"require":"strictly_increasing(A(1,i),A(2,i),A(3,i))"}],"goal":{"count":"all"}}),
         "1",
     );
     check(
-        json!({"version":1,"statement":"How many 2 by 3 arrays of symbols 1 through 3 have pairwise distinct entries in each row and strictly increasing entries in each column?"}),
+        json!({"version":1,"unknowns":{"A":{"type":"matrix","rows":2,"columns":3,"domain":"1..3","symmetric":false}},"constraints":[{"forall":{"i":"1..2"},"require":"all_different(A(i,1),A(i,2),A(i,3))"},{"forall":{"i":"1..3"},"require":"strictly_increasing(A(1,i),A(2,i))"}],"goal":{"count":"all"}}),
         "0",
     );
     check(
-        json!({"version":1,"statement":"How many 3 by 3 arrays of symbols -1 through 1 contain each symbol once per row and once per column?"}),
+        json!({"version":1,"unknowns":{"A":{"type":"matrix","rows":3,"columns":3,"domain":"-1..1","symmetric":false}},"constraints":[{"forall":{"i":"1..3"},"require":"all_different(A(i,1),A(i,2),A(i,3))"},{"forall":{"i":"1..3"},"require":"all_different(A(1,i),A(2,i),A(3,i))"}],"goal":{"count":"all"}}),
         "12",
     );
-}
-
-#[test]
-fn named_cells_keep_the_shape_and_observation() {
-    let ragged="Consider all left-justified arrays of row lengths 2,1 with rows (p,q),(r). Entries lie in {0,1,2}. Rows are weakly increasing and columns strictly increasing downwards.";
-    check(
-        json!({"version":1,"statement":format!("{ragged} How many such arrays are there?")}),
-        "8",
-    );
-    check(
-        json!({"version":1,"statement":format!("{ragged} Keep arrays with entry sum 3. Compute the sum of q+r over these arrays.")}),
-        "6",
-    );
-    check(
-        json!({"version":1,"statement":"Plane partitions in a 1 by 3 by 2 box have rows (s,t,u) of integers from 0 to 2, weakly decreasing rightwards and downwards. Among those of volume 3, find the mean of s-u with each plane partition equally likely."}),
-        "1",
-    );
-    check(
-        json!({"version":1,"statement":"Choose uniformly a strict-row monotone triangle with bottom row -2,3. Its remaining rows from bottom to top are p. Each entry is between the two entries below it, endpoints included. Determine the expectation of p."}),
-        "1/2",
-    );
-}
-
-#[test]
-fn unsupported_shape_or_qualification_is_never_discarded() {
-    for text in [
-        "How many 2 by 3 arrays of symbols 1 through 3 have pairwise distinct rows and strictly increasing columns?",
-        "How many 2 by 4 arrays of symbols 1 through 4 contain each symbol once per row and once per column?",
-        "How many 3 by 3 arrays of symbols 1 through 3 contain each symbol once per row and once per column? Count up to permutation.",
-        "How many 4000000000 by 4000000000 arrays of symbols 1 through 3 have weakly increasing rows and strictly increasing columns?",
-        "Consider all left-justified arrays of row lengths 2,1 with rows (p,q),(q). Entries lie in {0,1,2}. Rows are weakly increasing and columns strictly increasing downwards. How many such arrays are there?",
-        "Plane partitions in a 2 by 1 by 2 box have rows (s,t) of integers from 0 to 2, weakly decreasing rightwards and downwards. Among those of volume 3, find the mean of s-t.",
-        "Choose uniformly a strict-row monotone triangle with bottom row 1,4,7. Its remaining rows from bottom to top are a<b. Each entry is between the two entries below it, endpoints included. Determine the expectation of a.",
-    ] {
-        let q=Manifest::Statement{version:1,statement:text.to_owned()};
-        assert_eq!(q.compile().unwrap(),text);
-    }
 }

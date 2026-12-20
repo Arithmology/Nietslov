@@ -27,7 +27,7 @@ pub(in crate::manifest) fn compile(d: &Declaration, z: &str) -> Result<String> {
     let Goal::Find(g) = &d.goal else {
         return Err(INVALID.into());
     };
-    let (args, tail) = super::super::compile::call(g.strip_prefix("coefficient").ok_or(INVALID)?)?;
+    let (args, tail) = super::call(g.strip_prefix("coefficient").ok_or(INVALID)?)?;
     let parts = goal::parts(args, ',')?;
     if !tail.is_empty() || parts.len() != 3 || parts[1].trim() != z {
         return Err(INVALID.into());
@@ -89,75 +89,6 @@ pub(in crate::manifest) fn compile(d: &Declaration, z: &str) -> Result<String> {
         return Err(INVALID.into());
     }
     goal::series::compile(z, &rules, parts[0], n)
-}
-
-pub(super) fn infer(s: &str) -> Option<Declaration> {
-    let (problem, question) = s.split_once(". ")?;
-    let question = optional(question, &["In its Taylor series at 0, "]);
-    let (power, expression) = prefix(
-        question,
-        &[
-            "Compute the coefficient of ",
-            "Find the coefficient of ",
-            "what is the coefficient of ",
-        ],
-    )?
-    .split_once(" in ")?;
-    let (z, n) = power.split_once('^')?;
-    let n = n.parse::<usize>().ok()?;
-    if z.len() != 1 {
-        return None;
-    }
-    let mut d = scalars(&names(z)?, "rational", false);
-    let (ids, equations, initial) =
-        if let Some(eqs) = prefix(problem, &["The local analytic solution of "]) {
-            let (equations, initial) = eqs.split_once(" has ")?;
-            let ids = equations
-                .split(", ")
-                .map(|eq| Some(split_head(eq)?.0))
-                .collect::<Option<Vec<_>>>()?;
-            (ids, equations, initial)
-        } else {
-            let (id, rest) = prefix(problem, &["Let "])?.split_once(' ')?;
-            if id.len() != 1 {
-                return None;
-            }
-            let (equations, initial) = if let Some(rest) = prefix(
-                rest,
-                &[
-                    "be the formal power series over the rationals with ",
-                    "be the formal power series with ",
-                ],
-            ) {
-                let (a, b) = rest.split_once(" satisfying ")?;
-                (b, a)
-            } else {
-                prefix(rest, &["solve "])?.split_once(" with ")?
-            };
-            (names(id)?, equations, initial)
-        };
-    for id in ids {
-        let series = Unknown::Object(Object::Series { variable: z.into() });
-        if d.unknowns.insert(id.to_string(), series).is_some() {
-            return None;
-        }
-    }
-    for eq in equations.split(", ") {
-        if split_head(eq)?.2.starts_with("(0)") {
-            return None;
-        }
-        d.constraints.push(Constraint::Formula(formula(&d, eq)?))
-    }
-    for seed in initial.split(", ").flat_map(|x| x.split(" and ")) {
-        if split_head(seed.split_once('=')?.0.trim())?.2 != "(0)" {
-            return None;
-        }
-        d.constraints.push(Constraint::Formula(formula(&d, seed)?))
-    }
-    let expression = formula(&d, expression)?;
-    d.unknowns.shift_remove(z)?;
-    d.goal = Goal::Find(format!("coefficient({expression},{z},{n})"));
-    Some(d)
 }
 
 #[cfg(test)]
@@ -226,15 +157,6 @@ mod tests {
         ] {
             assert!(series(&["F(0)=1", "F'=0"], g)?.compile().is_err(), "{g}");
         }
-        let text = "Let F solve F'=1 with F(0)=2. Find the coefficient of t^2 in F for all t";
-        assert_eq!(
-            Manifest::Statement {
-                version: 1,
-                statement: text.into()
-            }
-            .compile()?,
-            text
-        );
         Ok(())
     }
 }

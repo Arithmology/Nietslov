@@ -1,788 +1,70 @@
 # Learning from observations
 
-## Which integer edge tuples realize a tetrahedron?
+## Formal families
+
+Can the caller name a family once and have the compiler preserve exactly
+the choices in the original problem? Run the installed CLI from an empty
+directory.
 
 ```sh
-nietslov run integer-simplices --output simplices
+nietslov run formal-families --output families
+nietslov run problem-manifests --output coordinates
+nietslov run manifest-spacing --output transport
 ```
 
-No external dependencies. For diameters 1 through 6, enumerate every
-labeled assignment independently, check strict triangle inequalities
-and the Cayley–Menger determinant, then count the vertex orbits.
-For the integral minimum, replay the engine's exclusions and check
-the witness against a separate area formula and the same determinant.
+[Formal families](formal_families.rs) compares two declarations for each
+of three complete graphs on 3, 4 and 5 labeled vertices. One assigns a
+color to each two-element subset and quantifies over triangles. The other
+enumerates the edges and writes each constraint explicitly. The compiled
+problems must agree. Independent enumeration of all edge masks gives
+6, 18 and 12 admissible colorings. A second family defines the pairwise
+differences of binary variables and their total squared difference.
+For each size 2 through 6 a separate enumeration uses the number of
+ones times the number of zeros. The definitions add no choices.
 
-All eight counts through diameter 4 passed at default work, up from
-zero. Across seven release batches of 80 statements, median time rose
-from 5.8 to 653.3 ms including discovery and proofs. Identical compiled
-requests took 644.3 and 643.2 ms with identical replies.
+For real families of size 4, 6 and 8 the experiment names pairwise
+differences and fixes the sum of their squares at n²/4. Center the
+coordinates and let S be their sum of squares. The pairwise square sum
+equals nS. The fourth-power sum equals n times the sum of fourth powers
+of the coordinates plus 3S², hence is at least 4S². Assigning half the
+entries to −1/2 and half to 1/2 attains the bound. The expected minima
+are 4, 9 and 16. Grouping by references in the original spelling missed
+the last two bounds. Grouping by the expanded coordinates recovers both.
 
-Both unlabeled counts at diameters 5 and 6 passed at default work.
-The labeled counts exhausted that budget. With 20 million units all
-four matched enumeration. The same allowance yielded a replayable
-minimum diameter of 117 with integral areas and volume.
+Each result must replay against its declaration. A zero budget must
+yield no certificate.
 
-## What do mixtures and absorbing states determine?
+[Problem manifests](problem_manifests.rs) compares 12 declarations of
+binary functions with explicit coordinates and an independent count.
+[Manifest spacing](manifest_spacing.rs) compares 18 folded YAML documents
+against their JSON controls. See the [declaration contract](../docs/api.md#problem-manifests)
+for scope, expansion limits and verification.
 
-```sh
-nietslov run state-values --output values
-```
+## Declaration controls
 
-No external dependencies. Compare two-player games against matching
-uniform strategies and potential-outcome tables against attainable
-bounds from their marginal totals. Check fixation in populations of
-two through four using symmetry under exchange of types.
-
-The new statement reader answered all 18 controls, up from zero.
-All agreed and replayed. Zero work produced no proofs. Across seven
-release runs of 180 JSONL requests, median statement time rose from
-8.3 to 55.9 ms including proofs. Identical compiled requests took
-47.5 and 47.9 ms with identical replies.
-
-## Which position constraints determine a path or cycle statistic?
-
-```sh
-nietslov run cyclic-positions --output positions
-```
-
-No external dependencies. Compare labeled arc gaps, nonnegative
-walks, area sequences, bracelet orbits and cyclic scores. Independent
-controls enumerate complete step strings, extend the area sequences,
-mark all images of each bracelet and evaluate local scores directly.
-
-All 30 new answers agreed with their controls and replayed, up from
-zero. Zero work produced no proofs. Across seven runs of 300 release
-JSONL requests median statement time rose from 14.6 to 109.3 ms
-including proofs. Compiled requests took 95.2 and 101.2 ms with
-identical replies.
-
-## Can a generated family reuse an existing finite search?
+The [input files](declarations/) contain 1,043 mathematical controls. The
+file name gives the installed study name. For example, run the following
+from outside the checkout.
 
 ```sh
-nietslov run finite-families --output families
-```
-
-No external dependencies. Twelve questions compare statement intake with
-independent controls. Enumerate subsets and triples, compare commuting
-permutations directly, and explore graphs by walking edges. For repeated
-labels enumerate physical draws or weight subsets of positions by the
-number of ways to fill them. On the small board, a straight tromino
-leaves a straight row which the bent piece cannot fill.
-
-The previous release answered 0/12 from the statements. All 12 now agree
-with the controls and replay natively. Zero work gives no proofs.
-Over nine alternating release batches of 120 JSONL requests, median
-statement time rose from 7.44 to 30.08 ms including search. Submitting
-the same compiled problems took 25.04 and 25.24 ms respectively and
-produced byte-identical replies.
-
-For long frequency sums, a chain of running totals let the engine merge
-equivalent partial samples. Independent blocks left more live counts
-and exhausted the table budget on cases the chain could complete.
-Repeated references to the same family and label share their definition.
-
-## Which finite observations determine a conditional statistic?
-
-```sh
-nietslov run conditional-samples --output observations
-```
-
-No external dependencies. Across six parameter settings compare a
-weighted vote, a latent gain, die pairings, a sum over coprime pairs,
-spin interactions and directed currents. The controls enumerate the
-choices, test each deletion directly and build Pascal's triangle
-independently of the engine.
-
-The previous reader answered 0/36 and the new one answered 36/36.
-Every answer agreed and replayed. Zero work produced no proofs.
-Over seven batches of 360 release JSONL requests, median statement
-time increased from 22.4 to 890.3 ms including discovery and proof.
-Identical compiled requests took 1,229.6 and 898.8 ms with identical
-replies. Timings varied under concurrent workloads and do not establish
-a speedup.
-
-## Which indexed sums admit certified extrema?
-
-```sh
-nietslov run indexed-sums --output extrema
-```
-
-No external dependencies. Vary family size from six to eleven.
-Controls use the edge optimum on a cycle, the two-level minimum for
-fourth powers of pair differences, Shapiro's inequality in this range,
-the unit circle hexagon and the uniform three by three matrix.
-
-The previous statement reader answered 0/30. The new reader answered
-24/30 with native replay and no proofs at zero work. Cycle products
-and fourth powers for sizes nine through eleven were represented
-correctly but had no certified bound, even with 100 billion work.
-They remain in the output as `larger_sums`.
-
-Across seven runs of the 24 successful controls repeated ten times
-in release mode, median statement time rose from 8.0 to 103.8 ms
-including proofs. The same compiled requests took 86.1 and 86.6 ms
-with identical replies.
-
-## Can binary tables express relations, compositions and synchronous updates?
-
-```sh
-nietslov run finite-transitions --output transitions
-```
-
-No external dependencies. Enumerate all binary relations and all
-operation tables on two and three labels. Compare every comparable
-pair of words for monotonicity and permute the words after a fixed
-start to count closed walks that visit each word once. For two return
-times, update every five-bit pattern by cyclic shift and exclusive OR.
-
-All ten independently computed counts matched the installed manifest
-results and passed native replay. Direct discovery from the statements
-answered none. Across nine alternating release pairs, 100 statements
-took a median 14.79 ms before and 111.46 ms with inference and proof
-generation. The 100 compiled requests took 111.14 and 109.68 ms,
-respectively, with byte-identical replies.
-
-## Which local curve observations and orbit conditions suffice?
-
-```sh
+nietslov run declared-scalars --output scalars
+nietslov run indexed-sums --output sums
 nietslov run polynomial-curves --output curves
 ```
 
-No external dependencies. Across six scales, compare exact two-cycles
-of reflections, polynomial crossings, circle tangents and coefficients
-of a simple eigenvalue. Controls use the two parameters of the crossing,
-perpendicular radii and the quadratic formula for a two by two matrix.
-
-The previous statement reader answered 0/24. All 24 new answers agreed
-with their controls and replayed. Zero work produced no proofs. Across
-seven runs of 240 release JSONL requests, median statement time rose
-from 7.5 to 107.4 ms including proofs. Identical compiled inputs took
-63.0 and 64.0 ms with identical replies.
-
-Six further controls ask for the largest squared separation of a
-two-cycle of w²−k. The two distinct points have sum −1 and product
-1−k, so their squared separation is 4k−3. The reader recovered the
-orbits but the engine certified none of these bounds at default work.
-These failures remain separate in the experiment output.
-
-## What do matrix relations and rank conditions determine?
-
-```sh
-nietslov run matrix-relations --output relations
-```
-
-No external dependencies. Across six scales, test a rectangular array
-with vanishing minors, approximation by a product of two matrices, a
-trace with two possible values, a noncommuting matrix relation and a
-commutative multiplication table. Independent controls use proportional
-rows, discarded singular values, the two diagonal choices, conjugacy
-and the action on an ideal and its quotient.
-
-The previous statement reader answered 0/30. All 30 new answers agreed
-with the controls and replayed. Zero work produced no proofs. Across
-seven release runs of 300 JSONL requests the median increased from 21.8
-to 98.1 ms including proofs. Identical compiled requests took 84.4 and
-80.7 ms with identical replies.
-
-## Which labeled choices satisfy the same incidence constraints?
-
-```sh
-nietslov run incidence-rows --output choices
-```
-
-No external dependencies. A choice contributes once to each row that
-contains it. Compare counts on two-row boards to the recurrence obtained
-by filling the first column. Enumerate all game outcomes for two league
-sizes, all permutations of nine labels for common line sums, all signed
-three-by-three arrays for prefix bounds and all binary ones for the
-largest support with restricted intersections.
-
-A chain of equalities proves a common sum when the graph on the sums is
-connected. Permuting terms within a sum preserves its vertex. Each draw
-position can occur only once per sum. Disconnected components cannot
-justify one common value.
-
-Direct discovery from the statements answered none. All ten inferred
-answers agreed with independent controls and passed native replay. In
-nine alternating release pairs, 100 statements took a median 6.14 ms
-before and 13.72 ms after, including proof generation. The 80 compiled
-requests already supported by both releases took 9.68 and 10.17 ms,
-respectively, with identical replies.
-
-## What can integrals and coefficient observations determine?
-
-```sh
-nietslov run polynomial-observations --output observations
-```
-
-No external dependencies. At six different scales, check definite
-integrals, coefficient cancellation, the bending energy of a clamped
-spline, velocity bounds from a sum of squares, weighted derivative
-energy and approximation error. Independent values come from direct
-integration, interpolation, Bernstein's inequality on unit projections
-and orthogonality of Legendre polynomials.
-
-The previous statement reader answered 0/36. All 36 inferred answers
-matched and replayed. Zero work produced no proofs. On identical
-compiled inputs 30 replies were unchanged. The other six previously
-stopped without a bound when a cross product carried a factor of two.
-Both releases gave the same answers as the new proofs on expanding
-those products into the two orders.
-
-Across seven release runs of 360 JSONL requests, median statement time
-increased from 8.8 to 197.2 ms including discovery and proof construction.
-Compiled requests increased from 91.9 to 112.9 ms with six more proofs.
-
-## What can coordinate measurements and fixed endpoints determine?
-
-```sh
-nietslov run linear-measurements --output signals
-```
-
-No external dependencies. Across six scales, check signed vector
-combinations, a determinant, a squared loading norm, the two squared
-entries consistent with lag products, spring energy and the largest
-second difference. Independent controls use given coordinates, the
-symmetric sums of two squared terms and equal first differences.
-
-The previous statement reader answered 0/36. All 36 inferred answers
-agreed with their controls and replayed. Zero work produced no proofs.
-Across seven release runs of 360 JSONL requests, median statement time
-increased from 19.6 to 318.8 ms including proofs. Identical compiled
-requests took 313.3 and 292.8 ms and gave identical responses.
-Timings overlapped other tests.
-
-The separate endpoint study uses the last lag of four coefficients.
-Only the two endpoint coefficients contribute. Their product in
-absolute value is at most half the total sum of squares. Two of six
-cases closed at default work. Four exhausted it. All six agreed with
-that bound and replayed with ten million work units.
-
-## Which finite decisions attain the optimum?
-
-```sh
-nietslov run assignment-tables --output choices
-```
-
-No external dependencies. For sizes three through six, enumerate all
-two-agent allocations, individual depot locations, permitted schedules
-and directed tours. For real transport the cheapest routes into each
-destination simultaneously exhaust both supplies. Their prices give a
-lower bound and the corresponding shipments attain it.
-
-A schedule pays each job's own weighted duration, plus the duration of
-every earlier job times the later weight. A tournament with no directed
-triangle orders the jobs. In a tour, one incoming and one outgoing arc
-at every vertex give a cycle cover. An exit from every nonempty proper
-subset forces a single cycle. Follow tight transitions back through the
-optimal path table to recover its arcs, then check every original row.
-
-All 20 answers passed native replay at default work. Direct discovery
-from the same words answered none. In nine alternating release pairs of
-200 requests, median statement time rose from 13.43 ms to 213.54 ms
-including proofs. Compiled value requests took 194.10 ms before and
-165.71 ms after, with byte-identical replies. These are local timings
-under concurrent load.
-
-## What can moments and partial independence determine?
-
-```sh
-nietslov run finite-moments --output moments
-```
-
-No external dependencies. Across six scales, generate two-atom measures,
-Bernoulli collision probabilities, bounded fourth moments, pooled
-components and mixtures. Check each observation against independent
-distributions. Also compare minimum and maximum probabilities of every
-count from two through five pairwise independent fair bits against an
-unrestricted law on all bit strings.
-
-All 36 count extrema agreed. The full laws used 372,566 work units
-combined and the count laws used 51,156. Choosing sites uniformly
-conditional on each count reconstructed the objectives and all four
-two-bit cell probabilities on the 36 witnesses. The unrestricted laws
-are controls only. All 66 inferred answers replayed, up from zero.
-Zero work returned no proofs.
-
-Across seven release runs of 660 JSONL requests, median statement time
-rose from 16.9 ms to 1,373.7 ms including solving and proof construction.
-On identical compiled inputs the medians were 1,255.5 and 1,182.8 ms
-with identical replies. Runs overlapped other work.
-
-In a separate Lean check on the first three binary mixture controls,
-the previous exporter reached its algebra limit on two examples, once
-during elimination and once after splitting on the two roots. Using
-the same Lean ring step allowance as other polynomial identities verified
-all three generated theorems. The engine's work budget is unchanged.
-
-## What do metric data determine about a figure?
-
-```sh
-nietslov run metric-data --output figures
-```
-
-No external dependencies. Scale a right triangle, equal-area box
-constraints, two points on a tangent circle, two disks, a rectangle
-and a pair of triangle centers. Independent controls use side sums,
-AM-GM, reflection, diameters and diagonal or edge midpoints.
-
-All 42 responses agreed with their controls and replayed natively.
-No proof was produced at zero work. The previous statement reader
-answered none. Across seven release runs of 420 JSONL requests, median
-statement time rose from 11.2 to 74.0 ms including solving and proof
-construction. Identical compiled inputs returned identical evidence.
-Their median time increased from 58.4 to 62.6 ms during concurrent work.
-
-## Which assignments obey the local constraints on a labeled graph?
-
-```sh
-nietslov run neighbor-statistics --output neighbors
-```
-
-No external dependencies. Enumerate the subsets of two rows with one
-to four columns using bit masks. Count the empty set and check both
-directions of adjacency before averaging the number of occupied sites.
-On a cycle of four vertices enumerate all assignments of three to five
-colors. Check endpoint inequalities and even totals before counting an
-inclusive union of color equalities.
-
-The previous reader answered none. All seven answers matched the two
-independent enumerations and passed native replay. Across 36 alternating
-release measurements of 70 requests each, median statement time including
-proof generation rose from 9.85 ms to 36.76 ms. The same compiled problems
-took 34.52 ms before and 33.76 ms after, with byte-identical replies.
-
-## Can polynomial observations retain their pairing through inference?
-
-```sh
-nietslov run observation-tables --output tables
-```
-
-No external dependencies. For seven scales, compare the uniform error
-of a line, a weighted regression, two simultaneous observations and the
-second iterate of a quadratic. Midpoint symmetry bounds the uniform
-error. Weighted residuals are orthogonal to the two affine basis terms.
-In the remaining controls use linear extrapolation and evaluate a known
-quartic directly.
-
-The previous statement reader answered 0/28. All 28 new answers agreed
-with the controls and replayed natively. Zero work produced no proofs.
-In seven release runs of 280 JSONL requests, median statement time
-increased from 7.0 ms to 87.8 ms including proof construction. On
-identical compiled inputs the medians were 87.4 and 81.1 ms, with
-identical responses. The timings include concurrent work.
-
-## Which integer relations determine a count or extremum?
-
-```sh
-nietslov run integer-relations --output integers
-```
-
-No external dependencies. Across seven sizes, check a square condition,
-a signed sphere, two shared boxes, determinant and trace filters and
-a payment with equal group counts. Also count distinct decompositions
-as an unordered pair of positive powers. Independent controls enumerate
-the relevant entries or use triangle counts.
-
-Direct text and the preceding manifest reader each answered 0/44. All
-44 new statement results matched their controls and replayed natively.
-No request yielded a certificate at zero work. With seven fresh release
-JSONL processes per mode, each repeating all 44 inputs ten times, median
-statement time rose from 18.4 to 742.1 ms including proofs.
-
-On identical compiled inputs, the preceding engine answered 39/44. The
-five remaining lower endpoints did not have a witness. Tightening integer
-bounds to respect square values recovered all five, with the original 39
-responses unchanged. The median for 440 compiled requests was 818.6 ms
-before and 777.4 ms after. Runs overlapped other work, so the timing
-difference does not establish a speedup.
-
-## Can one sampling law govern both the condition and the observation?
-
-```sh
-nietslov run named-samples --output selections
-```
-
-No external dependencies. For populations of four to six, enumerate
-pairs and triples of distinct labels directly. Compare a conditional
-squared difference on a draw, the count of subsets avoiding an arithmetic
-progression and the disjointness of two independent subsets conditioned
-on equal medians. For two-person panels, comparing totals is an
-independent test for equality of the medians.
-
-All nine answers matched enumeration and passed native replay. The
-previous reader answered none. Over nine alternating release runs of
-90 requests, median statement time including proof generation went
-from 5.29 ms to 12.56 ms. The same compiled requests took 10.27 ms
-and 10.11 ms and returned byte-identical replies.
-
-## Which observations follow from the whole sequence?
-
-```sh
-nietslov run indexed-statistics --output statistics
-```
-
-No external dependencies. For seven starting values or periods, compare
-means, sample variance and sums of squares centered at the median with
-the closed moments of an arithmetic progression. The boundary conditions
-specify both ends of a progression. One complete residue cycle has mean
-equal to half its largest entry.
-
-Direct text and the preceding manifest reader each answered 0/35.
-All 35 statement results matched their controls and replayed natively.
-No request yielded a certificate at zero work. With seven fresh release
-JSONL processes per mode, each repeating all 35 questions ten times,
-median statement time rose from 8.8 to 38.9 ms including proofs.
-Identical compiled requests took 32.2 and 32.0 ms with equal evidence.
-An early reading dropped a square on a median and produced an incorrect
-answer. The corrected translation retains the exponent and is checked
-with nonunit medians. Conflicting lengths and denominators stay open.
-
-## Which coefficients follow from the equations at zero?
-
-```sh
-nietslov run coefficient-statements --output series
-```
-
-No external dependencies. Compare seven degrees of five series against
-independent geometric, exponential, harmonic, coupled and rational
-coefficients. The engine receives the original equations, initial data
-and requested coefficient. The controls remain outside the compiler.
-
-Direct text and the preceding manifest reader each answered 0/35.
-All 35 statement results matched their controls and replayed natively.
-No request yielded a certificate at zero work. In seven fresh release
-JSONL processes per mode, each repeating all 35 questions ten times,
-median statement time rose from 8.4 to 23.5 ms including the new proofs.
-Identical compiled requests took 15.5 and 17.0 ms with equal evidence.
-An undetermined current term or a singular denominator remains unsupported.
-
-## Can weighted networks share one indexed representation?
-
-```sh
-nietslov run network-statements --output networks
-```
-
-No external dependencies. For seven choices of a weight, compare series
-conductances, a two-arc cut, absorption probabilities, discounted payouts
-and independent stationary samples. Compute controls by adding series
-resistances, taking the smaller capacity, counting one-step odds and
-multiplying the two stationary masses in each order. Only the statements
-reach the engine.
-
-Direct text and the preceding manifest reader each answered 0/35.
-Statement manifests answered all 35 with native replay and none with
-zero work. Median release time for 350 statement requests rose from 8.3
-to 32.7 ms including proofs across seven fresh JSONL processes. Identical
-compiled controls took 23.8 and 23.1 ms respectively with unchanged
-evidence. The measurements include startup under concurrent load. Missing
-boundary paths and invalid transition weights stay unsupported.
-
-## Do the endpoints of a finite sample touch?
-
-```sh
-nietslov run binary-words --output words
-```
-
-No external dependencies. Count strings with no consecutive zeros
-and find the conditional mean number of changes. For lengths four
-through six, compare a line with a labeled circle. The independent
-control enumerates assignments and appends the first bit only for
-circles. The reader expresses the same observations with indexed sums.
-
-The prior reader answered 0/12. All 12 answers matched enumeration
-and passed native replay. Separate Lean checks on the compiled problems
-passed for all 12. In nine alternating release runs of 120 requests,
-median statement time went from 6.33 ms to 23.42 ms including discovery.
-The identical compiled problems took 19.48 ms and 19.77 ms, with
-byte-identical replies.
-
-## Do arithmetic questions preserve endpoints and alternatives?
-
-```sh
-nietslov run arithmetic-statements --output arithmetic
-```
-
-No external dependencies. For seven choices of a divisor, enumerate
-short intervals directly. Compare an exclusive divisibility count,
-overlapping alternatives, a square congruence with a noncanonical
-representative, a least multiple and two small power evaluations.
-The controls never choose the period or the order of the search.
-
-Direct text and the preceding manifest reader each answered 0/42.
-All 42 statement answers matched the direct controls and replayed
-natively. None returned a certificate with zero work. In seven fresh
-release JSONL processes per mode, each repeating all 42 inputs ten
-times, median statement time rose from 14.9 to 23.7 ms including new
-proofs. Identical compiled requests took 19.8 and 18.8 ms respectively
-with unchanged evidence. Ambiguous alternatives stay open.
-
-## Do coordinate observations preserve every possible value?
-
-```sh
-nietslov run coordinate-statements --output geometry
-```
-
-No external dependencies. Across seven scales, check a perpendicular
-bisector, a pair of reflected points, a translated circle and both
-ordinary and oriented circumcircles. The independent controls use reflection,
-axis intercepts and the length of the objective gradient. The oriented
-case must retain both signs.
-
-Direct text and the preceding manifest reader each answered 0/35.
-Statement manifests answered all 35 with native replay and none with
-zero work. For seven fresh release JSONL processes per mode, each repeating
-all 35 questions ten times, median statement time rose from 22.0 to
-73.2 ms including proofs. Identical compiled requests took 71.0 and
-75.3 ms with unchanged evidence. The latter timings varied from 54.3 to
-307.7 ms under concurrent load. Incomplete distance lists, negative
-ordinary distances and dimension mismatches stay unsupported.
-
-## Can ordered lines express and count finite arrays?
-
-```sh
-nietslov run ordered-lines --output arrays
-```
-
-No external dependencies. A separate enumerator visits every assignment
-of two or three symbols to rectangular arrays of sizes 2 by 3, 3 by 2
-and 3 by 3. It tests weak increase across each row and either strict or
-weak decrease down each column. Direct search solved 0/12. Statement
-manifests solved 12/12 with native replay, including empty families.
-Separate Lean replay checked eight. The four nine-cell counts use
-factored search, which has no Lean exporter.
-
-Comparing neighbors suffices by transitivity. For two increasing
-rows, an upper entry lies between its two lower neighbors exactly when
-the alternating lower and upper entries form a nondecreasing line.
-A finite count with only comparisons can use the same expression graph
-as a sum once the small reader runs out of coordinates. The count still
-pays for the enumeration or the reachable states. Insufficient work
-does not establish an empty family.
-
-## Can a group of entries determine an observation?
-
-```sh
-nietslov run aggregate-statements --output groups
-```
-
-No external dependencies. For six choices of scale, use both orders of
-a known pair to check power sums, pairwise differences and a rational
-image. Count ordered triples by enumerating their first two entries.
-Coordinate axes attain the requested sphere and frame maxima, while the
-origin attains each plane minimum. The controls supply no solver inputs
-beyond the statements.
-
-The preceding reader and direct text each answered 0/42. Statement
-manifests returned all 42 expected answers with native replay, and none
-at zero work. In seven fresh release JSONL processes per mode, each
-repeating the 42 questions ten times, median statement time rose from
-9.2 to 69.3 ms including inference and proofs. The same compiled requests
-took 60.9 and 60.6 ms respectively with identical evidence. Unsupported
-domains, mismatched counts and missing rational witnesses remain explicit
-limits of this approach.
-
-## Can a polynomial identity supply its own degree bound?
-
-```sh
-nietslov run identity-statements --output identities
-```
-
-No external dependencies. Vary a shift and two coefficients of a hidden
-quadratic. Compare its independently evaluated observations with questions
-giving only a forward difference, centered second difference or mixed
-derivative and shift. In twelve cases a free constant cancels from the
-requested difference. The engine gets no degree or coefficients of the
-unknown polynomial. The existing operator solver infers a bound, checks
-consistency and proves which observations are fixed.
-
-Direct text and the preceding manifest reader each answered 0/48.
-All 48 inferred answers matched the controls, replayed natively and
-remained unanswered with zero work. In seven fresh release JSONL processes
-per mode, each repeating all 48 inputs ten times, median statement time
-rose from 17.1 to 46.4 ms including proofs. Precompiled operator requests
-took 37.6 and 33.4 ms respectively. All their answers, witnesses and proofs
-were unchanged. These timings include startup and vary under concurrent load.
-
-## Do repeated labels preserve conditional probabilities?
-
-```sh
-nietslov run labelled-samples --output labels
-```
-
-No external dependencies. Across five populations the experiment draws
-ordered pairs with and without replacement and chooses unordered triples
-of tickets. A separate loop enumerates physical positions, filters observations
-and checks the resulting probabilities and conditional means. Direct search
-returned 0/15. Statement manifests solved 15/15 with native replay.
-
-For a finite sample with labels `x(i)`, the product of `x(i) - a` is zero
-exactly when at least one label equals `a`. One equality per required label
-tests their joint presence. Conditioning restricts the sample before its
-probability is taken. Sorting the population by label permutes its positions
-and induces a bijection on subsets. Choosing positions in increasing order
-then gives the sorted labels while preserving every physical choice.
-
-## Can integer comparisons establish a finite domain?
-
-```sh
-nietslov run integer-domains --output bounds
-```
-
-No external dependencies. Across six intervals the experiment independently
-enumerates ordered triples, a constrained integer minimum and a conditional
-expectation on signed draws. It passes the same statements to direct search
-and through the manifest API. Direct search returned 0/18. The manifest
-returned 18/18 with native replay and no certificates at zero work.
-
-For integers, a strict comparison `x < y` implies `x + 1 <= y`.
-Each required comparison propagates lower bounds forward and upper bounds
-backward. A consistent system needs at most one simple path to justify
-each bound. All original comparisons remain in the compiled problem,
-and replay reconstructs the same ranges. A missing bound or inconsistent
-cycle supplies no exclusion proof. The identity `d | x` iff `d | |x|`
-for positive d also preserves both parity classes for signed samples.
-
-## Does a finite sample retain its probability law?
-
-```sh
-nietslov run finite-samples --output samples
-```
-
-No external dependencies. For five ranges, compare a subset count, a
-labeled assignment count, a conditional mean for independent dice and a
-probability for draws without replacement. An independent loop checks all
-ordered triples. It counts only increasing triples for subsets and excludes
-repeated values for draws without replacement.
-
-The direct reader returned 0/20. The statement manifests returned 20/20
-correct answers with native replay. Each case checks that a new clause
-prevents reuse of the original certificate and that a smaller work allowance
-leaves the search uncertified.
-
-## Can a matrix observation retain the order of its products?
-
-```sh
-nietslov run matrix-statements --output matrices
-```
-
-No external dependencies. Diagonal matrices give independent values
-for power traces, shifted determinants and products of two unknown
-matrices. Centered spectra, pairs of elementary matrices and rotations
-of two traceless blocks give the norm controls. Exhaustive signed
-cofactor expansion checks every binary matrix through order four.
-
-The installed predecessor solved 0/46 statements and 42/46 explicit
-models. Translating the statements alone recovered those 42. A small
-product had lost its factors, and three symmetric families missed the
-rational equality example. Trying the factored model and a rotated
-pair closed all four. An early small-model proof failed replay because
-the verifier re-expanded its factors. Replay now follows the spectral
-certificate into the factored reader. All 46 pass native verification
-and withhold certificates at zero budget. Larger powers and arbitrary
-matrix identities remain limited by expression size and search.
-
-On Apple silicon the median of seven fresh release JSONL sessions
-with ten passes over 46 statements rose from 8.2 ms for 460 unresolved
-requests at `52f5c85` to 284.5 ms including proof output. Translation
-without the new witness or retry took 305.3 ms. Direct models took
-294.3 ms before and 261.2 ms after. All previous answers matched.
-
-## Can a Euclidean question supply its own coordinates?
-
-```sh
-nietslov run vector-statements --output vectors
-```
-
-No external dependencies. In dimensions two through six, use independent
-sharp constructions. A regular simplex gives the diameter sum, squared
-separation, volume and reciprocal-distance controls. An orthonormal
-basis gives the Gram determinant and its two copies minimize the sum of
-squared inner products. Perpendicular unit vectors and normalized sums
-and differences give the signed product control.
-
-All 35 statements produced the expected result and passed native replay.
-No zero-budget request received a certificate. An initial version wrapped
-the entire sum, hiding its terms from the streaming reader. A positive
-auxiliary variable also missed a small separation problem. Leaving the
-outer sum visible and stating positivity as an inequality recovered both.
-
-On Apple silicon the median of seven fresh release JSONL sessions with
-ten passes over 35 statements rose from 12.1 ms at `b31c3de` for 350
-unresolved requests to 119.3 ms including proof output. Explicit models
-took 80.7 ms and gave the same 35 answers. Additional restrictions and
-unproved bounds can still yield unknown.
-
-## Can a question give a function directly?
-
-```sh
-nietslov run function-statements --output functions
-```
-
-No external dependencies. Thirty interpolation questions vary the
-abscissas, coefficients and requested evaluations. Ten inverse questions
-exercise nested squares and the two quadratic branches of an absolute
-value equation. Five sequences test the explicit two-term recurrence.
-Controls use the generating polynomial, exact real preimages and the
-sixth term as a linear combination of the initial pair. A square inner
-offset gives rational squared preimages. The first control incorrectly
-expected the nested radical form in this case. The corrected control
-computes the reduced squares directly.
-
-All 45 statements produced the expected result with native replay,
-up from 0 at `73d47c2`. The available direct mathematical requests
-already gave 45/45. A further eight equation tables check recovery of
-successive odd sums against the square of the index.
-
-On Apple silicon, median of seven fresh release JSONL sessions with
-ten passes over 45 questions, the earlier statement path took 11.2 ms
-for unresolved requests. Explicit models took 47.7 ms. The new statement
-path took 52.9 ms including inference, solving and proof output.
-
-## Can a question supply its own declaration?
-
-```sh
-nietslov run inferred-declarations --output readings
-```
-
-No external dependencies. Four families vary an integer from 3 to 8.
-They test a symmetric expression, constrained minimization, ordered
-integer pairs and a quotient identity. The controls use the elementary
-identities for squares of sums and direct counting of the free integer.
-The general reader answered 0/24. Statement-only manifests recovered
-24/24 with native replay and no certificates at zero budget. Each
-inferred declaration is included for inspection.
-
-Release JSONL, median of seven fresh sessions of 12 passes over the 24
-unchanged statements on Apple silicon. Against `ab403a8`, manifest wall
-time rose from 6.6 ms for 288 unresolved requests to 32.3 ms including
-the solutions and proof output. Direct text requests took 5.9 and 6.0 ms.
-The additional work is in reading and solving. Coverage outside this
-grammar remains open.
-
-## What does a declaration buy over a verbatim request?
-
-```sh
-nietslov run problem-manifests --output strings
-```
-
-No external dependencies. Twelve questions count binary strings of lengths
-3 through 8 with a forbidden separation of one or two. The experiment
-compares untouched prose, an indexed declaration and explicit coordinates.
-Enumeration of bit masks supplies an independent control after discovery.
-
-Prose yielded 0/12. Both mathematical forms returned 12/12 correct counts,
-with identical search work and successful native replay. A budget one unit
-short gave no certificate in all 12 cases. This gain measures what the
-declaration can express. The prose reader is unchanged.
-
-Release comparison with `6360a0a` on Apple silicon, median of seven fresh
-JSONL sessions per form, 100 passes over the 12 cases per session including
-startup and output. Prose went from 8.9 to 9.5 ms, explicit coordinates
-from 115.2 to 115.4 ms. Declarations including input and compiled evidence
-took 138.8 ms (20% more than the previous explicit form). The old release
-had no declaration interface. All 3,663 separate regression responses
-remained byte-identical.
+The [shared runner](declarations.rs) sends only the declaration to
+discovery at the specified or default budget. It compares an answer to
+the independent expected value afterwards, replays the proof against the
+same input and checks the zero-budget stop. Twelve controls in indexed
+sums and polynomial curves allow an unknown result. A wrong answer fails
+even on those controls. Integer simplices and finite moments keep their
+additional independent checks.
+
+These fixtures retain the mathematics and controls from the
+[earlier experiments](https://github.com/Arithmology/Nietslov/tree/78a843bcba9e8cf79a52507853cb0e1bdc10d530/experiments).
+Use that revision to reproduce the former wording studies. The caller
+now supplies every declaration. Only compilation, mathematical discovery
+and replay are measured here.
 
 ## Which weighted points fit on a sphere?
 
@@ -2219,28 +1501,6 @@ strict excludes that point. Of 96 generated cases, 36 have an answer and
 60 do not. The study checks all 96 and measures search separately from
 verification.
 
-## Which quantities does the question leave implicit?
-
-Run `nietslov run implicit-quantities --output implicit` with Lean
-4.37.1 on PATH. The [study](implicit_quantities.rs) supplies only
-original questions to the public engine. It checks each result against
-an independent expectation, replays the recovered statement when
-available, and checks each fixed certificate natively and in Lean.
-
-The fixed cases cover observation in both directions. The geometric
-mean can determine a product, or the product can determine a geometric
-mean. In a separate pair of cases the average of two squares fixes
-one square while leaving its signed base open. A quotient must be
-defined on every feasible assignment.
-
-On the same twenty questions, the preceding release at `345eb5a`
-answered one. The new engine preserves it and answers eleven more.
-Eight requests stay open for missing information, inconsistent premises,
-unsupported qualifications, ambiguous answers or a zero denominator.
-For 33 independently generated pairs the study checks four observations
-per pair against direct arithmetic. The reported search time excludes
-verification. Recheck a single proof with `(cd implicit && lean Proof0.lean)`.
-
 ## Can several possible values force one answer?
 
 Run `nietslov run composed-observations --output composed` with Lean
@@ -2366,31 +1626,6 @@ rose from 946 to 957 µs. All responses on that batch were byte-identical.
 These measurements exclude Lean. The shared degree check now reports
 `polynomial degree or coefficient limit` for the degree-17 sum. It still
 withholds the answer.
-
-## Does a change of wording preserve the requested quantity?
-
-Run `nietslov run question-roles --output roles` with Lean 4.37.1 on
-PATH. The [study](question_roles.rs) resubmits each successful
-interpretation as a separate request and checks that its entire answer
-matches. Run `(cd roles && lean Proof2.lean)` to check the given sum
-and requested observation. The proof covers the mathematics after
-translation.
-
-For each of 81 pairs of integers the study generates four requests.
-The sum and difference together determine the product. Removing the
-difference leaves the product free but still fixes the square of the
-sum. The fourth request describes one unknown without naming it. All
-324 results agreed, including 81 refusals to assert a unique product.
-
-On 30 separate questions the previous release answered none. This
-version answered 22. All 22 interpretations replayed and Lean checked
-each conclusion. The eight abstentions include ambiguous scope,
-unresolved pronouns, a zero base, a mismatched variable and a required
-method. Across seven alternating samples of 100 batches, the median
-time per 30 questions through the release `agent --jsonl` interface rose
-from 243 to 1,335 µs. On the separate 30 requests from `exact-scalars`
-the median rose from 654 to 691 µs with byte-identical responses.
-Measurements exclude Lean.
 
 ## Can an exact value feed different representations?
 
@@ -3227,26 +2462,6 @@ The timing sample measures discovery alone. The result measures
 formal statement handling. No prose interpretation is supplied by the
 experiment.
 
-## Can one reading preserve each premise and the requested observation?
-
-Run `nietslov run statement-recovery --output reading` with Lean 4.37.1
-on PATH. [The study](statement_recovery.rs) sends 40 original statements
-to `goal::discover`. It changes quantifiers, domains, word order, the
-referent of a group and the operation being requested. It withholds
-the expected result until after discovery. Every answer must reproduce
-from the concatenated model statements at the original work budget
-and verify natively and in Lean from the original question.
-
-The preceding release answered none of the 40. The new reader recovers
-30 models. Twenty-four give the expected value. Six leave the observation
-unresolved or lack a valid witness. Ten inputs yield no model, including
-an ambiguous thousands separator and a pronoun with competing antecedents.
-The 216 generated checks vary the given numbers and the questions,
-including changes that must cause refusal. They run native verification.
-The study records seven timings of five passes through the 40 controls,
-excluding proof replay. These are designed controls. They do not measure
-coverage of unrestricted English.
-
 ## Which attributes do the observations determine?
 
 `nietslov run definition-closure --output definitions` with Lean 4.37.1
@@ -3327,194 +2542,23 @@ a general solve rate or accuracy on English questions.
 
 ## Which measurements determine the requested quantity?
 
-Run `nietslov run measured-objects --output measurements` with Lean
-4.37.1 on PATH. The [80 controls](measured_objects.rs) include direct
-questions, unit conversions, shared observations, locally defined types
-and sign restrictions. Each accepted result must match both its exact
-value and its unit. The study also requires the original request in the
-certificate and checks the certificate natively and in Lean.
+```sh
+nietslov run measured-objects --output measurements
+```
 
-On the same requests, the preceding engine answered only the local type
-control. This revision gives 56 checked values and abstains on all 24
-negative or unresolved cases. These include requests that mix dimensions
-and ones where the engine cannot prove a unique value. In the earlier
-definition experiment, the previously unresolved pair of nested squares
-now has a proof. These controls measure the specific mechanisms above.
-They do not estimate coverage on unseen questions.
+The [measurement study](measured_objects.rs) compares the declared
+observations with the requested quantities and checks their evidence.
 
 ## Do equivalent requests preserve operands, domains and answers?
 
-Run `nietslov run equivalence --output equivalents` with Lean 4.37.1.
-The [study](equivalence.rs) sends each question to the typed Rust API
-and the shared request API. It checks exact values against arithmetic
-or enumeration, replays translations, verifies every certificate natively
-and checks its proof in Lean. The case records include the request, control,
-translation, work, reason and certificate. A null control requires abstention.
-
-For each i from 1 through 20, use 1000+i and 2000+2i for sums, products
-and averages, with and without thousands separators. Compare four expressions
-of a positive square root, two expressions of a square's perimeter and four
-ways of asking for i·r·s+i when r+s=1 over the naturals. Nine more cases
-cover prose, explicit lists, signed and fractional scales and insufficient
-or inconsistent conditions.
-
-| Same requests | Correct answers | Incorrect answers | Abstentions |
-| --- | ---: | ---: | ---: |
-| 427b5ff | 141 | 60 | 128 |
-| 0bf4eb3 | 223 | 60 | 46 |
-| 0.2.1 | 264 | 0 | 65 |
-
-The intervening bounds change in 0bf4eb3 resolves 80 root and perimeter
-observations and two scaled observations. Against that baseline, 0.2.1
-adds 40 natural models and one prose answer. All 60 ambiguous requests
-now stop before construction. Five inconsistent or underdetermined models
-still require abstention. These controls measure the specified equivalences
-only.
-
-Both installed distributions produced identical CLI and agent responses
-on all 329 requests. To repeat the timing comparison, pass the first 320
-`cases[].problem` strings from `result.json` to `goal::discover` at the
-default budget. In release mode on Apple Silicon with Rust 1.100.0,
-alternate the builds for five runs each, 50 sweeps per process. Median
-CPU time per sweep rose from 18.17 to 18.68 ms. This includes parsing
-and discovery and excludes replay and Lean.
-
-| Group | 0bf4eb3 (ms) | 0.2.1 (ms) |
-| --- | ---: | ---: |
-| 60 ambiguous requests | 0.487 | 0.015 |
-| 60 plain lists | 0.358 | 0.374 |
-| 80 model and domain controls | 6.144 | 6.248 |
-| 80 equivalent roots and perimeters | 9.295 | 9.107 |
-| 40 newly resolved natural models | 1.122 | 2.305 |
-
-The plain lists and model and domain controls kept the same work counts.
-Using the normalized coordinate directly reduced work on the 80 equivalent
-roots and perimeters from 12,848 to 7,608 units. The additional cost comes
-from building and checking the integer index for the natural models.
-Group timings are separate measurements subject to scheduling noise.
-
-Trying the index before projection could spend the budget of an existing
-proof. For `Model natural x,y; x+y=1; x*y=0; find (x^2+y^2)/2` that order
-needed 137 units and failed at 132. Trying projection first retains the
-original 132-unit proof of 1/2. The index receives only the remaining budget.
-
-The installed `statement-recovery` study exposed a second budget difference
-on 4e0e8a1. With product 4 and sum 4, the square of the sum was proved
-in 189 units from prose. Its translated model needed 193 because it tried
-a quadratic extension before elimination exposed the rational point.
-Waiting for a leading power on every hidden coordinate restores replay in
-189 units. All 106 `quadratic-witnesses` controls retained identical replies
-and work counts. Using the same release timing method, median CPU time
-for those controls rose from 20.79 to 21.08 ms per sweep. The prose and
-its translation together took 0.194 ms, down from 0.202 ms.
-
-### Do inspection, discovery and replay retain the same question?
-
-The 0.2.2 run extends `equivalence` in place. The first 329 requests stay
-in order. The next 560 compare explicit real declarations on the 20
-nonsquares from 2 to 24, equivalent nonnegative integer domains, scalar
-targets, absolute values, decimal punctuation and four forms of each
-natural upper bound from 1 to 20. The controls use exact arithmetic and
-the two admissible assignments of x+y=1. The study also compares the
-zero-work reading and replays every interpretation, including abstentions.
-
-| Same 889 requests | Correct answers | Incorrect under intended reading | Abstentions |
-| --- | ---: | ---: | ---: |
-| 0.2.1 | 504 | 60 | 325 |
-| 0.2.2 | 684 | 0 | 205 |
-
-For the 60 shorthand decimals the intended operands are consecutive
-half-integers. The older reader interpreted them as four list entries.
-The new reader declines ambiguous prose and answers each decimal-point
-control. All 504 earlier correct answers remain. The 180 new answers
-comprise 40 real declarations, 40 equivalent domain constraints, 40
-finite scalar targets, 20 changes of verb and 40 integer extrema.
-
-The 205 abstentions include the original 65, the 60 shorthand decimals
-and four groups of 20. Three groups lack a fixed value or an admissible
-point. For the fourth, positive irrational inputs, the value is fixed
-but the quadratic witness method does not handle sign restrictions.
-These are limits of the method. The controls do not estimate accuracy
-on unrelated questions.
-
-Use the same timing method as above with seven alternating process pairs
-and five batches per process, repeating each group floor(3200 / group size)
-times per batch. These are median CPU milliseconds per sweep on Apple
-Silicon with Rust 1.100.0. Groups were timed separately.
-
-| Requests | 0.2.1 | 0.2.2 |
-| --- | ---: | ---: |
-| Original 329 | 23.44 | 23.27 |
-| Additional 560 | 24.03 | 30.41 |
-| 240 previously correct follow-up cases | 13.44 | 13.37 |
-| 180 newly answered cases | 5.55 | 11.54 |
-| 60 ambiguous decimals | 0.53 | 0.02 |
-| All 889 | 47.11 | 52.69 |
-
-The full sweep took 11.9% longer. Work increased from 5,876 to 9,678
-units on the 180 newly answered cases. The original 329 kept all 14,667
-work units and the 240 previously correct follow-up responses were
-identical. Ambiguous decimals now stop at zero work.
-
-#### Mixed-installation control
-
-This part uses the optional research environment. From outside the
-checkout, set `older` and `matching` to the Python interpreters for the
-two installations. Use fresh output paths. The old runner must fail
-before it creates evidence. The matching run must record the CLI revision.
-
 ```sh
-if NIETSLOV_PYTHON="$older" nietslov run interpretation --output mixed; then exit 1; fi
-test ! -e mixed
-NIETSLOV_PYTHON="$matching" nietslov run interpretation --output matched
-nietslov describe | "$matching" -c 'import json,sys; assert json.load(sys.stdin)["revision"] == open("matched/revision.txt").read().strip()'
+nietslov run equivalence --output equivalent
 ```
 
-With a 0.2.1 CLI the 0.2.0 interpreter ran the study and left only the
-CLI revision in the evidence. The 0.2.2 CLI rejected both 0.2.0 and
-0.2.1 interpreters before writing anything. The installed binding test
-also varies the version and revision independently.
-
-### Can the same evidence support the same answer after translation?
-
-Run `nietslov run equivalence --output equivalents` with Lean 4.37.1.
-Version 0.2.3 appends 200 requests to the 889 above. The study checks
-the result against an independent value and unit, inspects the request
-with zero work and compares the answer and unit on replay. The native
-and Lean verifiers check the original certificates.
-
-For each k from 3 to 10 the [experiment](equivalence.rs) uses four groups of controls.
-
-- With x+y = 2k and xy = k²−d, the pair is k ± √d. Compare the inferred
-  and explicit declarations for d = 4, 2 and −2. The sum of squares is
-  2(k²+d) when the roots are real. Inferred slots require a rational
-  witness even on replay.
-- Two cubes have the same numerical volume in different units. Two
-  journeys test explicit and inferred speed units.
-- The two roots of x² = k² have the same magnitude. Both nonnegative
-  integer pairs summing to one have the same gap. For a sum of two,
-  excluding (1,1) leaves a gap of two. Removing every feasible point
-  must prevent an answer.
-- Equivalent strict and scaled inequalities have the same integer
-  maximum. A negative endpoint checks the direction of rounding.
-
-| Same 1,089 requests | Correct | Incorrect | Abstentions | Changed answer or unit on replay |
-| --- | ---: | ---: | ---: | ---: |
-| 0.2.2 | 740 | 0 | 349 | 40 |
-| 0.2.3 | 844 | 0 | 245 | 0 |
-
-All 889 earlier replies were identical, including 37,235 units of work.
-The extra 104 answers cover 40 absolute values, 32 integer maxima and
-32 constrained gaps. Replay previously dropped 32 measurement units and
-turned eight abstentions into answers. Of the 40 new abstentions, 32 have
-no admissible assignment and eight require irrational witnesses in inferred
-slots. These targeted inputs do not estimate general accuracy.
-
-Using the alternating release timing method above, the median CPU time
-per sweep of the original 889 changed from 50.23 to 49.96 ms. The added
-200 took 12.08 and 17.99 ms as work increased from 10,200 to 16,676 units.
-The combined sweep rose from 65.49 to 69.95 ms (6.8%). Proof checking
-and serialization are excluded.
+The [equivalence study](equivalence.rs) checks formal inputs and their
+representations. See the recorded inputs and results in the output
+directory. Comparisons involving free prose belong to the historical
+release linked above.
 
 ### Can the solver use what it has already proved?
 
@@ -3898,42 +2942,6 @@ replay and tamper checks. The remaining controls exercise variation and
 objectives with extra terms. A partial bound never counts as an answer.
 The [API guide](../docs/api.md#composing-exact-searches-and-one-sided-deductions)
 gives the deductions and their verification requirements.
-
-## Can a real model use its power sums directly?
-
-```sh
-nietslov run model-moments --output moments
-```
-
-No external dependencies. Shift the poles of a sum of reciprocal
-squares across four known multisets, including repeated and negative
-entries. The independent control evaluates the original entries
-directly. The solver receives only their first four power sums.
-
-All 24 cases exhausted the default budget before the change. All now
-agree with direct evaluation and replay. At 100 billion units both
-versions solved all 24, and the new verifier replayed both sets of
-proofs. Total work fell from 1,210,287 to 828 units. Across five
-release runs of 24 JSONL requests, median high-budget time fell from
-850.2 to 18.3 ms for statements and from 856.4 to 16.0 ms for the
-compiled models. Default statement time fell from 271.8 to 17.5 ms.
-
-## Do YAML line breaks preserve mathematical inputs?
-
-```sh
-nietslov run manifest-spacing --output wrapping
-```
-
-No external dependencies. Compare 18 block scalars with their
-single-line controls. Use repeated spaces, newlines and indented
-continuations in questions with permutation inverses and polynomial
-subscripts. Compare the compiled mathematics before search.
-
-All 18 wrapped inputs now match their controls, up from zero. The
-single-line inputs retained identical replies. Across seven release
-batches of 180 zero-budget JSONL requests, median time for the blocks
-rose from 6.6 to 22.4 ms as they began compiling. The single-line
-controls took 21.6 and 21.1 ms.
 
 ## Can discovery and replay reuse independent work?
 

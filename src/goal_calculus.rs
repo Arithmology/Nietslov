@@ -73,16 +73,7 @@ pub(super) fn read(task: Goal, body: &str, defs: &[Definition]) -> Result<Option
     let mut s = bare;
     let mut goal = task;
     if task == Goal::Value {
-        if let Some(e) = s.strip_prefix("the derivative of ") {
-            goal = Goal::Derivative;
-            s = e;
-        } else if let Some(e) = s
-            .strip_prefix("an antiderivative of ")
-            .or_else(|| s.strip_prefix("the integral of "))
-        {
-            goal = Goal::Integral;
-            s = e;
-        } else if let Some(e) = s.strip_prefix(r"\frac{d}{d") {
+        if let Some(e) = s.strip_prefix(r"\frac{d}{d") {
             let (x, expr) = e.split_once('}').ok_or(SYNTAX)?;
             variable = Some(letter(x)?);
             grouped = true;

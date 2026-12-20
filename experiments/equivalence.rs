@@ -61,16 +61,9 @@ pub fn study() -> Result<Value> {
         for (op, value) in [
             ("sum", (a + b).to_string()),
             ("product", (a * b).to_string()),
-            (
-                "average",
-                Rational::new((a + b).into(), 2.into()).to_string(),
-            ),
+            ("mean", Rational::new((a + b).into(), 2.into()).to_string()),
         ] {
-            check(
-                &mut cases,
-                &format!("Find the {op} of {a} and {b}."),
-                Some(value),
-            )?;
+            check(&mut cases, &format!("Find {op}({a},{b})"), Some(value))?;
             check(
                 &mut cases,
                 &format!("Find the {op} of 1,{i:03} and 2,{:03}.", 2 * i),
@@ -109,10 +102,10 @@ pub fn study() -> Result<Value> {
     }
     for (problem, expected) in [
         (
-            "Two nonnegative integers have a sum of 1. Find their product.",
+            "Model natural u0,u1; sum((u0),(u1))=1; find product((u0),(u1))",
             Some("0"),
         ),
-        ("Find the sum of [1,000].", Some("1")),
+        ("Find sum(1,000)", Some("1")),
         ("Model positive x; x^2=9; find -2*x+1", Some("-5")),
         ("Model positive x; x^2=9; find x/2", Some("3/2")),
         ("Model natural r,s; r+s=1; r>0; s>0; find r*s", None),
@@ -139,7 +132,7 @@ fn follow_up(cases: &mut Vec<Value>) -> Result<()> {
         for problem in [
             format!("Model real x; x^2={d}; find x^4"),
             format!("Theory x:real; x^2={d}; find x^4"),
-            format!("Let x be a real number. If x^2={d}, find x^4."),
+            format!("Determine x^4 given x^2={d} over the reals"),
         ] {
             check(cases, &problem, Some((d * d).to_string()))?;
         }
@@ -173,10 +166,10 @@ fn follow_up(cases: &mut Vec<Value>) -> Result<()> {
             format!("Model natural x,y; x+y=1; find {gap}"),
             format!("Theory x,y:natural; x+y=1; find {gap}"),
             format!("Space x,y in 0..1; where x+y=1; find {gap}"),
-            format!("Find the absolute value of x given x^2={square}"),
-            format!("Determine the absolute value of x given x^2={square}"),
+            format!("Model real x; x^2={square}; find abs(x)"),
             format!("Determine abs(x) given x^2={square}"),
-            format!("What is the absolute value of x if x^2={square}?"),
+            format!("Theory x:real; x^2={square}; find abs(x)"),
+            format!("Model real x; x*x={square}; find abs(x)"),
         ] {
             check(cases, &problem, Some(i.to_string()))?;
         }
@@ -184,18 +177,14 @@ fn follow_up(cases: &mut Vec<Value>) -> Result<()> {
         let j = i + 1;
         for (op, value) in [
             ("sum", (2 * j).to_string()),
-            ("average", j.to_string()),
+            ("mean", j.to_string()),
             (
                 "product",
                 Rational::new(((2 * i + 1) * (2 * j + 1)).into(), 4.into()).to_string(),
             ),
         ] {
             check(cases, &format!("Find the {op} of {i},5 and {j},5."), None)?;
-            check(
-                cases,
-                &format!("Find the {op} of {i}.5 and {j}.5."),
-                Some(value),
-            )?;
+            check(cases, &format!("Find {op}({i}.5,{j}.5)"), Some(value))?;
         }
     }
     for i in 1..=20 {
@@ -215,8 +204,8 @@ fn follow_up(cases: &mut Vec<Value>) -> Result<()> {
     Ok(())
 }
 
-// The same numeric value can denote different quantities. An inferred
-// variable can also require a different witness from a declared real.
+// The same numeric value can denote different quantities. A rational
+// variable can require a different witness from a declared real.
 fn replay(cases: &mut Vec<Value>) -> Result<()> {
     for k in 3..=10 {
         let square = k * k;
@@ -227,7 +216,7 @@ fn replay(cases: &mut Vec<Value>) -> Result<()> {
             let value = (2 * (square + d)).to_string();
             check(
                 cases,
-                &format!("The product of x and y is {product}. If x+y={sum}, find x^2+y^2."),
+                &format!("Model rational x,y; x*y={product}; x+y={sum}; find x^2+y^2"),
                 (d == 4).then_some(value.clone()),
             )?;
             check(
@@ -240,7 +229,7 @@ fn replay(cases: &mut Vec<Value>) -> Result<()> {
             check_quantity(
                 cases,
                 &format!(
-                    "A cube has volume {} {u}³. Calculate its side in {u}.",
+                    "Measure A:Cube; A.volume={} {u}^3; find A.side in {u}",
                     k * k * k
                 ),
                 Some(k.to_string()),
@@ -263,7 +252,7 @@ fn replay(cases: &mut Vec<Value>) -> Result<()> {
         // Both signs give the same magnitude. Both nonnegative integer
         // pairs summing to one give a gap of one.
         for problem in [
-            format!("Let x be a real number. If x^2={square}, find the absolute value of x."),
+            format!("Model real x; x*x={square}; find abs(x)"),
             format!("Theory x:real; x^2={square}; find abs(x)"),
             format!("Model real x; x^2={square}; find abs(x)"),
             format!("Model integer x; x^2={square}; find abs(x)"),

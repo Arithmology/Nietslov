@@ -30,27 +30,6 @@ pub(in crate::goal) struct Matrix {
     entries: Vec<Vec<Expr>>,
 }
 
-pub(super) fn request(s: &str) -> Option<String> {
-    let (op, body) = if let Some(data) = s.strip_prefix("a basis for the null space of ") {
-        ("nullspace", data)
-    } else {
-        let (label, data) = s.split_once(" of ")?;
-        let op = match label {
-            "characteristic polynomial" => "charpoly",
-            "eigenvalues" => "eigenvalues",
-            "rank" => "rank",
-            "inverse" => "inverse",
-            "nullspace" | "null space" => "nullspace",
-            "trace" => "trace",
-            "determinant" => "det",
-            _ => return None,
-        };
-        (op, data)
-    };
-    let data = formula(body.strip_prefix("the matrix ").unwrap_or(body)).ok()?;
-    Some(format!("{op}({data})"))
-}
-
 pub(super) fn notation(s: &str) -> Result<String> {
     let (prefix, rest) = s.split_once(r"\begin{").ok_or(SYNTAX)?;
     let (style, rest) = rest.split_once('}').ok_or(SYNTAX)?;

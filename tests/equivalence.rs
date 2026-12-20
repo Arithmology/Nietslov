@@ -34,11 +34,8 @@ fn inspect_operands_before_spending_the_search_budget() {
             "2",
         ),
     ] {
-        assert_eq!(
-            discover(problem, 0).interpretation.as_deref(),
-            Some(reading)
-        );
-        let answer = discover(problem, DEFAULT_BUDGET).certificate.unwrap();
+        assert!(discover(problem, DEFAULT_BUDGET).certificate.is_none());
+        let answer = discover(reading, DEFAULT_BUDGET).certificate.unwrap();
         assert_eq!(
             answer.answer,
             discover(reading, DEFAULT_BUDGET)
@@ -110,12 +107,12 @@ fn natural_index_requires_a_bound_and_keeps_every_condition() {
 #[test]
 fn a_recovered_model_replays_with_the_original_budget() {
     let d = discover(
-        "The product of two numbers is 4 and their sum is 4. Find the square of their sum.",
+        "Model real u0,u1; product((u0),(u1))=4; sum((u0),(u1))=4; find (sum((u0),(u1)))^2",
         DEFAULT_BUDGET,
     );
     let c = d.certificate.unwrap();
     assert_eq!(json!(c.answer)["value"], "16");
-    let replay = discover(d.interpretation.as_deref().unwrap(), d.work);
+    let replay = discover(&c.problem, d.work);
     assert_eq!(replay.certificate.unwrap().answer, c.answer);
 
     // One fixed coordinate alone does not settle the others.
@@ -145,10 +142,10 @@ fn ambiguity_stops_at_explicit_operands() {
         assert!(d.interpretation.is_none() && d.certificate.is_none());
     }
     for (q, v) in [
-        ("Find the sum of 1.5 and 2.5.", "4"),
-        ("Find the sum of [1,5,2,5].", "13"),
+        ("Find sum(1.5,2.5)", "4"),
+        ("Find sum(1,5,2,5)", "13"),
         ("Compute sum(1,5)", "6"),
-        ("Let A=(2,3). Find the x-coordinate of A.", "2"),
+        ("Model point A=2,3; find A.x", "2"),
     ] {
         let c = discover(q, DEFAULT_BUDGET).certificate.unwrap();
         assert_eq!(json!(c.answer)["value"], v);
@@ -160,10 +157,10 @@ fn ambiguity_stops_at_explicit_operands() {
 fn inspect_and_replay_bind_the_same_domain() {
     for (q, v) in [
         ("Theory x:real; x^2=7; find x^4", "49"),
-        ("Let x be a real number. If x^2=7, find x^4.", "49"),
-        ("Let x be a number. If x^2=7, find x^4.", "49"),
-        ("Determine the absolute value of x given x^2=9", "3"),
-        ("Find the absolute value of x given x^2=9", "3"),
+        ("Model real x; x^2=7; find x^4", "49"),
+        ("Determine x^4 given x^2=7 over the reals", "49"),
+        ("Determine abs(x) given x^2=9", "3"),
+        ("Model real x; x^2=9; find abs(x)", "3"),
         ("Theory x,y:natural; x+y=1; find 3*abs(x-y)", "3"),
     ] {
         let d = discover(q, DEFAULT_BUDGET);
@@ -171,7 +168,7 @@ fn inspect_and_replay_bind_the_same_domain() {
         assert_eq!(preview.interpretation, d.interpretation);
         assert_eq!(preview.work, 0);
         assert_eq!(preview.reason.as_deref(), Some("budget exhausted"));
-        let target = discover(d.interpretation.as_deref().unwrap(), d.work);
+        let target = discover(d.interpretation.as_deref().unwrap_or(q), d.work);
         let c = d.certificate.unwrap();
         assert!(c.verify());
         assert_eq!(c.answer, target.certificate.unwrap().answer);
@@ -226,19 +223,18 @@ fn equivalent_integer_conditions_keep_their_witnesses() {
 }
 
 #[test]
-fn replay_preserves_inferred_witness_requirements() {
+fn replay_preserves_rational_witness_requirements() {
     for q in [
-        "The sum of x and y is 7. If x*y=11, find x^4+y^4.",
-        "The product of x and y is 11. If x+y=7, find x^4+y^4.",
+        "Model rational x; rational y; sum((x),(y))=7; x*y=11; find x^4+y^4",
+        "Model rational x; rational y; product((x),(y))=11; x+y=7; find x^4+y^4",
     ] {
         let d = discover(q, DEFAULT_BUDGET);
-        let text = d.interpretation.as_deref().unwrap();
-        assert_eq!(text.matches("inferred real").count(), 2);
+        let text = q;
         let replay = discover(text, DEFAULT_BUDGET);
         assert!(d.certificate.is_none() && replay.certificate.is_none());
         assert_eq!(d.reason, replay.reason);
         assert_eq!(discover(q, 0).interpretation, d.interpretation);
-        let mut c = discover(&text.replace("inferred real", "real"), DEFAULT_BUDGET)
+        let mut c = discover(&text.replace("rational", "real"), DEFAULT_BUDGET)
             .certificate
             .unwrap();
         assert_eq!(json!(c.answer)["value"], "487");
@@ -252,10 +248,7 @@ fn composed_witnesses_obey_the_original_restrictions() {
     for (q, v) in [
         ("Model natural x,y; x+y=2; x!=1; find abs(x-y)", "2"),
         ("Model natural x,y; x+y=2; x!=0; find x/x", "1"),
-        (
-            "Let x be a real number. If x^2=9, find the absolute value of x.",
-            "3",
-        ),
+        ("Model real x; x^2=9; find abs(x)", "3"),
         ("Theory x:real; x^2=9; find abs(x)", "3"),
         ("Model natural x; x^2=9; find abs(x)", "3"),
         ("Model integer x; x^2=9; x>0; find abs(x)", "3"),
@@ -349,7 +342,7 @@ fn projections_must_establish_the_operand_before_the_scalar_step() {
         bad.composition.as_mut().unwrap().steps.clear();
         assert!(!bad.verify());
         let mut bad = c;
-        bad.problem = q.replace("z>0; ", "").replace("real r", "inferred real r");
+        bad.problem = q.replace("z>0; ", "").replace("real r", "rational r");
         assert!(!bad.verify() && bad.lean_source().is_err());
     }
     for q in [
@@ -357,7 +350,7 @@ fn projections_must_establish_the_operand_before_the_scalar_step() {
         "Model real z; z^2=576; z<0; find 1/(z+24)",
         "Model real r; r^2=0; find (r^2)/(r^2)",
         "Model integer r; r^2=26; find abs(r^2)",
-        "Model inferred real r; r^2=26; find floor(r^2)",
+        "Model rational r; r^2=26; find floor(r^2)",
         "Model real t; t^2=sqrt(-625); find abs(t)",
     ] {
         assert!(discover(q, DEFAULT_BUDGET).certificate.is_none(), "{q}");

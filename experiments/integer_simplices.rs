@@ -66,40 +66,27 @@ pub(super) fn count(n: i64) -> [usize; 2] {
     [total, classes.len()]
 }
 pub fn study() -> Result<Value> {
-    let mut cases = Vec::new();
-    let mut extended = vec![];
     let work = 20_000_000;
     let limits = || Some(crate::goal::Resources::with_work(work));
-    for n in 1..=6 {
-        for (labels, answer) in ["labeled", "unlabeled"].into_iter().zip(count(n)) {
-            let statement=format!("Count the congruence classes of nondegenerate Euclidean tetrahedra with positive integer edge lengths and longest edge exactly {n}. Vertices are {labels} and mirror images are identified. There are no area or volume integrality conditions.");
-            let expected = json!(answer.to_string());
-            if n <= 4 {
-                cases.push((statement, expected));
-                continue;
-            }
-            let m = Manifest::Statement {
-                version: 1,
-                statement,
-            };
-            let short = m.discover(crate::goal::DEFAULT_BUDGET)?;
-            let r = m.discover(work)?;
-            let c = r.certificate().ok_or("missing count proof")?;
-            for proof in short.certificate().iter().chain([&c]) {
-                if json!(proof.proof.answer)["count"] != expected
-                    || !proof.verify_against(&m, limits())?
-                {
-                    return Err("invalid simplex count".into());
-                }
-            }
-            extended.push(json!({"expected":expected,"certificate":c,"work":r.result.work,"default_reason":short.result.reason}));
+    let mut report =
+        super::declarations::compare(include_str!("declarations/integer-simplices.jsonl"))?;
+    for (row, answer) in report["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip((1..=6).flat_map(count))
+    {
+        if row["expected"]
+            .as_str()
+            .and_then(|s| s.parse::<usize>().ok())
+            != Some(answer)
+        {
+            return Err("independent count mismatch".into());
         }
     }
-    let mut report = super::inferred_declarations::compare(cases)?;
-    report["extended"] = json!(extended);
-    // The certificate excludes every earlier box. Check the returned
-    // geometry separately without using it to seed the search.
-    let m=Manifest::Statement{version:1,statement:"Among Euclidean tetrahedra with positive integer edge lengths, face areas and volume, find the minimum diameter.".into()};
+    let m = Manifest::from_value(
+        &json!({"version":1,"unknowns":{"a":"positive_integer","b":"positive_integer","c":"positive_integer","d":"positive_integer","e":"positive_integer","f":"positive_integer","h":"positive_integer","j":"positive_integer","k":"positive_integer","l":"positive_integer","v":"positive_integer","t":"natural"},"constraints":["(a+b+d)*(a+b-d)*(a+d-b)*(b+d-a)=16*h^2","(a+c+e)*(a+c-e)*(a+e-c)*(c+e-a)=16*j^2","(b+c+f)*(b+c-f)*(b+f-c)*(c+f-b)=16*k^2","(d+e+f)*(d+e-f)*(d+f-e)*(e+f-d)=16*l^2","8*a^2*b^2*c^2+2*(a^2+b^2-d^2)*(a^2+c^2-e^2)*(b^2+c^2-f^2)-2*a^2*(b^2+c^2-f^2)^2-2*b^2*(a^2+c^2-e^2)^2-2*c^2*(a^2+b^2-d^2)^2=288*v^2","a<=t","b<=t","c<=t","d<=t","e<=t","f<=t"],"goal":{"minimum":"t"}}),
+    )?;
     let result = m.discover(work)?;
     let c = result.certificate().ok_or("missing diameter proof")?;
     if !c.verify_against(&m, limits())? || m.discover(0)?.certificate().is_some() {

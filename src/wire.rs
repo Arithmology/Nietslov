@@ -826,7 +826,7 @@ fn goal_resources(value: &V) -> Result<crate::goal::Resources> {
 }
 
 pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
-    if op == "verify"
+    if matches!(op, "verify" | "lean_source")
         && args.get("manifest").is_some()
         && args["certificate"]["schema"] != crate::manifest::SCHEMA
     {
@@ -924,6 +924,11 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
             }
             out
         }
+        "compile_manifest" => {
+            let manifest = crate::manifest::Manifest::from_value(&args["manifest"])?;
+            let report = manifest.inspect()?;
+            json!({"compiled":report.compiled,"coordinates":report.coordinates,"manifest":manifest})
+        }
         "manifest" => {
             let m = crate::manifest::Manifest::from_value(&args["manifest"])?;
             let limits = optional(args, "budget", goal_resources)?.unwrap_or_default();
@@ -934,9 +939,6 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
             };
             let mut answer = json!(d.result);
             answer["compiled"] = V::String(d.compiled);
-            if let Some(declaration) = d.inferred {
-                answer["inferred"] = json!(declaration)
-            }
             answer["answer"] = answer["certificate"]["answer"].clone();
             answer["status"] = json!(if d.result.certificate.is_some() {
                 "found"
@@ -1081,7 +1083,10 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
                 let outer: crate::manifest::Certificate =
                     serde::Deserialize::deserialize(&args["certificate"])
                         .map_err(|e: serde_json::Error| e.to_string())?;
-                let expected = optional(args, "manifest", crate::manifest::Manifest::from_value)?;
+                let expected = args
+                    .get("manifest")
+                    .map(crate::manifest::Manifest::from_value)
+                    .transpose()?;
                 let bound = outer.bound(expected.as_ref())?;
                 if !bound && op == "lean_source" {
                     return Err("manifest proof mismatch".into());
@@ -1115,6 +1120,11 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
                 json!({"problem":c.problem,"answer":c.answer,"verifier":verifier,"valid":valid});
             if wrapped {
                 verdict["manifest"] = args["certificate"]["manifest"].clone();
+                verdict["binding"] = json!(if args.get("manifest").is_some() {
+                    "against_input"
+                } else {
+                    "enclosed_only"
+                });
             }
             verdict
         }

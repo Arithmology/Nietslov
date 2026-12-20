@@ -69,7 +69,7 @@ fn the_domain_and_the_requested_variable_are_part_of_the_question() {
     ] {
         assert!(discover(q, DEFAULT_BUDGET).certificate.is_none(), "{q}");
     }
-    let mut c = solved("Real r,s satisfy r+s=8 and rs=8. Find r^2+s^2.");
+    let mut c = solved("Determine r^2+s^2 given r+s=8; rs=8 over the reals");
     assert_eq!(json!(c.answer)["value"], "48");
     c.problem = "Determine r^2+s^2 given r+s=8; r*s=8".into();
     assert!(!c.verify());

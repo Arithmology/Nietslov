@@ -5,6 +5,20 @@ The package is a standalone engine that any application can use. **Every
 experiment is an attempt to improve Nietslov. Every engine change must come
 with a reproducible experiment in the same pull request.**
 
+## Mathematical input
+
+- A human or an agent translates the question into a versioned formal
+  declaration outside Nietslov. Keep prose, paraphrases and evaluation
+  keys outside the engine. Never implement natural-language inference,
+  wording rules or fallback parsing. Reject unsupported declarations.
+- Expose the compiler and its schema to every caller. Discovery consumes
+  the compiled mathematics. Replay binds the original declaration, the
+  compiled problem and the proof. A successful replay certifies the
+  mathematical declaration. The caller checks fidelity to the source.
+- Freeze the exact declaration before evaluation. Report transcription,
+  compilation, discovery and verification separately. Do not supply
+  derived answers, proof strategies or benchmark identifiers to search.
+
 ## API first
 
 - Implement every capability in the public Rust API first. The engine must

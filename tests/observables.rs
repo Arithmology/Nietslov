@@ -19,7 +19,7 @@ fn solved(q: &str) -> Certificate {
 
 #[test]
 fn the_observation_can_be_constant_on_a_plane() {
-    let q = "If a+b+c=3, what is (2a+2b+2c)^4?";
+    let q = "If a+b+c=3, find (2a+2b+2c)^4?";
     let d = discover(q, DEFAULT_BUDGET);
     assert_eq!(d.trials.len(), 1);
     assert_eq!(d.trials[0].parameters, Some(2));
@@ -35,7 +35,7 @@ fn the_observation_can_be_constant_on_a_plane() {
     ] {
         assert_eq!(solved(q).answer, c.answer);
     }
-    let different = discover("If a+b+c=3, what is (2a+2b-2c)^4?", DEFAULT_BUDGET);
+    let different = discover("If a+b+c=3, find (2a+2b-2c)^4?", DEFAULT_BUDGET);
     assert_eq!(different.trials.len(), 1);
     assert!(different.certificate.is_none());
 }
@@ -45,9 +45,9 @@ fn scope_composition_and_exact_values() {
     for (q, v) in [
         ("Let f(t)=t+2 and g(x)=f(x)^2. Evaluate g(f(5))", "81"),
         ("Let f(t)=t^5. Find f(t) given 2t=1", "1/32"),
-        ("Let f(x)=x^3. If x+y=4, what is f(x+y)?", "64"),
+        ("Let f(x)=x^3. If x+y=4, find f(x+y)?", "64"),
         ("Define h(u)=2u-3. Find h(h(-7))", "-37"),
-        ("What is the value of $-3^2$?", "-9"),
+        ("Evaluate $-3^2$?", "-9"),
         (r"Given $3r+s=7$, find $\frac{(3r+s)^4}{5}$.", "2401/5"),
         ("Evaluate p^5 at p=-2", "-32"),
         ("Let h(t)=t^5. Determine h(r+s) given r+s=1 over 0..4", "1"),
@@ -63,8 +63,8 @@ fn incomplete_ambiguous_or_partial_inputs_are_not_rewritten() {
     for q in [
         "If a=2, find a given a=3",
         "If a=2, find a in feet",
-        "If x+y=4, what is x? Show the steps.",
-        "What is 4 modulo 3?",
+        "If x+y=4, find x? Show the steps.",
+        "Evaluate 4 modulo 3?",
         "Let f(x)=2. Evaluate f(1/0)",
         "Let f(x)=x. Evaluate f(3)/0",
         "Let f(t)=f(t)+1. Evaluate f(3)",
@@ -113,7 +113,7 @@ fn replay_binds_both_the_declaration_and_the_givens() {
 #[ignore = "requires pinned Lean"]
 fn lean_rechecks_the_composed_polynomial_and_existence() {
     for q in [
-        "If a+b+c=3, what is (2a+2b+2c)^4?",
+        "If a+b+c=3, find (2a+2b+2c)^4?",
         "Let f(t)=t^5. Find f(t) given 2t=1",
         "Let f(t)=t^2-5. Solve f(z)=4",
     ] {

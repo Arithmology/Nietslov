@@ -8,11 +8,6 @@ use serde_json::Value;
 
 #[path = "manifest_compile.rs"]
 mod compile;
-#[path = "manifest_read.rs"]
-mod read;
-#[path = "manifest_sampling.rs"]
-mod sampling;
-
 pub const SCHEMA: &str = "nietslov/manifest/v1";
 const MAX_BYTES: usize = 2_097_152;
 type Names<T> = IndexMap<String, T>;
@@ -51,34 +46,35 @@ fn subsets(n: usize, k: usize, mut visit: impl FnMut(&[usize]) -> Option<()>) ->
     }
 }
 
-/// One of two disjoint inputs. Prose is the entire problem in the first
-/// form and retained solely for comparison in the second.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
-#[serde(untagged, deny_unknown_fields)]
-pub enum Manifest {
-    Statement {
-        #[schemars(range(min = 1, max = 1))]
-        version: u8,
-        #[schemars(length(min = 1))]
-        statement: String,
-    },
-    Declared(Box<Declaration>),
-}
+/// A complete formal problem supplied by the caller.
+pub type Manifest = Declaration;
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Declaration {
     #[schemars(range(min = 1, max = 1))]
     pub version: u8,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub statement: Option<String>,
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub given: Names<Given>,
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub unknowns: Names<Unknown>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub constraints: Vec<Constraint>,
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub definitions: Names<Definition>,
     pub goal: Goal,
+}
+
+/// A named expression, possibly indexed over a finite domain. It
+/// introduces no unknowns, equations or independent choices.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Definition {
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub indices: Names<String>,
+    #[serde(default, rename = "where", skip_serializing_if = "Option::is_none")]
+    pub filter: Option<String>,
+    pub value: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
@@ -206,10 +202,23 @@ pub enum Goal {
     Probability(String),
 }
 
+/// One original coordinate and the symbol used for it by the compiler.
+#[derive(Clone, Debug, Serialize)]
+pub struct Coordinate {
+    pub object: String,
+    pub indices: Vec<i64>,
+    pub symbol: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Compilation {
+    pub compiled: String,
+    pub coordinates: Vec<Coordinate>,
+}
+
 /// The compiled problem remains visible even when discovery stops early.
 pub struct Discovery {
     pub compiled: String,
-    pub inferred: Option<Declaration>,
     pub result: goal::Discovery,
     manifest: Manifest,
 }
@@ -234,18 +243,20 @@ impl Manifest {
         }
         let value: serde_yaml_ng::Value =
             serde_yaml_ng::from_str(text).map_err(|e| e.to_string())?;
-        fn plain(v: &serde_yaml_ng::Value, depth: usize) -> bool {
-            use serde_yaml_ng::Value::*;
-            depth < 32
-                && match v {
-                    Tagged(_) | Null => false,
-                    Mapping(m) => m.iter().all(|(k, v)| k.is_string() && plain(v, depth + 1)),
-                    Sequence(s) => s.iter().all(|v| plain(v, depth + 1)),
-                    _ => true,
-                }
+        if !value.is_mapping() {
+            return Err("expected a manifest mapping".into());
         }
-        if !value.is_mapping() || !plain(&value, 0) {
-            return Err("expected plain manifest data with string keys".into());
+        fn keys(data: &serde_yaml_ng::Value) -> bool {
+            use serde_yaml_ng::Value::*;
+            match data {
+                Tagged(_) => false,
+                Mapping(m) => m.iter().all(|(k, v)| k.is_string() && keys(v)),
+                Sequence(s) => s.iter().all(keys),
+                _ => true,
+            }
+        }
+        if !keys(&value) {
+            return Err("expected plain data with string keys".into());
         }
         Self::from_value(&serde_json::to_value(value).map_err(|e| e.to_string())?)
     }
@@ -254,44 +265,45 @@ impl Manifest {
         if let Some(text) = value.as_str() {
             return Self::parse(text);
         }
+        fn plain(v: &Value, depth: usize) -> bool {
+            depth < 32
+                && match v {
+                    Value::Null => false,
+                    Value::Object(o) => o.values().all(|v| plain(v, depth + 1)),
+                    Value::Array(a) => a.iter().all(|v| plain(v, depth + 1)),
+                    _ => true,
+                }
+        }
+        if !plain(value, 0)
+            || serde_json::to_vec(value).map_err(|e| e.to_string())?.len() > MAX_BYTES
+        {
+            return Err("expected bounded manifest data without nulls".into());
+        }
         if value["version"] != 1 {
             return Err("expected manifest version 1".into());
         }
-        if value.get("goal").is_some() {
-            Declaration::deserialize(value)
-                .map(Box::new)
-                .map(Self::Declared)
-                .map_err(|e| e.to_string())
-        } else {
-            Self::deserialize(value).map_err(|_| {
-                "expected only version and statement, or a declaration with goal".into()
-            })
-        }
+        Self::deserialize(value).map_err(|e| e.to_string())
     }
 
+    /// Validate and lower the declaration without running search.
     pub fn compile(&self) -> Result<String> {
-        self.prepare().map(|(compiled, _)| compiled)
+        if self.version != 1 {
+            return Err("expected manifest version 1".into());
+        }
+        compile::declaration(self, None)
     }
 
-    fn prepare(&self) -> Result<(String, Option<Declaration>)> {
-        let (version, statement) = match self {
-            Self::Statement { version, statement } => (*version, Some(statement)),
-            Self::Declared(d) => (d.version, d.statement.as_ref()),
-        };
-        if version != 1 || statement.is_some_and(|s| s.trim().is_empty() || s.len() > MAX_BYTES) {
-            return Err("expected manifest version 1 and nonempty statement when present".into());
+    /// Collect coordinate provenance only when requested by the caller.
+    pub fn inspect(&self) -> Result<Compilation> {
+        if self.version != 1 {
+            return Err("expected manifest version 1".into());
         }
-        match self {
-            Self::Statement { statement, .. } => {
-                if let Some(d) = read::infer(statement).or_else(|| sampling::infer(statement)) {
-                    if let Ok(problem) = compile::declaration(&d) {
-                        return Ok((problem, Some(d)));
-                    }
-                }
-                Ok((statement.clone(), None))
-            }
-            Self::Declared(d) => Ok((compile::declaration(d)?, None)),
-        }
+        let mut coordinates = vec![];
+        let compiled = compile::declaration(self, Some(&mut coordinates))?;
+        Ok(Compilation {
+            compiled,
+            coordinates,
+        })
     }
 
     pub fn discover(&self, budget: usize) -> Result<Discovery> {
@@ -303,10 +315,9 @@ impl Manifest {
     }
 
     fn run(&self, solve: impl FnOnce(&str) -> goal::Discovery) -> Result<Discovery> {
-        let (compiled, inferred) = self.prepare()?;
+        let compiled = self.compile()?;
         Ok(Discovery {
             result: solve(&compiled),
-            inferred,
             compiled,
             manifest: self.clone(),
         })
@@ -325,22 +336,19 @@ impl Discovery {
 
 impl Certificate {
     pub(crate) fn bound(&self, expected: Option<&Manifest>) -> Result<bool> {
-        // An older verbatim certificate is still a proof of the complete
-        // original question. Never permit a provenance-only statement here.
-        let matches = |m: &Manifest| -> Result<bool> {
-            Ok(
-                matches!(m,Manifest::Statement{version:1,statement} if !statement.trim().is_empty() && statement.len()<=MAX_BYTES && *statement==self.proof.problem)
-                    || m.compile()? == self.proof.problem,
-            )
-        };
-        Ok(self.schema == SCHEMA
-            && self.proof.schema == goal::SCHEMA
-            && expected.is_none_or(|m| m == &self.manifest)
-            && matches(&self.manifest)?
-            && match expected {
-                Some(m) => matches(m)?,
-                None => true,
-            })
+        if self.schema != SCHEMA
+            || self.proof.schema != goal::SCHEMA
+            || expected.is_some_and(|m| m != &self.manifest)
+            || self.manifest.compile()? != self.proof.problem
+        {
+            return Ok(false);
+        }
+        // Map equality ignores order. Recheck the supplied declaration when
+        // present, since variable order can affect the compiled coordinates.
+        match expected {
+            Some(m) => Ok(m.compile()? == self.proof.problem),
+            None => Ok(true),
+        }
     }
 
     /// Check the submitted input as well as the compiled mathematical proof.
