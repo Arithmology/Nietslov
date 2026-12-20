@@ -1,0 +1,497 @@
+//! Two assignments with identical live expressions and unfinished
+//! comparisons admit exactly the same continuations. Keep one row for
+//! both, carrying multiplicity and the requested aggregate separately.
+use super::{Answer, Domain, Goal, Graph, Id, Node, ResourceUsage, Result, EXHAUSTED, OVERFLOW};
+use crate::{goal::DEFAULT_BUDGET, Rational};
+use indexmap::IndexMap;
+use std::collections::BTreeMap;
+
+#[derive(Clone, Copy)]
+pub(super) enum Measure {
+    Sum,
+    Expectation,
+    Probability(usize), // first event row, after the conditioning rows
+}
+
+const PLAN_LIMIT: usize = 262_144;
+type Term = (Id, i128);
+type Row = (Id, &'static str, Id);
+
+fn inputs(node: &Node) -> impl DoubleEndedIterator<Item = Id> {
+    let ids = match *node {
+        Node::Power(a, _) => [Some(a), None],
+        Node::Binary(_, a, b) => [Some(a), Some(b)],
+        _ => [None, None],
+    };
+    ids.into_iter().flatten()
+}
+
+// Split only the outer additive layer. Products, powers and maxima remain
+// shared subexpressions, evaluated exactly once when their inputs arrive.
+fn terms(g: &Graph, mut todo: Vec<Term>, allowance: &mut usize) -> Option<Vec<Term>> {
+    let mut out = BTreeMap::<Id, i128>::new();
+    while let Some((id, c)) = todo.pop() {
+        *allowance = allowance.checked_sub(1)?;
+        match g.nodes[id] {
+            Node::Binary(op @ ('+' | '-'), a, b) => {
+                todo.push((a, c));
+                todo.push((b, if op == '+' { c } else { -c }));
+            }
+            _ => *out.entry(id).or_default() += c,
+        }
+    }
+    Some(out.into_iter().filter(|&(_, c)| c != 0).collect())
+}
+
+struct Form {
+    terms: Vec<Term>,
+    op: &'static str,
+}
+
+struct Update {
+    slot: Id,
+    start: bool,
+    terms: Vec<Term>,
+    op: &'static str,
+    // Range of the still unseen contribution. None means defer the test.
+    remaining: Option<(i128, i128)>,
+}
+
+impl Update {
+    fn apply(&self, regs: &mut [i128]) -> Result<bool> {
+        let mut v = if self.start { 0 } else { regs[self.slot] };
+        for &(id, c) in &self.terms {
+            v = regs[id]
+                .checked_mul(c)
+                .and_then(|d| v.checked_add(d))
+                .ok_or(OVERFLOW)?;
+        }
+        // Once even the worst suffix satisfies a one-sided comparison,
+        // forget any excess. Each subsequent update preserves satisfaction.
+        if let Some((lo, hi)) = self.remaining {
+            let feasible = match self.op {
+                "=" => (-hi..=-lo).contains(&v),
+                "!=" => lo != hi || v != -lo,
+                ">=" => {
+                    v = v.min(-lo);
+                    v >= -hi
+                }
+                ">" => {
+                    v = v.min(1 - lo);
+                    v > -hi
+                }
+                "<=" => {
+                    v = v.max(-hi);
+                    v <= -lo
+                }
+                "<" => {
+                    v = v.max(-1 - hi);
+                    v < -lo
+                }
+                _ => unreachable!(),
+            };
+            if !feasible {
+                return Ok(false);
+            }
+        }
+        regs[self.slot] = v;
+        Ok(true)
+    }
+}
+
+#[derive(Default)]
+struct Stage {
+    compute: Vec<Id>,
+    tests: Vec<Update>,
+    objective: Vec<Term>,
+    keep: Vec<Id>,
+}
+
+struct Program {
+    order: Vec<usize>,
+    stages: Vec<Stage>,
+}
+
+fn schedule(g: &Graph, forms: &[Form], objective: &[Term], order: Vec<usize>) -> Program {
+    let mut stages: Vec<Stage> = order.iter().map(|_| Stage::default()).collect();
+    let mut at = vec![0; g.domains.len()];
+    for (i, &j) in order.iter().enumerate() {
+        at[j] = i;
+    }
+    let mut ready = Vec::with_capacity(g.nodes.len());
+    for node in &g.nodes {
+        ready.push(match *node {
+            Node::Var(j) => at[j],
+            _ => inputs(node).map(|id| ready[id]).max().unwrap_or(0),
+        });
+    }
+    let ranges = g
+        .domains
+        .iter()
+        .map(|d| {
+            let Domain::Finite(xs) = d else {
+                unreachable!()
+            };
+            (
+                i128::from(*xs.iter().min().unwrap()),
+                i128::from(*xs.iter().max().unwrap()),
+            )
+        })
+        .collect::<Vec<_>>();
+    let mut last = vec![None; g.nodes.len()];
+    for (i, form) in forms.iter().enumerate() {
+        let mut sections = BTreeMap::<usize, Vec<Term>>::new();
+        for &(id, c) in &form.terms {
+            last[id] = Some(ready[id]);
+            sections.entry(ready[id]).or_default().push((id, c));
+        }
+        if sections.is_empty() {
+            sections.insert(0, vec![]);
+        }
+        let start = *sections.first_key_value().unwrap().0;
+        let end = *sections.last_key_value().unwrap().0;
+        let slot = g.nodes.len() + i;
+        for stage in &mut stages[start..end] {
+            stage.keep.push(slot);
+        }
+        let mut remaining = Some((0, 0));
+        for (t, terms) in sections.into_iter().rev() {
+            let update = Update {
+                slot,
+                start: t == start,
+                terms,
+                op: form.op,
+                remaining,
+            };
+            for &(id, c) in &update.terms {
+                remaining = remaining.and_then(|(lo, hi)| {
+                    // With variable terms alone, i32 domains and the
+                    // expansion cap bound every suffix. For a computed
+                    // term defer pruning until that term is known.
+                    let Node::Var(j) = g.nodes[id] else {
+                        return None;
+                    };
+                    let (l, h) = ranges[j];
+                    let (a, b) = (c * l, c * h);
+                    Some((lo + a.min(b), hi + a.max(b)))
+                });
+            }
+            stages[t].tests.push(update);
+        }
+    }
+    for &(id, c) in objective {
+        last[id] = Some(ready[id]);
+        stages[ready[id]].objective.push((id, c));
+    }
+    // A gate consumes its operands at its own evaluation stage. Walking
+    // backwards also drops unused definitions without expanding them.
+    for id in (0..g.nodes.len()).rev() {
+        let Some(end) = last[id] else { continue };
+        if matches!(g.nodes[id], Node::Num(_)) {
+            continue;
+        }
+        let t = ready[id];
+        for a in inputs(&g.nodes[id]) {
+            last[a] = Some(last[a].unwrap_or(0).max(t));
+        }
+        for stage in &mut stages[t..end] {
+            stage.keep.push(id);
+        }
+        stages[t].compute.push(id);
+    }
+    for stage in &mut stages {
+        stage.compute.reverse();
+    }
+    Program { order, stages }
+}
+
+// Keep nearby comparisons together. Prefer an axis that releases the
+// most existing neighbors, then one that opens the fewest new ones.
+fn adjacent(g: &Graph, rows: &[Row]) -> Vec<usize> {
+    let n = g.domains.len();
+    let mut edges = vec![vec![false; n]; n];
+    let mut seen = vec![0; g.nodes.len()];
+    let mut left = PLAN_LIMIT;
+    for (i, &(a, _, b)) in rows.iter().enumerate() {
+        let mut todo = vec![a, b];
+        let mut ids = vec![];
+        while let Some(id) = todo.pop() {
+            if seen[id] == i + 1 {
+                continue;
+            }
+            seen[id] = i + 1;
+            if left == 0 {
+                return (0..n).collect();
+            }
+            left -= 1;
+            if let Node::Var(j) = g.nodes[id] {
+                ids.push(j);
+            }
+            todo.extend(inputs(&g.nodes[id]));
+        }
+        if ids.len() * ids.len() > left {
+            return (0..n).collect();
+        }
+        left -= ids.len() * ids.len();
+        for &j in &ids {
+            for &k in &ids {
+                edges[j][k] = j != k;
+            }
+        }
+    }
+    let mut used = vec![false; n];
+    let mut unseen = edges
+        .iter()
+        .map(|row| row.iter().filter(|&&b| b).count())
+        .collect::<Vec<_>>();
+    let mut touched = vec![0; n];
+    let mut order = vec![];
+    while order.len() < n {
+        let j = (0..n)
+            .filter(|&j| !used[j])
+            .min_by_key(|&j| {
+                let mut closed = 0i32;
+                let mut opened = 0;
+                for (k, &edge) in edges[j].iter().enumerate() {
+                    if edge && used[k] && unseen[k] == 1 {
+                        closed += 1
+                    }
+                    if edge && !used[k] && touched[k] == 0 {
+                        opened += 1
+                    }
+                }
+                (touched[j] == 0, -closed, -touched[j], opened, j)
+            })
+            .unwrap();
+        used[j] = true;
+        for (k, &edge) in edges[j].iter().enumerate() {
+            if edge {
+                unseen[k] -= 1;
+                touched[k] += 1;
+            }
+        }
+        order.push(j);
+    }
+    order
+}
+
+#[derive(Clone, Copy, Default)]
+struct Total {
+    count: i128,
+    value: i128,
+}
+
+impl Total {
+    fn add(&mut self, goal: Goal, parent: Self, delta: i128, weight: i128) -> Result<()> {
+        if matches!(goal, Goal::Minimum | Goal::Maximum) {
+            let v = parent.value.checked_add(delta).ok_or(OVERFLOW)?;
+            if self.count == 0
+                || if goal == Goal::Minimum {
+                    v < self.value
+                } else {
+                    v > self.value
+                }
+            {
+                self.value = v;
+            }
+            self.count = 1;
+        } else {
+            self.count = parent
+                .count
+                .checked_mul(weight)
+                .and_then(|n| self.count.checked_add(n))
+                .ok_or(OVERFLOW)?;
+            self.value = parent
+                .count
+                .checked_mul(delta)
+                .and_then(|v| parent.value.checked_add(v))
+                .and_then(|v| v.checked_mul(weight))
+                .and_then(|v| self.value.checked_add(v))
+                .ok_or(OVERFLOW)?;
+        }
+        Ok(())
+    }
+}
+
+impl Program {
+    fn width(&self) -> (usize, usize) {
+        let sizes = self.stages.iter().map(|s| s.keep.len());
+        (sizes.clone().max().unwrap_or(0), sizes.sum())
+    }
+
+    fn run(
+        &self,
+        g: &Graph,
+        goal: Goal,
+        left: &mut usize,
+        usage: &mut ResourceUsage,
+    ) -> Result<Total> {
+        let row_size = |width| size_of::<(Vec<i128>, Total)>() + width * size_of::<i128>();
+        usage.table(row_size(0))?;
+        let mut states = IndexMap::from([(vec![], Total { count: 1, value: 0 })]);
+        let mut x = vec![0; self.order.len()];
+        let mut regs = vec![0; g.nodes.len() + g.rows.len()];
+        for (i, node) in g.nodes.iter().enumerate() {
+            if let Node::Num(v) = *node {
+                regs[i] = v;
+            }
+        }
+        let mut before: &[Id] = &[];
+        for (&j, stage) in self.order.iter().zip(&self.stages) {
+            let Domain::Finite(xs) = &g.domains[j] else {
+                unreachable!()
+            };
+            let mut choices = IndexMap::new();
+            for &v in xs {
+                *choices.entry(i128::from(v)).or_insert(0i128) += 1;
+            }
+            let mut next = IndexMap::<Vec<i128>, Total>::new();
+            let mut tables = usage.tables();
+            tables.reserve(states.len() * row_size(before.len()))?;
+            let bytes = row_size(stage.keep.len());
+            let mut key = Vec::with_capacity(stage.keep.len());
+            // Only a whole layer can yield a smaller question. Leave
+            // unused work available for independent one-sided bounds.
+            if states.len() > *left / choices.len() {
+                return Err(EXHAUSTED.into());
+            }
+            for (row, &total) in &states {
+                'choice: for (&v, &weight) in &choices {
+                    *left -= 1;
+                    for (&id, &val) in before.iter().zip(row) {
+                        regs[id] = val;
+                    }
+                    x[j] = v;
+                    for &id in &stage.compute {
+                        regs[id] = g.nodes[id].value(&x, &regs)?;
+                    }
+                    for test in &stage.tests {
+                        if !test.apply(&mut regs)? {
+                            continue 'choice;
+                        }
+                    }
+                    let mut delta = 0i128;
+                    for &(id, c) in &stage.objective {
+                        delta = regs[id]
+                            .checked_mul(c)
+                            .and_then(|d| delta.checked_add(d))
+                            .ok_or(OVERFLOW)?;
+                    }
+                    key.clear();
+                    key.extend(stage.keep.iter().map(|&id| regs[id]));
+                    let entry = if let Some(t) = next.get_mut(&key) {
+                        t
+                    } else {
+                        tables.reserve(bytes)?;
+                        next.entry(key.clone()).or_default()
+                    };
+                    entry.add(goal, total, delta, weight)?;
+                }
+            }
+            if next.is_empty() {
+                return Ok(Total::default());
+            }
+            states = next;
+            before = &stage.keep;
+        }
+        Ok(states[0])
+    }
+}
+
+pub(super) fn solve(
+    g: &Graph,
+    goal: Goal,
+    left: &mut usize,
+    usage: &mut ResourceUsage,
+) -> Option<Result<Answer>> {
+    if !g.distinct.is_empty() || g.nodes.iter().any(|node| matches!(node, Node::Det(_))) {
+        return None;
+    }
+    let mut size = 1usize;
+    for d in &g.domains {
+        let Domain::Finite(xs) = d else { return None };
+        size = size.saturating_mul(xs.len());
+    }
+    if g.measure.is_none() && (g.rows.is_empty() || size <= DEFAULT_BUDGET) {
+        return None;
+    }
+    let mut allowance = PLAN_LIMIT;
+    let forms = g
+        .rows
+        .iter()
+        .map(|&(a, op, b)| {
+            Some(Form {
+                op,
+                terms: terms(g, vec![(a, 1), (b, -1)], &mut allowance)?,
+            })
+        })
+        .collect::<Option<Vec<_>>>()?;
+    let objective = if goal == Goal::Count || matches!(g.measure, Some(Measure::Probability(_))) {
+        vec![]
+    } else {
+        terms(g, vec![(g.target, 1)], &mut allowance)?
+    };
+    let mut plan = schedule(g, &forms, &objective, (0..g.domains.len()).collect());
+    // An expression may accumulate a sum in a different order than
+    // either the declarations or the comparisons suggest.
+    let mut walk = Vec::new();
+    let mut seen = vec![false; g.nodes.len()];
+    let mut stack = g
+        .rows
+        .iter()
+        .flat_map(|&(a, _, b)| [a, b])
+        .collect::<Vec<_>>();
+    if goal != Goal::Count {
+        stack.push(g.target);
+    }
+    while let Some(id) = stack.pop() {
+        if std::mem::replace(&mut seen[id], true) {
+            continue;
+        }
+        if let Node::Var(j) = g.nodes[id] {
+            walk.push(j);
+        }
+        stack.extend(inputs(&g.nodes[id]).rev());
+    }
+    for j in 0..g.domains.len() {
+        if !walk.contains(&j) {
+            walk.push(j)
+        }
+    }
+    for order in [walk, adjacent(g, &g.rows)] {
+        if order != plan.order {
+            let candidate = schedule(g, &forms, &objective, order);
+            if candidate.width() < plan.width() {
+                plan = candidate;
+            }
+        }
+    }
+    Some((|| {
+        let result = plan.run(g, goal, left, usage)?;
+        let mut count = result.count;
+        let mut v = result.value;
+        if let Some(Measure::Probability(first)) = g.measure {
+            v = count;
+            count = schedule(g, &forms[..first], &[], plan.order)
+                .run(g, Goal::Count, left, usage)?
+                .count;
+        }
+        if goal == Goal::Count {
+            return Ok(Answer::Count {
+                count: count.to_string(),
+            });
+        }
+        if count == 0 && !matches!(g.measure, Some(Measure::Sum)) {
+            return Err("empty conditioning space".into());
+        }
+        let value = if matches!(
+            g.measure,
+            Some(Measure::Expectation | Measure::Probability(_))
+        ) {
+            Rational::new(v.into(), count.into()).to_string()
+        } else {
+            v.to_string()
+        };
+        Ok(Answer::Value { value })
+    })())
+}

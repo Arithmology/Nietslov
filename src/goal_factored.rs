@@ -17,6 +17,8 @@ mod consequence;
 pub use consequence::{
     Bound as PartialBound, Direction as BoundDirection, Step as BoundStep, SCHEMA as BOUND_SCHEMA,
 };
+#[path = "goal_frontier.rs"]
+mod frontier;
 #[path = "goal_images.rs"]
 mod images;
 #[path = "goal_orbit_intervals.rs"]
@@ -65,6 +67,7 @@ pub(in crate::goal) struct Graph {
     rows: Vec<(Id, &'static str, Id)>,
     distinct: Vec<Id>,
     target: Id,
+    measure: Option<frontier::Measure>,
     search: Option<sublevel::Search>,
     images: Option<images::Images>,
 }
@@ -105,6 +108,59 @@ impl Graph {
         }
         let e = model::read_expr(s, symbols, &mut vec![], ReadMode::Shared)?;
         self.intern(e)
+    }
+
+    fn comparisons(&mut self, row: &str, symbols: &model::Symbols) -> Result<()> {
+        let mut atoms = vec![];
+        let condition = space::Predicate::read(row, 0, &mut |a, b, op| {
+            if self.rows.len() + atoms.len() >= 65536 {
+                return Err(LIMIT.into());
+            }
+            let x = self.expr(a, symbols)?;
+            let y = self.expr(b, symbols)?;
+            atoms.push((x, op, y));
+            Ok(space::Predicate::Atom(atoms.len() - 1, op))
+        })?;
+        self.conjunction(&condition, &atoms)
+    }
+
+    fn conjunction(
+        &mut self,
+        pred: &space::Predicate,
+        atoms: &[(Id, &'static str, Id)],
+    ) -> Result<()> {
+        use space::Predicate::*;
+        match pred {
+            Atom(i, _) => self.rows.push(atoms[*i]),
+            All(children) => {
+                for item in children {
+                    self.conjunction(item, atoms)?;
+                }
+            }
+            Any(children) => {
+                // For integer expressions this is the exact indicator of
+                // equality. A positive sum represents an inclusive union.
+                let zero = self.nodes.insert_full(Node::Num(0)).0;
+                let one = self.nodes.insert_full(Node::Num(1)).0;
+                let mut sum = zero;
+                for child in children {
+                    let Atom(i, "=") = child else {
+                        return Err(SYNTAX.into());
+                    };
+                    if self.nodes.len() + 5 > 65536 {
+                        return Err(LIMIT.into());
+                    }
+                    let (a, _, b) = atoms[*i];
+                    let delta = self.nodes.insert_full(Node::Binary('-', a, b)).0;
+                    let square = self.nodes.insert_full(Node::Power(delta, 2)).0;
+                    let test = self.nodes.insert_full(Node::Binary('-', one, square)).0;
+                    let indicator = self.nodes.insert_full(Node::Binary('>', zero, test)).0;
+                    sum = self.nodes.insert_full(Node::Binary('+', sum, indicator)).0;
+                }
+                self.rows.push((sum, ">", zero));
+            }
+        }
+        Ok(())
     }
 
     // Only collapse a complete simple graph. Repeated or reversed edges
@@ -198,7 +254,7 @@ pub(in crate::goal) fn sublevel(s: &str) -> Result<Problem> {
 }
 
 pub(in crate::goal) fn read(s: &str) -> Result<Problem> {
-    if s.len() > 2_097_152 || s.contains(['|', '@']) {
+    if s.len() > 2_097_152 || s.contains('@') || (s.contains('|') && !s.starts_with("Space ")) {
         return Err(LIMIT.into());
     }
     let (kind, body) = s.split_once(' ').ok_or(SYNTAX)?;
@@ -257,7 +313,7 @@ pub(in crate::goal) fn read(s: &str) -> Result<Problem> {
         };
         if let Some((ids, domain)) = declaration {
             for id in ids.split(',') {
-                if names.len() >= 128 {
+                if names.len() >= if finite { 256 } else { 128 } {
                     return Err(LIMIT.into());
                 }
                 let var = g.nodes.insert_full(Node::Var(names.len())).0;
@@ -272,15 +328,7 @@ pub(in crate::goal) fn read(s: &str) -> Result<Problem> {
         } else {
             part
         };
-        space::Predicate::read(row, 0, &mut |a, b, op| {
-            if g.rows.len() >= 65536 {
-                return Err(LIMIT.into());
-            }
-            let x = g.expr(a, &symbols)?;
-            let y = g.expr(b, &symbols)?;
-            g.rows.push((x, op, y));
-            Ok(space::Predicate::Atom(g.rows.len() - 1, op))
-        })?;
+        g.comparisons(row, &symbols)?;
     }
     if names.is_empty() {
         return Err(SYNTAX.into());
@@ -289,21 +337,35 @@ pub(in crate::goal) fn read(s: &str) -> Result<Problem> {
         Goal::Count
     } else {
         let (op, target) = query.trim().split_once(' ').ok_or(SYNTAX)?;
-        g.target = g.expr(target, &symbols)?;
-        match op {
-            "minimum" => Goal::Minimum,
-            "maximum" => Goal::Maximum,
-            _ => return Err(SYNTAX.into()),
+        if finite && op == "probability" {
+            g.measure = Some(frontier::Measure::Probability(g.rows.len()));
+            g.comparisons(target, &symbols)?;
+            Goal::Measure
+        } else {
+            g.target = g.expr(target, &symbols)?;
+            match op {
+                "minimum" => Goal::Minimum,
+                "maximum" => Goal::Maximum,
+                "sum" | "expectation" if finite => {
+                    g.measure = Some(if op == "sum" {
+                        frontier::Measure::Sum
+                    } else {
+                        frontier::Measure::Expectation
+                    });
+                    Goal::Measure
+                }
+                _ => return Err(SYNTAX.into()),
+            }
         }
     };
-    // Plain axis counts and partial sums keep their own resource limits.
-    // Only use the graph when a computed input or a complete distinctness
-    // group actually contributes to the requested result.
-    if task == Goal::Count && (s.len() > 16384 || g.rows.len() > 512) {
+    if matches!(task, Goal::Count | Goal::Measure) && (s.len() > 16384 || g.rows.len() > 512) {
         return Err(LIMIT.into());
     }
-    g.compress();
+    if g.measure.is_none() {
+        g.compress();
+    }
     if finite
+        && g.measure.is_none()
         && g.distinct.is_empty()
         && !g
             .rows
@@ -336,7 +398,14 @@ fn evaluate<'a>(
     out: &mut [i128],
 ) -> Result<()> {
     for (i, node) in nodes.into_iter().enumerate() {
-        out[i] = match *node {
+        out[i] = node.value(x, out)?;
+    }
+    Ok(())
+}
+
+impl Node {
+    fn value(&self, x: &[i128], out: &[i128]) -> Result<i128> {
+        Ok(match *self {
             Node::Var(j) => x[j],
             Node::Num(n) => n,
             Node::Power(a, k) => out[a].checked_pow(k).ok_or(OVERFLOW)?,
@@ -349,9 +418,8 @@ fn evaluate<'a>(
             }
             .ok_or(OVERFLOW)?,
             Node::Det(ref ids) => determinant(ids, out)?,
-        };
+        })
     }
-    Ok(())
 }
 
 // Laplace expansion indexed by the remaining columns.
@@ -455,6 +523,12 @@ impl Graph {
             if let Some(plan) = intervals::Plan::discover(self, *left) {
                 return plan.count(left, usage);
             }
+        }
+        if let Some(result) = frontier::solve(self, p.task, left, usage) {
+            return result;
+        }
+        if self.measure.is_some() {
+            return Err(LIMIT.into());
         }
         let mut size = 1usize;
         for d in &self.domains {

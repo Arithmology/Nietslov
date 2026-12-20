@@ -1080,15 +1080,52 @@ visit, including the first dense attempt. The default budget is 16,384.
 Incomplete searches, table limits and arithmetic overflow leave the
 answer open.
 
-The graph accepts up to 2 MiB of input, 128 scalars, 65,536 comparisons
-and conjunctions. It supports integer constants, addition, subtraction,
-multiplication, positive integral powers up to 32, `max` and square
-determinants of order at most 12. Each independent axis has up to 4,096
-signed 32-bit entries with multiplicity. Finite graphs require a computed
-expression or complete distinctness group. Counts keep the 16,384-byte
-and 512-comparison limits. The dense and specialized readers keep
-their existing limits. When the full product fits the work allowance,
-the graph enumerates it using checked integer arithmetic.
+The graph accepts up to 2 MiB of input, 128 scalars in a model or
+256 in a finite space, and 65,536 comparisons. It supports integer
+constants, addition, subtraction, multiplication, positive integral
+powers up to 32, `max` and square determinants of order at most 12.
+Each independent axis has up to 4,096 signed 32-bit entries with
+multiplicity. Counts, probabilities, sums and expectations keep the
+16,384-byte and 512-comparison limits. The dense and specialized
+readers keep their existing limits.
+
+### Finding a finite frontier
+
+```sh
+nietslov construct '{"problem":"Space x in [-2,-2,3]; a,b,c,d,e,f,g,h,j,k,l,m,n,o in 0..1; let t=max(0,x^2-5); where x+a<4; probability t>0"}'
+```
+
+The answer is `1/5`. There are two copies of −2, each compatible
+with both values of a. Only one choice of a admits 3. The other
+axes have the same multiplicity in the numerator and denominator.
+
+Use `goal::discover_with_resources` in Rust, or send the
+`finite_frontier_example` from `describe construct` to the agent.
+The existing certificate stores the original question and the exact
+count or value. Native verification rebuilds the calculation. There is
+no Lean export for these graphs.
+
+For a large constrained product the engine tries to forget each
+variable after its last use. It compares declaration order, expression
+order and a traversal of neighboring constraints. At each step the
+remaining comparisons and shared arithmetic determine which partial
+assignments have identical continuations. Counts add their multiplicities.
+Sums carry the total of the observable so far. Extrema keep the better
+partial value. Probabilities divide the count satisfying both the
+condition and event by the count satisfying the condition alone.
+Conditions may conjoin comparisons and parenthesized unions of integer
+equalities. A union counts an assignment once even if several equalities
+hold. An empty conditioning space has count and sum zero. Its conditional
+means, probabilities and extrema are undefined.
+
+This reduction applies to factored finite measurements and constrained
+counts and extrema larger than 16,384 tuples. Complete distinctness
+groups and determinants keep their own paths. Small counts and extrema
+retain direct enumeration. A transition costs one work unit per distinct
+axis value and incoming state. Both live tables count toward the storage
+limit. There is no guarantee of a narrow frontier. An incomplete layer,
+a table limit or signed 128-bit overflow supplies no answer. A separate
+one-sided bound can still be available.
 
 ### Counting by symmetry and interval length
 

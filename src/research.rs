@@ -231,6 +231,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::simplex_bounds),
     },
     Experiment {
+        name: "finite-frontiers",
+        title: "Which partial assignments leave the same finite question?",
+        requires: &[],
+        native: Some(experiments::finite_frontiers),
+    },
+    Experiment {
         name: "complete-projections",
         title: "Can a bound on the number of positive solutions certify a complete projection?",
         requires: &[],
