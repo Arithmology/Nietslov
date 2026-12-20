@@ -29,6 +29,8 @@ mod implications;
 mod intervals;
 #[path = "goal_orders.rs"]
 mod orders;
+#[path = "goal_rectangles.rs"]
+mod rectangles;
 #[path = "goal_sublevel.rs"]
 mod sublevel;
 #[path = "goal_volume.rs"]
@@ -69,6 +71,7 @@ enum Domain {
 enum Counting {
     Choices(implications::Choices),
     Cycle(cube::Cycle),
+    Rectangle(rectangles::Rectangle),
 }
 
 #[derive(Default)]
@@ -445,7 +448,9 @@ pub(in crate::goal) fn read(s: &str) -> Result<Problem> {
         }
     };
     if task == Goal::Count && finite {
-        g.count = cube::Cycle::compile(&g).map(Counting::Cycle);
+        g.count = cube::Cycle::compile(&g)
+            .map(Counting::Cycle)
+            .or_else(|| rectangles::Rectangle::compile(&g).map(Counting::Rectangle));
     }
     if s.len() > 16384 || g.rows.len() > 512 {
         match task {
@@ -462,6 +467,7 @@ pub(in crate::goal) fn read(s: &str) -> Result<Problem> {
         g.compress();
     }
     if finite
+        && g.count.is_none()
         && g.measure.is_none()
         && g.distinct.is_empty()
         && !g
@@ -620,6 +626,7 @@ impl Graph {
             match &self.count {
                 Some(Counting::Choices(plan)) => return plan.count(left, usage),
                 Some(Counting::Cycle(plan)) => return plan.count(left, usage),
+                Some(Counting::Rectangle(plan)) => return plan.count(left, usage),
                 None => {}
             }
             if let Some(plan) = intervals::Plan::discover(self, *left) {
