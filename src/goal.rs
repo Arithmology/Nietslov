@@ -80,6 +80,7 @@ pub enum BoundIdentity {
     PrincipalMinors,
     Constant,
     Capacity { first: usize },
+    RatioSum { shapiro: bool },
     Spectral { width: usize },
 }
 
@@ -930,7 +931,10 @@ fn direct_search(
         DEPTH + 1
     };
     for depth in 0..rounds {
-        let attempt = p.at(depth, &mut left, &mut result.trials, usage);
+        let attempt = match p.eliminate_ratios(problem, &mut left) {
+            Ok(None) => p.at(depth, &mut left, &mut result.trials, usage),
+            other => other,
+        };
         result.work = initial - left;
         match attempt {
             Ok(Some(answer)) => {
@@ -1207,7 +1211,14 @@ impl Certificate {
             }
         ) {
             input::sublevel(&self.problem)?
-        } else if matches!(self.answer, Answer::GramExtremum { .. }) {
+        } else if matches!(
+            self.answer,
+            Answer::GramExtremum { .. }
+                | Answer::Extremum {
+                    identity: Some(BoundIdentity::RatioSum { .. }),
+                    ..
+                }
+        ) {
             input::factored_model(self.problem.trim())?
         } else {
             input::parse(&self.problem)?
@@ -1285,7 +1296,11 @@ impl Certificate {
             }
             if let Answer::Extremum {
                 identity:
-                    Some(id @ (BoundIdentity::Capacity { .. } | BoundIdentity::Spectral { .. })),
+                    Some(
+                        id @ (BoundIdentity::Capacity { .. }
+                        | BoundIdentity::RatioSum { .. }
+                        | BoundIdentity::Spectral { .. }),
+                    ),
                 ..
             } = &self.answer
             {

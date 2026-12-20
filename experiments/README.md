@@ -1,5 +1,33 @@
 # Learning from observations
 
+## Can positive ratios reveal a bound after scaling and permutation?
+
+```sh
+nietslov run ratio-sums --output ratios
+```
+
+The [study](ratio_sums.rs) varies the length from 3 to 26, reverses
+row order and uses nonuniform scales. It tests a single successor,
+two successors and all other vertices, counting identical cases once.
+Equal source values independently predict an attainable value. The
+positive controls require a global lower bound, a witness, native
+replay and a failed search one unit below completion. The eight
+out-of-range cycles must stay open. The tests include explicit rational
+counterexamples for lengths 14 and 25.
+
+Seven alternating release batches after warmup used the same requests
+and default work against `482f80b`. Times include startup on a shared
+machine. The rejected cycles require extra work to check the graph.
+
+| Cases | Answered before → after | Total work before → after | Median elapsed before → after |
+| --- | ---: | ---: | ---: |
+| Attainable bounds | 0 → 63 | 74,413 → 52,341 | 34.5 → 28.4 ms |
+| Out of range | 0 → 0 | 0 → 6,688 | 17.9 → 15.9 ms |
+
+A separate set of 68 shuffled, rescaled and disconnected cases gained
+68 exact answers. All 26 negative controls stayed open. See
+[proof obligations and the trusted theorem](../docs/api.md#eliminating-positive-ratios).
+
 ## Can a sign matrix realize a candidate Gram determinant?
 
 ```sh

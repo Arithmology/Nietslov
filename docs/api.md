@@ -2664,6 +2664,42 @@ A weighted endpoint after reductions has no final `projection`. Its
 equalities have been added. Replay checks each equality before adding it.
 Lean derives these steps locally from the original assumptions.
 
+### Eliminating positive ratios
+
+```sh
+nietslov construct '{"problem":"Model positive r,s,t,a,b,c; 2*r*(c+b)=a; s*(c+a)=b; 3*c=(b+a)*t; minimum 6*r+3*s+t"}'
+```
+
+For positive coordinates the system can solve for each auxiliary in
+`aᵢ tᵢ ∑ⱼ xⱼ = bᵢ xᵢ` with positive integer scales and a sum over distinct
+neighbors. It collects repeated terms in a positively weighted objective
+and allows an additive constant. The equations, summands and names need
+no prescribed order. Each numerator and each auxiliary must occur in
+exactly one definition, and the two sets must be disjoint.
+
+Within each component, the directed adjacency matrix A must have
+constant row and column sums d. The coefficients after elimination
+must also agree. Three arguments can certify ∑ xᵢ/(Ax)ᵢ ≥ n/d.
+
+* When d = 1 the product of the ratios is one, so AM–GM applies.
+* Cauchy gives a lower bound of (∑ xᵢ)²/(xᵀAx). The solver checks
+  whether the quadratic form (∑ xᵢ)² − (n/d)xᵀAx has nonpositive
+  off-diagonal entries. Its symmetric matrix has zero row sums, so
+  it is a sum of nonnegative multiples of (xᵢ − xⱼ)².
+* For d = 2, the solver can instead recover a cyclic order. Each
+  unordered neighbor pair must be exactly the following two vertices.
+  The proof must visit every vertex once and close both initial edges.
+  This step uses [Ando, Theorem 1.1](https://www.math.s.chiba-u.ac.jp/~ando/Shapiro.pdf)
+  for odd lengths 3–23 and even lengths 4–12. The inequality fails
+  in general outside those ranges.
+
+The solver sets the sources equal, reconstructs the auxiliaries, and
+checks the entire original expression and all constraints. Native replay
+repeats these checks and the bound derivation. The identity
+`ratio_sum.shapiro` is true exactly when a component depends on the
+published theorem. This checks its hypotheses and trusts the theorem.
+There is no Lean export for these certificates.
+
 ### Certifying determinant extrema
 
 ```sh

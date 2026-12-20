@@ -105,6 +105,7 @@
     "partial_sums_example": {"operation":"construct","problem":"Space a,b,c,d,e,f,g,h,j,k,l,m in 0..1; where a+b+c+d+e+f+g+h+j+k+l+m=5; count"},
     "simplex_bounds_example": {"operation":"construct","problem":"Model nonnegative x,y,z; x+y+z=1; maximum 4*x*y+x+3"},
     "reductions_example": {"operation":"construct","problem":"Model real x,y; x^2+4*y^2=25; x*y=6; x>0; find x^3+8*y^3"},
+    "ratio_sum_example": {"operation":"construct","problem":"Model positive r,s,t,a,b,c; 2*r*(c+b)=a; s*(c+a)=b; 3*c=(b+a)*t; minimum 6*r+3*s+t"},
     "determinant_extremum_example": {"operation":"construct","problem":"Space t0,t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11,t12,t13,t14,t15 in 0..1; maximum det([[t0,t1,t2,t3],[t4,t5,t6,t7],[t8,t9,t10,t11],[t12,t13,t14,t15]])"},
     "distance_example": {"operation":"construct","problem":"Model nonnegative b; real x0,y0,x1,y1,x2,y2,x3,y3; x0^2+y0^2=1; x1^2+y1^2=1; x2^2+y2^2=1; x3^2+y3^2=1; (x0-x1)^2+(y0-y1)^2>=b; (x0-x2)^2+(y0-y2)^2>=b; (x0-x3)^2+(y0-y3)^2>=b; (x1-x2)^2+(y1-y2)^2>=b; (x1-x3)^2+(y1-y3)^2>=b; (x2-x3)^2+(y2-y3)^2>=b; b>0; maximum b"},
     "backward_example": {"operation":"construct","problem":"Model real x,y; x^2+y^2=25; x>=5; find y"},
