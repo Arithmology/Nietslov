@@ -1,6 +1,6 @@
 //! Recover a permutation from incidence alone. A path through all
 //! vertices and a transitive orientation have the same prefix operation.
-use super::{Answer, Domain, Goal, Graph, ResourceUsage, Result, EXHAUSTED, OVERFLOW};
+use super::{Answer, Goal, Graph, ResourceUsage, Result, EXHAUSTED, OVERFLOW};
 use crate::goal::bits;
 use num_traits::ToPrimitive;
 use std::collections::BTreeSet;
@@ -36,10 +36,7 @@ impl Order {
         if !matches!(goal, Goal::Minimum | Goal::Maximum)
             || m > Mask::BITS as usize
             || !g.distinct.is_empty()
-            || !g
-                .domains
-                .iter()
-                .all(|d| matches!(d,Domain::Finite(xs) if matches!(&xs[..],[0,1]|[1,0])))
+            || !g.binary_axes()
         {
             return Ok(None);
         }
@@ -173,10 +170,8 @@ impl Order {
 
     fn pairs(&mut self, g: &Graph, cost: &[i128], left: &mut usize) -> Option<()> {
         let n = self.costs.len();
-        let m = cost.len();
         let mut forbidden = BTreeSet::new();
         let mut fixed = vec![];
-        let mut neighbors = vec![0u128; m];
         for &(a, op, b) in &g.rows {
             let (row, c) = linear(g, &[(a, 1), (b, -1)], left)?;
             let (mut pos, mut neg) = (0u128, 0u128);
@@ -208,6 +203,28 @@ impl Order {
                 _ => return None,
             };
             forbidden.insert((mask, bad));
+        }
+        let ends = Self::orient(n, &forbidden)?;
+        for (e, (a, b)) in ends.iter().enumerate() {
+            self.costs[*a][*b] = cost[e];
+        }
+        for (i, value) in fixed {
+            let (a, b) = ends[i];
+            let (a, b) = if value { (a, b) } else { (b, a) };
+            self.requires[b] |= 1 << a;
+        }
+        Some(())
+    }
+
+    // Directed triangle exclusions fix the orientation of every
+    // unordered pair up to simultaneous reversal.
+    pub(super) fn orient(
+        n: usize,
+        forbidden: &BTreeSet<(Mask, Mask)>,
+    ) -> Option<Vec<(usize, usize)>> {
+        let m = n * (n - 1) / 2;
+        let mut neighbors = vec![0u128; m];
+        for &(mask, _) in forbidden {
             for i in bits(mask) {
                 neighbors[i] |= mask;
             }
@@ -218,7 +235,7 @@ impl Order {
         // In a triangle, the common neighbors of two edges outside
         // that triangle are all other edges at their common endpoint.
         let mut stars = BTreeSet::new();
-        for &(mask, _) in &forbidden {
+        for &(mask, _) in forbidden {
             for i in bits(mask) {
                 let pair = mask ^ (1 << i);
                 let mut ids = bits(pair);
@@ -256,7 +273,7 @@ impl Order {
             if pass == 2 && forward.iter().any(Option::is_none) {
                 return None;
             }
-            for &(mask, bad) in &forbidden {
+            for &(mask, bad) in forbidden {
                 let Some(i) = bits(mask).find(|&i| forward[i].is_some()) else {
                     continue;
                 };
@@ -285,14 +302,8 @@ impl Order {
             if !forward[e]? {
                 std::mem::swap(a, b)
             }
-            self.costs[*a][*b] = cost[e];
         }
-        for (i, value) in fixed {
-            let (a, b) = ends[i];
-            let (a, b) = if value { (a, b) } else { (b, a) };
-            self.requires[b] |= 1 << a;
-        }
-        Some(())
+        Some(ends)
     }
 
     pub(super) fn optimize(

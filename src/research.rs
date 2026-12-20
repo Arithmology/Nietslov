@@ -333,6 +333,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::latin_rectangles),
     },
     Experiment {
+        name: "order-relations",
+        title: "Can transitivity recover a labeled order?",
+        requires: &[],
+        native: Some(experiments::order_relations),
+    },
+    Experiment {
         name: "complete-projections",
         title: "Can a bound on the number of positive solutions certify a complete projection?",
         requires: &[],

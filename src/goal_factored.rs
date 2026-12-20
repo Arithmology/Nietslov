@@ -29,6 +29,8 @@ mod implications;
 mod intervals;
 #[path = "goal_orders.rs"]
 mod orders;
+#[path = "goal_posets.rs"]
+mod posets;
 #[path = "goal_rectangles.rs"]
 mod rectangles;
 #[path = "goal_sublevel.rs"]
@@ -72,6 +74,7 @@ enum Counting {
     Choices(implications::Choices),
     Cycle(cube::Cycle),
     Rectangle(rectangles::Rectangle),
+    Relations(posets::Relations),
 }
 
 #[derive(Default)]
@@ -88,6 +91,12 @@ pub(in crate::goal) struct Graph {
 }
 
 impl Graph {
+    fn binary_axes(&self) -> bool {
+        self.domains
+            .iter()
+            .all(|d| matches!(d,Domain::Finite(v) if matches!(v.as_slice(),[0,1]|[1,0])))
+    }
+
     pub(in crate::goal) fn retry_extremum(&self, task: Goal) -> bool {
         self.geometric_candidate(task)
             || self.support_candidate()
@@ -454,7 +463,8 @@ pub(in crate::goal) fn read(s: &str) -> Result<Problem> {
     if task == Goal::Count && finite {
         g.count = cube::Cycle::compile(&g)
             .map(Counting::Cycle)
-            .or_else(|| rectangles::Rectangle::compile(&g).map(Counting::Rectangle));
+            .or_else(|| rectangles::Rectangle::compile(&g).map(Counting::Rectangle))
+            .or_else(|| posets::Relations::compile(&g).map(Counting::Relations));
     }
     if s.len() > 16384 || g.rows.len() > 512 {
         match task {
@@ -631,6 +641,7 @@ impl Graph {
                 Some(Counting::Choices(plan)) => return plan.count(left, usage),
                 Some(Counting::Cycle(plan)) => return plan.count(left, usage),
                 Some(Counting::Rectangle(plan)) => return plan.count(left, usage),
+                Some(Counting::Relations(plan)) => return plan.count(left, usage),
                 None => {}
             }
             if let Some(plan) = intervals::Plan::discover(self, *left) {

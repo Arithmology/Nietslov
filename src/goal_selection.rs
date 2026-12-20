@@ -1,5 +1,5 @@
 //! Maximize a binary selection subject to requirements and exclusions.
-use super::{Answer, Domain, Form, Graph, Node, ResourceUsage, Result, Term, EXHAUSTED};
+use super::{Answer, Form, Graph, Node, ResourceUsage, Result, Term, EXHAUSTED};
 use crate::goal::bits;
 
 #[path = "goal_affine_caps.rs"]
@@ -33,13 +33,7 @@ pub(super) fn maximize(
     usage: &mut ResourceUsage,
 ) -> Option<Result<Answer>> {
     let n = g.domains.len();
-    if n > 128
-        || target.len() != n
-        || !g
-            .domains
-            .iter()
-            .all(|d| matches!(d,Domain::Finite(v) if matches!(&v[..],[0,1]|[1,0])))
-    {
+    if n > 128 || target.len() != n || !g.binary_axes() {
         return None;
     }
     let all = mask(g, target)?;

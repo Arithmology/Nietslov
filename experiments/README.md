@@ -1,5 +1,34 @@
 # Learning from observations
 
+## Can transitivity recover a labeled order?
+
+```sh
+nietslov run order-relations --output orders
+```
+
+No external dependencies. For three through seven labels, independently
+enumerate triangular zero-one matrices, reject failures of transitivity
+and count the compatible permutations of each surviving matrix. This
+restores the labels for both partial and total orders. Check native
+replay, changes to the count and interruption one work unit short.
+
+Release medians over six alternating pairs against `62d8e3a`, including
+startup. Additional controls reorder variables and clauses, exchange
+linear and product forms, and include repeated comparisons. Direct
+assignment of reciprocal pairs supplies their reference counts.
+
+| Workload | Answered | Seconds |
+|---|---:|---:|
+| Installed study, default | 5 → 10 / 10 | 0.0525 → 0.0057 |
+| Rearrangements, default | 106 → 108 / 108 | 0.1287 → 0.0143 |
+| Rearrangements, 256 KiB and ten million work units | 88 → 108 / 108 | 0.0597 → 0.0147 |
+
+Both releases abstained on all 50 damaged inputs at default work.
+For eight through twelve labels all 22 further counts matched factorials
+and [Brinkmann and McKay, Table 2](https://users.cecs.anu.edu.au/~bdm/papers/posets.pdf#page=11)
+and replayed at 100 billion work units. The published counts served only
+as external controls.
+
 ## Can inequalities reveal complete rows and columns?
 
 ```sh
