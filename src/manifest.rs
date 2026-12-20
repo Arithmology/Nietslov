@@ -107,6 +107,9 @@ pub struct Sequence {
 #[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Object {
     Sequence(Sequence),
+    Series {
+        variable: String,
+    },
     Matrix {
         rows: usize,
         columns: usize,

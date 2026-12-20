@@ -27,7 +27,7 @@ pub use composition::{Composition, Plan as CompositionPlan, Reduction, Split as 
 mod finite;
 #[path = "goal_input.rs"]
 mod input;
-pub(crate) use input::parts;
+pub(crate) use input::{parts, series};
 #[path = "goal_operator.rs"]
 mod identities;
 #[path = "goal_projection.rs"]

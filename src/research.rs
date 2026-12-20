@@ -273,6 +273,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::sum_streams),
     },
     Experiment {
+        name: "coefficient-statements",
+        title: "Which coefficients follow from the equations at zero?",
+        requires: &[],
+        native: Some(experiments::coefficient_statements),
+    },
+    Experiment {
         name: "network-statements",
         title: "Can weighted networks share one indexed representation?",
         requires: &[],
