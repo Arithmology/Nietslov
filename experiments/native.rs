@@ -296,6 +296,8 @@ mod simplex_bounds;
 mod spectrum;
 #[path = "spherical_distances.rs"]
 mod spherical_distances;
+#[path = "spherical_energy.rs"]
+mod spherical_energy;
 #[path = "statement_recovery.rs"]
 mod statement_recovery;
 #[path = "target_reductions.rs"]
@@ -371,6 +373,7 @@ pub use sharp_bounds::study as sharp_bounds;
 pub use simplex_bounds::study as simplex_bounds;
 pub use spectrum::study as spectrum;
 pub use spherical_distances::study as spherical_distances;
+pub use spherical_energy::study as spherical_energy;
 pub use statement_recovery::study as statement_recovery;
 pub use target_reductions::study as target_reductions;
 pub use transfer::transfer;

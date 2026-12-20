@@ -250,6 +250,11 @@ impl Graph {
                 }
             }
         }
+        if p.task == Goal::Minimum {
+            if let Some(a) = self.energy(left)? {
+                return Ok(Some(a));
+            }
+        }
         if p.task == Goal::Maximum {
             if let Some(a) = self.packing(left, None)? {
                 return Ok(Some(a));

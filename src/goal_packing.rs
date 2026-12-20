@@ -4,6 +4,9 @@
 use super::{integer, spend, Answer, Domain, Graph, Int, Node, Result};
 use std::collections::BTreeSet;
 
+#[path = "goal_energy.rs"]
+mod energy;
+
 struct Sphere {
     n: usize,
     d: usize,
@@ -23,29 +26,12 @@ impl Graph {
         {
             return Ok(None);
         }
-        let mut sizes = vec![];
+        let mut levels = vec![];
         let mut bounds = vec![];
-        let mut owner = vec![None; self.domains.len()];
-        let mut radius = None;
         for (i, &(a, op, b)) in self.rows.iter().enumerate() {
             spend(left, 1)?;
             if let Some((id, r)) = self.level(i) {
-                if radius.replace(r).is_some_and(|s| s != r) {
-                    return Ok(None);
-                }
-                let point = self.split(id, '+', left)?;
-                for &term in &point {
-                    let Node::Power(j, 2) = self.nodes[term] else {
-                        return Ok(None);
-                    };
-                    let Node::Var(v) = self.nodes[j] else {
-                        return Ok(None);
-                    };
-                    if v == t || owner[v].replace(sizes.len()).is_some() {
-                        return Ok(None);
-                    }
-                }
-                sizes.push(point.len());
+                levels.push((id, r));
             } else {
                 let (lo, hi) = match op {
                     ">=" | ">" => (b, a),
@@ -61,13 +47,47 @@ impl Graph {
                 bounds.push(hi);
             }
         }
+        self.coordinates(levels, bounds, &BTreeSet::from([t]), left)
+    }
+
+    fn coordinates(
+        &self,
+        levels: Vec<(usize, i128)>,
+        bounds: Vec<usize>,
+        aux: &BTreeSet<usize>,
+        left: &mut usize,
+    ) -> Result<Option<Sphere>> {
+        let mut sizes = vec![];
+        let mut owner = vec![None; self.domains.len()];
+        let mut radius = None;
+        for (id, r) in levels {
+            if radius.replace(r).is_some_and(|s| s != r) {
+                return Ok(None);
+            }
+            let point = self.split(id, '+', left)?;
+            for &term in &point {
+                let Node::Power(j, 2) = self.nodes[term] else {
+                    return Ok(None);
+                };
+                let Node::Var(v) = self.nodes[j] else {
+                    return Ok(None);
+                };
+                if self.domains[v] != Domain::Real
+                    || aux.contains(&v)
+                    || owner[v].replace(sizes.len()).is_some()
+                {
+                    return Ok(None);
+                }
+            }
+            sizes.push(point.len());
+        }
         let Some(radius_squared) = radius else {
             return Ok(None);
         };
         let n = sizes.len();
         let d = sizes[0];
         if n < 2
-            || n * d + 1 != owner.len()
+            || n * d + aux.len() != owner.len()
             || sizes.iter().any(|&k| k != d)
             || bounds.len() != n * (n - 1) / 2
         {

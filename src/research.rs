@@ -249,6 +249,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::determinant_bounds),
     },
     Experiment {
+        name: "spherical-energy",
+        title: "Can a Gram matrix prove an inverse-power energy minimum on a sphere?",
+        requires: &[],
+        native: Some(experiments::spherical_energy),
+    },
+    Experiment {
         name: "spherical-distances",
         title: "Can a Gram matrix certify an optimal separation without prescribing coordinates?",
         requires: &[],

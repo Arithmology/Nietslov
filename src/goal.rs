@@ -657,6 +657,32 @@ pub fn discover_with_resources(problem: &str, limits: Resources) -> Discovery {
 }
 
 fn automatic(problem: &str, usage: &mut ResourceUsage) -> Discovery {
+    let mut result = search_all(problem, usage);
+    // Keep existing dense proofs. An unresolved small model may have
+    // lost its pair structure when the polynomial reader expanded it.
+    if result.certificate.is_none()
+        && result.factorization.is_none()
+        && result.goal == Some(Goal::Minimum)
+        && result.work < usage.limits.work
+        && problem.trim_start().starts_with("Model ")
+    {
+        if let Ok(p) = input::factored_model(problem.trim()) {
+            if matches!(&p.space,Some(input::Space::Factored(g)) if g.energy_candidate()) {
+                let mut next =
+                    direct_search(problem, &mut Ok(p), usage.limits.work - result.work, usage);
+                next.work += result.work;
+                result.trials.append(&mut next.trials);
+                if next.certificate.is_some() {
+                    next.trials = result.trials;
+                    return next;
+                }
+                result.work = next.work;
+            }
+        }
+    }
+    result
+}
+fn search_all(problem: &str, usage: &mut ResourceUsage) -> Discovery {
     let budget = usage.limits.work;
     let mut deferred = input::Deferred::default();
     let (mut parsed, reading) = prepare_observation(problem, &mut deferred);
@@ -1306,10 +1332,12 @@ impl Certificate {
                 return Ok(p);
             }
             if matches!(self.answer, Answer::GramExtremum { .. }) {
-                if self.depth != 0
-                    || p.task != Goal::Maximum
-                    || g.packing(&mut limit, Some(&self.answer))?.as_ref() != Some(&self.answer)
-                {
+                let expected = match p.task {
+                    Goal::Maximum => g.packing(&mut limit, Some(&self.answer))?,
+                    Goal::Minimum => g.energy(&mut limit)?,
+                    _ => None,
+                };
+                if self.depth != 0 || expected.as_ref() != Some(&self.answer) {
                     return Err("invalid distance bound".into());
                 }
                 return Ok(p);
