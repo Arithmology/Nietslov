@@ -847,7 +847,7 @@ impl Compiler {
         }
         if FUNCTIONS.contains(&id)
             || id.is_empty()
-            || (!self.names.contains(id) && matches!(id, "svar" | "pvar"))
+            || (!self.names.contains(id) && matches!(id, "svar" | "pvar" | "choose"))
         {
             if id.is_empty() && args.len() != 1 {
                 return Err("unexpected comma".into());

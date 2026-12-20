@@ -718,6 +718,26 @@ the original text to the general reader. Real models with single-letter
 variables, equations and explicit exclusions of zero can also use quotient
 proofs. All denominator checks remain in force.
 
+### Conditional observations
+
+A named ordered sample keeps its position labels throughout all
+observations. For a hidden gain with two rational probabilities, the
+compiler allocates integer ticket counts in proportion to the reduced
+prior. It draws the gain independently of the ordered sample. An
+impossible observation cannot supply a posterior.
+
+For critical voters, the reader evaluates all applicable thresholds
+again after removing each voter individually. For four dice, pair sums
+are equal if any of the three pair partitions qualifies. Interaction
+scores and signed currents can use named coordinates and products.
+
+Finite expressions also accept `choose(n,k)` on the same integer
+arguments as the scalar engine.
+
+```sh
+nietslov describe manifest | jq '.binomial_example' | nietslov agent
+```
+
 ### Indexed real sums
 
 For a cyclic convention include the modulus in each shifted index.

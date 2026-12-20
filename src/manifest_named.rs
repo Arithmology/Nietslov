@@ -8,6 +8,10 @@ use super::{
 // Bind a position only after the scalar reader has accounted
 // for every letter, operation and implicit multiplication.
 pub(super) fn position(ids: &[&str], s: &str) -> Option<String> {
+    bind(ids, s, |i| format!("x({})", i + 1))
+}
+
+pub(super) fn bind(ids: &[&str], s: &str, at: impl Fn(usize) -> String) -> Option<String> {
     if ids.is_empty() {
         return None;
     }
@@ -15,8 +19,8 @@ pub(super) fn position(ids: &[&str], s: &str) -> Option<String> {
     let mut result = String::new();
     for c in expr.chars() {
         if c.is_ascii_alphabetic() {
-            let i = ids.iter().position(|id| id.starts_with(c))? + 1;
-            result.push_str(&format!("x({i})"));
+            let i = ids.iter().position(|id| id.starts_with(c))?;
+            result.push_str(&at(i));
         } else {
             result.push(c)
         }

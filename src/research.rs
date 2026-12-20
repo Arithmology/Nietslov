@@ -333,6 +333,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::indexed_sums),
     },
     Experiment {
+        name: "conditional-samples",
+        title: "Which finite observations determine a conditional statistic?",
+        requires: &[],
+        native: Some(experiments::conditional_samples),
+    },
+    Experiment {
         name: "coefficient-statements",
         title: "Which coefficients follow from the equations at zero?",
         requires: &[],
