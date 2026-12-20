@@ -1,5 +1,24 @@
 # Learning from observations
 
+## Can binary tables express relations, compositions and synchronous updates?
+
+```sh
+nietslov run finite-transitions --output transitions
+```
+
+No external dependencies. Enumerate all binary relations and all
+operation tables on two and three labels. Compare every comparable
+pair of words for monotonicity and permute the words after a fixed
+start to count closed walks that visit each word once. For two return
+times, update every five-bit pattern by cyclic shift and exclusive OR.
+
+All ten independently computed counts matched the installed manifest
+results and passed native replay. Direct discovery from the statements
+answered none. Across nine alternating release pairs, 100 statements
+took a median 14.79 ms before and 111.46 ms with inference and proof
+generation. The 100 compiled requests took 111.14 and 109.68 ms,
+respectively, with byte-identical replies.
+
 ## Which local curve observations and orbit conditions suffice?
 
 ```sh
