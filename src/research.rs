@@ -231,6 +231,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::simplex_bounds),
     },
     Experiment {
+        name: "finite-orders",
+        title: "Can incidences and costs reveal the objects being ordered?",
+        requires: &[],
+        native: Some(experiments::finite_orders),
+    },
+    Experiment {
         name: "sum-streams",
         title: "Can ordered streams count equal sums without storing every pair?",
         requires: &[],

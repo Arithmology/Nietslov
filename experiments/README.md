@@ -1,5 +1,32 @@
 # Learning from observations
 
+## Can incidence reveal a hidden order?
+
+```sh
+nietslov run finite-orders --output orders
+```
+
+The [study](finite_orders.rs) encodes directed tours and pairwise
+comparisons with fixed precedences on seven or eight objects. Five
+cost assignments vary the objective, direction and declaration order.
+A separate control enumerates permutations on the original objects.
+All 20 values matched and passed native replay. Removing one work unit
+or one byte of retained storage prevented both discovery and replay.
+
+Release batches against `1d00f0a` used 2 million work units per
+question and the default storage limit. Elapsed times include startup.
+The table reports five runs of the study and three of the extra checks
+after warmup, under concurrent workloads.
+
+| Requests | Answered | Total work | Peak retained bytes | Median ms |
+| --- | ---: | ---: | ---: | ---: |
+| 20 study questions | 15 → 20 | 758,779 → 74,150 | 33,552,288 → 65,536 | 921 → 27 |
+| 96 shuffled costs, names and constraints | 83 → 96 | 1,198,605 → 208,686 | 33,553,568 → 65,536 | 832 → 73 |
+
+All 116 altered results failed replay. A separate set of 170 full and
+damaged systems used direct enumeration, including questions where a
+missing cut or triangle inequality changes the optimum.
+
 ## Can ordered streams count equal sums without storing every pair?
 
 ```sh
