@@ -1465,11 +1465,14 @@ pub(super) fn declaration(
         Ok(facts.join("; "))
     };
     // A system of polynomial equations over the same nonnegative box
-    // can use the equation counter without an intermediate truth table.
-    let box_count = (|| {
+    // can count or list its points without an intermediate truth table.
+    let box_goal = (|| {
+        let operation = match &d.goal {
+            Goal::Count(id) if named(id) && d.given.is_empty() => "Count",
+            Goal::Solve(id) if named(id) => "Solve",
+            _ => return None,
+        };
         if !finite
-            || !d.given.is_empty()
-            || !matches!(&d.goal, Goal::Count(id) if named(id))
             || facts.iter().any(|f| {
                 f.matches('=').count() != 1 || f.contains([',', '|', '&', '/'])
                     // Adjacent letters name functions, e.g. abs or sqrt,
@@ -1482,7 +1485,14 @@ pub(super) fn declaration(
         let Unknown::Scalar(Domain::Named(domain)) = d.unknowns.values().next()? else {
             return None;
         };
-        let upper = domain.strip_prefix("0..")?.parse::<u32>().ok()?;
+        let resolved;
+        let range = if matches!(d.goal, Goal::Solve(_)) {
+            resolved = c.domain(domain).ok()?;
+            &resolved
+        } else {
+            domain
+        };
+        let upper = range.strip_prefix("0..")?.parse::<u32>().ok()?;
         if !d
             .unknowns
             .values()
@@ -1490,9 +1500,12 @@ pub(super) fn declaration(
         {
             return None;
         }
-        Some(format!("Count {} over 0..{upper}", equations(&c).ok()?))
+        Some(format!(
+            "{operation} {} over 0..{upper}",
+            equations(&c).ok()?
+        ))
     })();
-    if let Some(request) = box_count {
+    if let Some(request) = box_goal {
         if request.len() > MAX_BYTES {
             return Err(LIMIT.into());
         }
@@ -1513,6 +1526,18 @@ pub(super) fn declaration(
         }
         Goal::Image(s) if all("real") || all("rational") || c.matrix_image => {
             format!("Image {} given {}", c.expr(s, 0)?, equations(&c)?)
+        }
+        Goal::Solve(x) if named(x) && all("natural") => {
+            format!("Solve {} over nonnegative integers", equations(&c)?)
+        }
+        Goal::Solve(x)
+            if named(x)
+                && all("integer")
+                && facts.len() == 1
+                && d.unknowns.len() == 1
+                && matches!(d.unknowns.values().next(), Some(Unknown::Scalar(_))) =>
+        {
+            format!("Solve {} over the integers", equations(&c)?)
         }
         Goal::Solve(x) if named(x) && all("real") => {
             format!("Solve {} over the reals", equations(&c)?)

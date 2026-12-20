@@ -519,3 +519,7 @@ fn reconstruct(decoder: &crate::relation::Decoder, values: &[Rational]) -> Resul
 #[path = "formal_families.rs"]
 mod formal_families;
 pub use formal_families::study as formal_families;
+
+#[path = "solution_sets.rs"]
+mod solution_sets;
+pub use solution_sets::study as solution_sets;

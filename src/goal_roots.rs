@@ -37,7 +37,10 @@ pub(super) use branches::proof as branch_proof;
 
 pub(super) fn applies(p: &Problem) -> bool {
     branches::absolute(p)
-        || matches!(p.task, Goal::Factor | Goal::Eigenvalues)
+        || matches!(
+            p.task,
+            Goal::Factor | Goal::Eigenvalues | Goal::IntegerSolutions
+        )
         || (p.task == Goal::Solutions
             && p.finite.is_none()
             && p.rows.len() == 1
@@ -71,6 +74,7 @@ fn complete(
     }
     let mut roots = vec![];
     let mut factors = vec![];
+    let mut values = vec![];
     for root in candidates {
         let divisor = [-root.numer(), root.denom().clone()];
         let mut multiplicity = 0;
@@ -86,8 +90,11 @@ fn complete(
         if multiplicity == 0 {
             return Err("invalid root".into());
         }
+        if p.task == Goal::IntegerSolutions && root.is_integer() {
+            values.push(root.to_string());
+        }
         match p.task {
-            Goal::Factor => factors.push(LinearFactor {
+            Goal::Factor | Goal::IntegerSolutions => factors.push(LinearFactor {
                 linear: divisor[1].to_string(),
                 constant: divisor[0].to_string(),
                 multiplicity,
@@ -103,6 +110,12 @@ fn complete(
         Answer::Factors {
             variable,
             scalar: Q::new(poly.remove(0), p.rows[0].1.clone()).to_string(),
+            factors,
+        }
+    } else if p.task == Goal::IntegerSolutions {
+        Answer::IntegerRoots {
+            variable,
+            values,
             factors,
         }
     } else if p.task == Goal::Eigenvalues {
@@ -200,19 +213,18 @@ pub(super) fn verify(p: &Problem, answer: &Answer, mut left: usize) -> Result<bo
     if branches::absolute(p) {
         return Ok(&branches::quadratics(p, &mut left)? == answer);
     }
-    Ok(verify_product(p, answer))
-}
-
-fn verify_product(p: &Problem, answer: &Answer) -> bool {
+    if (p.task == Goal::IntegerSolutions) != matches!(answer, Answer::IntegerRoots { .. }) {
+        return Ok(false);
+    }
     if let Answer::RadicalPairs {
         variable,
         center,
         pairs,
     } = answer
     {
-        return p.task == Goal::Solutions
+        return Ok(p.task == Goal::Solutions
             && variable == &p.vars[0]
-            && quartic::product(p, center, pairs).is_ok();
+            && quartic::product(p, center, pairs).is_ok());
     }
     if let Answer::NestedPreimages {
         variable,
@@ -220,9 +232,9 @@ fn verify_product(p: &Problem, answer: &Answer) -> bool {
         offsets,
     } = answer
     {
-        return p.task == Goal::Solutions
+        return Ok(p.task == Goal::Solutions
             && variable == &p.vars[0]
-            && branches::product(p, center, offsets).is_ok();
+            && branches::product(p, center, offsets).is_ok());
     }
     if let Answer::SquarePreimages {
         variable,
@@ -230,9 +242,9 @@ fn verify_product(p: &Problem, answer: &Answer) -> bool {
         squares,
     } = answer
     {
-        return p.task == Goal::Solutions
+        return Ok(p.task == Goal::Solutions
             && *variable == p.vars[0]
-            && square_product(p, center, squares).is_ok();
+            && square_product(p, center, squares).is_ok());
     }
     let small = |s: &str| (s.len() <= 64).then(|| s.parse::<Int>().ok()).flatten();
     let candidates: Option<Vec<Q>> = match answer {
@@ -247,24 +259,88 @@ fn verify_product(p: &Problem, answer: &Answer) -> bool {
                 })
                 .collect()
         }
-        Answer::Factors { factors, .. } if factors.len() <= LIMIT => factors
-            .iter()
-            .map(|f| {
-                let d = small(&f.linear)?;
-                if !d.is_positive() {
-                    return None;
-                }
-                Some(Q::new(-small(&f.constant)?, d))
-            })
-            .collect(),
+        Answer::Factors { factors, .. } | Answer::IntegerRoots { factors, .. }
+            if factors.len() <= LIMIT =>
+        {
+            factors
+                .iter()
+                .map(|f| {
+                    let d = small(&f.linear)?;
+                    if !d.is_positive() {
+                        return None;
+                    }
+                    Some(Q::new(-small(&f.constant)?, d))
+                })
+                .collect()
+        }
         _ => None,
     };
     let (Ok(poly), Some(candidates)) = (coefficients(p), candidates) else {
-        return false;
+        return Ok(false);
     };
-    let mut left = 2 * LIMIT;
+    if p.task != Goal::IntegerSolutions {
+        // Preserve the existing fixed bound for rational product replay.
+        left = 2 * LIMIT;
+    }
     let mut degree = poly.len() - 1;
-    complete(p, poly, candidates, &mut left, &mut degree).as_ref() == Ok(answer)
+    match complete(p, poly, candidates, &mut left, &mut degree) {
+        Ok(recovered) => Ok(&recovered == answer),
+        Err(e) if e == EXHAUSTED => Err(e),
+        Err(_) => Ok(false),
+    }
+}
+
+// Establish the identity over Int, then let Presburger arithmetic check
+// the zero set of each linear factor, including nonintegral exclusions.
+pub(super) fn integer_proof(
+    p: &Problem,
+    values: &[String],
+    factors: &[LinearFactor],
+) -> Result<String> {
+    let residual = super::finite::lean(&p.original[0]);
+    let (terms, denominator) = &p.rows[0];
+    let mut scale = denominator.clone();
+    let mut product = format!(
+        "({} : Int)",
+        terms.last().ok_or("missing leading coefficient")?.1
+    );
+    for f in factors {
+        let a = f
+            .linear
+            .parse::<Int>()
+            .map_err(|_| "invalid linear factor")?;
+        for _ in 0..f.multiplicity {
+            scale *= &a;
+            product += &format!(" * ({} * v0 + ({} : Int))", f.linear, f.constant);
+        }
+    }
+    let rhs = if values.is_empty() {
+        "False".into()
+    } else {
+        values
+            .iter()
+            .map(|r| format!("v0 = ({r} : Int)"))
+            .collect::<Vec<_>>()
+            .join(" ∨ ")
+    };
+    let claim = format!("{residual} = 0 ↔ ({rhs})");
+    let rules = if values.is_empty() {
+        "Int.mul_eq_zero, iff_false"
+    } else {
+        "Int.mul_eq_zero"
+    };
+    let proof = format!(
+        "by
+  have h : ({scale} : Int) * {residual} = {product} := by grind
+  have hz : ({scale} : Int) * {residual} = 0 ↔ {residual} = 0 := by omega
+  rw [← hz, h]
+  simp only [{rules}]
+  omega"
+    );
+    let theorem = p.theorem(" (v0 : Int)", &claim, &proof);
+    Ok(format!(
+        "import Std\nset_option maxHeartbeats 4000000\n{theorem}\n#print axioms certified\n"
+    ))
 }
 
 // For P(x) = H((x-c)²) the two highest coefficients force c. Recover

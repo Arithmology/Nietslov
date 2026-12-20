@@ -27,6 +27,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::formal_families),
     },
     Experiment {
+        name: "solution-sets",
+        title: "Do complete sets agree with enumeration and integer divisibility?",
+        requires: &[],
+        native: Some(experiments::solution_sets),
+    },
+    Experiment {
         name: "equivalence",
         title: "Do equivalent requests preserve operands, domains and answers?",
         requires: LEAN,

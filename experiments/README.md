@@ -1,5 +1,16 @@
 # Learning from observations
 
+## Complete solution sets
+
+Run `nietslov run solution-sets --output sets` from outside the checkout.
+[The study](solution_sets.rs) compares 55 point lists on square integer
+grids against direct enumeration of every ordered pair. It also checks
+18 signed cubic equations against divisibility of the linear factors,
+including repeated, coincident and nonintegral roots. The controls only
+grade the returned sets. Each certificate must replay against the original
+declaration. Repeating each search with one less unit of work must yield
+no certificate.
+
 ## Formal families
 
 Can the caller name a family once and have the compiler preserve exactly
