@@ -154,8 +154,11 @@ pub fn reuse() -> Result<Value> {
     )
 }
 
+#[path = "affine_duality.rs"]
+mod affine_duality;
 #[path = "sweeps.rs"]
 mod sweeps;
+pub use affine_duality::study as affine_duality;
 pub use sweeps::{sweep_closures, sweep_histories, sweep_joints, sweep_scale, sweep_wirings};
 
 #[path = "absence.rs"]

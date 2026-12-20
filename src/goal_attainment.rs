@@ -8,6 +8,8 @@ use crate::{
 use num_traits::Zero;
 #[path = "goal_actions.rs"]
 mod actions;
+#[path = "goal_affine_program.rs"]
+mod affine_program;
 #[path = "goal_packing.rs"]
 mod packing;
 #[path = "goal_ratios.rs"]

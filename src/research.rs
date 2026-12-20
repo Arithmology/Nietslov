@@ -261,6 +261,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::determinant_bounds),
     },
     Experiment {
+        name: "affine-duality",
+        title: "Can linear constraints prove sharp moment bounds and fixed values?",
+        requires: &[],
+        native: Some(experiments::affine_duality),
+    },
+    Experiment {
         name: "spherical-energy",
         title: "Can a Gram matrix prove an inverse-power energy minimum on a sphere?",
         requires: &[],

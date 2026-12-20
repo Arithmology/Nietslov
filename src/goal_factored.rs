@@ -234,6 +234,9 @@ impl Graph {
         if let Some(a) = self.search_sharp(p, left)? {
             return Ok(a);
         }
+        if let Some(a) = self.linear_answer(p, left, usage)? {
+            return Ok(a);
+        }
         Err(if self.domains.iter().all(|d| *d == Domain::Natural) {
             "no bounded integer factorization"
         } else {
@@ -346,6 +349,7 @@ pub(in crate::goal) fn read(s: &str) -> Result<Problem> {
             match op {
                 "minimum" => Goal::Minimum,
                 "maximum" => Goal::Maximum,
+                "find" if !finite && g.linear_candidate() => Goal::Determine,
                 "sum" | "expectation" if finite => {
                     g.measure = Some(if op == "sum" {
                         frontier::Measure::Sum
