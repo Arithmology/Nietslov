@@ -7,7 +7,7 @@ use num_traits::{Signed, ToPrimitive, Zero};
 use std::collections::BTreeMap;
 
 #[path = "goal_bounds.rs"]
-mod bounds;
+pub(super) mod bounds;
 #[path = "goal_feasible.rs"]
 mod feasible;
 #[path = "goal_observables.rs"]

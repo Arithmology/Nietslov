@@ -19,7 +19,7 @@ mod cardinality;
 #[path = "goal_contacts.rs"]
 mod contacts;
 #[path = "goal_curved.rs"]
-mod curved;
+pub(in crate::goal::input) mod curved;
 #[path = "goal_fibre.rs"]
 mod fibre;
 #[path = "goal_ordered.rs"]
@@ -567,6 +567,7 @@ impl Problem {
         let expected = match id {
             BoundIdentity::Contacts => return contacts::check(self, a, left).map(drop),
             BoundIdentity::Constant
+            | BoundIdentity::Hankel
             | BoundIdentity::Linear
             | BoundIdentity::Determinant
             | BoundIdentity::Sublevel

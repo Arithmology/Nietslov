@@ -10,6 +10,8 @@ use num_traits::Zero;
 mod actions;
 #[path = "goal_affine_program.rs"]
 mod affine_program;
+#[path = "goal_hankel.rs"]
+mod hankel;
 #[path = "goal_packing.rs"]
 mod packing;
 #[path = "goal_ratios.rs"]
@@ -25,6 +27,22 @@ fn integer(n: impl Into<Int>) -> Q {
 }
 
 impl Graph {
+    fn variable(&self, id: usize) -> Option<usize> {
+        if let Node::Var(v) = self.nodes[id] {
+            Some(v)
+        } else {
+            None
+        }
+    }
+
+    fn product_axes(&self, id: usize) -> Option<(usize, usize)> {
+        match self.nodes[id] {
+            Node::Binary('*', a, b) => Some((self.variable(a)?, self.variable(b)?)),
+            Node::Power(x, 2) => Some((self.variable(x)?, self.variable(x)?)),
+            _ => None,
+        }
+    }
+
     // Split only associative operations. Count repeated references with
     // multiplicity and charge them before expanding shared subexpressions.
     fn split(&self, root: Id, op: char, left: &mut usize) -> Result<Vec<Id>> {
@@ -289,6 +307,9 @@ impl Graph {
         id: Identity,
         left: &mut usize,
     ) -> Result<()> {
+        if id == Identity::Hankel {
+            return self.check_coefficient(p, a, left);
+        }
         if matches!(id, Identity::RatioSum { .. }) {
             if self.ratios(p, left)?.as_ref() != Some(a) {
                 return Err("invalid ratio bound".into());

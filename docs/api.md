@@ -3398,6 +3398,53 @@ An incomplete cover yields no certificate. Native replay regenerates
 the cover, the value and the whole Gram matrix from the original model.
 Lean export is unavailable for this graph.
 
+### Certifying bounds on polynomial coefficients
+
+```sh
+nietslov describe construct | jq '.coefficient_bounds_example' | nietslov agent
+nietslov run coefficient-bounds --output coefficients
+```
+
+Consider a vector polynomial P(t) with coefficient vectors c₀ through
+cₙ. Prescribing its squared length F(t) gives 2n+1 equations. Each
+coefficient fₛ of F is the sum of cᵢ·cⱼ over i+j=s. The objective
+is the maximum squared length of one coefficient vector cₖ. Enter
+the equations as real `Model` constraints with both copies of each
+off-diagonal product. The example maximizes the squared length of
+the linear coefficient and returns 36.
+
+The factored reader needs no names or ordering conventions. An
+endpoint row contains only squares. Its pairing with degree j has
+j+1 terms per component. This recovers the positions up to reversal.
+The engine checks every row, product multiplicity and target term
+against the recovered convolution. It requires at least two real
+components, the complete system, nonnegative integer right hand
+sides and no additional restrictions.
+
+For discovery, split the even part of F into a square scale and
+factors a²+b²t² with positive integral a,b. The search first tries
+the slope implied by a repeated factor. Otherwise it tests divisors
+of the endpoint square roots under the work budget. The real and
+imaginary parts of the product of a+ibt give a candidate. The
+engine solves for a supporting form that vanishes on both lists
+of coefficients. Missing factors, a failed inequality or exhausted
+work yield no conclusion from this method.
+
+A `hankel` identity carries an attaining example and rational
+multipliers in `weights`, indexed by the original rows. Replay
+substitutes the example into the original expression graph and
+checks the bound independently of factor search. Write yₛ for the
+multiplier of the equation at degree s. Form Hᵢⱼ = yᵢ₊ⱼ. For X
+the Gram matrix of the coefficient vectors,
+
+    Σ yₛ fₛ − ‖cₖ‖² = tr((H − eₖ eₖᵀ) X).
+
+Exact symmetric elimination must prove H − eₖ eₖᵀ positive
+semidefinite. The trace is then nonnegative. The weighted value
+must equal the submitted value, and the example must attain it.
+Rotated examples may therefore verify. This identity has native
+verification only.
+
 ### Certifying bounds by Gram projections
 
 ```sh

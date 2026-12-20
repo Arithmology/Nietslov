@@ -4,14 +4,6 @@ use super::{integer, spend, Answer, Domain, Graph, Int, Node, Result};
 use std::collections::BTreeSet;
 
 impl Graph {
-    pub(super) fn variable(&self, id: usize) -> Option<usize> {
-        if let Node::Var(v) = self.nodes[id] {
-            Some(v)
-        } else {
-            None
-        }
-    }
-
     pub(super) fn gram_volume(&self, left: &mut usize) -> Result<Option<Answer>> {
         let (target, divisor) = match self.nodes[self.target] {
             Node::Binary('/', a, b) => {
@@ -252,13 +244,5 @@ impl Graph {
             }
         }
         Ok(true)
-    }
-
-    pub(super) fn product_axes(&self, id: usize) -> Option<(usize, usize)> {
-        match self.nodes[id] {
-            Node::Binary('*', a, b) => Some((self.variable(a)?, self.variable(b)?)),
-            Node::Power(x, 2) => Some((self.variable(x)?, self.variable(x)?)),
-            _ => None,
-        }
     }
 }
