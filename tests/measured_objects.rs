@@ -11,16 +11,13 @@ fn the_public_contract_preserves_the_quantity_and_the_request() {
     assert_eq!(spec["objects"], json!(OBJECT_TYPES));
     assert_eq!(spec["dimensions"], json!(MEASURE_TYPES));
     assert_eq!(spec["units"], json!(MEASURE_UNITS));
-    let q = "A square has an area of 900 cm². Find its side in m.";
+    let q = "Measure X:Square; X.area=900 cm²; find X.side in m";
     let d = discover(q, DEFAULT_BUDGET);
     let r = execute(&json!({"operation":"construct","problem":q})).unwrap();
     assert_eq!(r["unit"], "m");
     assert_eq!(r["answer"]["value"], "3/10");
     let spans: Vec<_> = d.clauses.iter().map(|c| &q[c.start..c.end]).collect();
-    assert_eq!(
-        spans,
-        ["A square", "an area of 900 cm²", "Find its side in m"]
-    );
+    assert_eq!(spans, ["X:Square", "X.area=900 cm²", "find X.side in m"]);
     let mut c = d.certificate.unwrap();
     assert!(c.verify());
     assert_eq!(json!(c), r["certificate"]);
@@ -32,7 +29,7 @@ fn the_public_contract_preserves_the_quantity_and_the_request() {
             .answer,
         c.answer
     );
-    c.problem = c.problem.replace("in m.", "in mm.");
+    c.problem = c.problem.replace("in m", "in mm");
     assert!(!c.verify());
 }
 
@@ -114,7 +111,7 @@ fn the_guard_and_every_coefficient_are_checked() {
 #[test]
 #[ignore = "requires pinned Lean"]
 fn lean_checks_the_normalized_equations_and_positive_factor() {
-    let q = "A cube has volume 8 L. Calculate its side in cm.";
+    let q = "Measure X:Cube; X.volume=8 L; find X.side in cm";
     let c = discover(q, DEFAULT_BUDGET).certificate.unwrap();
     assert_eq!(json!(c.answer)["value"], "20");
     assert!(lean::verify_goal(&c).unwrap());
@@ -123,8 +120,8 @@ fn lean_checks_the_normalized_equations_and_positive_factor() {
 #[test]
 fn measured_interpretations_retain_the_basis() {
     for (q,unit) in [
-        ("A cube has volume 8 cm³. Calculate its side in cm.", "cm"),
-        ("A cube has volume 8 m³. Calculate its side in m.", "m"),
+        ("Measure X:Cube; X.volume=8 cm³; find X.side in cm", "cm"),
+        ("Measure X:Cube; X.volume=8 m³; find X.side in m", "m"),
         ("Measure T:Motion; T=8 km; T=4 h; find T.speed", "km/h"),
         ("Measure A:Motion; B:Motion; A=3 km; A=20 min; B.speed=A.speed; B=12 km; find B.time in h","h"),
     ] {

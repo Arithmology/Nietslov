@@ -10,6 +10,8 @@ __all__ = [
     "Conflict",
     "Decoder",
     "certify",
+    "compile_manifest",
+    "manifest",
     "construct",
     "reduce",
     "questions",
@@ -141,14 +143,24 @@ def construct(problem, *, budget=None, strategy=None):
     return _call("construct", **{k: v for k, v in locals().items() if v is not None})
 
 
-def verify(certificate, *, verifier="native"):
-    """Check a certificate with the native or Lean verifier."""
-    return _call("verify", certificate=certificate, verifier=verifier)
+def compile_manifest(manifest):
+    """Check a declaration and inspect its coordinates without search."""
+    return _call("compile_manifest", manifest=manifest)
 
 
-def lean_source(certificate):
+def manifest(manifest, *, budget=None):
+    """Compile and solve one formal mathematical declaration."""
+    return _call("manifest", **{k: v for k, v in locals().items() if v is not None})
+
+
+def verify(certificate, *, verifier="native", manifest=None, budget=None):
+    """Check a proof, optionally binding it to a submitted declaration."""
+    return _call("verify", **{k: v for k, v in locals().items() if v is not None})
+
+
+def lean_source(certificate, *, manifest=None, budget=None):
     """Return a self-contained Lean proof file."""
-    return _call("lean_source", certificate=certificate)
+    return _call("lean_source", **{k: v for k, v in locals().items() if v is not None})
 
 
 def factor(rows, *, queries=(), modulus=None):

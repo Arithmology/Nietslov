@@ -1,10 +1,13 @@
 # Nietslov
 
-**A standalone Rust engine for finding and using exact representations of observations.**
+**Automated discovery of mathematical representations**
 
-Submit a [versioned problem manifest](docs/api.md#problem-manifests) in YAML
-or JSON to ask a question in its original wording or declare its objects,
-constraints and goal.
+A human or agent writes a [formal declaration](docs/api.md#problem-manifests)
+in YAML or JSON. Nietslov compiles the objects, domains, relationships and
+goal into a mathematical problem, searches for a useful representation
+and returns a certificate when it can justify an answer. Keep the source
+question alongside the declaration so another person can check the
+translation. The same declaration can be inspected, solved and replayed.
 
 Give Nietslov a stream of readings. It finds which sites you need to keep
 observing to reconstruct the others. Supply laws that relate the sites and
@@ -35,6 +38,34 @@ Given a bounded polynomial inequality it can count the solutions and read one by
 
 Every experiment tries to improve what the engine can do. [Every change to
 the engine comes with a reproducible experiment.](AGENTS.md)
+
+## From declaration to certificate
+
+How many ways can we color the edges between four labeled vertices with
+two colors, with no monochromatic triangle? Save this as `edges.yaml`.
+
+```yaml
+version: 1
+given: {V: 1..4}
+unknowns:
+  color: {type: function, from: "subsets(V,2)", to: [0,1]}
+constraints:
+  - forall: {T: "subsets(V,3)"}
+    require: "not all_equal(e in subsets(T,2): color(e))"
+goal: {count: color}
+```
+
+```sh
+nietslov compile_manifest edges.yaml
+nietslov manifest edges.yaml > result.json
+jq -n --rawfile manifest edges.yaml --slurpfile result result.json \
+  '{manifest:$manifest,certificate:$result[0].certificate}' | nietslov verify -
+```
+
+There are **18** colorings. Inspection shows each of the six edges and its
+compiled symbol. Replay checks that the proof belongs to the submitted
+declaration. The [experiment](experiments/README.md#formal-families)
+checks the same count by independent enumeration.
 
 ## Can the answer be known when the inputs are not?
 
@@ -193,7 +224,7 @@ checks both directions against explicit simultaneous equations.
 ## Which quantity did the question ask for?
 
 ```sh
-nietslov construct '{"problem":"A square has an area of 900 cm². Find its side in m."}'
+nietslov construct '{"problem":"Measure S:Square; S.area=900 cm^2; find S.side in m"}'
 nietslov construct '{"problem":"Measure A:Motion; A=3 km; A=20 min; find A in m/s"}'
 nietslov run measured-objects --output measurements
 ```
@@ -218,20 +249,6 @@ value. The [same operations](docs/api.md#relational-models) work inside
 models, mathematical objects and finite spaces. The
 [experiment](experiments/README.md#does-an-expression-keep-its-meaning-in-a-larger-question)
 checks 26 expressions in four contexts and 12 questions that combine them.
-
-## Which mathematical statement follows from the question?
-
-```sh
-nietslov construct '{"problem":"Two positive integers have a sum of 18 and a product of 65. Find the sum of their squares."}'
-nietslov run statement-recovery --output reading
-```
-
-Nietslov returns **194**. Change the last sentence to `Find the square of
-their sum.` and it returns **324**. The integers and their names were
-never supplied. The [reader](docs/api.md#recovering-a-model) binds the
-pair, records both facts and translates the requested quantity. Each
-clause points back to the original words. You can inspect and replay the
-model before accepting what the proof establishes.
 
 ## Which answers are possible when the hidden state varies?
 
@@ -350,22 +367,6 @@ but never reached. The solver withholds an answer.
 The [experiment](experiments/README.md#which-bounds-on-the-observation-can-be-attained)
 also uses inequalities to select among possible roots.
 
-## Which quantities does the question leave implicit?
-
-```sh
-nietslov construct '{"problem":"Two distinct positive numbers have an arithmetic mean of 13 and a geometric mean of 12. What is the sum of their reciprocals?"}'
-nietslov run implicit-quantities --output implicit
-nietslov verify --verifier lean - < implicit/certificate0.json
-```
-
-Nietslov returns **13/72**. The question never names the numbers or
-gives an equation for the requested sum. Nietslov introduces the two
-numbers, recovers the constraints on their sum and product, and creates
-a third quantity for the answer. Positivity lets it clear the denominators.
-The [experiment](experiments/README.md#which-quantities-does-the-question-leave-implicit)
-also asks for different observations of the same pair and tests when
-division would lose a possible case.
-
 ## Can several possible values force one answer?
 
 ```sh
@@ -383,7 +384,7 @@ answer and gives an assignment that attains it.
 ## What can a matrix tell us about all solutions?
 
 ```sh
-nietslov construct '{"problem":"Find the nullspace of [[1,2,3],[0,1,1]]"}'
+nietslov construct '{"problem":"Evaluate nullspace([[1,2,3],[0,1,1]])"}'
 nietslov construct '{"problem":"Solve det([[x,3],[3,x]])=0"}'
 nietslov run matrix-observations --output matrices
 nietslov verify --verifier lean - < matrices/certificate8.json
@@ -410,20 +411,6 @@ map gives a family of antiderivatives. The constant cancels between
 the endpoints, leaving 124/3. Lean checks the difference quotient
 limit for the derivative and convergence of tagged sums for the
 integral.
-
-## What did the solver understand?
-
-```sh
-nietslov construct '{"problem":"If the sum of m and n is 18, what is twice the sum of m and n?"}'
-nietslov run question-roles --output roles
-nietslov verify --verifier lean - < roles/certificate2.json
-```
-
-Nietslov reads the given sum as an equation and the requested quantity
-as twice that sum. It returns 36 for every possible pair. The
-`interpretation` field shows the mathematical request for inspection
-and replay. The certificate retains the original wording. Lean checks
-the mathematical statement. The reader can check the translation.
 
 ## What if the given quantity is itself a calculation?
 

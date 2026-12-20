@@ -1,0 +1,44 @@
+{"manifest":{"version":1,"unknowns":{"n":"natural"},"constraints":["n>2","is_square(n+1)"],"goal":{"minimum":"n"}},"expected":"3"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"-2..2"}},"constraints":["sum(j in 1..3: x(j)^2)=4"],"goal":{"count":"all"}},"expected":"6"}
+{"manifest":{"version":1,"unknowns":{"x":"0..2","y":"0..2","z":"0..2"},"constraints":["x+y=z"],"goal":{"count":"all"}},"expected":"6"}
+{"manifest":{"version":1,"unknowns":{"x":"0..2","y":"0..2","z":"0..2","w":"0..2"},"constraints":["x+y=2","z+w=x"],"goal":{"count":"all"}},"expected":"6"}
+{"manifest":{"version":1,"given":{"A":{"entries":[["p","q"],["r","s"]]}},"unknowns":{"p":"0..2","q":"0..2","r":"0..2","s":"0..2"},"constraints":["det(A)>0","trace(A)>=3","frobenius2(A)<=18","gcd(trace(A),abs(det(A)))=1"],"goal":{"count":"all"}},"expected":"13"}
+{"manifest":{"version":1,"unknowns":{"a":"natural","b":"natural","c":"natural","d":"natural"},"constraints":["1*a+2*b+3*c+4*d=24","a+b=c+d"],"goal":{"count":"all"}},"expected":"7"}
+{"manifest":{"version":1,"unknowns":{"n":"natural"},"constraints":["n>3","is_square(n+1)"],"goal":{"minimum":"n"}},"expected":"8"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"-3..3"}},"constraints":["sum(j in 1..3: x(j)^2)=9"],"goal":{"count":"all"}},"expected":"30"}
+{"manifest":{"version":1,"unknowns":{"x":"0..3","y":"0..3","z":"0..3"},"constraints":["x+y=z"],"goal":{"count":"all"}},"expected":"10"}
+{"manifest":{"version":1,"unknowns":{"x":"0..3","y":"0..3","z":"0..3","w":"0..3"},"constraints":["x+y=3","z+w=x"],"goal":{"count":"all"}},"expected":"10"}
+{"manifest":{"version":1,"given":{"A":{"entries":[["p","q"],["r","s"]]}},"unknowns":{"p":"0..3","q":"0..3","r":"0..3","s":"0..3"},"constraints":["det(A)>0","trace(A)>=3","frobenius2(A)<=18","gcd(trace(A),abs(det(A)))=1"],"goal":{"count":"all"}},"expected":"47"}
+{"manifest":{"version":1,"unknowns":{"a":"natural","b":"natural","c":"natural","d":"natural"},"constraints":["1*a+2*b+3*c+4*d=36","a+b=c+d"],"goal":{"count":"all"}},"expected":"14"}
+{"manifest":{"version":1,"unknowns":{"n":"natural"},"constraints":["n>4","is_square(n+1)"],"goal":{"minimum":"n"}},"expected":"8"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"-4..4"}},"constraints":["sum(j in 1..3: x(j)^2)=16"],"goal":{"count":"all"}},"expected":"6"}
+{"manifest":{"version":1,"unknowns":{"x":"0..4","y":"0..4","z":"0..4"},"constraints":["x+y=z"],"goal":{"count":"all"}},"expected":"15"}
+{"manifest":{"version":1,"unknowns":{"x":"0..4","y":"0..4","z":"0..4","w":"0..4"},"constraints":["x+y=4","z+w=x"],"goal":{"count":"all"}},"expected":"15"}
+{"manifest":{"version":1,"given":{"A":{"entries":[["p","q"],["r","s"]]}},"unknowns":{"p":"0..4","q":"0..4","r":"0..4","s":"0..4"},"constraints":["det(A)>0","trace(A)>=3","frobenius2(A)<=18","gcd(trace(A),abs(det(A)))=1"],"goal":{"count":"all"}},"expected":"53"}
+{"manifest":{"version":1,"unknowns":{"a":"natural","b":"natural","c":"natural","d":"natural"},"constraints":["1*a+2*b+3*c+4*d=48","a+b=c+d"],"goal":{"count":"all"}},"expected":"23"}
+{"manifest":{"version":1,"unknowns":{"n":"natural"},"constraints":["n>5","is_square(n+1)"],"goal":{"minimum":"n"}},"expected":"8"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"-5..5"}},"constraints":["sum(j in 1..3: x(j)^2)=25"],"goal":{"count":"all"}},"expected":"30"}
+{"manifest":{"version":1,"unknowns":{"x":"0..5","y":"0..5","z":"0..5"},"constraints":["x+y=z"],"goal":{"count":"all"}},"expected":"21"}
+{"manifest":{"version":1,"unknowns":{"x":"0..5","y":"0..5","z":"0..5","w":"0..5"},"constraints":["x+y=5","z+w=x"],"goal":{"count":"all"}},"expected":"21"}
+{"manifest":{"version":1,"given":{"A":{"entries":[["p","q"],["r","s"]]}},"unknowns":{"p":"0..5","q":"0..5","r":"0..5","s":"0..5"},"constraints":["det(A)>0","trace(A)>=3","frobenius2(A)<=18","gcd(trace(A),abs(det(A)))=1"],"goal":{"count":"all"}},"expected":"53"}
+{"manifest":{"version":1,"unknowns":{"a":"natural","b":"natural","c":"natural","d":"natural"},"constraints":["1*a+2*b+3*c+4*d=60","a+b=c+d"],"goal":{"count":"all"}},"expected":"36"}
+{"manifest":{"version":1,"unknowns":{"n":"natural"},"constraints":["n>6","is_square(n+1)"],"goal":{"minimum":"n"}},"expected":"8"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"-6..6"}},"constraints":["sum(j in 1..3: x(j)^2)=36"],"goal":{"count":"all"}},"expected":"30"}
+{"manifest":{"version":1,"unknowns":{"x":"0..6","y":"0..6","z":"0..6"},"constraints":["x+y=z"],"goal":{"count":"all"}},"expected":"28"}
+{"manifest":{"version":1,"unknowns":{"x":"0..6","y":"0..6","z":"0..6","w":"0..6"},"constraints":["x+y=6","z+w=x"],"goal":{"count":"all"}},"expected":"28"}
+{"manifest":{"version":1,"given":{"A":{"entries":[["p","q"],["r","s"]]}},"unknowns":{"p":"0..6","q":"0..6","r":"0..6","s":"0..6"},"constraints":["det(A)>0","trace(A)>=3","frobenius2(A)<=18","gcd(trace(A),abs(det(A)))=1"],"goal":{"count":"all"}},"expected":"53"}
+{"manifest":{"version":1,"unknowns":{"a":"natural","b":"natural","c":"natural","d":"natural"},"constraints":["1*a+2*b+3*c+4*d=72","a+b=c+d"],"goal":{"count":"all"}},"expected":"49"}
+{"manifest":{"version":1,"unknowns":{"n":"natural"},"constraints":["n>7","is_square(n+1)"],"goal":{"minimum":"n"}},"expected":"8"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"-7..7"}},"constraints":["sum(j in 1..3: x(j)^2)=49"],"goal":{"count":"all"}},"expected":"54"}
+{"manifest":{"version":1,"unknowns":{"x":"0..7","y":"0..7","z":"0..7"},"constraints":["x+y=z"],"goal":{"count":"all"}},"expected":"36"}
+{"manifest":{"version":1,"unknowns":{"x":"0..7","y":"0..7","z":"0..7","w":"0..7"},"constraints":["x+y=7","z+w=x"],"goal":{"count":"all"}},"expected":"36"}
+{"manifest":{"version":1,"given":{"A":{"entries":[["p","q"],["r","s"]]}},"unknowns":{"p":"0..7","q":"0..7","r":"0..7","s":"0..7"},"constraints":["det(A)>0","trace(A)>=3","frobenius2(A)<=18","gcd(trace(A),abs(det(A)))=1"],"goal":{"count":"all"}},"expected":"53"}
+{"manifest":{"version":1,"unknowns":{"a":"natural","b":"natural","c":"natural","d":"natural"},"constraints":["1*a+2*b+3*c+4*d=84","a+b=c+d"],"goal":{"count":"all"}},"expected":"66"}
+{"manifest":{"version":1,"unknowns":{"n":"natural"},"constraints":["n>8","is_square(n+1)"],"goal":{"minimum":"n"}},"expected":"15"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"-8..8"}},"constraints":["sum(j in 1..3: x(j)^2)=64"],"goal":{"count":"all"}},"expected":"6"}
+{"manifest":{"version":1,"unknowns":{"x":"0..8","y":"0..8","z":"0..8"},"constraints":["x+y=z"],"goal":{"count":"all"}},"expected":"45"}
+{"manifest":{"version":1,"unknowns":{"x":"0..8","y":"0..8","z":"0..8","w":"0..8"},"constraints":["x+y=8","z+w=x"],"goal":{"count":"all"}},"expected":"45"}
+{"manifest":{"version":1,"given":{"A":{"entries":[["p","q"],["r","s"]]}},"unknowns":{"p":"0..8","q":"0..8","r":"0..8","s":"0..8"},"constraints":["det(A)>0","trace(A)>=3","frobenius2(A)<=18","gcd(trace(A),abs(det(A)))=1"],"goal":{"count":"all"}},"expected":"53"}
+{"manifest":{"version":1,"unknowns":{"a":"natural","b":"natural","c":"natural","d":"natural"},"constraints":["1*a+2*b+3*c+4*d=96","a+b=c+d"],"goal":{"count":"all"}},"expected":"85"}
+{"manifest":{"version":1,"unknowns":{"a":"natural","b":"natural","c":"natural","d":"natural"},"constraints":["a>0","a<=b","a<c","c<=d","a^2+b^2=c^2+d^2"],"goal":{"minimum":"a^2+b^2"}},"expected":"50"}
+{"manifest":{"version":1,"unknowns":{"a":"natural","b":"natural","c":"natural","d":"natural"},"constraints":["a>0","a<=b","a<c","c<=d","a^3+b^3=c^3+d^3"],"goal":{"minimum":"a^3+b^3"}},"expected":"1729"}

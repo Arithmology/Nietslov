@@ -9,7 +9,7 @@ use serde_json::{json, Value};
 const CASES:&[(&str,Option<&str>)]=&[
     ("Let g(z)=(z+2)^2-9. Solve g(g(w))=0 for w",Some("-2:4,10")),
     ("Solve 3u^2=7",Some("0:7/3")),
-    ("Real x,y satisfy x+y=6 and xy=7. Determine x^2+y^2.",Some("22")),
+    ("Determine x^2+y^2 given x+y=6; xy=7 over the reals",Some("22")),
     ("Determine r^4 given r^2=11 over the reals",Some("121")),
     ("Model point X; point L=0,0; point R=6,0; nonnegative s; X.y=2; distance(X,L,s); distance(X,R,s); find X.x+X.y",Some("5")),
     ("Model nonnegative r; r^2=8; find r^4",Some("64")),

@@ -1,4 +1,4 @@
-use nietslov::{api, execute, goal::DEFAULT_BUDGET, manifest::Manifest};
+use nietslov::{api, execute, goal, goal::DEFAULT_BUDGET, manifest::Manifest};
 use serde_json::{json, Value};
 
 const COLORS: &str = r#"
@@ -51,17 +51,41 @@ fn yaml_json_and_replay_bind_the_same_problem() {
     }
     let mut bad = json!(c);
     bad["manifest"]["statement"] = json!("a different question");
-    assert_eq!(check(bad), false);
+    assert!(execute(&json!({"operation":"verify","manifest":COLORS,"certificate":bad})).is_err());
 }
 
 #[test]
-fn keep_the_complete_statement_and_the_resource_contract() {
-    let question = "  Find the product of 7 and 13.  ";
-    let m = json!({"version":1,"statement":question});
+fn no_statement_or_raw_problem_can_reach_discovery() {
+    for input in [
+        json!({"version":1,"statement":"Find the product of 7 and 13."}),
+        json!({"version":1,"statement":"Evaluate 7*13","goal":{"evaluate":"7*13"}}),
+        json!({"version":1,"problem":"Evaluate 7*13"}),
+        json!({"version":1,"goal":{"evaluate":"the product of 7 and 13"}}),
+        json!({"version":1,"goal":{"evaluate":"1; find 3"}}),
+        json!({"version":1,"goal":{"evaluate":"1","find":"3"}}),
+    ] {
+        for op in ["compile_manifest", "manifest"] {
+            assert!(
+                execute(&json!({"operation":op,"manifest":input})).is_err(),
+                "{input}"
+            );
+        }
+    }
+}
+
+#[test]
+fn compile_and_discover_use_the_same_formal_input() {
+    let m = json!({"version":1,"goal":{"evaluate":"7*13"}});
+    let compiled = execute(&json!({"operation":"compile_manifest","manifest":m})).unwrap();
+    assert_eq!(compiled["manifest"], m);
+    assert!(compiled.get("answer").is_none());
     let result = run(m.clone());
-    assert_eq!(result["compiled"], question);
+    assert_eq!(compiled["compiled"], result["compiled"]);
+    assert_eq!(
+        result["compiled"],
+        result["certificate"]["proof"]["problem"]
+    );
     assert_eq!(result["answer"]["value"], "91");
-    assert_eq!(result["certificate"]["proof"]["problem"], question);
     let zero = execute(&json!({"operation":"manifest","manifest":m,"budget":{"work":0}})).unwrap();
     assert_eq!(zero["status"], "unknown");
     assert!(zero["certificate"].is_null());
@@ -177,4 +201,129 @@ fn quantified_normalization_keeps_equal_summands_and_removes_mirrors() {
     let compiled = Manifest::parse(&text).unwrap().compile().unwrap();
     assert_eq!(compiled.matches(" & ").count() + 1, 6480);
     assert_eq!(compiled.matches("!=").count(), 80);
+}
+
+#[test]
+fn quotient_models_preserve_all_domains_and_zero_exclusions() {
+    let old = goal::discover("Model real r; r^2=17; find (r^2)/(r^2)", DEFAULT_BUDGET);
+    assert!(old.interpretation.is_none());
+    assert!(old.certificate.unwrap().verify());
+    for s in [
+        "Model real x; x!=0; x=0; find 1/x",
+        "Model real x,y; x!=0; y=0; x+y=1; find 1/y",
+        "Model real x; x!=2; x=2; find 1/x",
+        "Model real x; x=2; x<0; find 1/x",
+        "Model integer x; 2*x=1; find 1/x",
+        "Model positive x; x=-1; find 1/x",
+        "Model real x; x!=0; y=2; find 1/y",
+    ] {
+        assert!(
+            goal::discover(s, DEFAULT_BUDGET).certificate.is_none(),
+            "{s}"
+        );
+    }
+}
+
+#[test]
+fn no_coordinate_is_lost_when_a_coefficient_vanishes() {
+    let mut m = json!({"version":1,"unknowns":{"x":"0..2","y":"0..2"},
+        "constraints":["x=1","coefficient(y*t^2,t,1)=0"],"goal":{"count":"all"}});
+    assert_eq!(run(m.clone())["answer"]["count"], "3");
+    m["unknowns"] = json!({"x":"real","y":"real"});
+    m["goal"] = json!({"solve":"all"});
+    assert!(Manifest::from_value(&m).unwrap().compile().is_err());
+    let mut unbounded = json!({"version":1,"given":{"J":{"entries":[["x","y"]]}},
+        "unknowns":{"x":"natural","y":"natural"},"constraints":["x=1"],"goal":{"count":"all"}});
+    assert!(Manifest::from_value(&unbounded).unwrap().compile().is_err());
+    unbounded["constraints"] = json!(["x=1", "J(1,2)=3"]);
+    assert_eq!(run(unbounded)["answer"]["count"], "1");
+}
+
+#[test]
+fn a_rational_polynomial_requires_a_rational_witness() {
+    let input = |field: &str, rhs: i32| {
+        json!({"version":1,
+        "unknowns":{"p":{"type":"polynomial","field":field,"max_degree":0}},
+        "constraints":[format!("coefficient(p(t),t,0)^2={rhs}")],"goal":{"find":"p(0)^2"}})
+    };
+    assert_eq!(run(input("rational", 2))["status"], "unknown");
+    assert_eq!(run(input("real", 2))["answer"]["value"], "2");
+    assert_eq!(run(input("rational", 4))["answer"]["value"], "4");
+}
+
+#[test]
+fn scoped_expressions_never_create_extra_choices() {
+    let text = r#"
+version: 1
+given: {I: 1..3}
+unknowns:
+  a: {type: function, from: I, to: 0..2}
+definitions:
+  energy: {value: 'sum(i in I: square(i))'}
+  square: {indices: {j: I}, value: 'a(j)^2'}
+constraints: ['energy=5']
+goal: {count: a}
+"#;
+    let m = Manifest::parse(text).unwrap();
+    let preview = m.inspect().unwrap();
+    assert_eq!(preview.coordinates.len(), 3);
+    let r = run(json!(m));
+    assert_eq!(r["answer"]["count"], "6");
+    assert_eq!(preview.compiled, r["compiled"]);
+    for (a, b) in [
+        ("a(j)^2", "energy"),
+        ("a(j)^2", "a(k)"),
+        ("a(j)^2", "unknown(j)"),
+        ("square(i)", "square(i+1)"),
+        ("a(j)^2", "square(j)"),
+        ("indices: {j: I}", "indices: {a: I}"),
+    ] {
+        assert!(
+            Manifest::parse(&text.replace(a, b))
+                .unwrap()
+                .compile()
+                .is_err(),
+            "{b}"
+        );
+    }
+}
+
+#[test]
+fn subsets_and_global_predicates_keep_identity_and_multiplicity() {
+    for labels in [vec![1, 2, 3, 4], vec![8, 2, -1, 0]] {
+        let m = json!({"version":1,"given":{"V":labels},
+            "unknowns":{"x":{"type":"function","from":"subsets(V,2)","to":"0..1"}},
+            "constraints":[{"forall":{"T":"subsets(V,3)"},"require":"not all_equal(e in subsets(T,2): x(e))"}],
+            "goal":{"count":"x"}});
+        assert_eq!(run(m)["answer"]["count"], "18");
+    }
+    let mut m = json!({"version":1,"given":{"I":"1..3"},
+        "unknowns":{"x":{"type":"function","from":"I","to":"1..4"}},
+        "constraints":["strictly_increasing(x)","all_different(i in I,j in I where i<j: x(j)-x(i))"],"goal":{"count":"x"}});
+    assert_eq!(run(m.clone())["answer"]["count"], "2");
+    m["constraints"] = json!(["all_different(i in I: x(1))"]);
+    assert_eq!(run(m)["answer"]["count"], "0");
+}
+
+#[test]
+fn strict_wire_documents_and_certificate_binding() {
+    for raw in [
+        r#"{"operation":"manifest","manifest":{"version":1,"goal":{"evaluate":"1"},"goal":{"evaluate":"2"}}}"#,
+        r#"{"operation":"manifest","manifest":{"version":1,"unknowns":{"x":"real","\u0078":"integer"},"goal":{"find":"x"}}}"#,
+    ] {
+        assert!(api::parse_request(raw).is_err());
+    }
+    let m = json!({"version":1,"goal":{"evaluate":"7*13"}});
+    let c = run(m.clone())["certificate"].clone();
+    for op in ["verify", "lean_source"] {
+        assert!(execute(&json!({"operation":op,"manifest":null,"certificate":c})).is_err());
+        assert!(execute(&json!({"operation":op,"manifest":m,"certificate":c["proof"]})).is_err());
+        assert!(execute(&json!({"operation":op,"manifest":m,"certificate":c})).is_ok());
+    }
+    for malformed in [
+        json!({"version":1,"unknowns":{"x":{"type":"function","sampling":null,"from":"1..2","to":"0..1"}},"goal":{"count":"all"}}),
+        json!({"version":1,"unknowns":{"x":{"type":"sequence","domain":"integer","index":"j","initial":[1],"rule":"x(j)=x(j-1)+1"}},"given":{"M":{"entries":[["z"],[7,"z"]]}},"goal":{"find":"x(3)"}}),
+    ] {
+        assert!(execute(&json!({"operation":"compile_manifest","manifest":malformed})).is_err());
+    }
 }

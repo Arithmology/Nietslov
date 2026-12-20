@@ -61,7 +61,8 @@ increasing a budget.
 | `reduce` | `branches`, `through`, `depth`, optional `extra`, `budget`, or `certificate` and `starts` | [Discover or apply reductions](#reducing-whole-progressions) to smaller starts. |
 | `partition_proof` | `problem`, optional `scope`, `budget`, `check` | [Partition search proof](#checking-the-partition-search) for an algorithm, one subtotal or the entire draw. |
 | `draw_reduction` | `problem`, optional `check` | [Reduction of a balanced draw](#certifying-a-draw-reduction) to a count of representatives, with self-contained Lean source. |
-| `manifest` | `manifest`, optional `budget` | [Original question or declaration](#problem-manifests) with compiled input and replayable proof. |
+| `compile_manifest` | `manifest` | Inspect [compiled mathematics and coordinate bindings](#problem-manifests) without search |
+| `manifest` | `manifest`, optional `budget` | Search the same formal declaration and return the proof when found |
 | `construct` | `problem`, optional `budget`, `strategy` | [Exact result](#asking-for-a-mathematical-result) for text, [unknown polynomial](#unknown-polynomial-functions) for operators or [infinite family](#discovering-infinite-families) for power sums. Includes evidence or an inconclusive outcome. |
 | `certify` | `seeds`, `updates`, `target`, optional `budget` | A [portable limit certificate](#portable-certificates). |
 | `verify` | `certificate`, optional `verifier` | Checked problem, verifier (`native` by default or `lean`) and `valid`. |
@@ -324,19 +325,38 @@ conditions conflict, the target varies, or any result rational exceeds
 
 ## Problem manifests
 
-Pass one YAML or JSON document to `nietslov manifest FILE [--budget N]`.
-Use `-` for stdin. `nietslov describe manifest` includes the JSON Schema
-for the document and a runnable request. An agent passes the document as
-an object or string. Only the CLI opens a file.
+A caller owns the transcription. Declare the mathematical objects,
+domains, relations and one goal. Keep source prose, answer keys, proofs
+and search instructions outside the declaration. An unknown field, a
+`statement` field or a missing goal is an error. This deliberately ends
+support for the earlier statement-only and mixed documents. For an
+existing formal document, store any source statement separately. For
+a prose-only input, write and review the mathematics before solving.
+Retain the original release for historical statement certificates.
+
+### Calling the compiler
 
 ```sh
-echo '{"operation":"manifest","manifest":{"version":1,"statement":"What is the sum of 18 and 9?"}}' | nietslov agent
+nietslov describe manifest
+nietslov compile_manifest problem.yaml
+nietslov manifest problem.yaml --budget 16384
+echo '{"operation":"compile_manifest","manifest":{"version":1,"goal":{"evaluate":"7*13"}}}' | nietslov agent --jsonl
 ```
 
-Use only `version` and `statement` to measure unassisted discovery.
-Alternatively give the mathematical objects, conditions and a single goal.
-In this form an optional `statement` records provenance. The conditions
-and goal carry the mathematical meaning.
+The two operations accept the same document. Only the CLI reads files,
+including `-` for stdin. An agent passes a JSON object or a YAML/JSON
+document string. `describe` supplies the generated structural schema and
+runnable examples. The compiler checks the mathematical bindings. The
+optional search budget belongs to the outer request. To reproduce an
+evaluation save the exact document, revision from `describe`, budget,
+result and verification response.
+
+`compile_manifest` returns the normalized manifest, `compiled` and
+`coordinates`. Each coordinate records an object, its integer indices
+and the generated symbol. Symmetric entries can share a symbol. Entries
+describe coordinate expansion before further algebraic reductions.
+Specialized solvers such as formal power series have no such expansion.
+Inspection makes no claim about existence or solvability.
 
 ```yaml
 version: 1
@@ -407,16 +427,6 @@ This returns four. To order each row separately, quantify the row index
 and use a list such as `nondecreasing(A(i,1),A(i,2),A(i,3))`.
 Use `all_different` for distinct entries in any order.
 
-For example, the statement “How many 2 by 3 arrays of symbols 1 through
-4 have weakly increasing rows and strictly decreasing columns?” declares
-a rectangular array with a separate order in each direction. The reader
-also accepts explicit left-justified rows of nonincreasing lengths,
-boxed plane partitions and strictly increasing rows interlaced above a
-fixed integer base. Named observations retain their original entries.
-A uniform mean is over the arrays satisfying every stated restriction.
-“Pairwise distinct rows” alone does not require distinct entries within a
-row, so specify “pairwise distinct entries in each row” instead.
-
 ### Observing repeated labels
 
 A finite sample chooses positions. In a population `[7,7,9]` there are
@@ -435,11 +445,7 @@ goal: {probability: "contains_all(f,7,9)"}
 ```
 
 Four of the six ordered draws contain both labels, so the probability
-is `2/3`. The statement reader accepts explicit ticket labels and uniform
-subsets, optionally with a nondecreasing list of names for the sorted
-labels. An urn statement must supply the counts of each color, the draw
-size, uniformity and the replacement rule. Unknown qualifications leave
-the original question intact.
+is `2/3`. Repeated values keep their original sampling mass.
 
 ### Inferring finite ranges
 
@@ -451,890 +457,99 @@ by all assignments. A probability event never bounds its own sample space.
 Every coordinate needs both bounds within signed 32-bit range. An interval
 can still exceed the solver's resources.
 
-Statement inputs can specify inclusive integer ranges or monotone chains
-in counted tuples. Use grouped thousands only in chain endpoints. For
-signed samples, parity and divisibility can use the magnitude of the
-observation. General residues keep their original domain restrictions.
 
-Rust applications can use `manifest::Manifest::parse`, `compile`, `discover`,
-`discover_with_resources` and `Discovery::certificate`. Use
-`Certificate::verify_against` or supply both `certificate` and the original
-`manifest` to `verify`. Replay recompiles the enclosed input, checks the
-exact problem and verifies the inner goal proof. Supplying the original also
-checks provenance. Lean checks the mathematical proof after the same Rust
-compilation check. Neither verifier establishes that a supplied declaration
-faithfully translates a prose statement. Report these modes separately.
-
-### Inferred declarations
-
-A YAML block can wrap a question between words. The reader keeps
-the original text in the certificate, including the line breaks.
-For an example with permutation inverses, run
-`nietslov describe manifest | jq '.multiline_example' | nietslov agent`.
-
-For a statement-only manifest the reader can infer a declaration from
-explicit scalar domains, equations and a question. It supports real
-and integer variables, juxtaposed products of declared single letters,
-superscript powers, sums and products, extrema, real roots and some counts
-of ordered integer tuples. For example, try
-
-```sh
-echo '{"operation":"manifest","manifest":{"version":1,"statement":"Two positive reals r,s have sum 7 and product 10. Determine r²+s²."}}' | nietslov agent
-```
-
-The answer is 29. Inspect `inferred` to see the domain, conditions and goal,
-or submit it on its own as the next manifest. The same field is available
-on Rust `manifest::Discovery`. The certificate retains the full source.
-Replay repeats the inference and compares the compiled problem. Previously
-issued proofs of the exact source text can also be replayed. A declaration
-supplied by the caller is never rewritten from its prose.
-
-Groups can specify power sums in order, aggregate a formula over entries,
-or take the sum or product of squared differences over unordered pairs.
-An ordered tuple with only aggregate constraints may omit the entry names.
-Named scalar coordinates can also describe the real plane, a sphere or
-orthonormal vectors in a stated dimension.
-
-The scalar domain `rational` supports `image` when every unknown is a
-rational scalar. The [image proof](#possible-values)
-covers all solutions in characteristic zero and supplies a rational point
-for each reported value. Without such a proof the request stays open.
-Try `nietslov describe manifest | jq '.aggregate_example' | nietslov agent`
-for both signs of a difference, or run
-`nietslov run aggregate-statements --output groups`.
-
-Use explicit tuples of 2 to 32 coordinates in `norm2`, `dot` and
-`distance2`. Each component is a scalar expression. An indexed vector
-and a tuple can occur together when their dimensions agree.
+### Named mathematical expressions
 
 ```yaml
 version: 1
-unknowns: {x: real, y: real}
+given: {n: 4}
+unknowns:
+  s: {type: function, from: 0..n, to: [-1,1]}
+definitions:
+  C:
+    indices: {k: 1..n}
+    value: "sum(i in 0..n-k: s(i)*s(i+k))"
+goal: {minimum: "sum(k in 1..n: C(k)^2)"}
+```
+
+A definition names a scalar expression or an indexed family of expressions.
+Its optional `where` filters the finite integer indices. Argument order is
+the order of the declared indices. All entries are checked before search.
+An entry can refer to other definitions in any order. Cycles, shadowing,
+empty families and out-of-domain references fail compilation. Definitions
+introduce no independent choices. Each expression is expanded in its own
+scope with parentheses. They apply to ordinary models and finite spaces.
+Sequence, permutation-word and formal identity compilers have their own
+binding rules and reject extra definitions.
+
+### Subsets and scoped predicates
+
+```yaml
+version: 1
+given: {V: [5,8,2,7]}
+unknowns:
+  x: {type: function, from: "subsets(V,2)", to: 0..1}
 constraints:
-  - "x+y=6"
-  - "distance2((x,y),(0,0))=distance2((x,y),(4,0))"
-goal: {find: "norm2((x,y))"}
+  - forall: {S: "subsets(V,3)"}
+    require: "not all_equal(e in subsets(S,2): x(e))"
+goal: {count: x}
 ```
 
-This returns 20. The statement reader also recognizes equidistance,
-lists of squared distances, points on circles and absolute distances
-from a center with signed radius. Ordinary numeric distances must be
-nonnegative. Squaring an absolute value preserves both possible signs.
-Try `nietslov describe manifest | jq '.coordinates_example' | nietslov agent`
-or `nietslov run coordinate-statements --output geometry`.
+Each subset is enumerated once in increasing label order. An index set
+has distinct labels. Subset sizes range from one through eight and each
+domain has at most 4,096 entries. A subset may itself be the source of a
+nested subset. Refer to a subset-indexed function with the bound subset.
+Use a rectangular domain for ordered pairs. No quotient by vertex or
+color permutations is implied.
 
-Within a finite constraint, combine comparisons with `&` and `|`.
-Conjunction binds more tightly. Parentheses override this ordering.
-Separate constraints must all hold. For example, six numbers from
-1 through 12 are divisible by 3 or by 4, with 12 counted once.
+Ordered and distinctness predicates accept the same binders as sums.
+For example `all_different(i in I, j in I where i<j: a(j)-a(i))`
+compares every selected difference. At least two arguments are required.
+Repeated expressions retain their multiplicity.
 
-```yaml
-version: 1
-unknowns: {k: "1..12"}
-constraints: ["mod(k,3)=0 | mod(k,4)=0", "k>2"]
-goal: {count: all}
-```
+### Replay and scope
 
-The statement reader accepts bounded counts, positive minima, divisibility
-and remainder questions, including explicit inclusive alternatives and
-exactly one divisor from a list of two to five distinct choices.
-A final group of decimal digits is returned as a number, so it has no
-leading zeros. See [periodic observations](#periodic-observations) for
-limits. Try `nietslov describe manifest | jq '.arithmetic_example' | nietslov agent`
-or `nietslov run arithmetic-statements --output arithmetic`.
-
-An explicitly supplied matrix supports one-based indexed entries in
-expressions, including quantified sums. In the following walk, states 2
-and 3 are terminal. The weight of the jump to state 2 is twice the weight
-of the jump to state 3.
-
-```yaml
-version: 1
-given:
-  W: {entries: [[0,2,1], [0,0,0], [0,0,0]]}
-unknowns:
-  v: {type: function, from: "1..3", to: real}
-constraints:
-  - "v(2)=1"
-  - "v(3)=0"
-  - "v(1)*sum(j in 1..3: W(1,j))=sum(j in 1..3: W(1,j)*v(j))"
-goal: {find: "v(1)"}
-```
-
-The result is 2/3. The statement reader uses indexed balances for
-conductance networks, finite absorbing walks with positive integer
-weights and independent stationary samples on an irreducible chain.
-It checks paths to a boundary, validates transition weights, and
-preserves signed flow at each declared internal node. Use uppercase
-letters as named nodes. For a discounted terminal payoff the discount
-applies to every step, including the last. Inspect the inferred system via
-`nietslov describe manifest | jq '.network_example' | nietslov agent`
-or run `nietslov run network-statements --output networks`.
-
-For labeled graphs the reader can enforce a proper coloring on an explicit
-list of undirected edges. A polygon requires one connected boundary cycle.
-Additional chords must use existing vertices. The phrase `including both`
-requests an inclusive union of the two color events. Vertex names are
-case-sensitive. In rectangular height arrays each horizontal or vertical
-edge contributes once to a squared difference sum. Local maxima and
-minima compare a site with all of its actual neighbors.
-
-For an open rectangular grid, absence of adjacent occupied sites means
-that the two binary endpoint values on every edge sum to at most one.
-The empty set participates in the uniform average. Ask for the number of
-subsets or the expected number of chosen or unchosen sites. For balanced
-arrows on a periodic square grid, each direction needs at least three
-sites to avoid loops or ambiguous parallel edges.
+The Rust entry points are `manifest::Manifest::parse`, `inspect`,
+`compile`, `discover`, `discover_with_resources` and
+`Discovery::certificate`. Call `Certificate::verify_against` or send
+the original declaration with the outer certificate to `verify`.
 
 ```sh
-nietslov describe manifest | jq '.neighbor_example' | nietslov agent
-nietslov run neighbor-statistics --output neighbors
+jq -n --rawfile manifest problem.yaml --slurpfile r result.json \
+  '{operation:"verify",manifest:$manifest,certificate:$r[0].certificate,verifier:"native"}' | nietslov agent
 ```
 
-For labeled grids the reader can count assignments of consecutive
-integers with a common line sum, impose bounds on every ordered row
-and column prefix, and maximize the number of binary entries equal to
-one when two distinct rows or columns share at most one occupied site.
-A draw uses each integer exactly once. Rotations and reflections remain
-distinct when the statement counts them separately.
+For a manifest certificate, `binding` reports `against_input` when the
+caller supplies the original document and `enclosed_only` otherwise.
+Always check `valid`. Passing a plain goal proof with a manifest is an
+error. `lean_source` accepts the same optional original declaration.
+Rust checks the declaration and recompiles it for exact agreement with
+the inner proof. Where supported, Lean checks the compiled mathematical
+claim. The Rust compiler and the caller's translation remain outside that
+kernel proof. Keep timeouts, unavailable exports and inconclusive searches
+separate from fully verified answers.
 
-A binary choice can cover several requirements. For dominoes both
-cells must be covered once. For a pair of equal labels at a fixed
-separation the choice covers the label and both positions. For a game
-it covers the match and contributes a win to one team. A placement of
-nonattacking queens filling the shorter axis uses equality on that
-axis and at most one on other lines. Large instances can still exceed
-the finite expression or search limits.
+### Additional mathematical objects
 
-Fixed-size subsets can also index restrictions. A family with pairwise
-intersection and empty common intersection excludes disjoint pairs and
-requires a selected set omitting each point. To forbid a monochromatic
-clique in a labeled two-coloring, each vertex subset of the stated size
-must contain at least one edge of each color.
+In `nietslov describe manifest`, each example is a complete executable
+request. The following examples cover the remaining formal object types.
+
+| Object | Example | Semantics |
+| --- | --- | --- |
+| Finite arrays | `array_example` | Product axes preserve labeled entries. |
+| Sequences | `statistics_example` | A recurrence and initial values bind successive entries. |
+| Weighted arrays | `network_example` | Matrix entries are integers or declared scalar names. |
+| Matrices | `matrix_example`, `minors_example` | Matrix words retain factor order, dimensions and symmetry. |
+| Vectors | `vectors_example` | Use dot products, squared norms and distances on indexed vectors. |
+| Points and signals | `metric_example`, `lag_example` | Signed orientation and aperiodic products use explicit coordinates. |
+| Bounded polynomials | `integral_example` | Specify the field and exactly one of `degree` and `max_degree`. |
+| Unbounded rational polynomials | `identity_example` | A quantified identity and point values constrain the unknown function. |
+| Power series | `series_example` | Equations, initial values and the requested coefficient supply the problem. |
+| Finite assignments | `minimizer_example` | An attaining assignment accompanies the optimal value. |
 
 ```sh
-nietslov describe manifest | jq '.incidence_example' | nietslov agent
-nietslov run incidence-rows --output choices
+nietslov describe manifest | jq '.identity_example' | nietslov agent
 ```
-
-A binary table can also describe a labeled relation or an update. A
-strict partial order has no diagonal, excludes opposing edges and is
-closed under composition. For an associative operation on an explicit
-set of integer labels, each input pair has exactly one output. The two
-parenthesizations agree for each possible output of each triple. This
-does not impose a unit or commutativity.
-
-For a Boolean map on binary words, impose the requested weak order on
-each upward edge. For a cyclic listing with a specified first word,
-adjacent words have Hamming distance one and all remaining pairs must
-differ. The closing edge is included and reversal counts separately.
-
-A synchronous binary ring uses one row per labeled site and one column
-per phase. The reader checks the polynomial update on all eight local
-inputs and accepts only bit outputs. The last update returns to the
-initial column. Determinism gives one trajectory per returning start,
-including starts of shorter period. Large tables can exceed expression,
-work or memory limits. Native replay is available for factored searches
-that have no Lean export.
-
-```sh
-nietslov describe manifest | jq '.transition_example' | nietslov agent
-nietslov run finite-transitions --output transitions
-```
-
-For a one-dimensional finite integer family, `frequency(x,k)` counts
-positions with value `k`. Equal labels keep their physical multiplicities
-when sampling. For example, 17 independent draws from `[-2,-2,3]` have
-expected frequency `34/3` for `-2`. Given the appearance of every label,
-the reader can ask about equal unordered pairs of positions. A label
-occurring `m` times contributes `m(m-1)/2` pairs.
-
-For a count over permutations, declare each as a function sampled by
-`draw` from and to the same integer range. Use a single constraint such
-as `compose(P,Q,P^-1,Q^-1)=identity` with `{"count":"all"}`. The rightmost
-factor acts first. The reader also accepts a stated bracket definition.
-The compiler checks bijectivity and uses transposition for inverses.
-
-Other supported statements include the maximum size of a set of tuples
-over a prime field with no distinct zero-sum triple, marked spanning trees
-with a degree constraint, two-terminal connectivity with independent
-fair edge retention, and tilings of a labeled rectangle with one of each
-free polyomino of a given order through six. Translations, rotations and
-reflections produce placements. Identical placements count once.
-The numbers of cuts, placements or matrix entries can exceed declaration
-or search limits. A stopped search gives no proof. Lean export depends
-on the underlying proof method.
-
-```sh
-nietslov describe manifest | jq '.frequency_example' | nietslov agent
-nietslov describe manifest | jq '.family_example' | nietslov agent
-nietslov run finite-families --output families
-```
-
-For a finite decision table each row can choose a column, or it can
-distribute a stated supply under exact column demands. Use nonnegative
-real shipments and balanced totals for transport. A depot assignment
-uses the stated site loads, Manhattan distances and exact number of open
-sites. For additive goods the reader preserves the order of items in each
-agent's value row and maximizes the product of their totals. A schedule
-uses positive durations, nonnegative weights and ordered precedence pairs.
-
-Use `minimizer` or `maximizer` on a finite space when the assignment
-itself is required. The answer includes both `value` and an `example`
-mapping each compiled variable to its attaining value. The search must
-establish optimality and recheck all original constraints. A directed
-cycle with indexed residue costs uses one binary variable `eItJ` per
-arc from position I to J, numbered from zero in increasing city order.
-The ones in the example give a single closed tour. Recovery walks the
-optimal path table backwards. Other finite objectives can require full
-enumeration. A value alone never fulfills an assignment request.
-The factored search supports native replay only.
-
-```sh
-nietslov describe manifest | jq '.assignment_example' | nietslov agent
-nietslov describe manifest | jq '.minimizer_example' | nietslov agent
-nietslov run assignment-tables --output choices
-```
-
-For one finite sample, the reader distinguishes unordered subsets, labeled
-registers, independent fair dice and uniform draws with an explicit replacement
-rule. It can condition on distinct entries, totals, parity and comparisons of
-sample statistics. For example, try
-
-```sh
-echo '{"operation":"manifest","manifest":{"version":1,"statement":"Draw two integers uniformly without replacement from 2 through 5. Given that their sum is odd, what is the expected smallest value?"}}' | nietslov agent
-```
-
-Here `inferred` declares a two-position function with `sampling: draw`.
-A subset uses `pick`. Independent positions allow repeats. A fair die with
-no explicit labels uses 1 through its number of faces. Weighted draws,
-unspecified replacement and unsupported extra clauses fall back unchanged.
-
-An ordered draw binds each name to one sampled position. Keep the case,
-order and replacement rule explicit. Use the same names in conditions and
-observations. The probability of an event is measured among assignments
-that pass every condition. If there are none, the probability or mean is
-undefined.
-
-```sh
-nietslov describe manifest | jq '.named_sample_example' | nietslov agent
-nietslov run named-samples --output selections
-```
-
-A uniform permutation fills every position without replacement. Random
-task orders assign slot numbers to the named tasks. A separation compares
-signed differences at that distance only. For slots at positions i and j, the
-inclusive span is `abs(i-j)+1`. There are `max(0,abs(i-j)-1)` slots strictly
-between them. An absolute difference measures distance, while explicit
-subtraction preserves its sign.
-
-For an unordered subset, increasing indices in the sorted set
-keep each choice exactly once. Two independent panels have separate subset
-draws, so a member may occur in both. Distinct scores identify members.
-For even samples the median averages the two central scores.
-
-For binary strings and independent fair bits or coin flips, a forbidden
-run applies to each consecutive window. A line ends at its last position.
-A labeled circle includes the edge back to its first position and counts
-rotations as distinct assignments when their labels differ. Circles need
-at least three positions and windows must fit within one traversal.
-Heads and ones use 1, tails and zeros use 0. A squared difference counts
-a change between neighbors. Occurrence counts and changes can be observed
-or used to condition the sample. Empty conditional samples yield no answer.
-
-```sh
-nietslov describe manifest | jq '.word_example' | nietslov agent
-echo '{"operation":"manifest","manifest":{"version":1,"statement":"Five independent fair coin flips. Condition on no consecutive tails. What is the probability of exactly three heads?"}}' | nietslov agent
-```
-
-When the entire statement cannot be read in this form, discovery passes
-the original text to the general reader. Real models with single-letter
-variables, equations and explicit exclusions of zero can also use quotient
-proofs. All denominator checks remain in force.
-
-### Integer tetrahedra
-
-The manifest reader models positive integer edge lengths by the six
-vertex pairs in lexicographic order. Two positive Gram minors require
-a nondegenerate Euclidean realization. For a fixed longest edge, state
-whether vertices are labeled and whether mirror images are identified.
-Only the identified-mirror convention is supported. Unlabeled counts
-select one edge tuple under all 24 permutations of the vertices.
-
-For the minimum diameter with integral face areas and volume, the
-reader introduces four positive areas and a positive volume. It uses
-Heron's formula on every face and the determinant of twice the Gram
-matrix. The search must prove that every smaller diameter is impossible.
-
-```sh
-nietslov describe manifest | jq '.diameter_example' | nietslov agent
-```
-
-### Power sums over real coordinates
-
-Given one power sum of each degree from 1 through the number of
-coordinates, a model with two to four unrestricted real coordinates can
-use Newton's identities to recover the multiset. The proof verifies
-a witness, evaluates every denominator and includes multiplicities.
-This also applies to a direct `Model real` request for the same
-separable sum. Sign restrictions and finite domains keep their
-existing checks.
-
-```sh
-nietslov describe manifest | jq '.power_sum_example' | nietslov agent
-```
-
-### Values from mixtures and state transitions
-
-In a finite zero-sum game a single row distribution determines the
-expected payoff against each column. The smallest payoff bounds what
-the row player can guarantee. The reader requires an explicit payoff
-matrix, the direction of play and permission to randomize.
-
-For two inherited types in a population of 2 through 15, independent
-uniform choices of parents with replacement give binomial transition
-weights. Both homogeneous populations have zero time to fixation.
-For binary potential outcomes, the reader groups the eight percentages
-by treatment and the outcome observed under that treatment. The stated
-marginals and any further constraints remain in the model.
-
-```sh
-nietslov describe manifest | jq '.game_example' | nietslov agent
-```
-
-### Positions in paths and cycles
-
-The statement reader can infer sorted up-step positions on a
-nonnegative unit-step path. It checks the number of rises and the
-starting index. Area sequences use a separate finite interval at each
-position. For a polygon the shorter arc is the minimum of the two
-oriented lengths. Each pair of marked vertices contributes one arc.
-
-A labeled cyclic sequence retains its start and orientation. For
-bracelets explicitly identified under all rotations and reflections,
-the reader compares the label word with every rotated and reversed
-copy. Non-strict comparisons retain a single representative even if
-the word has a shorter period.
-
-```sh
-nietslov describe manifest | jq '.bracelet_example' | nietslov agent
-```
-
-### Conditional observations
-
-A named ordered sample keeps its position labels throughout all
-observations. For a hidden gain with two rational probabilities, the
-compiler allocates integer ticket counts in proportion to the reduced
-prior. It draws the gain independently of the ordered sample. An
-impossible observation cannot supply a posterior.
-
-For critical voters, the reader evaluates all applicable thresholds
-again after removing each voter individually. For four dice, pair sums
-are equal if any of the three pair partitions qualifies. Interaction
-scores and signed currents can use named coordinates and products.
-
-Finite expressions also accept `choose(n,k)` on the same integer
-arguments as the scalar engine.
-
-```sh
-nietslov describe manifest | jq '.binomial_example' | nietslov agent
-```
-
-### Indexed real sums
-
-For a cyclic convention include the modulus in each shifted index.
-Comparison filters quantify only the specified pairs.
-
-```yaml
-version: 1
-unknowns:
-  w: {type: function, from: "0..4", to: positive}
-goal:
-  minimum: "sum(i in 0..4:w(i)/(w((i+1)%5)+w((i+2)%5)))"
-```
-
-A sum of ratios can use exact product equations when each numerator
-and each term in each denominator is strictly positive by declaration.
-Nonnegative coordinates alone do not justify this step. Long sums of
-products or powers can use shared definitions to limit expression depth.
-For example, `sum(i in 0..4,j in 0..4 where i<j:(w(i)-w(j))^2)`
-uses each unordered pair once.
-
-`permanent(T)` sums the products of entries over column permutations
-of a square matrix of order 1 through 6. The statement reader also
-recognizes totals for all rows and columns. For freely selectable sites
-on a unit sphere, explicitly allowing coincident inactive sites permits
-a binary activity variable to control each pairwise separation.
-
-```sh
-nietslov describe manifest | jq '.permanent_example' | nietslov agent
-```
-
-### Matrices and their observations
-
-```yaml
-version: 1
-unknowns:
-  A: {type: matrix, rows: 3, columns: 3, domain: real}
-constraints:
-  - trace(A)=2
-  - trace(A^2)=6
-  - det(A)=-2
-goal: {find: "trace(A^4)"}
-```
-
-This returns 18 with the matrix still unknown. Entries use one-based
-indices such as `A(2,1)`. A square matrix can have `symmetric: true`.
-Opposite entries then refer to one scalar, including in the count of
-assignments. For a known layout use `given: {M: {entries: [[u, 2], [2, w]]}}`
-with `u` and `w` declared separately in `unknowns`. Entries are integers
-or names of scalar unknowns.
-
-Require matrix equality with `matrix_equal(A*B,B*A)`. Each pair of
-corresponding entries must agree. Products retain their order.
-For real matrices, `minors_zero(T,k)` imposes rank strictly below
-`k` by setting every square minor of that order to zero. Orders 1
-through 4 are supported, subject to shape and expansion limits.
-
-```yaml
-version: 1
-given:
-  T: {entries: [[1, 2, a], [2, b, 12]]}
-unknowns: {a: real, b: real}
-constraints: ["minors_zero(T,2)"]
-goal: {find: "a+b"}
-```
-
-This returns 10. The first column fixes the ratio between rows, so
-the other columns determine both missing entries. For an `image` goal,
-real matrix entries use distinct scalar coordinates, shared only where
-symmetry requires it. The equation reader's single-letter limit applies.
-
-For a unital commutative algebra, a complete multiplication table gives
-one matrix per nonunit basis element. The columns record its products
-with the ordered basis. Associativity is equivalent to commutation of
-these matrices. Their traces and determinants use the same operations
-as explicit matrices.
-
-```sh
-nietslov describe manifest | jq '.minors_example' | nietslov agent
-nietslov run matrix-relations --output relations
-```
-
-Use `trace`, `det` and the squared Frobenius norm `frobenius2` on
-matrix expressions. Write products explicitly and in order, for example
-`frobenius2(A*B-B*A)`. Sums, differences, left integer factors and
-powers from 1 through 32 must respect the dimensions and expansion
-budget. An undeclared `I` denotes the identity when the square matrix
-order is unambiguous. Repeated powers in a scalar product should be
-parenthesized. The native reader can keep a power trace intact, expand
-entries, or share compound entries inside a determinant.
-
-```sh
-nietslov describe manifest | jq '.matrix_example' | nietslov agent
-nietslov run matrix-statements --output matrices
-```
-
-For sufficiently explicit statements the reader extracts the shape,
-entry domain, symmetry and scalar observations before compiling.
-Unsupported domain qualifiers and unresolved dimensions leave the
-original question intact. A typed declaration beyond the solver's
-capacity can still return unknown. See [matrix observations](#matrix-observations)
-for the native operations. Spectral identity certificates use native replay.
-
-### Vectors and indexed expressions
-
-A `vectors` family declares labeled real vectors, indexed from one.
-A vector can occur in `norm2(v(i))`, `dot(v(i),v(j))`,
-`distance2(v(i),v(j))` or `inverse_distance(v(i),v(j))`. The latter
-requires positive distance. Use `norm2(sum(v))` for the squared norm
-of the vector sum and `gram_det(v)` for the Gram determinant.
-`simplex_volume2(v)` gives the squared volume for exactly d+1 vectors
-in dimension d. Matrix order and exact arithmetic limits still apply.
-
-```yaml
-version: 1
-given: {I: 1..4}
-unknowns:
-  v: {type: vectors, count: 4, dimension: 2}
-constraints:
-  - forall: {i: I}
-    require: norm2(v(i))=1
-goal:
-  minimum: "sum(i in I,j in I: dot(v(i),v(j))^2)"
-```
-
-This example counts all ordered pairs, including diagonal terms, and
-has minimum 8. Multiple indices and `where` filters work in both sums
-and products. A maximum of an indexed minimum can also be expressed as
-`maximum: "min(i in I,j in I where i<j: distance2(v(i),v(j)))"`.
-The corresponding minimum of an indexed maximum is supported too.
-The compiler introduces a common scalar bound and preserves all pair
-restrictions. For example, requiring every distance to be positive
-is equivalent to a positive minimum over the same finite set.
-
-```sh
-nietslov describe manifest | jq '.vectors_example' | nietslov agent
-nietslov run vector-statements --output vectors
-```
-
-Statement inference checks dimensions, labels, pair multiplicity and
-any stated pair count before translation. Unsupported qualifications
-leave the statement intact. The geometric bounds have native replay.
-Lean export for these Gram certificates is unavailable.
-
-### Polynomial observations
-
-Keep the input and all observations at that input in the same row.
-For example, the smallest possible largest absolute error of a line
-through the following data is 2.
-
-```yaml
-version: 1
-given:
-  D: {entries: [[0, 0], [1, 4], [2, 0]]}
-unknowns:
-  p: {type: polynomial, field: real, max_degree: 1}
-goal:
-  minimum: "max(i in 1..3: abs(p(D(i,1))-D(i,2)))"
-```
-
-The compiler bounds both signs of each residual. For weighted least
-squares, add the weight as a third column and minimize
-`sum(i in 1..3: D(i,3)*(p(D(i,1))-D(i,2))^2)`. Repeated inputs remain
-separate. A row can equally carry two observations of different
-expressions at the same argument. The inferred declaration shows
-one quantified equation per output column.
-
-```sh
-nietslov describe manifest | jq '.table_example' | nietslov agent
-nietslov run observation-tables --output tables
-```
-
-The statement reader accepts integer samples, positive integer weights,
-and explicit polynomial families with independent coefficients.
-It checks lengths, stated degree, substitutions and any nonzero
-leading coefficient before emitting a declaration.
-
-### Metric observations
-
-`orient(A,B,C)` accepts three planar coordinates or indexed vectors.
-It computes the determinant of the two differences from A. The sign
-gives orientation and the squared area is `orient(A,B,C)^2/4`.
-
-```yaml
-version: 1
-goal:
-  evaluate: "orient((0,0),(0,3),(4,0))"
-```
-
-This order gives −12. Reversing the last two points gives 12.
-
-```sh
-nietslov describe manifest | jq '.metric_example' | nietslov agent
-nietslov run metric-data --output figures
-```
-
-The statement reader accepts rational points, ordinary lines and
-perpendiculars, equidistance, right triangle measurements and positive
-box dimensions. It checks that two lines have a unique intersection
-before adding their equations. For a disk or ball of radius R to contain
-one of radius r, the center distance squared must be at most (R−r)²
-and R must be at least r. The reader retains both conditions.
-
-A circle or sphere whose center has one coordinate equal to the radius
-can also ask for all possible radii. To infer a positive radius directly
-from the equations, at least one stated point must have a positive
-coordinate along that axis.
-
-### Moments and partial independence
-
-```yaml
-version: 1
-statement: >-
-  Four unbiased bits are pairwise independent.
-  Find the greatest possible probability that all four are one.
-```
-
-The upper bound is 1/6. Let S count the ones in n such bits. The
-inferred declaration contains n+1 probabilities p(i) for S=i. They sum
-to 1, with E[S]=n/2 and E[S(S−1)]=n(n−1)/4. Conversely any feasible
-count law gives a joint law by choosing a uniform subset of size S.
-Each site is selected with probability 1/2, each pair with probability
-1/4. Thus both directions preserve every event about the number of
-ones or zeros. A question naming particular sites cannot use this step.
-
-The reader distinguishes independent components from readings that
-are independent only within a latent class. Pool observations multiply
-working probabilities. Conditional observations multiply within each
-class before mixing over the classes. The inferred constraints show
-the strict probability bounds.
-
-For named atoms at distinct real positions, the declaration retains
-positive masses and all distinctness conditions. A probability measure
-with at most n atoms on a closed interval can instead use n bounded
-positions with nonnegative masses summing to one. For independent
-copies with identical finite support probabilities, equality has
-probability equal to the sum of the squared masses.
-
-```sh
-nietslov describe manifest | jq '.moments_example' | nietslov agent
-nietslov run finite-moments --output moments
-```
-
-### Coordinate measurements and finite signals
-
-`autocorrelation(v,k)` is the sum of products at separation k within v.
-Use a tuple or a declared vector. The lag is an integer from zero up
-to one less than the dimension. There is no wraparound.
-
-```yaml
-version: 1
-goal:
-  evaluate: "autocorrelation((1,2,4,8),2)"
-```
-
-The two products are 1×4 and 2×8, giving 20. For the coefficients of
-a real polynomial P this is also the coefficient of degree k in
-P(z)P(1/z). The statement reader checks the subscript range, final
-exponent and reciprocal argument.
-
-Use `svar(a,b,c)` for the sample variance and `pvar(a,b,c)` for
-the population variance. When concatenating linear combinations of
-measured vectors, inference checks each dimension, label, total and
-denominator. Squared lengths and cross covariances translate to
-squared norms and dot products. The ordering of matrix columns is
-preserved in determinant queries.
-
-For first and second differences the endpoint observations enter the
-same indexed row as the interior unknowns. Each spring acts on its own
-successive pair and each second difference uses three consecutive entries.
-
-```sh
-nietslov describe manifest | jq '.lag_example' | nietslov agent
-nietslov run linear-measurements --output signals
-```
-
-### Integer relations
-
-A square condition can be stated without naming a root.
-
-```yaml
-version: 1
-unknowns: {n: natural}
-constraints: ["n>4", "is_square(n+1)"]
-goal: {minimum: n}
-```
-
-The answer is 8. Use one `is_square` condition per formula in an
-unbounded model extremum. The compiler introduces a nonnegative integer
-root. For an integer minimum, a bound on an affine expression equal
-to a positive multiple of an integer square can be rounded to the next
-admissible square. A bound still needs an attaining witness.
-
-The compiler can also count simultaneous polynomial equations on a
-shared integer interval starting at zero. This applies to single-letter
-scalar variables that all occur in the equations. Every listed coordinate
-remains distinct. Integer matrix filters can compare a trace, a squared
-Frobenius norm and a two-by-two determinant using finite scalar operations.
-
-```sh
-nietslov describe manifest | jq '.integer_example' | nietslov agent
-nietslov run integer-relations --output integers
-```
-
-### Formal power series
-
-Use the equation, the initial data at zero and the requested observation.
-For example, the coefficient of degree four below is 2.
-
-```yaml
-version: 1
-unknowns:
-  F: {type: series, variable: t}
-constraints: ["F(0)=0", "F=t*(2+F)"]
-goal: {find: "coefficient(F,t,4)"}
-```
-
-All series use one common variable and exact rational coefficients.
-Use distinct single letters, up to four series, one equation per series
-and ordinary derivative values at zero through one below the equation
-order. For an algebraic equation supply its constant term. A prime
-denotes differentiation, as in `F''+F=0`. The leading term must have
-coefficient one. Each new coefficient must follow from earlier terms.
-A divisor must have an established nonzero constant term. The order
-limit is four, powers are bounded by eight and the requested prefix,
-including derivatives, ends at degree twelve or earlier. The usual model
-expression and evidence limits still apply.
-
-The compiler derives finite coefficient equations using Cauchy products
-and derivative shifts. Replay checks these consequences through the
-requested degree. It makes no claim about analytic convergence.
-
-```sh
-nietslov describe manifest | jq '.series_example' | nietslov agent
-nietslov run coefficient-statements --output series
-```
-
-### Polynomial integrals and coefficients
-
-Use `integral(expression,t,a,b)` for a definite integral with exact
-rational endpoints. Use `coefficient(expression,t,k)` for a nonnegative
-power, including an index bound by `forall`. The bound variable must
-be a fresh single letter. These observations can appear in the same
-declaration as polynomial evaluations and derivatives.
-
-```yaml
-version: 1
-unknowns:
-  g: {type: polynomial, field: real, max_degree: 1}
-constraints:
-  - "coefficient(g(t),t,1)=3"
-  - "integral(g(t),t,0,2)=8"
-goal: {find: "g(3)"}
-```
-
-This returns 10. The integral and the point value refer to the same
-polynomial. The compiler shares coefficient variables, integrates
-each power exactly and collects terms. An isolated definite integral
-keeps the integrand and bounds for the calculus proof. With polynomial
-observations the degree limit is 12. Each expanded integrand or
-coefficient expression can involve at most 16 scalar coordinates
-including the formal variable. Ordinary expression limits still apply.
-
-```sh
-nietslov describe manifest | jq '.integral_example' | nietslov agent
-nietslov run polynomial-observations --output observations
-```
-
-### Polynomial curves and local branches
-
-A statement can give a polynomial map and the ordered points of an
-exact periodic orbit. The inferred equations include a return after
-the stated period and exclude every proper divisor. For intersecting
-tangents to a conic, the linear coefficient along each candidate line
-must vanish. Independent normals ensure a unique intersection. At a
-self-intersection of a polynomial plane curve the two parameters must
-be different. Each velocity is the first coefficient after translation.
-
-For a symmetric polynomial matrix of order two or three, a simple
-eigenvalue at zero determines a unique local branch. Nietslov checks
-that the initial value is a simple root. It substitutes the initial
-value plus the variable times an unknown polynomial into the
-characteristic equation. Only the coefficients needed through the
-highest requested order are imposed, up to order eight. The inferred
-`tail` is this finite polynomial. No assertion about higher coefficients
-is needed. Repeated eigenvalues are left open.
-
-```sh
-nietslov describe manifest | jq '.curve_example' | nietslov agent
-nietslov run polynomial-curves --output curves
-```
-
-### Functions and sequences
-
-When the question gives an identity for every rational argument, omit
-the degree. For example, submit the original statement or its equations.
-
-```yaml
-version: 1
-statement: "A rational polynomial f satisfies f(x+1)-f(x)=2x+1 and f(0)=3. Find f(5/2)."
-```
-
-```yaml
-version: 1
-unknowns:
-  f: {type: polynomial, field: rational}
-constraints:
-  - {forall: {x: rational}, require: "f(x+1)-f(x)=2*x+1"}
-  - "f(0)=3"
-goal: {find: "f(5/2)"}
-```
-
-Both give 37/4. Use one rational polynomial and one unfiltered identity.
-The left side is a sum of rational multiples of calls at shifted arguments,
-including ordinary derivatives such as `f''(x-1/2)`. The right side is a
-polynomial in the bound argument. Extra conditions and the requested
-expression use calls at rational points. A missing degree bound, inconsistent
-conditions or a varying answer leaves the question open.
-
-The compiled goal is `Polynomial operator ` followed by the JSON
-[operator problem](#unknown-polynomial-functions), with the same limits.
-The `polynomial_identity` answer includes a witness, inferred order and
-weights for the observation. Native and Lean replay check the same proof.
-Try `nietslov describe manifest | jq '.identity_example' | nietslov agent`
-or `nietslov run identity-statements --output identities`.
-
-For a polynomial with a stated degree, declare the coefficient field and
-exactly one of `degree` and `max_degree`. The default degree limit is 7.
-A polynomial over `real` or `rational` supports value observations, including
-nested calls and ordinary derivatives written with primes. Determination
-uses a polynomial identity and a rational witness. The rational field
-requires a `find` goal. A missing rational witness can leave a question open.
-
-```yaml
-version: 1
-unknowns:
-  p: {type: polynomial, field: real, max_degree: 2}
-constraints: ["p(0)=3", "p'(0)=2", "p''(0)=2"]
-goal: {find: "p(p(0))"}
-```
-
-The answer is 18. For a known unary function put the definition in
-`given`, for example `g: {parameter: z, formula: "z^2-6"}`. Use a
-single-letter function and parameter. Evaluate a closed expression
-or solve a real equation involving these definitions.
-
-```yaml
-version: 1
-unknowns:
-  b:
-    type: sequence
-    domain: integer
-    initial: [2, 1]
-    index: j
-    rule: b(j+2)=b(j+1)+b(j)
-goal: {find: "b(6)"}
-```
-
-The answer is 11. The initial values are integers starting at position
-one. Each subsequent term must refer only to earlier positions. The
-index in the rule is set so the first update follows the initial terms.
-A single sequence supports `real`, `integer`, `natural`, `positive` or
-`nonnegative` entries. The query checks a finite prefix, ending at the
-last requested position or at the optional explicit `through` position,
-up to 64. No assertion about later terms follows from the proof.
-
-For a statistic of the entire sequence give its final index explicitly.
-For instance, this sample variance is 10.
-
-```yaml
-version: 1
-unknowns:
-  y: {type: sequence, domain: integer, initial: [2], index: j, through: 5, rule: "y(j)=y(j-1)+2"}
-goal: {find: "svar(y)"}
-```
-
-Use `svar` for sample variance and `pvar` for population variance.
-Other complete observations include `sum`, `sumsq`, `product`, `min`,
-`max`, `mean`, `range` and `median`. A recurrence still needs a defined
-prefix for every access. Equations that couple earlier and later entries
-with boundary conditions use a function and quantified equations.
-
-```sh
-nietslov describe manifest | jq '.statistics_example' | nietslov agent
-nietslov run indexed-statistics --output statistics
-```
-
-A complete table of 9 to 64 function equations can exceed the ordinary
-model row limit. For a value query the compiler can recover a sequence
-when each entry is determined from earlier entries in index order.
-All equations must be used. An additional constraint, repeated definition
-or cycle blocks this reading.
-
-The statement reader accepts corresponding questions with explicit
-polynomial data, unary composition, absolute-value equations and
-one-based recurrences. Inspect `inferred` before reusing a reading.
 
 ## Asking for a mathematical result
 
@@ -1444,61 +659,6 @@ supply the same or greater resources when checking. Certificates contain
 no resource grants. Lean kernel, input shape and arithmetic limits remain
 independent of native work.
 
-### Reading the question
-
-```sh
-nietslov construct '{"problem":"Let x be 6. Compute the sum of the square of x and twice x."}'
-nietslov construct '{"problem":"What percent of 45 is 12?"}'
-echo '{"operation":"construct","problem":"Solve for t: 4t^2=25"}' | nietslov agent
-```
-
-If the direct grammar cannot read the request, Nietslov can translate
-explicit phrases into the same mathematical language. When present,
-`interpretation` is a complete request that can be passed back to
-`construct`. Compare it with the original before relying on the result.
-Verification starts from the original question in the certificate and
-reconstructs the translation. Lean proves the interpreted claim.
-
-Use `budget: 0` to inspect a translation before search. For example,
-`Find the sum of 1000 and 2000.` becomes `Find sum(1000,2000)`.
-The reader abstains on unspaced commas between digits in prose, including
-`1,000 and 2,000` and `1,5 and 2,5`. Use ungrouped digits and a decimal
-point. In explicit calls, lists and point coordinates, commas separate
-entries. Write `[1,000]` only when you mean the two entries 1 and 0.
-
-Inspection also exposes conditional targets. For example, both
-`Find the absolute value of x given x^2=9` and the same request beginning
-with `Determine` yield `Determine abs(x) given x^2=9` before search.
-An inspected request can still be inconclusive at the full budget.
-
-A single-coordinate affine target such as `2*x+1` can use the sign
-conditions on `x` to exclude impossible roots. For a natural-number
-model, the integer index can take over when all variables are nonnegative
-integers, the equations prove finite bounds, and the index preserves
-every condition. A repeated condition such as `x>=0` preserves this
-domain. For conditional scalar targets, the solver checks any further
-restrictions at each indexed point before evaluating the expression.
-For example, `Model natural x,y; x+y=2; x!=1; find abs(x-y)` returns 2.
-Without the restriction the gap can also be zero.
-
-| Role | Examples |
-|---|---|
-| Given equality | `Suppose that x+y=6.`, `Let x be 3.`, `If x is 2 and y equals 7,` |
-| Requested quantity | `twice x`, `half of x`, `the square of (x+y)`, `the cube of x` |
-| Two operands | `the sum of x and y`, `the product of x and y`, `the quotient of x and 4` |
-| Arithmetic | `plus`, `minus`, `times`, `divided by` |
-| One unknown | `A number plus 11 is 5. What is the number?` |
-| Proportion | `What fraction of 9 is 15?`, `18 is 30% of what number?` |
-| All solutions | `Solve for x: x^2=9`, `Find the zeros of the polynomial x^2-9` |
-
-Use paired math spans such as `$x+y=6$` or `\(x+y=6\)`. Group
-additions inside named quantities explicitly. The reader allows up to
-12 levels of nesting. A percentage of a base uses a scale of 100, so
-the answer to `What percent of 45 is 12?` is `80/3` percent. A zero
-base does not determine a percentage. A named solve requires the
-requested variable to be the only variable. Unsupported methods, units
-and unresolved references can give `unknown`.
-
 ### Admissible examples
 
 ```sh
@@ -1516,79 +676,6 @@ The search is bounded by the request budget and a limit of 256 bound
 pairs per step. Integer and disequality constraints are checked on the
 reconstructed point. Finding a rational point need not settle either.
 An unsuccessful search gives no proof of infeasibility.
-
-### Implicit quantities
-
-```sh
-nietslov construct '{"problem":"Two positive numbers have an arithmetic mean of 10 and a harmonic mean of 6.4. Find their geometric mean."}'
-echo '{"operation":"construct","problem":"If x+y=26 and x*y=144, what is 1/x+1/y?"}' | nietslov agent
-```
-
-The results are 8 and 13/72. Use the same `goal::discover` API as for
-other text requests. The first example binds a known harmonic mean
-and introduces an unknown geometric mean. The second keeps the two
-possible assignments together and proves division is defined on both.
-
-In a number group, the arithmetic mean, geometric mean, harmonic mean,
-root mean square, population or sample variance and standard deviation
-can be given or requested. Use an explicit population or sample label
-for variance and standard deviation. Range and absolute difference apply
-to pairs. A list can contain named entries such as `x` or one anonymous
-entry written as `a number`. An unqualified named entry is real.
-
-The reader requires nonnegative inputs for a geometric mean and positive
-inputs for a harmonic mean or a list of reciprocals. It can establish
-these signs from a group declaration or decimal literals. The geometric
-mean of squares is also allowed. A required root is nonnegative.
-The interpretation marks inferred slots and auxiliary quantities as
-`inferred real`. They require a rational witness on both the original
-request and replay. For example, `The sum of x and y is 7. If x*y=11,
-find x^4+y^4.` stays unresolved. Explicitly declaring x and y real
-permits a quadratic witness and gives 487.
-
-### Recovering a model
-
-```sh
-nietslov construct '{"problem":"Let P=(2,3) and Q=(10,5). M is the midpoint of P and Q. Find the x-coordinate of M."}'
-echo '{"operation":"construct","problem":"A quadratic polynomial f satisfies f(0)=3, f(1)=5 and f(-1)=7. Find f(4)."}' | nietslov agent
-```
-
-When the direct request and the earlier phrase reader cannot parse a
-question, `goal::discover` also tries to recover a [model](#relational-models).
-This controlled English grammar requires the premises first and a single
-final question. The examples return 6 and 47. For the first example the
-replayable `interpretation` is
-`Model point P=2,3; point Q=10,5; point M; midpoint(P,Q,M); find M.x`.
-
-- Introduce one group of real numbers, integers or whole numbers. Use
-  positive, nonnegative or distinct where appropriate. Spell out the
-  count up to eight or use a digit. Use single letters for named objects.
-  For unnamed groups state the count. Ask for the sum, mean, product,
-  a sum of squares or cubes, or an arithmetic expression. A plural
-  reference needs one clear group in the accepted grammar.
-- Declare a polynomial of a stated degree or degree at most a bound.
-  Use values, coefficients and expressions in the polynomial. A leading
-  coefficient requires an exact degree.
-- Declare points using coordinates. Use midpoint, distance or collinearity
-  as facts. Ask for a coordinate or distance. All quantities must be in
-  consistent units. This reader cannot convert units or infer missing
-  formulas.
-
-The reader explores clause boundaries before solving. It needs one
-distinct statement across complete readings in its grammar. It declines
-if exploration exceeds 512 candidate boundaries, 128 ASCII tokens or
-12 levels of parentheses. The input and replay request each fit in
-1,024 bytes. These limits are separate from mathematical work. An
-unresolved observation can retain its interpretation.
-
-For each recovered premise and the final target, `clauses` gives
-`start` inclusive and `end` exclusive in bytes of the original request,
-plus the ordered `statements` emitted. Concatenating the statements
-with `; ` and prepending `Model ` reproduces the interpretation. Compare
-the source ranges and the model yourself. A unique reading in this
-grammar can still miss a meaning in ordinary language. Native verification
-reconstructs the request. Lean checks the mathematical claim. Neither
-establishes that the translation captures the author's intent.
 
 ### Periodic observations
 
@@ -2209,16 +1296,10 @@ kilograms. Thus one litre is (1/10 m)³. Use `cm^2`, `cm²` or
 kilograms. Without a requested unit, all observations must agree on one
 scale per axis.
 
-The reader also accepts a single named object with its observations and
-a question, such as `A cube has volume 8 L. Calculate its side in cm.`
-It returns **20** with `unit` set to `cm`. The `clauses` map the original
-byte ranges to a replayable `Measure` interpretation. Replaying it
-retains the input units and the requested or inferred result unit.
-Unitless observations still translate to `Theory`. The certificate
-retains the original request. Lean checks the resulting equations and
-witnesses. The choice of type, field meanings, reading and conversion
-factors are assumptions of that proof. A rational answer can remain
-unresolved if another required field has no rational witness.
+Use `Measure X:Cube; X.volume=8 L; find X.side in cm` to obtain
+**20 cm**. The clauses correspond to the formal fields. Lean checks
+the normalized equations and witnesses. Units and conversions are
+assumptions of that mathematical proof.
 
 For a nonnegative target, a projection certificate may include a
 `positive_factor` in ascending powers. The verifier checks the original
@@ -2779,7 +1860,7 @@ reader cannot express the requested operation as a polynomial. The engine
 can project operands, condition later projections
 on earlier values and reject combinations that violate a linking equation.
 
-A `Model`, `Theory` or prose declaration can use the same scalar operations.
+A `Model` or `Theory` declaration can use the same scalar operations.
 For example, `Model integer x; x^2=9; find abs(x)` returns 3. For a bounded
 natural domain, the finite plan filters the points by every condition
 before evaluating a polynomial or scalar target. With integer coordinates,
@@ -2864,14 +1945,14 @@ projection further. Each composition allows up to 128 projection steps,
 ### Observations and definitions
 
 ```sh
-nietslov construct '{"problem":"If 3u+6v=15, what is (u+2v)^5?"}'
+nietslov construct '{"problem":"Determine (u+2v)^5 given 3u+6v=15"}'
 nietslov construct '{"problem":"Let f(t)=t^3-2t and g(z)=3z+4. Evaluate f(g(-2))"}'
 echo '{"operation":"construct","problem":"Let f(x)=(2x-5)^2. Solve f(t)=9"}' | nietslov agent
 ```
 
 A value request may start with `If EQUATIONS,` or `Given EQUATIONS,`.
 It may instead place the equations after `given`, `when`, `if`, `where`
-or `at`. The form `What is EXPR?` also asks for a value. Include all
+or `at`. Include all
 premises, including ones unrelated to the requested expression.
 
 Use `Let f(t)=EXPR. REQUEST` or `Define f(t)=EXPR. REQUEST` for a unary
@@ -2925,7 +2006,7 @@ roots return `unknown`. `Determine sqrt(x) given x=4` returns 2.
 
 ```sh
 nietslov construct '{"problem":"Solve mean(a,7,10)=6"}'
-nietslov construct '{"problem":"Find the median of 13, -5, 2, and 7."}'
+nietslov construct '{"problem":"Evaluate median(13,-5,2,7)"}'
 nietslov construct '{"problem":"Determine dot([25%,75%],[r,s]) given r+3s=48"}'
 echo '{"operation":"construct","problem":"Count sumsq(r,s)=25 over 0..5"}' | nietslov agent
 ```
@@ -2944,22 +2025,21 @@ compose with other expressions in a single request.
 | `min(a,b,c)`, `max(a,b,c)`, `range(a,b,c)` | Minimum, maximum or maximum minus minimum |
 | `median(a,b,c)` | Middle entry after sorting, averaging both middle entries for even length |
 
-Use the full phrases `population variance` or `sample variance` for a
-value request in prose. An unspecified variance convention or a sample
+A sample
 of size one gives `unknown`. Order comparisons use rational entries,
 either closed or proved case by case in a composed target. Lean sorts
 them independently. Integer constraints accept sums, products, squares
 and dot products of integer expressions. They exclude divisions and
 variances.
 
-An attached percent sign divides by 100. Write `12.5% of 16` or
+An attached percent sign divides by 100. Write
 `12.5% * 16`. An apparent remainder such as `17%5` is rejected.
 Percentages return exact rational values.
 
 ### Matrix observations
 
 ```sh
-nietslov construct '{"problem":"Find the rank of [[2,4,0],[1,2,0],[0,0,3]]"}'
+nietslov construct '{"problem":"Evaluate rank([[2,4,0],[1,2,0],[0,0,3]])"}'
 nietslov construct '{"problem":"Compute inverse([[2,-1],[-4,2]])"}'
 nietslov construct '{"problem":"Evaluate $\\det\\begin{pmatrix} 3 & 4 \\\\ 2 & 5 \\end{pmatrix}$"}'
 echo '{"operation":"construct","problem":"Find the eigenvalues of [[2,1],[0,2]]"}' | nietslov agent

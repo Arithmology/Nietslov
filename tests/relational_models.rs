@@ -124,7 +124,7 @@ fn interface_and_bounded_expansion() {
     assert_eq!(example["answer"]["value"], "2/5");
     let result=execute(&json!({"operation":"construct","problem":"Theory R:Rectangle; R.area=21; R.height=3; find R.width"})).unwrap();
     assert_eq!(result["answer"]["value"], "7");
-    let statement=execute(&json!({"operation":"construct","problem":"Two positive integers have a sum of 18 and a product of 65. Find the sum of their squares."})).unwrap();
+    let statement=execute(&json!({"operation":"construct","problem":"Model integer u0,u1; u0>0; u1>0; sum((u0),(u1))=18; product((u0),(u1))=65; find sum((u0)^2,(u1)^2)"})).unwrap();
     assert_eq!(statement["answer"]["value"], "194");
     let model=execute(&json!({"operation":"construct","problem":"Model positive r,t; rate(18,4,r); rate(27,t,r); find t"})).unwrap();
     assert_eq!(model["answer"]["value"], "6");

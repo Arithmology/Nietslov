@@ -10,11 +10,7 @@ const FACTS: &str = "a+b+c+d=6; a^2+b^2+c^2+d^2=14; a^3+b^3+c^3+d^3=36; a^4+b^4+
 const SUM: &str = "1/(a+3)^2+1/(b+3)^2+1/(c+3)^2+1/(d+3)^2";
 #[test]
 fn direct_model_and_manifest_preserve_denominators() {
-    let s="Four real numbers a,b,c,d have sums of first, second, third and fourth powers equal to 6, 14, 36 and 98 respectively. Find the sum of 1/(t+3)^2 over the four entries t, counting multiplicity.";
-    let m = Manifest::Statement {
-        version: 1,
-        statement: s.into(),
-    };
+    let m=Manifest::from_value(&json!({"version":1,"unknowns":{"a":"real","b":"real","c":"real","d":"real"},"constraints":FACTS.split("; ").collect::<Vec<_>>(),"goal":{"find":SUM}})).unwrap();
     let r = m.discover(DEFAULT_BUDGET).unwrap();
     let mut c = r.certificate().unwrap();
     assert!(c.verify_against(&m, None).unwrap());

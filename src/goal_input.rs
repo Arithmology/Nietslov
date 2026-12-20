@@ -27,10 +27,6 @@ pub use theory::{OBJECT_TYPES, THEORY_TYPES};
 #[path = "goal_matrix.rs"]
 mod matrix;
 pub(super) use matrix::Matrix;
-#[path = "goal_reading.rs"]
-mod reading;
-#[path = "goal_request.rs"]
-mod request;
 #[path = "goal_scalar.rs"]
 mod scalar;
 #[path = "goal_space.rs"]
@@ -494,7 +490,6 @@ fn notation(s: &str) -> Result<String> {
     };
     Ok(s.replace("\\times", "*")
         .replace("\\%", "%")
-        .replace("% of ", "%*")
         .replace("\\cdot", "*")
         .replace("\\div", "/")
         .replace("\\frac", "@")
@@ -580,8 +575,7 @@ fn clause(s: &str) -> Result<(&str, &str)> {
                 let (head, _) = rest.split_once(char::is_whitespace)?;
                 matches!(
                     head.to_ascii_lowercase().as_str(),
-                    "what"
-                        | "then"
+                    "then"
                         | "find"
                         | "calculate"
                         | "evaluate"
@@ -608,7 +602,7 @@ pub(super) fn parse(text: &str) -> Result<Problem> {
     prepare(text, &mut Deferred::default())
 }
 
-// An unspaced comma between digits in prose can belong to a number.
+// An unspaced comma between digits can belong to a number.
 // In an explicit list or function call the grammar already decides.
 fn check_commas(text: &str) -> Result<()> {
     let mut depth = 0usize;
@@ -712,12 +706,7 @@ fn standard(text: &str, deferred: &mut Deferred) -> Result<Problem> {
         return theory::read(body, &mut deferred.text);
     }
     check_commas(text)?;
-    direct(text).or_else(|reason| {
-        request::read(text, &mut deferred.text)
-            .or_else(|| reading::read(text, deferred))
-            .or_else(|| measure::english(text))
-            .ok_or(reason)
-    })
+    direct(text)
 }
 
 // A real model with variable denominators can use the existing quotient
@@ -767,7 +756,6 @@ fn rational_model(body: &str) -> Option<Problem> {
 fn direct(text: &str) -> Result<Problem> {
     let s = text.trim();
     let mut s = s.strip_suffix(['.', '?']).unwrap_or(s);
-    let statement = s;
     let mut defs = Vec::new();
     let mut checks = Vec::new();
     if let Some((head, rest)) = s.split_once(char::is_whitespace) {
@@ -789,10 +777,6 @@ fn direct(text: &str) -> Result<Problem> {
         .split_once(char::is_whitespace)
         .ok_or("unsupported request")?;
     let mut task = match verb.to_ascii_lowercase().as_str() {
-        "what" => {
-            body = body.strip_prefix("is ").ok_or(SYNTAX)?;
-            Goal::Value
-        }
         "evaluate" | "compute" | "calculate" | "find" => Goal::Value,
         "image" => Goal::Image,
         "expand" | "simplify" => Goal::Polynomial,
@@ -805,22 +789,13 @@ fn direct(text: &str) -> Result<Problem> {
         "integrate" => Goal::Integral,
         _ => return Err("unsupported request".into()),
     };
-    if task == Goal::Value {
-        if let Some(expr) = body.strip_prefix("all possible values of ") {
-            task = Goal::Image;
-            body = expr;
-        }
-    }
     let calculation = calculus::read(task, body, &defs)?;
     if let Some(spec) = &calculation {
         body = &spec.expression;
         task = spec.op.goal();
     }
     let combined;
-    let reduction;
-    let mut interpretation = None;
     if matches!(task, Goal::Value | Goal::Determine | Goal::Image) {
-        body = body.strip_prefix("the value of ").unwrap_or(body);
         for sep in [" given ", " when ", " if ", " where ", " at "] {
             if let Some((query, givens)) = body.split_once(sep) {
                 if premises.is_some() {
@@ -830,13 +805,6 @@ fn direct(text: &str) -> Result<Problem> {
                 body = query.trim_end_matches(',');
                 break;
             }
-        }
-        if let Some(expression) = list::request(body) {
-            // Preserve definitions, premises and the question role on replay.
-            let prefix = statement.strip_suffix(s).ok_or(SYNTAX)?;
-            interpretation = Some(format!("{prefix}{}", s.replacen(body, &expression, 1)));
-            reduction = expression;
-            body = &reduction;
         }
         if let Some(given) = premises {
             if task != Goal::Image {
@@ -894,9 +862,7 @@ fn direct(text: &str) -> Result<Problem> {
     let normalized = notation(body)?;
     if task == Goal::Value {
         if let Some(matrix) = matrix::read(&normalized, &defs, &mut checks)? {
-            let mut p = matrix.problem(checks)?;
-            p.interpretation = interpretation;
-            return Ok(p);
+            return matrix.problem(checks);
         }
     }
     let (sum, normalized, grouped) = Range::parse(&mut task, &normalized)?;
@@ -1058,7 +1024,7 @@ fn direct(text: &str) -> Result<Problem> {
     };
     Ok(Problem {
         guards: vec![],
-        interpretation,
+        interpretation: None,
         clauses: vec![],
         unit: None,
         space: None,

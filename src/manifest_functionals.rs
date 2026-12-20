@@ -17,9 +17,11 @@ pub(super) fn needed(d: &Declaration) -> bool {
                 && !d.given.contains_key(id)
         })
     };
-    d.constraints.iter().any(|c| match c {
-        Constraint::Formula(s) | Constraint::Each { require: s, .. } => uses(s),
-    }) || matches!(&d.goal,Goal::Minimum(s)|Goal::Maximum(s)|Goal::Find(s) if uses(s))
+    d.definitions.values().any(|e| uses(&e.value))
+        || d.constraints.iter().any(|c| match c {
+            Constraint::Formula(s) | Constraint::Each { require: s, .. } => uses(s),
+        })
+        || matches!(&d.goal,Goal::Minimum(s)|Goal::Maximum(s)|Goal::Find(s) if uses(s))
 }
 
 enum Observation {

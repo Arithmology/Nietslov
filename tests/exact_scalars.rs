@@ -27,7 +27,7 @@ fn exact_domains_and_composition() {
         ("Compute factorial(5)-choose(10,3)", "0"),
         ("Evaluate choose(4,5)+choose(0,0)", "1"),
         (r"Evaluate $\binom{7}{3}\times\sqrt{\frac{4}{25}}$", "14"),
-        ("Find the square root of 0", "0"),
+        ("Find sqrt(0)", "0"),
         ("Evaluate sqrt(49/81) + abs(-1/9)", "8/9"),
         ("Compute floor(-7/3) - ceil(-7/3)", "-1"),
         ("Evaluate gcd(0,4)+lcm(0,4)", "4"),

@@ -352,7 +352,7 @@ pub struct Discovery {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub factorization: Option<Factorization>,
     pub goal: Option<Goal>,
-    /// Equivalent request when the reader identified roles in prose.
+    /// Equivalent request after lowering a formal object or relation.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub interpretation: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]

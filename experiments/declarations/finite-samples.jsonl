@@ -1,0 +1,20 @@
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"1..5","sampling":"pick"}},"constraints":["sum(i in 1..3: x(i))=9",{"forall":{"i":"1..3","j":"1..3"},"where":"i<j","require":"abs(x(i)-x(j))!=1"}],"goal":{"count":"x"}},"expected":"1"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"1..5"}},"constraints":["all_different(x)","sum(i in 1..3: x(i))=9"],"goal":{"count":"x"}},"expected":"12"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"1..5"}},"constraints":["mod(sum(i in 1..3: x(i)),2)=1"],"goal":{"expectation":"min(x(1),x(2),x(3))"}},"expected":"38/21"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"1..5","sampling":"draw"}},"goal":{"probability":"max(x(1),x(2),x(3))=5"}},"expected":"3/5"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"1..6","sampling":"pick"}},"constraints":["sum(i in 1..3: x(i))=10",{"forall":{"i":"1..3","j":"1..3"},"where":"i<j","require":"abs(x(i)-x(j))!=1"}],"goal":{"count":"x"}},"expected":"1"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"1..6"}},"constraints":["all_different(x)","sum(i in 1..3: x(i))=10"],"goal":{"count":"x"}},"expected":"18"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"1..6"}},"constraints":["mod(sum(i in 1..3: x(i)),2)=1"],"goal":{"expectation":"min(x(1),x(2),x(3))"}},"expected":"73/36"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"1..6","sampling":"draw"}},"goal":{"probability":"max(x(1),x(2),x(3))=6"}},"expected":"1/2"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"1..7","sampling":"pick"}},"constraints":["sum(i in 1..3: x(i))=11",{"forall":{"i":"1..3","j":"1..3"},"where":"i<j","require":"abs(x(i)-x(j))!=1"}],"goal":{"count":"x"}},"expected":"2"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"1..7"}},"constraints":["all_different(x)","sum(i in 1..3: x(i))=11"],"goal":{"count":"x"}},"expected":"24"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"1..7"}},"constraints":["mod(sum(i in 1..3: x(i)),2)=1"],"goal":{"expectation":"min(x(1),x(2),x(3))"}},"expected":"197/86"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"1..7","sampling":"draw"}},"goal":{"probability":"max(x(1),x(2),x(3))=7"}},"expected":"3/7"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"1..8","sampling":"pick"}},"constraints":["sum(i in 1..3: x(i))=12",{"forall":{"i":"1..3","j":"1..3"},"where":"i<j","require":"abs(x(i)-x(j))!=1"}],"goal":{"count":"x"}},"expected":"3"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"1..8"}},"constraints":["all_different(x)","sum(i in 1..3: x(i))=12"],"goal":{"count":"x"}},"expected":"36"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"1..8"}},"constraints":["mod(sum(i in 1..3: x(i)),2)=1"],"goal":{"expectation":"min(x(1),x(2),x(3))"}},"expected":"323/128"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"1..8","sampling":"draw"}},"goal":{"probability":"max(x(1),x(2),x(3))=8"}},"expected":"3/8"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"1..9","sampling":"pick"}},"constraints":["sum(i in 1..3: x(i))=13",{"forall":{"i":"1..3","j":"1..3"},"where":"i<j","require":"abs(x(i)-x(j))!=1"}],"goal":{"count":"x"}},"expected":"4"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"1..9"}},"constraints":["all_different(x)","sum(i in 1..3: x(i))=13"],"goal":{"count":"x"}},"expected":"42"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"1..9"}},"constraints":["mod(sum(i in 1..3: x(i)),2)=1"],"goal":{"expectation":"min(x(1),x(2),x(3))"}},"expected":"203/73"}
+{"manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..3","to":"1..9","sampling":"draw"}},"goal":{"probability":"max(x(1),x(2),x(3))=9"}},"expected":"1/3"}

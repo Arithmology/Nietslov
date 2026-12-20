@@ -1,13 +1,6 @@
 use nietslov::{goal::DEFAULT_BUDGET, manifest::Manifest};
 use serde_json::json;
 
-fn statement(s: &str) -> Manifest {
-    Manifest::Statement {
-        version: 1,
-        statement: s.into(),
-    }
-}
-
 #[test]
 fn the_same_coefficients_govern_all_observations() {
     // g(t)=1+3t. A change to either observation must invalidate replay.
@@ -58,29 +51,15 @@ fn projections_respect_scope_and_exact_endpoints() {
 
 #[test]
 fn collected_products_preserve_multiplicity() {
-    let s="Three real polynomials U,V,W of degree at most five satisfy U(z)²+V(z)²+W(z)²=(1+z²)⁵ identically. Maximize U′(0)²+V′(0)²+W′(0)².";
-    let m = statement(s);
+    let m=Manifest::from_value(&json!({"version":1,"unknowns":{"U":{"type":"polynomial","field":"real","max_degree":5},"V":{"type":"polynomial","field":"real","max_degree":5},"W":{"type":"polynomial","field":"real","max_degree":5}},"constraints":[{"forall":{"order":"0..10"},"require":"coefficient(U(z)^2,z,order)+coefficient(V(z)^2,z,order)+coefficient(W(z)^2,z,order)=coefficient((1+z^2)^5,z,order)"}],"goal":{"maximum":"U'(0)^2+V'(0)^2+W'(0)^2"}})).unwrap();
     let r = m.discover(DEFAULT_BUDGET).unwrap();
     let mut c = r.certificate().unwrap();
     assert_eq!(json!(c.proof.answer)["value"], "25");
-    let direct = Manifest::Declared(Box::new(r.inferred.unwrap()));
+    let direct = m.clone();
     assert_eq!(direct.compile().unwrap(), r.compiled);
     assert!(c.verify_against(&m, None).unwrap());
     let changed = r.compiled.replacen("(2)*", "(3)*", 1);
     assert_ne!(changed, r.compiled);
     c.proof.problem = changed;
     assert!(!c.proof.verify());
-}
-
-#[test]
-fn inconsistent_roles_or_incomplete_limits_are_not_rewritten() {
-    for s in [
-        "Calculate the integral from 0 to 3 of (2u-1)^2 dz.",
-        "On [-1,1] a real polynomial g of degree at most 5 has integral of g^2 equal to one. The integrals of u^jg vanish for r from 0 to 2. Minimize the integral of (1-u^2)(g')^2 on the same interval.",
-        "Approximate v^4 on [0,1] by a real polynomial q of degree at most two with q(0)=0, q(1)=1 and integral 1/5. Find the minimum integral of (q-v^3)^2.",
-        "Two real polynomials A,B,C of degree at most five satisfy A(y)^2+B(y)^2+C(y)^2=(1+y^2)^5 identically. Maximize A'(0)^2+B'(0)^2+C'(0)^2.",
-        "A C² cubic spline on [1,5] consists of polynomials of degree at most 3 on [1,4] and [3,5]. It interpolates (1,1), (4,16), (5,25) and has slopes 2 and 10 at the two endpoints. Compute the integral of its squared second derivative from 1 to 5."
-    ]{
-        assert_eq!(statement(s).compile().unwrap(),s);
-    }
 }

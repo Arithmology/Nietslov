@@ -7,7 +7,8 @@ impl Compiler {
         let Goal::Find(expr) = &d.goal else {
             return Err("sequence requires a value query".into());
         };
-        if !d.constraints.is_empty()
+        if d.given.values().any(|g| matches!(g, Given::Matrix { .. }))
+            || !d.constraints.is_empty()
             || d.unknowns.len() != 1
             || !self.maps.is_empty()
             || id == "i"

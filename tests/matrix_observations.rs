@@ -19,7 +19,7 @@ fn solved(q: &str) -> Certificate {
 
 #[test]
 fn the_same_matrix_has_different_observations() {
-    let q = "Find the rank of [[2,4,0],[1,2,0],[0,0,3]]";
+    let q = "Find rank([[2,4,0],[1,2,0],[0,0,3]])";
     let c = solved(q);
     let result = execute(&json!({"operation":"construct","problem":q})).unwrap();
     assert_eq!(result["certificate"], json!(c));
@@ -32,7 +32,7 @@ fn the_same_matrix_has_different_observations() {
         answer("nullspace"),
         json!({"kind":"nullspace","basis":[["-2","1","0"]],"free_columns":[1]})
     );
-    assert_eq!(answer("determinant")["value"], "0");
+    assert_eq!(answer("det")["value"], "0");
     // The top block has trace 4 and determinant 0. The third diagonal
     // entry contributes another 3 to the trace and its own eigenvalue.
     assert_eq!(answer("trace")["value"], "7");
@@ -55,12 +55,12 @@ fn complete_representations_and_closed_entries() {
         json!([])
     );
     assert_eq!(
-        answer("Find the inverse of [[1,2],[3,4]]")["entries"],
+        answer("Find inverse([[1,2],[3,4]])")["entries"],
         json!([["-2", "1"], ["3/2", "-1/2"]])
     );
     assert_eq!(answer("Compute rank([[sqrt(4),4],[3,6]])")["rank"], 1);
     assert_eq!(
-        answer("Find the eigenvalues of [[2,1],[0,2]]")["roots"],
+        answer("Find eigenvalues([[2,1],[0,2]])")["roots"],
         json!([["2", 2]])
     );
     assert_eq!(
@@ -124,7 +124,7 @@ fn four_by_four_vandermonde_including_repeated_nodes() {
 #[test]
 fn no_partial_spectra_or_dropped_qualifications() {
     for q in [
-        "Find the eigenvalues of [[1,0,0],[0,0,-1],[0,1,0]]",
+        "Find eigenvalues([[1,0,0],[0,0,-1],[0,1,0]])",
         "Find the inverse of [[1,2,3],[4,5,6]]",
         "Find the trace of [[1,2]]",
         "Find the rank of [[1],[2,3]]",
@@ -166,12 +166,12 @@ fn altered_witnesses_are_rejected() {
 #[ignore = "requires pinned Lean"]
 fn lean_checks_the_entire_span_and_inverse() {
     for q in [
-        "Find the rank of [[2,4,0],[1,2,0],[0,0,3]]",
-        "Find the nullspace of [[1,2,3],[0,1,1]]",
+        "Find rank([[2,4,0],[1,2,0],[0,0,3]])",
+        "Find nullspace([[1,2,3],[0,1,1]])",
         "Compute rank([[sqrt(4),4],[3,6]])",
         "Compute inverse([[1,2],[3,4]])",
         "Compute inverse([[0,1],[0,2]])",
-        "Find the eigenvalues of [[2,1],[0,2]]",
+        "Find eigenvalues([[2,1],[0,2]])",
     ] {
         assert!(lean::verify_goal(&solved(q)).unwrap(), "{q}");
     }

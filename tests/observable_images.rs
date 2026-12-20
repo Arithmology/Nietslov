@@ -40,10 +40,7 @@ fn no_spurious_or_missing_values() {
             "Image x given x^2+y^2=13; x*y=6",
             vec!["-3", "-2", "2", "3"],
         ),
-        (
-            "Find all possible values of x*y given (x*y-1)*(x*y+2)=0",
-            vec!["-2", "1"],
-        ),
+        ("Image x*y given (x*y-1)*(x*y+2)=0", vec!["-2", "1"]),
         ("Image x given (2*x+1)*(3*x-5)=0", vec!["-1/2", "5/3"]),
         ("Image a+b given a+b=2", vec!["2"]),
         ("Image x+y given x+y=1; x-y=4", vec!["1"]),
@@ -52,10 +49,7 @@ fn no_spurious_or_missing_values() {
         ("Image x given x=1; y^13*(1-z)=0", vec!["1"]),
         ("Image x given x=1; y^13*(1-z^14)=0", vec!["1"]),
         ("Image x^2+y given x^2+y=6", vec!["6"]),
-        (
-            "Given x^2=1, find all possible values of x",
-            vec!["-1", "1"],
-        ),
+        ("Image x given x^2=1", vec!["-1", "1"]),
         ("Image y+x^2 given y+x^2=6", vec!["6"]),
     ] {
         let c = solved(q);

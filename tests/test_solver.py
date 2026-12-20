@@ -241,11 +241,19 @@ class InterfaceTests(TestCase):
         self.assertEqual(ns.construct(result["interpretation"])["answer"], result["answer"])
         self.assertTrue(ns.verify(result["certificate"]))
 
-    def test_recovered_statement(self):
-        result = ns.construct("Let x be a positive number. If x^2=9, find x.")
+    def test_manifest_binding(self):
+        manifest = {"version": 1, "goal": {"evaluate": "7*13"}}
+        result = ns.manifest(manifest)
+        self.assertEqual(result["compiled"], ns.compile_manifest(manifest)["compiled"])
+        self.assertTrue(ns.verify(result["certificate"], manifest=manifest)["valid"])
+        manifest["goal"]["evaluate"] = "13*7"
+        self.assertFalse(ns.verify(result["certificate"], manifest=manifest)["valid"])
+
+    def test_formal_model(self):
+        result = ns.construct("Model positive x; x^2=9; find x")
         self.assertEqual(result["answer"]["value"], "3")
-        self.assertEqual(result["clauses"][-1]["statements"], ["find x"])
-        self.assertEqual(ns.construct(result["interpretation"])["answer"], result["answer"])
+        self.assertTrue(ns.verify(result["certificate"])["valid"])
+        self.assertEqual(ns.construct("Let x be a positive number. If x^2=9, find x.")["status"], "unknown")
 
     def test_relational_model(self):
         question = "Model positive u; rate(35,u,7); find u"
@@ -261,7 +269,7 @@ class InterfaceTests(TestCase):
         self.assertEqual(ns.construct("Determine x^4 given x^2=49")["answer"]["value"], "2401")
 
     def test_matrix_observation(self):
-        question = "Find the nullspace of [[1,2,3],[0,1,1]]"
+        question = "Evaluate nullspace([[1,2,3],[0,1,1]])"
         result = ns.construct(question)
         self.assertEqual(result["answer"]["basis"], [["-1", "-1", "1"]])
         self.assertEqual(ns.verify(result["certificate"])["problem"], question)
@@ -274,11 +282,10 @@ class InterfaceTests(TestCase):
         self.assertEqual(ns.verify(result["certificate"])["problem"], question)
         self.assertEqual(ns.construct("Differentiate x^3 at x=-2")["answer"]["value"], "12")
 
-    def test_reading_a_question_preserves_the_original(self):
-        question = "What percent of 45 is 12?"
+    def test_binding_preserves_the_model(self):
+        question = "Determine p given p/100*45=12"
         result = ns.construct(question)
         self.assertEqual(result["answer"]["value"], "80/3")
-        self.assertEqual(ns.construct(result["interpretation"])["answer"], result["answer"])
         self.assertEqual(ns.verify(result["certificate"])["problem"], question)
 
     def test_exact_scalars_in_constraints(self):
@@ -293,7 +300,7 @@ class InterfaceTests(TestCase):
         result = ns.construct(question)
         self.assertEqual(result["answer"]["value"], "8/3")
         self.assertEqual(ns.verify(result["certificate"])["problem"], question)
-        self.assertEqual(ns.construct("Find the median of 2, 2, 9")["answer"]["value"], "2")
+        self.assertEqual(ns.construct("Evaluate median(2,2,9)")["answer"]["value"], "2")
         self.assertEqual(ns.construct("Find the variance of 1, 2")["status"], "unknown")
 
     def test_polynomial_sum_and_empty_range(self):
@@ -341,6 +348,8 @@ class InterfaceTests(TestCase):
             certify=problem,
             questions=dict(polynomials=[[-6, -1, 1], [-2, 1, 1], [6, -5, -2, 1]]),
             reduce=dict(branches=[[1, 0], [3, 2]], through=100, depth=24, extra=24),
+            compile_manifest=dict(manifest=dict(version=1, goal=dict(evaluate="7*13"))),
+            manifest=dict(manifest=dict(version=1, goal=dict(evaluate="7*13"))),
             construct=dict(problem={"run": {"power": 3, "counts": [4, 4]}}),
             verify=dict(certificate=certificate),
             lean_source=dict(certificate=certificate),

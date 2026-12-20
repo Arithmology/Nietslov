@@ -82,11 +82,9 @@ fn matrix_products_are_ordered_and_dimension_checked() {
 fn equal_amplitude_witness_requires_replay_and_full_budget() {
     for n in [2, 3, 4] {
         for r in [2, 8, 18] {
-            let s=format!("Let M_1,M_2,M_3 be real symmetric {n} by {n} matrices with total squared Frobenius norm {r}. Find the maximum of the sum over p<q of the squared Frobenius norms of M_p M_q - M_q M_p.");
-            let m = Manifest::Statement {
-                version: 1,
-                statement: s,
-            };
+            let mut a = matrix(n, n);
+            a["symmetric"] = json!(true);
+            let m=Manifest::from_value(&json!({"version":1,"unknowns":{"A":a,"B":a,"C":a},"constraints":[format!("frobenius2(A)+frobenius2(B)+frobenius2(C)={r}")],"goal":{"maximum":"frobenius2(A*B-B*A)+frobenius2(B*C-C*B)+frobenius2(A*C-C*A)"}})).unwrap();
             let d = m.discover(DEFAULT_BUDGET).unwrap();
             let c = d.certificate().unwrap();
             assert!(c.verify_against(&m, None).unwrap());
@@ -97,19 +95,5 @@ fn equal_amplitude_witness_requires_replay_and_full_budget() {
                 .certificate()
                 .is_none());
         }
-    }
-}
-
-#[test]
-fn extra_conditions_survive_as_original_statements() {
-    for s in [
-        "A real 2 by 3 matrix A has trace 2. Determine det(A).",
-        "A real 3 by 3 matrix M has trace 2 and real eigenvalues. Compute the trace of M^2.",
-        "A real 3 by 3 matrix M has trace 2. Compute the trace of M^2 provided M is singular.",
-        "Find the maximum determinant of a 3 by 3 matrix with entries either 0 or 1 and distinct rows.",
-        "Let T_1,T_3 be real symmetric 2 by 2 matrices with total squared Frobenius norm 2. Find the maximum of the sum over p<q of the squared Frobenius norms of T_q T_p - T_p T_q."
-    ]{
-        let m=Manifest::Statement{version:1,statement:s.into()};
-        assert_eq!(m.compile().unwrap(),s)
     }
 }

@@ -31,10 +31,7 @@ fn derivative_binds_the_original_variable_and_point() {
         ("Differentiate 7/3 with respect to t", vec!["0"]),
         ("Differentiate f(x)=x^3-x", vec!["-1", "0", "3"]),
         ("Differentiate x-x", vec!["0"]),
-        (
-            "Find the derivative of (s^2-5s+8)/7 at s=-3/2.",
-            vec!["-5/7", "2/7"],
-        ),
+        ("Differentiate (s^2-5s+8)/7 at s=-3/2.", vec!["-5/7", "2/7"]),
         (
             r"Evaluate $\frac{d}{dx}(x^4+3x^2-9)$.",
             vec!["0", "6", "0", "4"],
