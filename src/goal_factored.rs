@@ -486,7 +486,10 @@ pub(in crate::goal) fn read(s: &str) -> Result<Problem> {
     if g.measure.is_none() {
         g.compress();
     }
+    // A count needs no arithmetic objective. Plain comparisons alone can
+    // form a frontier, even when the small finite reader ran out of axes.
     if finite
+        && (task != Goal::Count || g.rows.is_empty())
         && g.count.is_none()
         && g.measure.is_none()
         && g.distinct.is_empty()

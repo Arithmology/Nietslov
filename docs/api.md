@@ -386,6 +386,35 @@ valid problem beyond the current search limits. Check `status` and
   declarations return errors. Search can return `unknown`. Budget follows
   `construct`. There is no strategy, result or proof field in the input.
 
+### Ordered entries
+
+Use `strictly_increasing`, `strictly_decreasing`, `nondecreasing` or
+`nonincreasing` with two or more entries. The compiler compares
+neighbors in the supplied order. Repeated entries matter. A single
+function or matrix name denotes its cells in lexicographic index order.
+
+```yaml
+version: 1
+unknowns:
+  f: {type: function, from: 1..3, to: 1..4}
+constraints: ["strictly_increasing(f)"]
+goal: {count: f}
+```
+
+This returns four. To order each row separately, quantify the row index
+and use a list such as `nondecreasing(A(i,1),A(i,2),A(i,3))`.
+Use `all_different` for distinct entries in any order.
+
+For example, the statement “How many 2 by 3 arrays of symbols 1 through
+4 have weakly increasing rows and strictly decreasing columns?” declares
+a rectangular array with a separate order in each direction. The reader
+also accepts explicit left-justified rows of nonincreasing lengths,
+boxed plane partitions and strictly increasing rows interlaced above a
+fixed integer base. Named observations retain their original entries.
+A uniform mean is over the arrays satisfying every stated restriction.
+“Pairwise distinct rows” alone does not require distinct entries within a
+row, so specify “pairwise distinct entries in each row” instead.
+
 ### Observing repeated labels
 
 A finite sample chooses positions. In a population `[7,7,9]` there are

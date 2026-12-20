@@ -327,6 +327,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::labelled_samples),
     },
     Experiment {
+        name: "ordered-lines",
+        title: "Can ordered lines express and count finite arrays?",
+        requires: &[],
+        native: Some(experiments::ordered_lines),
+    },
+    Experiment {
         name: "finite-samples",
         title: "Can a statement preserve sampling order, replacement and conditional events?",
         requires: &[],

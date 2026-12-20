@@ -1,5 +1,27 @@
 # Learning from observations
 
+## Can ordered lines express and count finite arrays?
+
+```sh
+nietslov run ordered-lines --output arrays
+```
+
+No external dependencies. A separate enumerator visits every assignment
+of two or three symbols to rectangular arrays of sizes 2 by 3, 3 by 2
+and 3 by 3. It tests weak increase across each row and either strict or
+weak decrease down each column. Direct search solved 0/12. Statement
+manifests solved 12/12 with native replay, including empty families.
+Separate Lean replay checked eight. The four nine-cell counts use
+factored search, which has no Lean exporter.
+
+Comparing neighbors suffices by transitivity. For two increasing
+rows, an upper entry lies between its two lower neighbors exactly when
+the alternating lower and upper entries form a nondecreasing line.
+A finite count with only comparisons can use the same expression graph
+as a sum once the small reader runs out of coordinates. The count still
+pays for the enumeration or the reachable states. Insufficient work
+does not establish an empty family.
+
 ## Can a group of entries determine an observation?
 
 ```sh
