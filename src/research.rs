@@ -273,6 +273,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::sum_streams),
     },
     Experiment {
+        name: "aggregate-statements",
+        title: "Can a group of unnamed entries or coordinates determine an observation?",
+        requires: &[],
+        native: Some(experiments::aggregate_statements),
+    },
+    Experiment {
         name: "identity-statements",
         title: "Can a polynomial identity determine an observation without a degree hint?",
         requires: &[],

@@ -1,5 +1,27 @@
 # Learning from observations
 
+## Can a group of entries determine an observation?
+
+```sh
+nietslov run aggregate-statements --output groups
+```
+
+No external dependencies. For six choices of scale, use both orders of
+a known pair to check power sums, pairwise differences and a rational
+image. Count ordered triples by enumerating their first two entries.
+Coordinate axes attain the requested sphere and frame maxima, while the
+origin attains each plane minimum. The controls supply no solver inputs
+beyond the statements.
+
+The preceding reader and direct text each answered 0/42. Statement
+manifests returned all 42 expected answers with native replay, and none
+at zero work. In seven fresh release JSONL processes per mode, each
+repeating the 42 questions ten times, median statement time rose from
+9.2 to 69.3 ms including inference and proofs. The same compiled requests
+took 60.9 and 60.6 ms respectively with identical evidence. Unsupported
+domains, mismatched counts and missing rational witnesses remain explicit
+limits of this approach.
+
 ## Can a polynomial identity supply its own degree bound?
 
 ```sh

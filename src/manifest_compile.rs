@@ -303,6 +303,12 @@ impl Compiler {
         let mut finite = None;
         let mut size = 0;
         let mut fresh = 0;
+        // An unrestricted image proves coverage in characteristic zero
+        // and gives a rational witness for each resulting value.
+        let rational_image = matches!(d.goal, Goal::Image(_))
+            && d.unknowns
+                .values()
+                .all(|u| matches!(u,Unknown::Scalar(Domain::Named(t)) if t=="rational"));
         // The integer equation reader has single-letter coordinates.
         let mut letters = ('a'..='z').filter(|&x| x != 'i');
         for (id, x) in &d.unknowns {
@@ -374,6 +380,15 @@ impl Compiler {
                     self.polynomials.insert(id.clone(), n);
                     rows.push(format!("poly {id} {sign}{n}"));
                     continue;
+                }
+                Unknown::Scalar(Domain::Named(q)) if q == "rational" => {
+                    if !rational_image {
+                        return Err(
+                            "rational scalars require an image over rational coordinates".into(),
+                        );
+                    }
+                    real = Domain::Named("real".into());
+                    (vec![], &real, None)
                 }
                 Unknown::Scalar(dom) => (vec![], dom, None),
                 Unknown::Object(Object::Function { from, to, sampling }) => {
@@ -994,7 +1009,7 @@ pub(super) fn declaration(d: &Declaration) -> Result<String> {
             };
             format!("Count {} over {domain} integers", equations(&c)?)
         }
-        Goal::Image(s) if all("real") => {
+        Goal::Image(s) if all("real") || all("rational") => {
             format!("Image {} given {}", c.expr(s, 0)?, equations(&c)?)
         }
         Goal::Solve(x) if named(x) && all("real") => {

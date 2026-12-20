@@ -155,7 +155,7 @@ pub(super) fn subscripts(text: &str) -> Option<Declaration> {
 pub(super) fn infer(text: &str) -> Option<Declaration> {
     let s = optional(text, &["for ", "choose ", "let "]);
     if s.contains(" be ") {
-        return correlations(s);
+        return frame(s).or_else(|| correlations(s));
     }
     let (n, s) = take_number(s)?;
     if !(2..=128).contains(&n) {
@@ -276,5 +276,106 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
         format!("{quant}(i in points,j in points{filter}: {term})")
     };
     d.goal = goal(result);
+    Some(d)
+}
+
+// A coordinate frame names each entry, so scalar expressions can use
+// individual components in addition to the norm and orthogonality data.
+fn frame(s: &str) -> Option<Declaration> {
+    let (left, rest) = s.split_once(" be ")?;
+    let (space, q) = prefix(
+        rest,
+        &["orthogonal unit vectors in ", "orthonormal vectors in "],
+    )?
+    .split_once(". ")?;
+    let dim = dimension(space)?;
+    let mut ids = Vec::new();
+    let mut groups = Vec::new();
+    let mut facts = Vec::new();
+    for tuple in left.split(" and ") {
+        let v = names(tuple.strip_prefix('(')?.strip_suffix(')')?)?;
+        if v.len() != dim || v.iter().any(|id| ids.contains(id)) {
+            return None;
+        }
+        ids.extend(v.iter().copied());
+        facts.push(Constraint::Formula(format!(
+            "{}=1",
+            v.iter()
+                .map(|x| format!("{x}^2"))
+                .collect::<Vec<_>>()
+                .join("+")
+        )));
+        for w in &groups {
+            let dot = v
+                .iter()
+                .zip(w)
+                .map(|(x, y)| format!("{x}*{y}"))
+                .collect::<Vec<_>>()
+                .join("+");
+            facts.push(Constraint::Formula(format!("{dot}=0")))
+        }
+        groups.push(v);
+    }
+    if groups.len() < 2 || groups.len() > dim {
+        return None;
+    }
+    let mut d = scalars(&ids, "real", false);
+    d.constraints = facts;
+    conclusion(&mut d, q)?;
+    Some(d)
+}
+
+// Infer exactly the coordinates bound by the stated Euclidean domain.
+pub(super) fn extremum(goal: Objective, body: &str) -> Option<Declaration> {
+    let (expr, scope) = split(body, &[" over ", " on "])?;
+    let scope = optional(scope, &["the entire ", "the ", "all of "]);
+    let (vars, fact) = if let Some(eq) = prefix(scope, &["real sphere ", "real circle "]) {
+        let (lhs, rhs) = eq.split_once('=')?;
+        let ids = lhs
+            .split('+')
+            .map(|x| {
+                let v = x.trim().strip_suffix("^2")?.trim();
+                (v.len() == 1).then(|| v.as_bytes()[0] as char)
+            })
+            .collect::<Option<Vec<_>>>()?;
+        if ids.len() < 2
+            || scope.starts_with("real circle ") && ids.len() != 2
+            || rhs.trim().parse::<crate::Rational>().ok()? <= num_traits::Zero::zero()
+        {
+            return None;
+        }
+        (ids, Some(eq))
+    } else {
+        let dim = dimension(scope.strip_prefix("real ")?)?;
+        let mut ids = Vec::new();
+        for x in expr.chars().filter(char::is_ascii_alphabetic) {
+            if !ids.contains(&x) {
+                ids.push(x)
+            }
+        }
+        if ids.len() != dim || dim == 0 {
+            return None;
+        }
+        (ids, None)
+    };
+    let vars = vars
+        .iter()
+        .map(char::to_string)
+        .collect::<Vec<_>>()
+        .join(",");
+    let mut d = scalars(&names(&vars)?, "real", false);
+    if let Some(fact) = fact {
+        conditions(&mut d, fact)?
+    }
+    let expr = optional(
+        expr,
+        &[
+            "the homogeneous quartic ",
+            "the polynomial ",
+            "the quadratic ",
+            "the quartic ",
+        ],
+    );
+    d.goal = goal(formula(&d, expr)?);
     Some(d)
 }

@@ -453,6 +453,20 @@ Replay repeats the inference and compares the compiled problem. Previously
 issued proofs of the exact source text can also be replayed. A declaration
 supplied by the caller is never rewritten from its prose.
 
+Groups can specify power sums in order, aggregate a formula over entries,
+or take the sum or product of squared differences over unordered pairs.
+An ordered tuple with only aggregate constraints may omit the entry names.
+Named scalar coordinates can also describe the real plane, a sphere or
+orthonormal vectors in a stated dimension.
+
+The scalar domain `rational` supports `image` when every unknown is a
+rational scalar. The [image proof](#possible-values)
+covers all solutions in characteristic zero and supplies a rational point
+for each reported value. Without such a proof the request stays open.
+Try `nietslov describe manifest | jq '.aggregate_example' | nietslov agent`
+for both signs of a difference, or run
+`nietslov run aggregate-statements --output groups`.
+
 For one finite sample, the reader distinguishes unordered subsets, labeled
 registers, independent fair dice and uniform draws with an explicit replacement
 rule. It can condition on distinct entries, totals, parity and comparisons of
