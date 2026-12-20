@@ -122,12 +122,16 @@ impl Graph {
     }
 
     fn summand(&mut self, s: &str, symbols: &model::Symbols) -> Result<Id> {
+        let e = self.read_expression(s, symbols)?;
+        self.intern(e)
+    }
+
+    fn read_expression(&self, s: &str, symbols: &model::Symbols) -> Result<Expr> {
         // Bound stack use independently of the size of the whole graph.
         if s.bytes().filter(|b| matches!(b, b'(' | b'{')).count() > 48 || self.nodes.len() > 65536 {
             return Err(LIMIT.into());
         }
-        let e = model::read_expr(s, symbols, &mut vec![], ReadMode::Shared)?;
-        self.intern(e)
+        model::read_expr(s, symbols, &mut vec![], ReadMode::Shared)
     }
 
     fn comparisons(&mut self, row: &str, symbols: &model::Symbols) -> Result<()> {
@@ -365,7 +369,27 @@ pub(in crate::goal) fn read(s: &str) -> Result<Problem> {
             g.comparisons(target, &symbols)?;
             Goal::Measure
         } else {
-            g.target = g.expr(target, &symbols)?;
+            // Keep a determinant scale on the root. Do not pull a
+            // denominator out of a sum or permit integer division.
+            g.target = if op == "maximum"
+                && target.contains('/')
+                && g.domains.iter().all(|d| *d == Domain::Real)
+            {
+                let Expr::Apply('/', a, b) = g.read_expression(target, &symbols)? else {
+                    return Err(SYNTAX.into());
+                };
+                let (u, v) = (g.intern(*a)?, g.intern(*b)?);
+                let det = match g.nodes[u] {
+                    Node::Power(x, 2) => x,
+                    _ => u,
+                };
+                if !matches!(g.nodes[det], Node::Det(_)) || !matches!(g.nodes[v], Node::Num(1..)) {
+                    return Err(SYNTAX.into());
+                }
+                g.nodes.insert_full(Node::Binary('/', u, v)).0
+            } else {
+                g.expr(target, &symbols)?
+            };
             match op {
                 "minimum" => Goal::Minimum,
                 "maximum" => Goal::Maximum,
@@ -438,7 +462,7 @@ impl Node {
                 '-' => out[a].checked_sub(out[b]),
                 '*' => out[a].checked_mul(out[b]),
                 '>' => Some(out[a].max(out[b])),
-                _ => unreachable!(),
+                _ => return Err(OVERFLOW.into()),
             }
             .ok_or(OVERFLOW)?,
             Node::Det(ref ids) => determinant(ids, out)?,

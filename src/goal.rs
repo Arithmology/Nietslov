@@ -735,6 +735,9 @@ fn search_all(problem: &str, usage: &mut ResourceUsage) -> Discovery {
             .filter(|p| p.space.is_none())
             .and_then(|p| match p.task {
                 Goal::Minimum => input::sublevel(problem).ok(),
+                Goal::Maximum if p.real_coordinates && problem.contains("det(") => {
+                    input::factored_model(problem.trim()).ok()
+                }
                 Goal::Maximum
                     if p.real_coordinates
                         && p.original.len() >= 2

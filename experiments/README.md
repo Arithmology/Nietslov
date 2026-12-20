@@ -374,6 +374,19 @@ and no extrema. All 36 requests now have matching answers and native
 replays. The original six retain their dense proofs. See the
 [dual checks and limitations](../docs/api.md#proving-affine-bounds-by-duality).
 
+## Can a Gram matrix certify the largest attainable volume?
+
+```sh
+nietslov run gram-volumes --output volumes
+```
+
+The [experiment](gram_volumes.rs) asks for three maxima in each
+dimension from two through four. It uses mutually orthogonal points,
+a fixed squared length of their sum, and a simplex on the sphere.
+Direct evaluation of the three attaining matrices gives independent
+controls. Each answer must include a witness and pass native replay.
+See the [bounds and input requirements](../docs/api.md#certifying-volume-bounds-on-a-sphere).
+
 ## Can a Gram matrix prove an inverse-power energy minimum on a sphere?
 
 Run `nietslov run spherical-energy --output energies`. The

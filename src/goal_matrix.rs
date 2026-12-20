@@ -74,7 +74,13 @@ impl Reader<'_> {
             return Err(SHAPE.into());
         }
         let mut rows: Vec<Vec<Expr>> = vec![];
+        // Shared matrix entries stay separate in the graph. Every row
+        // has the same atom allowance at the current nesting depth.
+        let row_budget = self.left;
         loop {
+            if self.mode == super::ReadMode::Shared {
+                self.left = row_budget;
+            }
             if !self.eat('[') {
                 return Err(SHAPE.into());
             }
