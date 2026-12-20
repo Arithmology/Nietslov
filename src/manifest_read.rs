@@ -20,6 +20,8 @@ pub(super) mod identity;
 mod integers;
 #[path = "manifest_matrix_read.rs"]
 mod matrices;
+#[path = "manifest_neighbors.rs"]
+mod neighbors;
 #[path = "manifest_networks.rs"]
 mod networks;
 #[path = "manifest_power_series.rs"]
@@ -618,6 +620,7 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
         .or_else(|| euclidean::infer(&s))
         .or_else(|| matrices::infer(&s))
         .or_else(|| arrays::infer(&s))
+        .or_else(|| neighbors::infer(&s))
         .or_else(|| networks::infer(&s))
         .or_else(|| series::infer(&s))
 }

@@ -564,6 +564,26 @@ applies to every step, including the last. Inspect the inferred system via
 `nietslov describe manifest | jq '.network_example' | nietslov agent`
 or run `nietslov run network-statements --output networks`.
 
+For labeled graphs the reader can enforce a proper coloring on an explicit
+list of undirected edges. A polygon requires one connected boundary cycle.
+Additional chords must use existing vertices. The phrase `including both`
+requests an inclusive union of the two color events. Vertex names are
+case-sensitive. In rectangular height arrays each horizontal or vertical
+edge contributes once to a squared difference sum. Local maxima and
+minima compare a site with all of its actual neighbors.
+
+For an open rectangular grid, absence of adjacent occupied sites means
+that the two binary endpoint values on every edge sum to at most one.
+The empty set participates in the uniform average. Ask for the number of
+subsets or the expected number of chosen or unchosen sites. For balanced
+arrows on a periodic square grid, each direction needs at least three
+sites to avoid loops or ambiguous parallel edges.
+
+```sh
+nietslov describe manifest | jq '.neighbor_example' | nietslov agent
+nietslov run neighbor-statistics --output neighbors
+```
+
 For one finite sample, the reader distinguishes unordered subsets, labeled
 registers, independent fair dice and uniform draws with an explicit replacement
 rule. It can condition on distinct entries, totals, parity and comparisons of

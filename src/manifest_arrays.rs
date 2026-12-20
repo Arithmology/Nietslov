@@ -26,7 +26,7 @@ fn lines(d: &mut Declaration, rows: &Rows<'_>, across: &str, down: &str) {
     }
 }
 
-fn named(rows: &Rows<'_>, domain: Domain) -> Option<Declaration> {
+pub(super) fn named(rows: &[Vec<&str>], domain: Domain) -> Option<Declaration> {
     let ids = rows.iter().flatten().copied().collect::<Vec<_>>();
     let mut d = scalars(&ids, "integer", false);
     if d.unknowns.len() != ids.len() {
@@ -48,7 +48,7 @@ fn order(s: &str) -> Option<&'static str> {
     })
 }
 
-fn groups(s: &str) -> Option<Rows<'_>> {
+pub(super) fn groups(s: &str) -> Option<Rows<'_>> {
     s.strip_prefix('(')?
         .strip_suffix(')')?
         .split("),(")

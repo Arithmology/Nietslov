@@ -1,5 +1,24 @@
 # Learning from observations
 
+## Which assignments obey the local constraints on a labeled graph?
+
+```sh
+nietslov run neighbor-statistics --output neighbors
+```
+
+No external dependencies. Enumerate the subsets of two rows with one
+to four columns using bit masks. Count the empty set and check both
+directions of adjacency before averaging the number of occupied sites.
+On a cycle of four vertices enumerate all assignments of three to five
+colors. Check endpoint inequalities and even totals before counting an
+inclusive union of color equalities.
+
+The previous reader answered none. All seven answers matched the two
+independent enumerations and passed native replay. Across 36 alternating
+release measurements of 70 requests each, median statement time including
+proof generation rose from 9.85 ms to 36.76 ms. The same compiled problems
+took 34.52 ms before and 33.76 ms after, with byte-identical replies.
+
 ## Can polynomial observations retain their pairing through inference?
 
 ```sh

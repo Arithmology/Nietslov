@@ -345,6 +345,8 @@ mod moment_quadrature;
 mod named_samples;
 #[path = "necessity.rs"]
 mod necessity;
+#[path = "neighbor_statistics.rs"]
+mod neighbor_statistics;
 #[path = "network_statements.rs"]
 mod network_statements;
 #[path = "observable_basis.rs"]
@@ -509,6 +511,7 @@ pub use measured_objects::study as measured_objects;
 pub use moment_quadrature::study as moment_quadrature;
 pub use named_samples::study as named_samples;
 pub use necessity::study as necessity;
+pub use neighbor_statistics::study as neighbor_statistics;
 pub use network_statements::study as network_statements;
 pub use observable_basis::study as observable_basis;
 pub use observable_images::study as observable_images;

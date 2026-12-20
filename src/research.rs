@@ -375,6 +375,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::ordered_lines),
     },
     Experiment {
+        name: "neighbor-statistics",
+        title: "Which assignments obey the local constraints on a labeled graph?",
+        requires: &[],
+        native: Some(experiments::neighbor_statistics),
+    },
+    Experiment {
         name: "named-samples",
         title: "Can one sampling law govern both the condition and the observation?",
         requires: &[],
