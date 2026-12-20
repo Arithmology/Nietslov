@@ -1,5 +1,39 @@
 # Learning from observations
 
+## Can a selection meet coverage and capacity constraints together?
+
+```sh
+nietslov run binary-selections --output selections
+```
+
+The [study](binary_selections.rs) tests two representations. Sixteen
+intersecting-edge families have an independent control. If every pair
+of selected edges meets, they share a vertex or form a triangle.
+Removing one coverage condition permits a full star. For sixteen
+binary tables an independent scan checks every assignment, including
+variants that fix a partial sum. The experiment requires replay,
+rejection of changed maxima and abstention one work unit below completion.
+
+Single release batches against `0d2e2b8`, including startup under
+concurrent load. The last three sets are separate development controls.
+Their larger limit is 10 million, compared to one million for the study.
+
+| Workload | Default answered | Larger limit answered | Seconds at default | Seconds at larger limit |
+|---|---:|---:|---:|---:|
+| Study | 14 → 28 / 32 | 26 → 32 / 32 | 0.658 → 0.021 | 1.305 → 0.022 |
+| Mixed conditions | 356 → 356 / 396 | 389 → 389 / 396 | 0.374 → 0.800 | 0.550 → 0.534 |
+| Reordered tables | 20 → 31 / 48 | 45 → 47 / 48 | 0.141 → 0.047 | 0.708 → 0.142 |
+| Regrouped products and equivalent comparisons | 180 → 210 / 240 | 240 → 240 / 240 | 0.436 → 0.020 | 0.898 → 0.027 |
+
+Branching on individual variables lost 101 earlier default answers on
+incomplete blocks and 12 on complete ones. Retaining frontier evaluation
+for incomplete blocks and combining precomputed subsets for complete
+ones recovered every earlier answer. The mixed batch was slower at
+default limits. Seven mixed cases were infeasible and one reordered
+table exceeded the larger run's table budget. All 676 additional answers
+agreed with independent truth tables and replayed. Altered answers and
+interrupted replays were rejected. A further 3,663 previous responses
+were byte-identical.
 ## Can incidence determine an edge count?
 
 ```sh
