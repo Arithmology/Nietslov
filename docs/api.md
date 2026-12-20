@@ -786,6 +786,37 @@ block choices. The work limit covers preparation, search and the final
 check of the winning assignment against the original expressions.
 Native replay repeats this argument. There is no Lean export.
 
+#### Affine caps
+
+When every comparison forbids selecting an entire triple in a binary
+maximum, a pair of vertices may determine the third. The solver checks
+each connected component for ternary affine coordinates. Starting from
+an arbitrary origin, it extends a basis using the inferred third points.
+It then checks every pair against the reconstructed coordinates. Missing
+lines, conflicting completions and nonaffine geometries prevent this
+reduction. Unrestricted positions contribute one each.
+
+Split the last coordinate into three parallel sections. A forbidden
+line is either inside one section or has one point in each. Section
+sizes can be sorted because permutations of the three labels preserve
+both cases. Translating the first two sections independently and the
+last by minus their sum preserves lines. A common invertible linear
+map sends a basis of the first section's span to initial coordinate
+vectors. This also covers lower-dimensional spans.
+
+The search tests total sizes in descending order. For each pair of
+sections the third must avoid every point completing a line across them.
+Search within the remaining points checks internal lines. A single
+search per dimension suffices for isomorphic components. The final
+assignment is checked against the original expressions. Native replay
+reconstructs the coordinates and the search. There is no Lean export.
+
+The binary selection limits apply. A section must fit in fewer than
+32 bits. The largest supported component therefore has 81 points.
+Work covers the pair and section checks. The table limit covers the
+incidence and retained section masks. See `affine_caps_example` in
+`nietslov describe construct` and the [study](../experiments/affine_caps.rs).
+
 #### Complete graph incidence
 
 For a count over independent binary variables, sums of distinct names

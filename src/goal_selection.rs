@@ -2,6 +2,8 @@
 use super::{Answer, Domain, Form, Graph, Node, ResourceUsage, Result, Term, EXHAUSTED};
 use crate::goal::bits;
 
+#[path = "goal_affine_caps.rs"]
+mod caps;
 type Set = u128;
 
 fn spend(left: &mut usize, n: usize) -> Result<()> {
@@ -55,6 +57,7 @@ pub(super) fn maximize(
     for (i, s) in graph.neighbors.iter_mut().enumerate() {
         *s ^= 1 << i
     }
+    let mut triples = vec![];
     let mut work = n;
     for form in forms {
         work += form.terms.len();
@@ -74,6 +77,10 @@ pub(super) fn maximize(
         }
         let rhs = constant.checked_mul(-sign)?;
         let (upper, lower) = match (form.op, sign, rhs) {
+            ("<=", 1, 2) | (">=", -1, 2) | ("<", 1, 3) | (">", -1, 3) if items.len() == 3 => {
+                triples.push(mask(g, &items)?);
+                continue;
+            }
             ("<=", 1, 1) | (">=", -1, 1) | ("<", 1, 2) | (">", -1, 2) => (true, false),
             (">=", 1, 1) | ("<=", -1, 1) | (">", 1, 0) | ("<", -1, 0) => (false, true),
             ("=", 1 | -1, 1) => (true, true),
@@ -111,6 +118,14 @@ pub(super) fn maximize(
             return None;
         }
     }
+    let geometry = if triples.is_empty() {
+        None
+    } else {
+        if triples.len() != forms.len() {
+            return None;
+        }
+        Some(caps::Geometry::read(n, &triples)?)
+    };
     if graph.requirements.len() > 128 {
         return None;
     }
@@ -133,7 +148,10 @@ pub(super) fn maximize(
             + costs.pairs.iter().map(Vec::len).sum::<usize>() * size_of::<(Set, Set)>();
         let options: usize = costs.groups.iter().map(|s| 1usize << s.count_ones()).sum();
         usage.table(bytes + options * size_of::<Choice>())?;
-        let selected = if costs.rows == 0 {
+        let selected = if let Some(space) = geometry {
+            usage.table(n * n * size_of::<usize>())?;
+            space.maximum(left, usage)?
+        } else if costs.rows == 0 {
             let need = (0..graph.requirements.len()).fold(0, |s, i| s | 1 << i);
             graph.search(all, 0, need, left)?;
             graph.best.ok_or("empty conditioning space")?

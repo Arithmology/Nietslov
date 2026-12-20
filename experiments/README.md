@@ -1,5 +1,35 @@
 # Learning from observations
 
+## Can forbidden triples reveal independent affine geometries?
+
+```sh
+nietslov run affine-caps --output caps
+```
+
+The [study](affine_caps.rs) combines independent components with free
+choices. Direct subset search supplies the comparison through dimension
+three. For dimension four the control is Pellegrino's published maximum,
+as reported in [Partitions of AG(4,3) into maximal caps](https://www.sciencedirect.com/science/article/pii/S0012365X14003069).
+Only the experiment uses this value. The engine reconstructs the lines,
+finds a selection and rules out larger ones. See the [proof and limits](../docs/api.md#affine-caps).
+
+Single paired release batches against `8319e71` including startup.
+Additional controls permute variables, comparisons and summands,
+reverse inequalities, duplicate lines and vary the component sizes.
+
+| Workload | Work limit | Answered | Seconds |
+|---|---:|---:|---:|
+| Study | 16,384 | 6 → 16 / 17 | 0.436 → 0.014 |
+| Study | 1 billion | 6 → 17 / 17 | 0.517 → 0.422 |
+| Additional controls | 16,384 | 19 → 72 / 75 | 1.607 → 0.032 |
+| Additional controls | 1 billion | 21 → 75 / 75 | 2.675 → 1.239 |
+
+The four largest inputs exceeded default work. The dimension-four
+study case took 466,356,934 units. All 92 answers replayed and
+rejected changed maxima and underfunded checks. Both revisions agreed
+on 80 further changes to the constraints, including 60 that invalidated
+the original optimum. Another 3,663 previous responses were byte-identical.
+
 ## Can a selection meet coverage and capacity constraints together?
 
 ```sh
