@@ -120,3 +120,21 @@ fn signed_balances_survive_a_change_of_order() {
         assert_eq!(answer(&q), (6 * 6 * 21).to_string());
     }
 }
+
+#[test]
+fn choose_the_representation_before_allocating_a_wide_table() {
+    let head = "Space a,b,c,d,e,f,g in 0..1";
+    let p = "(1+a)*(1+b)*(1+c)*(1+d)*(1+e)*(1+f)*(1+g)";
+    let small = format!("{head}; sum (1+a)*(1+b)*(1+c)*(1+d)*(1+e)*(1+f)");
+    assert!(discover(&small, DEFAULT_BUDGET).factorization.is_none());
+    assert_eq!(answer(&small), "1458");
+    let wide = format!("{head}; sum {p}");
+    assert!(discover(&wide, DEFAULT_BUDGET).factorization.is_some());
+    assert_eq!(answer(&wide), "2187");
+    assert_eq!(answer(&format!("{head}; sum max(0,{p})")), "2187");
+    assert_eq!(answer(&format!("{head}; probability {p}=4")), "21/128");
+    assert_eq!(answer(&format!("{head}; let h={p}; where h=4; sum a")), "6");
+    assert!(discover(&format!("{head}; sum 1/({p}-1)"), DEFAULT_BUDGET)
+        .certificate
+        .is_none());
+}

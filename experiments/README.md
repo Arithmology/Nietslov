@@ -480,6 +480,21 @@ queries. Considering the order in shared expressions recovered all six.
 Another 420 reordered and perturbed cases agreed with independent
 controls. All 900 forged answers failed native replay.
 
+The same study also includes 12 products across six to eight binary
+axes. Summing a factor `k+x` over one axis gives `2*k+1`. Multiplying
+these one-axis sums gives an independent control without expansion.
+All twelve answers replayed and each stopped one unit below its cost.
+
+| Default work, release against `009dc04` | Answered | Median time |
+|---|---:|---:|
+| Product extension | 4 → 12 / 12 | 4.84 → 5.29 ms |
+| Separate enumeration controls | 144 → 288 / 288 | 42.94 → 64.80 ms |
+
+Six alternating pairs include process startup. The additional results
+cost time. The separate cases vary signs, repeated positions, filters,
+aliases, ordering and six aggregate operations. All earlier answers
+were unchanged. All 288 altered values failed native replay.
+
 ## Can a few integer witnesses exhaust an unbounded problem?
 
 ```sh

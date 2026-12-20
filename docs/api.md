@@ -1395,6 +1395,14 @@ The existing certificate stores the original question and the exact
 count or value. Native verification rebuilds the calculation. There is
 no Lean export for these graphs.
 
+A short formula can still require too many polynomial coefficients.
+The reader checks the limit of 128 slots, one per output plus one per
+stored monomial, before committing to a coefficient table. If the
+expanded table is too wide, the engine can evaluate the same sum,
+expectation, event or extremum using its original factors. For example,
+the seven binary factors in `finite_product_example` expand to 128
+terms before the output slot. Smaller tables keep their usual path.
+
 For a large constrained product the engine tries to forget each
 variable after its last use. It compares declaration order, expression
 order and a traversal of neighboring constraints. At each step the
