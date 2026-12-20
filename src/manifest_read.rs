@@ -266,6 +266,15 @@ fn objective(s: &str) -> Option<(Objective, &str)> {
 
 fn conclusion(d: &mut Declaration, question: &str) -> Option<()> {
     let (goal, expr) = objective(question)?;
+    let expr = if let Some(product) = expr.strip_prefix("product ") {
+        // A named product lists its factors explicitly and exactly once.
+        if product.len() != d.unknowns.len() || !d.unknowns.keys().all(|id| product.contains(id)) {
+            return None;
+        }
+        product
+    } else {
+        expr
+    };
     d.goal = goal(formula(d, expr)?);
     Some(())
 }
@@ -286,17 +295,108 @@ fn declared(s: &str) -> Option<Declaration> {
             ", suppose ",
             " with ",
             " obey ",
+            ". They satisfy ",
         ],
     )?;
+    let (fields, interval) = match fields.split_once(" each ") {
+        Some((ids, bounds)) if kind == "integer" && !nonzero => {
+            let (lo, hi) = if let Some(span) = bounds.strip_prefix("range from ") {
+                span.split_once(" through ")?
+            } else {
+                bounds
+                    .strip_prefix("between ")?
+                    .strip_suffix(" inclusive")?
+                    .split_once(" and ")?
+            };
+            let (lo, hi) = (lo.parse::<i32>().ok()?, hi.parse::<i32>().ok()?);
+            if lo > hi {
+                return None;
+            }
+            (
+                optional(ids, &["settings ", "variables "]),
+                Some(format!("{lo}..{hi}")),
+            )
+        }
+        _ => (fields, None),
+    };
     let ids = names(fields)?;
     if count.is_some_and(|(n, _)| n != ids.len()) {
         return None;
     }
     let (rows, _) = split(rest, &[". ", "; ", ", find ", ", determine ", ", what is "])?;
-    let mut d = scalars(&ids, kind, nonzero);
+    let mut d = scalars(&ids, interval.as_deref().unwrap_or(kind), nonzero);
     conditions(&mut d, rows)?;
     let next = rest[rows.len()..].trim_start_matches(['.', ',', ';', ' ']);
     conclusion(&mut d, next)?;
+    Some(d)
+}
+
+fn tuple_size(arity: &str) -> Option<usize> {
+    let n = match arity {
+        "pairs" => 2,
+        "triples" => 3,
+        "quadruples" => 4,
+        "quintuples" => 5,
+        "sextuples" => 6,
+        _ => number(arity.strip_suffix("-tuples")?)?,
+    };
+    (1..=16).contains(&n).then_some(n)
+}
+
+// A single monotone chain fixes the roles of the variables. Commas
+// belong to a number only inside a single bound, in groups of three.
+fn ordered_chain(s: &str) -> Option<Declaration> {
+    let s = prefix(s, &["how many ", "count the ", "count "])?;
+    let (s, kind, nz) = domain(optional(s, &["ordered "]))?;
+    if !matches!(kind, "integer" | "natural" | "positive_integer") {
+        return None;
+    }
+    let (arity, body) = s.split_once(' ')?;
+    let n = tuple_size(arity)?;
+    let (mut chain, rest) = split(body, &[" satisfy ", " satisfying "])?;
+    let direction = chain.chars().find(|&c| c == '<' || c == '>')?;
+    let mut ids = Vec::new();
+    let mut tests = Vec::new();
+    let mut previous = None;
+    loop {
+        let (atom, tail) = chain
+            .split_once(direction)
+            .map_or((chain, None), |(a, b)| (a, Some(b)));
+        let atom = atom.trim();
+        let value = if atom.len() == 1 && atom.as_bytes()[0].is_ascii_alphabetic() {
+            if ids.contains(&atom) {
+                return None;
+            }
+            ids.push(atom);
+            atom.to_owned()
+        } else {
+            if previous.is_some() && tail.is_some() {
+                return None;
+            }
+            if atom.contains(',') {
+                let mut groups = atom.strip_prefix('-').unwrap_or(atom).split(',');
+                if !(1..=3).contains(&groups.next()?.len())
+                    || !groups.all(|x| x.len() == 3 && x.bytes().all(|c| c.is_ascii_digit()))
+                {
+                    return None;
+                }
+            }
+            atom.replace(',', "").parse::<i32>().ok()?.to_string()
+        };
+        if let Some(lhs) = previous.take() {
+            tests.push(Constraint::Formula(format!("{lhs}{value}")))
+        }
+        let Some(next) = tail else { break };
+        let (eq, rhs) = next.strip_prefix('=').map_or(("", next), |x| ("=", x));
+        previous = Some(format!("{value}{direction}{eq}"));
+        chain = rhs;
+    }
+    if ids.len() != n {
+        return None;
+    }
+    let mut d = scalars(&ids, kind, nz);
+    d.constraints.extend(tests);
+    conditions(&mut d, rest)?;
     Some(d)
 }
 
@@ -322,17 +422,7 @@ fn tuples(s: &str) -> Option<Declaration> {
         let (kind, arity) = head.rsplit_once(' ')?;
         (arity, kind)
     };
-    let n = match arity {
-        "pairs" => 2,
-        "triples" => 3,
-        "quadruples" => 4,
-        "quintuples" => 5,
-        "sextuples" => 6,
-        _ => number(arity.strip_suffix("-tuples")?)?,
-    };
-    if !(1..=16).contains(&n) {
-        return None;
-    }
+    let n = tuple_size(arity)?;
     let kind = match kind {
         "positive integers" | "positive integer" => "positive_integer",
         "nonnegative integers" | "nonnegative integer" => "natural",
@@ -426,6 +516,7 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
     functions::infer(&s)
         .or_else(|| declared(&s))
         .or_else(|| tuples(&s))
+        .or_else(|| ordered_chain(&s))
         .or_else(|| extremum(&s))
         .or_else(|| roots(&s))
 }

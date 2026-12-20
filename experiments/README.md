@@ -1,5 +1,25 @@
 # Learning from observations
 
+## Can integer comparisons establish a finite domain?
+
+```sh
+nietslov run integer-domains --output bounds
+```
+
+No external dependencies. Across six intervals the experiment independently
+enumerates ordered triples, a constrained integer minimum and a conditional
+expectation on signed draws. It passes the same statements to direct search
+and through the manifest API. Direct search returned 0/18. The manifest
+returned 18/18 with native replay and no certificates at zero work.
+
+For integers, a strict comparison `x < y` implies `x + 1 <= y`.
+Each required comparison propagates lower bounds forward and upper bounds
+backward. A consistent system needs at most one simple path to justify
+each bound. All original comparisons remain in the compiled problem,
+and replay reconstructs the same ranges. A missing bound or inconsistent
+cycle supplies no exclusion proof. The identity `d | x` iff `d | |x|`
+for positive d also preserves both parity classes for signed samples.
+
 ## Does a finite sample retain its probability law?
 
 ```sh

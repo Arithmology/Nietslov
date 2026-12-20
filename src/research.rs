@@ -291,6 +291,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::problem_manifests),
     },
     Experiment {
+        name: "integer-domains",
+        title: "Can mandatory comparisons prove a finite integer domain?",
+        requires: &[],
+        native: Some(experiments::integer_domains),
+    },
+    Experiment {
         name: "finite-samples",
         title: "Can a statement preserve sampling order, replacement and conditional events?",
         requires: &[],

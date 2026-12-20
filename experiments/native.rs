@@ -299,6 +299,8 @@ mod implicit_quantities;
 mod induction;
 #[path = "inferred_declarations.rs"]
 mod inferred_declarations;
+#[path = "integer_domains.rs"]
+mod integer_domains;
 #[path = "integer_rays.rs"]
 mod integer_rays;
 #[path = "integer_support.rs"]
@@ -454,6 +456,7 @@ pub use implications::implications;
 pub use implicit_quantities::study as implicit_quantities;
 pub use induction::induction;
 pub use inferred_declarations::study as inferred_declarations;
+pub use integer_domains::study as integer_domains;
 pub use integer_rays::study as integer_rays;
 pub use integer_support::study as integer_support;
 pub use interactions::interactions;
