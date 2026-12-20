@@ -318,6 +318,20 @@ cannot be realized. A separate exact elimination checked the determinants
 of all 16 witnesses. All 1,870 historical replies were unchanged. See
 [the method and limits](../docs/api.md#certifying-determinant-extrema).
 
+## Can Lean check dense rational tangent bounds?
+
+Run `nietslov run tangent-arithmetic --output tangent-proofs` with
+Lean 4.37.1. The [experiment](tangent_arithmetic.rs) varies the
+dimension from three to eight and alternates minima and maxima.
+The last residual is fixed at one. Triangular back substitution can
+make all earlier residuals vanish, so the signed final weight gives
+an independent control.
+
+Both releases found the same six native certificates. Lean previously
+verified five and reached its recursion limit on the largest. With
+[shared denominators and separate sign proofs](../docs/api.md#verifying-rational-tangent-bounds-in-lean)
+it verifies all six under the same limits.
+
 ## Can a bound on a subspace prove a quadratic extremum?
 
 Run `nietslov run quadratic-sections --output sections`. The

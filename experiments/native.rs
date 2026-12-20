@@ -321,6 +321,8 @@ mod spherical_energy;
 mod statement_recovery;
 #[path = "sum_streams.rs"]
 mod sum_streams;
+#[path = "tangent_arithmetic.rs"]
+mod tangent_arithmetic;
 #[path = "target_reductions.rs"]
 mod target_reductions;
 #[path = "transfer.rs"]
@@ -407,6 +409,7 @@ pub use spherical_distances::study as spherical_distances;
 pub use spherical_energy::study as spherical_energy;
 pub use statement_recovery::study as statement_recovery;
 pub use sum_streams::study as sum_streams;
+pub use tangent_arithmetic::study as tangent_arithmetic;
 pub use target_reductions::study as target_reductions;
 pub use transfer::transfer;
 pub use vieta_descent::study as vieta_descent;
