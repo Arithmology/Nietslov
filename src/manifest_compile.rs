@@ -37,6 +37,15 @@ struct Compiler {
     bytes: usize,
 }
 
+#[path = "manifest_bounds.rs"]
+mod bounds;
+
+fn comparison(s: &str) -> Option<(&str, &'static str, &str)> {
+    ["<=", ">=", "!=", "=", "<", ">"]
+        .into_iter()
+        .find_map(|op| s.split_once(op).map(|(a, b)| (a, op, b)))
+}
+
 fn name(s: &str) -> Result<()> {
     if s.len() > 24
         || !s.starts_with(|c: char| c.is_ascii_alphabetic())
@@ -608,16 +617,12 @@ impl Compiler {
                 return Ok(tests);
             }
         }
-        for op in ["<=", ">=", "!=", "=", "<", ">"] {
-            if let Some((a, b)) = s.split_once(op) {
-                return Ok(vec![format!(
-                    "{}{op}{}",
-                    self.expr(a, 0)?,
-                    self.expr(b, 0)?
-                )]);
-            }
-        }
-        Err("expected a comparison".into())
+        let (a, op, b) = comparison(s).ok_or("expected a comparison")?;
+        Ok(vec![format!(
+            "{}{op}{}",
+            self.expr(a, 0)?,
+            self.expr(b, 0)?
+        )])
     }
 
     fn each(
@@ -665,7 +670,7 @@ pub(super) fn declaration(d: &Declaration) -> Result<String> {
     if let Some((id, Unknown::Object(Object::Sequence(seq)))) = d.unknowns.first() {
         return c.sequence(d, id, seq);
     }
-    let (mut rows, finite) = c.declare(d)?;
+    let (mut rows, mut finite) = c.declare(d)?;
     let mut tests = IndexSet::new();
     for constraint in &d.constraints {
         match constraint {
@@ -690,6 +695,12 @@ pub(super) fn declaration(d: &Declaration) -> Result<String> {
     let facts = tests.into_iter().collect::<Vec<_>>();
     if let Some(model) = c.ordered(d, &facts) {
         return Ok(model);
+    }
+    if !finite {
+        if let Some(box_rows) = bounds::project(&mut c, d, &facts) {
+            rows = box_rows;
+            finite = true;
+        }
     }
     let all = |kind: &str| {
         d.unknowns

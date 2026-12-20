@@ -66,7 +66,52 @@ impl Sample {
         }
     }
 
+    // Keep an already total predicate unchanged, including its proof
+    // text. Without replacement, the smallest sum uses the first k
+    // labels. A negative product needs an odd number of negative labels
+    // and no zero. Explicit subset labels are sorted by set().
+    fn can_be_negative(&self, kind: &str) -> bool {
+        let k = self.count as i64;
+        let (negative, positive, least_sum) = match &self.domain {
+            Domain::Named(range) => {
+                if !range.starts_with('-') {
+                    return false;
+                }
+                let Some((lo, hi)) = range
+                    .split_once("..")
+                    .and_then(|(a, b)| Some((integer(a)?, integer(b)?)))
+                else {
+                    return true;
+                };
+                let (lo, hi) = (i64::from(lo), i64::from(hi));
+                if self.sampling.is_none() {
+                    (k, if hi > 0 { k } else { 0 }, k * lo)
+                } else {
+                    ((hi + 1).min(0) - lo, hi.max(0), k * lo + k * (k - 1) / 2)
+                }
+            }
+            Domain::Values(xs) => (
+                xs.partition_point(|&x| x < 0) as i64,
+                (xs.len() - xs.partition_point(|&x| x <= 0)) as i64,
+                xs.iter().take(self.count).sum(),
+            ),
+        };
+        match kind {
+            "sum" => least_sum < 0,
+            "max" => negative >= k,
+            "product" => {
+                let smallest = (k - positive).max(1);
+                (smallest | 1) <= negative.min(k)
+            }
+            _ => negative > 0,
+        }
+    }
+
     fn statistic(&self, s: &str) -> Option<String> {
+        self.expression(s, None)
+    }
+
+    fn expression(&self, s: &str, residue: Option<(i32, u8)>) -> Option<String> {
         let kind = match s.strip_prefix("the ").unwrap_or(s) {
             "sum" => "sum",
             "product" => "product",
@@ -74,13 +119,26 @@ impl Sample {
             "minimum" | "smallest value" | "smallest roll" => "min",
             _ => return None,
         };
-        if matches!(kind, "sum" | "product") {
-            return Some(format!("{kind}(i in 1..{}: x(i))", self.count));
+        let mut x = if matches!(kind, "sum" | "product") {
+            format!("{kind}(i in 1..{}: x(i))", self.count)
+        } else {
+            let args = (1..=self.count)
+                .map(|i| format!("x({i})"))
+                .collect::<Vec<_>>();
+            format!("{kind}({})", args.join(","))
+        };
+        // Divisibility is invariant under negation, as are both residues
+        // modulo two. Never reflect a general remainder.
+        if let Some((divisor, bit)) = residue {
+            if divisor <= 0 || (bit != 0 && divisor != 2) {
+                return None;
+            }
+            if self.can_be_negative(kind) {
+                x = format!("abs({x})")
+            }
+            x = format!("mod({x},{divisor})={bit}");
         }
-        let args = (1..=self.count)
-            .map(|i| format!("x({i})"))
-            .collect::<Vec<_>>();
-        Some(format!("{kind}({})", args.join(",")))
+        Some(x)
     }
 
     fn event(&self, s: &str) -> Option<String> {
@@ -88,8 +146,8 @@ impl Sample {
             "their values are distinct"
             | "the entries are distinct"
             | "the entries are pairwise distinct" => return Some("all_different(x)".into()),
-            "have an odd sum" => return Some(format!("mod({},2)=1", self.statistic("sum")?)),
-            "have an even sum" => return Some(format!("mod({},2)=0", self.statistic("sum")?)),
+            "have an odd sum" => return self.expression("sum", Some((2, 1))),
+            "have an even sum" => return self.expression("sum", Some((2, 0))),
             _ => {}
         }
         if let Some(value) = s.strip_prefix("sum to ") {
@@ -100,16 +158,17 @@ impl Sample {
             .or_else(|| s.strip_prefix("have a "))
             .unwrap_or(s);
         if let Some((stat, n)) = s.split_once(" divisible by ") {
-            let x = self.statistic(stat.strip_suffix(" is").unwrap_or(stat))?;
-            let d = integer(n)?;
-            return (d > 0).then(|| format!("mod({x},{d})=0"));
+            return self.expression(
+                stat.strip_suffix(" is").unwrap_or(stat),
+                Some((integer(n)?, 0)),
+            );
         }
         let (stat, test) = s.split_once(" is ")?;
-        let x = self.statistic(stat)?;
         match test {
-            "even" => Some(format!("mod({x},2)=0")),
-            "odd" => Some(format!("mod({x},2)=1")),
+            "even" => self.expression(stat, Some((2, 0))),
+            "odd" => self.expression(stat, Some((2, 1))),
             _ => {
+                let x = self.statistic(stat)?;
                 let (prefix, op) = [
                     ("at least ", ">="),
                     ("at most ", "<="),

@@ -386,6 +386,19 @@ valid problem beyond the current search limits. Check `status` and
   declarations return errors. Search can return `unknown`. Budget follows
   `construct`. There is no strategy, result or proof field in the input.
 
+For integer counts with inequalities, sums, expectations and probabilities,
+the compiler can infer finite ranges from required comparisons. For example,
+the constraints `-2<=p`, `p<q` and `q<=4` on integers bound both variables.
+The compiler retains all three comparisons. It uses only conditions shared
+by all assignments. A probability event never bounds its own sample space.
+Every coordinate needs both bounds within signed 32-bit range. An interval
+can still exceed the solver's resources.
+
+Statement inputs can specify inclusive integer ranges or monotone chains
+in counted tuples. Use grouped thousands only in chain endpoints. For
+signed samples, parity and divisibility can use the magnitude of the
+observation. General residues keep their original domain restrictions.
+
 Rust applications can use `manifest::Manifest::parse`, `compile`, `discover`,
 `discover_with_resources` and `Discovery::certificate`. Use
 `Certificate::verify_against` or supply both `certificate` and the original
