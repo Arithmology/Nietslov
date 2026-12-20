@@ -1,5 +1,25 @@
 # Learning from observations
 
+## Which finite observations determine a conditional statistic?
+
+```sh
+nietslov run conditional-samples --output observations
+```
+
+No external dependencies. Across six parameter settings compare a
+weighted vote, a latent gain, die pairings, a sum over coprime pairs,
+spin interactions and directed currents. The controls enumerate the
+choices, test each deletion directly and build Pascal's triangle
+independently of the engine.
+
+The previous reader answered 0/36 and the new one answered 36/36.
+Every answer agreed and replayed. Zero work produced no proofs.
+Over seven batches of 360 release JSONL requests, median statement
+time increased from 22.4 to 890.3 ms including discovery and proof.
+Identical compiled requests took 1,229.6 and 898.8 ms with identical
+replies. Timings varied under concurrent workloads and do not establish
+a speedup.
+
 ## Which indexed sums admit certified extrema?
 
 ```sh

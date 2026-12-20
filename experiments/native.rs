@@ -245,6 +245,8 @@ mod composed_observations;
 mod conditional_access;
 #[path = "conditional_choices.rs"]
 mod conditional_choices;
+#[path = "conditional_samples.rs"]
+mod conditional_samples;
 #[path = "conditioned_spaces.rs"]
 mod conditioned_spaces;
 #[path = "constructions.rs"]
@@ -481,6 +483,7 @@ pub use composable_search::study as composable_search;
 pub use composed_observations::study as composed_observations;
 pub use conditional_access::study as conditional_access;
 pub use conditional_choices::study as conditional_choices;
+pub use conditional_samples::study as conditional_samples;
 pub use conditioned_spaces::study as conditioned_spaces;
 pub use constructions::study as constructions;
 pub use convex_faces::study as convex_faces;

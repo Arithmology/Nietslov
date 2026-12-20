@@ -4,6 +4,8 @@ use super::{
     compile, read, Axes, Constraint, Declaration, Domain, Goal, Object, Sampling, Unknown,
 };
 
+#[path = "manifest_conditional.rs"]
+mod conditional;
 #[path = "manifest_named.rs"]
 mod named;
 #[path = "manifest_population.rs"]
@@ -340,7 +342,10 @@ fn sample(head: &str) -> Option<Sample> {
 pub(super) fn infer(text: &str) -> Option<Declaration> {
     let body = text.trim();
     let first = body.split_ascii_whitespace().next()?;
-    if !first.eq_ignore_ascii_case("how")
+    if !["for", "a", "each"]
+        .iter()
+        .any(|w| first.eq_ignore_ascii_case(w))
+        && !first.eq_ignore_ascii_case("how")
         && !first.eq_ignore_ascii_case("draw")
         && !first.eq_ignore_ascii_case("place")
         && !first.eq_ignore_ascii_case("choose")
@@ -354,6 +359,9 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
     } else {
         read::normalize(body)?
     };
+    if let Some(d) = conditional::infer(&normalized) {
+        return Some(d);
+    }
     let lower = normalized.to_ascii_lowercase();
     if let Some(s) = lower.strip_prefix("how many ") {
         let Some((sample, predicate)) = subset(s) else {
