@@ -516,6 +516,26 @@ nonnegative. Squaring an absolute value preserves both possible signs.
 Try `nietslov describe manifest | jq '.coordinates_example' | nietslov agent`
 or `nietslov run coordinate-statements --output geometry`.
 
+Within a finite constraint, combine comparisons with `&` and `|`.
+Conjunction binds more tightly. Parentheses override this ordering.
+Separate constraints must all hold. For example, six numbers from
+1 through 12 are divisible by 3 or by 4, with 12 counted once.
+
+```yaml
+version: 1
+unknowns: {k: "1..12"}
+constraints: ["mod(k,3)=0 | mod(k,4)=0", "k>2"]
+goal: {count: all}
+```
+
+The statement reader accepts bounded counts, positive minima, divisibility
+and remainder questions, including explicit inclusive alternatives and
+exactly one divisor from a list of two to five distinct choices.
+A final group of decimal digits is returned as a number, so it has no
+leading zeros. See [periodic observations](#periodic-observations) for
+limits. Try `nietslov describe manifest | jq '.arithmetic_example' | nietslov agent`
+or `nietslov run arithmetic-statements --output arithmetic`.
+
 For one finite sample, the reader distinguishes unordered subsets, labeled
 registers, independent fair dice and uniform draws with an explicit replacement
 rule. It can condition on distinct entries, totals, parity and comparisons of

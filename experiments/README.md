@@ -1,5 +1,25 @@
 # Learning from observations
 
+## Do arithmetic questions preserve endpoints and alternatives?
+
+```sh
+nietslov run arithmetic-statements --output arithmetic
+```
+
+No external dependencies. For seven choices of a divisor, enumerate
+short intervals directly. Compare an exclusive divisibility count,
+overlapping alternatives, a square congruence with a noncanonical
+representative, a least multiple and two small power evaluations.
+The controls never choose the period or the order of the search.
+
+Direct text and the preceding manifest reader each answered 0/42.
+All 42 statement answers matched the direct controls and replayed
+natively. None returned a certificate with zero work. In seven fresh
+release JSONL processes per mode, each repeating all 42 inputs ten
+times, median statement time rose from 14.9 to 23.7 ms including new
+proofs. Identical compiled requests took 19.8 and 18.8 ms respectively
+with unchanged evidence. Ambiguous alternatives stay open.
+
 ## Do coordinate observations preserve every possible value?
 
 ```sh

@@ -4,6 +4,8 @@
 use super::*;
 #[path = "manifest_aggregates.rs"]
 mod aggregates;
+#[path = "manifest_arithmetic.rs"]
+mod arithmetic;
 #[path = "manifest_arrays.rs"]
 mod arrays;
 #[path = "manifest_coordinates.rs"]
@@ -254,7 +256,9 @@ fn conditions(d: &mut Declaration, s: &str) -> Option<()> {
         .unwrap_or(s);
     for row in s.replace(", and ", ",").replace(" and ", ",").split(',') {
         let row = optional(row.trim(), &["checksum ", "calibration checksum "]);
-        let x = aggregate(d, row).or_else(|| formula(d, row))?;
+        let x = aggregate(d, row)
+            .or_else(|| arithmetic::test(d, row))
+            .or_else(|| formula(d, row))?;
         d.constraints.push(Constraint::Formula(x));
     }
     Some(())
@@ -334,7 +338,9 @@ fn declared(s: &str) -> Option<Declaration> {
     .split_once(" of ")
     .and_then(|(label, rest)| Some((tuple_size(&format!("{label}s"))?, rest)));
     let count = count.or(group);
-    let (body, kind, nonzero) = domain(count.map_or(s, |(_, rest)| rest))?;
+    let body = count.map_or(s, |(_, rest)| rest);
+    let distinct = prefix(body, &["distinct "]);
+    let (body, kind, nonzero) = domain(distinct.unwrap_or(body))?;
     let body = optional(body, &["readings ", "entries ", "measurements "]);
     let (fields, rest) = split(
         body,
@@ -349,7 +355,10 @@ fn declared(s: &str) -> Option<Declaration> {
             ". They satisfy ",
         ],
     )?;
-    let (fields, interval) = match fields.split_once(" each ") {
+    let (fields, interval) = match fields.split_once(" each ").or_else(|| {
+        let (ids, _) = fields.split_once(" between ")?;
+        Some((ids, fields[ids.len()..].trim_start()))
+    }) {
         Some((ids, bounds)) if kind == "integer" && !nonzero => {
             let (lo, hi) = if let Some(span) = bounds.strip_prefix("range from ") {
                 span.split_once(" through ")?
@@ -376,6 +385,15 @@ fn declared(s: &str) -> Option<Declaration> {
     }
     let (rows, _) = split(rest, &[". ", "; ", ", find ", ", determine ", ", what is "])?;
     let mut d = scalars(&ids, interval.as_deref().unwrap_or(kind), nonzero);
+    if distinct.is_some() {
+        if interval.is_none() || ids.len() < 2 {
+            return None;
+        }
+        d.constraints.push(Constraint::Formula(format!(
+            "all_different({})",
+            ids.join(",")
+        )));
+    }
     conditions(&mut d, rows)?;
     let next = rest[rows.len()..].trim_start_matches(['.', ',', ';', ' ']);
     conclusion(&mut d, next)?;
@@ -574,7 +592,8 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
         Some(s) => s,
         None => return euclidean::subscripts(text),
     };
-    functions::infer(&s)
+    arithmetic::infer(&s)
+        .or_else(|| functions::infer(&s))
         .or_else(|| identity::infer(&s))
         .or_else(|| declared(&s))
         .or_else(|| tuples(&s))
