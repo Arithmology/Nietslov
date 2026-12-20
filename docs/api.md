@@ -702,6 +702,39 @@ any stated pair count before translation. Unsupported qualifications
 leave the statement intact. The geometric bounds have native replay.
 Lean export for these Gram certificates is unavailable.
 
+### Polynomial observations
+
+Keep the input and all observations at that input in the same row.
+For example, the smallest possible largest absolute error of a line
+through the following data is 2.
+
+```yaml
+version: 1
+given:
+  D: {entries: [[0, 0], [1, 4], [2, 0]]}
+unknowns:
+  p: {type: polynomial, field: real, max_degree: 1}
+goal:
+  minimum: "max(i in 1..3: abs(p(D(i,1))-D(i,2)))"
+```
+
+The compiler bounds both signs of each residual. For weighted least
+squares, add the weight as a third column and minimize
+`sum(i in 1..3: D(i,3)*(p(D(i,1))-D(i,2))^2)`. Repeated inputs remain
+separate. A row can equally carry two observations of different
+expressions at the same argument. The inferred declaration shows
+one quantified equation per output column.
+
+```sh
+nietslov describe manifest | jq '.table_example' | nietslov agent
+nietslov run observation-tables --output tables
+```
+
+The statement reader accepts integer samples, positive integer weights,
+and explicit polynomial families with independent coefficients.
+It checks lengths, stated degree, substitutions and any nonzero
+leading coefficient before emitting a declaration.
+
 ### Integer relations
 
 A square condition can be stated without naming a root.

@@ -9,7 +9,7 @@ fn point(s: &str) -> Option<&str> {
     s.trim().strip_prefix('(')?.strip_suffix(')')
 }
 
-fn points(s: &str, n: usize) -> Option<Vec<String>> {
+pub(super) fn points(s: &str, n: usize) -> Option<Vec<String>> {
     let text = s.replace(", and ", ",").replace(" and ", ",");
     let pts = goal::parts(&text, ',').ok()?;
     if pts.len() > 32 {

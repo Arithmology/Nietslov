@@ -355,6 +355,8 @@ mod observable_images;
 mod observables;
 #[path = "observation_bounds.rs"]
 mod observation_bounds;
+#[path = "observation_tables.rs"]
+mod observation_tables;
 #[path = "observations.rs"]
 mod observations;
 #[path = "orbit_intervals.rs"]
@@ -512,6 +514,7 @@ pub use observable_basis::study as observable_basis;
 pub use observable_images::study as observable_images;
 pub use observables::study as observables;
 pub use observation_bounds::study as observation_bounds;
+pub use observation_tables::study as observation_tables;
 pub use observations::observations;
 pub use orbit_intervals::study as orbit_intervals;
 pub use order_relations::study as order_relations;

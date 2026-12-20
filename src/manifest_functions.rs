@@ -130,10 +130,13 @@ pub(super) fn infer(s: &str) -> Option<Declaration> {
         .or_else(|| defined(s))
         .or_else(|| sequence(s))
         .or_else(|| indexed::infer(s))
+        .or_else(|| tables::infer(s))
 }
 
 #[path = "manifest_indexed.rs"]
 mod indexed;
+#[path = "manifest_tables.rs"]
+mod tables;
 
 // Normalize subscript notation without renumbering the terms.
 fn subscripts(s: &str, id: &str) -> Option<String> {

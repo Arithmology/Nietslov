@@ -285,6 +285,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::indexed_statistics),
     },
     Experiment {
+        name: "observation-tables",
+        title: "Can polynomial observations retain their pairing through inference?",
+        requires: &[],
+        native: Some(experiments::observation_tables),
+    },
+    Experiment {
         name: "coefficient-statements",
         title: "Which coefficients follow from the equations at zero?",
         requires: &[],
