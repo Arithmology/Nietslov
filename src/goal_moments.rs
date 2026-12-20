@@ -44,7 +44,7 @@ fn annihilator(s: &[Q]) -> Vec<Q> {
 }
 
 pub(super) fn reduce(
-    observation: Observation,
+    observation: &Observation,
     left: &mut usize,
     claim: Option<&Answer>,
     emit: bool,
@@ -56,7 +56,7 @@ pub(super) fn reduce(
         ..
     } = observation;
     let n = p.vars.len();
-    if task != Goal::Determine
+    if *task != Goal::Determine
         || p.finite.is_some()
         || !(2..=4).contains(&n)
         || p.rows.len() != n
@@ -65,7 +65,7 @@ pub(super) fn reduce(
         return Err(INVALID.into());
     }
     let f = target.separable_sum(n).ok_or(INVALID)?;
-    let sums = power_sums(&p).ok_or(INVALID)?;
+    let sums = power_sums(p).ok_or(INVALID)?;
     *left = left.checked_sub(n * n).ok_or("budget exhausted")?;
     let coeff = annihilator(&sums);
     let mut point = vec![];
@@ -107,7 +107,7 @@ pub(super) fn reduce(
         .zip(point.iter().map(ToString::to_string))
         .collect();
     let proof = if emit {
-        export(&p, &target, &f, &sums, &coeff, &point, &value)?
+        export(p, target, &f, &sums, &coeff, &point, &value)?
     } else {
         String::new()
     };

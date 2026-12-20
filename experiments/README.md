@@ -3876,3 +3876,22 @@ replay and tamper checks. The remaining controls exercise variation and
 objectives with extra terms. A partial bound never counts as an answer.
 The [API guide](../docs/api.md#composing-exact-searches-and-one-sided-deductions)
 gives the deductions and their verification requirements.
+
+## Can a real model use its power sums directly?
+
+```sh
+nietslov run model-moments --output moments
+```
+
+No external dependencies. Shift the poles of a sum of reciprocal
+squares across four known multisets, including repeated and negative
+entries. The independent control evaluates the original entries
+directly. The solver receives only their first four power sums.
+
+All 24 cases exhausted the default budget before the change. All now
+agree with direct evaluation and replay. At 100 billion units both
+versions solved all 24, and the new verifier replayed both sets of
+proofs. Total work fell from 1,210,287 to 828 units. Across five
+release runs of 24 JSONL requests, median high-budget time fell from
+850.2 to 18.3 ms for statements and from 856.4 to 16.0 ms for the
+compiled models. Default statement time fell from 271.8 to 17.5 ms.

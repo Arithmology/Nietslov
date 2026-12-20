@@ -361,6 +361,8 @@ mod matrix_statements;
 mod measured_objects;
 #[path = "metric_data.rs"]
 mod metric_data;
+#[path = "model_moments.rs"]
+mod model_moments;
 #[path = "moment_quadrature.rs"]
 mod moment_quadrature;
 #[path = "named_samples.rs"]
@@ -547,6 +549,7 @@ pub use matrix_relations::study as matrix_relations;
 pub use matrix_statements::study as matrix_statements;
 pub use measured_objects::study as measured_objects;
 pub use metric_data::study as metric_data;
+pub use model_moments::study as model_moments;
 pub use moment_quadrature::study as moment_quadrature;
 pub use named_samples::study as named_samples;
 pub use necessity::study as necessity;
