@@ -83,6 +83,18 @@ cannot be realized. A separate exact elimination checked the determinants
 of all 16 witnesses. All 1,870 historical replies were unchanged. See
 [the method and limits](../docs/api.md#certifying-determinant-extrema).
 
+## Can a Gram matrix prove an inverse-power energy minimum on a sphere?
+
+Run `nietslov run spherical-energy --output energies`. The
+[study](spherical_energy.rs) requests 18 minima using only the public
+API. The first 16 compare even powers with independently computed chord
+lengths of centered simplices and signed axes in dimensions two through
+five. Two reciprocal-distance cases require a global inequality on the
+zero-sum unit sphere. Their controls use the lengths within orthogonal
+regular simplices and between them. The solver receives only the
+coordinate equations and the requested sum. All certificates must
+replay within their reported work. See the [proof and limits](../docs/api.md#certifying-inverse-power-energy-on-a-sphere).
+
 ## Can distances determine a configuration without choosing coordinates?
 
 ```sh
