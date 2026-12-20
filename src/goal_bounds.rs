@@ -382,6 +382,9 @@ impl Problem {
                 if let Some(answer) = ordered::derive(self, left, None)? {
                     return Ok(answer);
                 }
+                if let Some(answer) = cardinality::mediants(self, left)? {
+                    return Ok(answer);
+                }
                 cardinality::derive(self, left, None)?.ok_or(e)
             }
             result => result,
@@ -532,6 +535,7 @@ impl Problem {
                 simplex::derive(self, left)?.ok_or(INVALID)?.answer(self)
             }
             BoundIdentity::SumOfSquares => sos::derive(self, left)?.ok_or(INVALID)?.answer(self),
+            BoundIdentity::Mediants => cardinality::mediants(self, left)?.ok_or(INVALID)?,
             BoundIdentity::CompleteProjection { .. } => {
                 cardinality::derive(self, left, Some(*id))?.ok_or(INVALID)?
             }
@@ -685,7 +689,10 @@ impl Problem {
                 .ok_or(INVALID)?
                 .proof(self));
         }
-        if matches!(identity, Some(BoundIdentity::CompleteProjection { .. })) {
+        if matches!(
+            identity,
+            Some(BoundIdentity::CompleteProjection { .. } | BoundIdentity::Mediants)
+        ) {
             return Err("integer projection has no Lean export".into());
         }
         if matches!(identity, Some(BoundIdentity::FiniteImage)) {

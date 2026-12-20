@@ -110,6 +110,7 @@
     "finite_order_example": {"operation":"construct","problem":"Space x01,x02,x03,x04,x12,x13,x14,x23,x24,x34 in 0..1; where x01+x12-x02>=0 & x01+x12-x02<=1 & x01+x13-x03>=0 & x01+x13-x03<=1 & x01+x14-x04>=0 & x01+x14-x04<=1 & x02+x23-x03>=0 & x02+x23-x03<=1 & x02+x24-x04>=0 & x02+x24-x04<=1 & x03+x34-x04>=0 & x03+x34-x04<=1 & x12+x23-x13>=0 & x12+x23-x13<=1 & x12+x24-x14>=0 & x12+x24-x14<=1 & x13+x34-x14>=0 & x13+x34-x14<=1 & x23+x34-x24>=0 & x23+x34-x24<=1 & x01=1; minimum x02+x23-x03+x14"},
     "sum_stream_example": {"operation":"construct","problem":"Space x,y,z,w in 0..79; where x+y=z+w; count"},
     "finite_frontier_example": {"operation":"construct","problem":"Space x in [-2,-2,3]; a,b,c,d,e,f,g,h,j,k,l,m,n,o in 0..1; let t=max(0,x^2-5); where x+a<4; probability t>0"},
+    "integer_rays_example": {"operation":"construct","problem":"Model natural u,v; v>1; u^2=1+15*v^2; maximum 5-2*v"},
     "complete_projection_example": {"operation":"construct","problem":"Model natural x,y; (x^3-27)*(x^3-125)=0; y=x^2+2; maximum 3*y-x"},
     "ratio_sum_example": {"operation":"construct","problem":"Model positive r,s,t,a,b,c; 2*r*(c+b)=a; s*(c+a)=b; 3*c=(b+a)*t; minimum 6*r+3*s+t"},
     "determinant_extremum_example": {"operation":"construct","problem":"Space t0,t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11,t12,t13,t14,t15 in 0..1; maximum det([[t0,t1,t2,t3],[t4,t5,t6,t7],[t8,t9,t10,t11],[t12,t13,t14,t15]])"},

@@ -320,3 +320,132 @@ pub(super) fn derive(
     }
     Ok(None)
 }
+
+// If A u² - B v² = C with 0 < C² <= AB, every positive solution
+// gives a fraction within 1/v² of sqrt(B/A). In a unimodular interval
+// any interior integer pair is a positive integer sum of both endpoints.
+// Thus the mediant has denominator s <= v. A distinct solution it would
+// cut off is at distance >= 1/(sv) from the mediant, impossible.
+// We can take a full continued fraction step. On the high side the
+// distance is strictly below 1/(2v²), so even the next mediant (whose
+// denominator is at most 2v) cannot be on that side. For the low
+// side apply the same argument to the reciprocal. Only the last
+// mediant of each run can work. No coprimality assumption is needed.
+pub(super) fn mediants(p: &Problem, left: &mut usize) -> Result<Option<Answer>> {
+    if p.vars.len() != 2 || !p.natural_axes(true).0 {
+        return Ok(None);
+    }
+    let Some((_, terms, den)) = &p.target else {
+        return Ok(None);
+    };
+    let min = p.task == Goal::Minimum;
+    if terms
+        .iter()
+        .any(|(m, k)| m.iter().any(|&v| v > 0) && !k.is_zero() && k.is_positive() != min)
+    {
+        return Ok(None);
+    }
+    let Some(m) = p
+        .rows
+        .iter()
+        .filter_map(|(row, _)| Map::read(row, 1))
+        .find(|m| {
+            m.degree % 2 == 0 && m.power % 2 == 0 && !m.c.is_zero() && m.c.pow(2) <= &m.a * &m.b
+        })
+    else {
+        return Ok(None);
+    };
+    let root = (&m.a * &m.b).sqrt();
+    let mut far = [Int::zero(), Int::one()];
+    let mut near = [Int::one(), Int::zero()];
+    if m.b > m.a {
+        std::mem::swap(&mut far, &mut near)
+    }
+    let norm = |t: &[Int; 2]| &m.b * t[0].pow(2) - &m.a * t[1].pow(2);
+    let mut best: Option<(Q, [Q; 2], [Int; 2])> = None;
+    let mut closed = false;
+    for step in 0..DEFAULT_BUDGET {
+        charge(left, 1)?;
+        let pair = match step {
+            0 => far.clone(),
+            1 => near.clone(),
+            _ => {
+                // N(far + k near) is quadratic in k. The determinant
+                // of the endpoints is ±1, so its discriminant is 4AB.
+                // Round the positive root down with integer arithmetic.
+                let h = &m.b * &far[0] * &near[0] - &m.a * &far[1] * &near[1];
+                let d = norm(&near);
+                let k = (&root - d.signum() * h) / d.abs();
+                debug_assert!(k.is_positive());
+                let next = [&far[0] + &k * &near[0], &far[1] + &k * &near[1]];
+                far = std::mem::replace(&mut near, next);
+                near.clone()
+            }
+        };
+        // At fixed norm, both coordinates increase together. Every
+        // future solution dominates the mediant before lifting.
+        if step >= 2
+            && best
+                .as_ref()
+                .is_some_and(|(_, _, b)| pair[0] >= b[0] || pair[1] >= b[1])
+        {
+            closed = true;
+            break;
+        }
+        if pair.iter().any(|v| v.bits() > 1024) {
+            return Ok(None);
+        }
+        let value = norm(&pair);
+        if value.is_zero() {
+            closed = true;
+            break;
+        }
+        // A ray has at most one scale with this norm. Restore it
+        // exactly, including solutions whose coordinates are not coprime.
+        let (scale, rem) = m.c.div_rem(&value);
+        if !rem.is_zero() || !scale.is_positive() {
+            continue;
+        }
+        let k = scale.sqrt();
+        if k.pow(2) != scale {
+            continue;
+        }
+        let powers = pair.map(|x| x * &k);
+        let point = [
+            powers[0].nth_root(m.degree / 2),
+            powers[1].nth_root(m.power / 2),
+        ];
+        if point[0].pow(m.degree / 2) != powers[0] || point[1].pow(m.power / 2) != powers[1] {
+            continue;
+        }
+        let point = point.map(Q::from_integer);
+        charge(
+            left,
+            terms.len() + p.rows.iter().map(|(r, _)| r.len()).sum::<usize>(),
+        )?;
+        if !p.satisfies(&point) || !p.admissible(&point, left)? {
+            continue;
+        }
+        let value = Problem::evaluate_terms(terms, &point) / den;
+        if best
+            .as_ref()
+            .is_none_or(|(b, _, _)| if min { value < *b } else { value > *b })
+        {
+            best = Some((value, point, powers))
+        }
+    }
+    if !closed {
+        return Ok(None);
+    }
+    Ok(best.map(|(value, point, _)| Answer::Extremum {
+        value: value.to_string(),
+        example: p
+            .vars
+            .iter()
+            .cloned()
+            .zip(point.iter().map(ToString::to_string))
+            .collect(),
+        weights: vec![],
+        identity: Some(BoundIdentity::Mediants),
+    }))
+}

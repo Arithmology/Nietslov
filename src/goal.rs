@@ -95,6 +95,7 @@ pub enum BoundIdentity {
     Separation,
     BalancedProduct,
     FiniteImage,
+    Mediants,
     CompleteProjection {
         rule: ProjectionBound,
         axis: usize,
