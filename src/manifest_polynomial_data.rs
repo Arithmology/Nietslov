@@ -8,7 +8,7 @@ fn bound(s: &str) -> Option<u8> {
     (n <= 12).then_some(n as u8)
 }
 
-fn family(ids: &[&str], n: u8) -> Declaration {
+pub(super) fn family(ids: &[&str], n: u8) -> Declaration {
     let mut d = scalars(ids, "real", false);
     for p in d.unknowns.values_mut() {
         *p = Unknown::Object(Object::Polynomial {
@@ -36,7 +36,7 @@ fn range(s: &str) -> Option<(usize, usize)> {
     (a <= b && b <= 128).then_some((a, b))
 }
 
-fn coefficients(d: &mut Declaration, a: usize, b: usize, body: String) {
+pub(super) fn coefficients(d: &mut Declaration, a: usize, b: usize, body: String) {
     d.constraints.push(Constraint::Each {
         forall: [("order".into(), format!("{a}..{b}"))].into(),
         filter: None,

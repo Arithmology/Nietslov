@@ -132,8 +132,11 @@ pub(super) fn infer(s: &str) -> Option<Declaration> {
         .or_else(|| indexed::infer(s))
         .or_else(|| tables::infer(s))
         .or_else(|| observations::infer(s))
+        .or_else(|| curves::infer(s))
 }
 
+#[path = "manifest_curves.rs"]
+mod curves;
 #[path = "manifest_indexed.rs"]
 mod indexed;
 #[path = "manifest_polynomial_data.rs"]

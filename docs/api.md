@@ -1030,6 +1030,30 @@ nietslov describe manifest | jq '.integral_example' | nietslov agent
 nietslov run polynomial-observations --output observations
 ```
 
+### Polynomial curves and local branches
+
+A statement can give a polynomial map and the ordered points of an
+exact periodic orbit. The inferred equations include a return after
+the stated period and exclude every proper divisor. For intersecting
+tangents to a conic, the linear coefficient along each candidate line
+must vanish. Independent normals ensure a unique intersection. At a
+self-intersection of a polynomial plane curve the two parameters must
+be different. Each velocity is the first coefficient after translation.
+
+For a symmetric polynomial matrix of order two or three, a simple
+eigenvalue at zero determines a unique local branch. Nietslov checks
+that the initial value is a simple root. It substitutes the initial
+value plus the variable times an unknown polynomial into the
+characteristic equation. Only the coefficients needed through the
+highest requested order are imposed, up to order eight. The inferred
+`tail` is this finite polynomial. No assertion about higher coefficients
+is needed. Repeated eigenvalues are left open.
+
+```sh
+nietslov describe manifest | jq '.curve_example' | nietslov agent
+nietslov run polynomial-curves --output curves
+```
+
 ### Functions and sequences
 
 When the question gives an identity for every rational argument, omit
