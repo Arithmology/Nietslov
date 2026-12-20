@@ -166,6 +166,19 @@ cannot be realized. A separate exact elimination checked the determinants
 of all 16 witnesses. All 1,870 historical replies were unchanged. See
 [the method and limits](../docs/api.md#certifying-determinant-extrema).
 
+## Can a few touching constraints prove a global bound?
+
+Run `nietslov run quadratic-contacts --output contacts` with Lean 4.37.1.
+The [experiment](quadratic_contacts.rs) checks one to four active sites,
+unequal offsets, a rescaled metric and a reversed objective. Diameter
+bounds control the intervals and opposing sites. Positive barycentric
+weights give independent bounds for the triangle and tetrahedron.
+
+The previous release answered none of the eight queries. The five
+rational optima now pass native replay and Lean verification. A missing
+lower branch restriction, strict tangency and an irrational optimum
+leave the three remaining queries open. See the [proof](../docs/api.md#proving-bounds-from-touching-quadratic-constraints).
+
 ## Can a few constraints certify sharp moment bounds?
 
 Run `nietslov run affine-duality --output moments`. The

@@ -103,6 +103,7 @@
     "periodic_example": {"operation":"construct","problem":"Space k in 17..100016; where mod(k^2+2*k+1,12)=4 | mod(k,9)>7; count"},
     "balanced_draws_example": {"operation":"construct","problem":"Space draw a,b,c,d,e,f,g,h,j from 1..9; let t=a+b+c; where d+e+f=t & g+h+j=t & a+d+g=t & b+e+h=t & c+f+j=t & a+e+j=t & c+e+g=t; count"},
     "partial_sums_example": {"operation":"construct","problem":"Space a,b,c,d,e,f,g,h,j,k,l,m in 0..1; where a+b+c+d+e+f+g+h+j+k+l+m=5; count"},
+    "quadratic_contacts_example": {"operation":"construct","problem":"Model real x,y; nonnegative t; (x-5)^2+y^2<=t^2; (x+3)^2+(y-4)^2<=t^2; (x+3)^2+(y+4)^2<=t^2; minimum t"},
     "simplex_bounds_example": {"operation":"construct","problem":"Model nonnegative x,y,z; x+y+z=1; maximum 4*x*y+x+3"},
     "reductions_example": {"operation":"construct","problem":"Model real x,y; x^2+4*y^2=25; x*y=6; x>0; find x^3+8*y^3"},
     "finite_order_example": {"operation":"construct","problem":"Space x01,x02,x03,x04,x12,x13,x14,x23,x24,x34 in 0..1; where x01+x12-x02>=0 & x01+x12-x02<=1 & x01+x13-x03>=0 & x01+x13-x03<=1 & x01+x14-x04>=0 & x01+x14-x04<=1 & x02+x23-x03>=0 & x02+x23-x03<=1 & x02+x24-x04>=0 & x02+x24-x04<=1 & x03+x34-x04>=0 & x03+x34-x04<=1 & x12+x23-x13>=0 & x12+x23-x13<=1 & x12+x24-x14>=0 & x12+x24-x14<=1 & x13+x34-x14>=0 & x13+x34-x14<=1 & x23+x34-x24>=0 & x23+x34-x24<=1 & x01=1; minimum x02+x23-x03+x14"},

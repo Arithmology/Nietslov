@@ -225,6 +225,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::partial_sums),
     },
     Experiment {
+        name: "quadratic-contacts",
+        title: "Can touching constraints certify a sharp enclosing radius?",
+        requires: LEAN,
+        native: Some(experiments::quadratic_contacts),
+    },
+    Experiment {
         name: "simplex-bounds",
         title: "Can a weighted square identity certify an edge optimum over the whole simplex?",
         requires: LEAN,
