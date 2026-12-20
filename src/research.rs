@@ -285,6 +285,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::problem_manifests),
     },
     Experiment {
+        name: "finite-samples",
+        title: "Can a statement preserve sampling order, replacement and conditional events?",
+        requires: &[],
+        native: Some(experiments::finite_samples),
+    },
+    Experiment {
         name: "finite-frontiers",
         title: "Which partial assignments leave the same finite question?",
         requires: &[],

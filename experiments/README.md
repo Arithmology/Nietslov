@@ -1,5 +1,22 @@
 # Learning from observations
 
+## Does a finite sample retain its probability law?
+
+```sh
+nietslov run finite-samples --output samples
+```
+
+No external dependencies. For five ranges, compare a subset count, a
+labeled assignment count, a conditional mean for independent dice and a
+probability for draws without replacement. An independent loop checks all
+ordered triples. It counts only increasing triples for subsets and excludes
+repeated values for draws without replacement.
+
+The direct reader returned 0/20. The statement manifests returned 20/20
+correct answers with native replay. Each case checks that a new clause
+prevents reuse of the original certificate and that a smaller work allowance
+leaves the search uncertified.
+
 ## Can a question supply its own declaration?
 
 ```sh

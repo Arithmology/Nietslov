@@ -21,7 +21,7 @@ fn split<'a>(s: &'a str, choices: &[&str]) -> Option<(&'a str, &'a str)> {
         .map(|(a, b)| (a.trim(), b.trim()))
 }
 
-fn normalize(s: &str) -> Option<String> {
+pub(super) fn normalize(s: &str) -> Option<String> {
     if s.len() > 4096 {
         return None;
     }
@@ -51,7 +51,7 @@ fn normalize(s: &str) -> Option<String> {
     Some(text.strip_suffix(['.', '?']).unwrap_or(&text).to_owned())
 }
 
-fn number(s: &str) -> Option<usize> {
+pub(super) fn number(s: &str) -> Option<usize> {
     [
         "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
         "eleven", "twelve",

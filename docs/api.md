@@ -414,6 +414,20 @@ Replay repeats the inference and compares the compiled problem. Previously
 issued proofs of the exact source text can also be replayed. A declaration
 supplied by the caller is never rewritten from its prose.
 
+For one finite sample, the reader distinguishes unordered subsets, labeled
+registers, independent fair dice and uniform draws with an explicit replacement
+rule. It can condition on distinct entries, totals, parity and comparisons of
+sample statistics. For example, try
+
+```sh
+echo '{"operation":"manifest","manifest":{"version":1,"statement":"Draw two integers uniformly without replacement from 2 through 5. Given that their sum is odd, what is the expected smallest value?"}}' | nietslov agent
+```
+
+Here `inferred` declares a two-position function with `sampling: draw`.
+A subset uses `pick`. Independent positions allow repeats. A fair die with
+no explicit labels uses 1 through its number of faces. Weighted draws,
+unspecified replacement and unsupported extra clauses fall back unchanged.
+
 When the entire statement cannot be read in this form, discovery passes
 the original text to the general reader. Real models with single-letter
 variables, equations and explicit exclusions of zero can also use quotient
