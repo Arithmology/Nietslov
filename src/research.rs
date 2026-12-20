@@ -261,6 +261,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::finite_frontiers),
     },
     Experiment {
+        name: "integer-rays",
+        title: "Can adjacent fractions bound an unbounded search for integer optima?",
+        requires: &[],
+        native: Some(experiments::integer_rays),
+    },
+    Experiment {
         name: "complete-projections",
         title: "Can a bound on the number of positive solutions certify a complete projection?",
         requires: &[],

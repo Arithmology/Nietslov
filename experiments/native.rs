@@ -235,6 +235,8 @@ mod implications;
 mod implicit_quantities;
 #[path = "induction.rs"]
 mod induction;
+#[path = "integer_rays.rs"]
+mod integer_rays;
 #[path = "interactions.rs"]
 mod interactions;
 #[path = "inverse_images.rs"]
@@ -354,6 +356,7 @@ pub use histories::histories;
 pub use implications::implications;
 pub use implicit_quantities::study as implicit_quantities;
 pub use induction::induction;
+pub use integer_rays::study as integer_rays;
 pub use interactions::interactions;
 pub use inverse_images::study as inverse_images;
 pub use joints::joints;

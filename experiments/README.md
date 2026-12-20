@@ -1,5 +1,37 @@
 # Learning from observations
 
+## Can adjacent fractions bound an unbounded integer search?
+
+```sh
+nietslov run integer-rays --output rays
+```
+
+The [study](integer_rays.rs) varies both signs of a quadratic
+difference, unequal coefficients, signed objectives and filters that
+exclude the first positive solution. Three families attain the smallest
+allowed second coordinate. A separate integer square scan checks the
+fourth. All 64 optima passed native replay and interruption checks.
+
+Release comparison against `d08edee` at default limits. Timings
+include startup and are medians of five alternating runs after warmup.
+
+| Requests | Answered | Total work | Median ms |
+| --- | ---: | ---: | ---: |
+| 64 study questions | 0 → 64 | 19,952 → 22,032 | 9.09 → 10.08 |
+| 714 additional requests | 125 → 714 | 805,905 → 259,518 | 116.77 → 70.28 |
+
+The extra controls use 206 direct scans with unit difference, 400
+with varying differences and 108 requests with powers or a feasible
+axis. They include shared factors and permutations. Of the 125 earlier
+answers, 124 replies remained identical. One quartic minimum kept its
+value and assignment and changed from a two-root projection to a
+fraction proof, using 362 work units instead of 629. The prototype
+taking one mediant at a time ran out of work on eight requests. Whole
+continued fraction steps closed all eight. A separate 2,500-request
+check found 190 solutions within the first 500 second coordinates.
+All 190 minima matched. A finite scan supplies no exclusion beyond
+that interval.
+
 ## Can remaining requirements determine the count?
 
 ```sh

@@ -2783,6 +2783,41 @@ A weighted endpoint after reductions has no final `projection`. Its
 equalities have been added. Replay checks each equality before adding it.
 Lean derives these steps locally from the original assumptions.
 
+### Bounding an integer search with adjacent fractions
+
+```sh
+nietslov construct '{"problem":"Model natural u,v; v>1; u^2=1+15*v^2; maximum 5-2*v"}'
+```
+
+Here the first admissible pair is (31,8), giving −11. The `mediants`
+identity applies to two nonnegative integer coordinates when a
+normalized equation gives A U² − B V² = C with A,B positive integers,
+0 < C² ≤ AB, and U,V positive integer powers of the respective
+coordinates. To minimize, all nonconstant objective terms must have
+nonnegative coefficients. For maximization they must be nonpositive.
+Additional equations and filters are tested at each candidate.
+
+The axes are checked separately. For U,V positive, U/V lies within
+1/V² of √(B/A). Between adjacent fractions of determinant ±1, every
+interior integer pair is a positive integer combination of the
+endpoints. The mediant therefore has denominator s ≤ V. A distinct
+fraction cut off from the root by that mediant would differ from it
+by at least 1/(sV), which is impossible.
+
+On the high side the distance to the root is strictly below 1/(2V²).
+If the following mediant stayed on the same side its denominator would
+be at most 2V, again impossible. Invert the fractions for the low
+side. This permits one integer square root and whole continued
+fraction steps. Each direction has at most one possible common scale,
+recovered by an exact square test. Each power must lift exactly.
+
+At fixed C the two nonnegative coordinates increase together. Search
+stops when the next pair already bounds either coordinate of the best
+feasible point, or when the mediant equals the root. Hitting a work
+limit, the 16,384-step cap or the 1,024-bit direction limit before
+closure gives no certificate from this reduction. Native replay
+reconstructs the interval search. There is no Lean export.
+
 ### Proving an integer projection is complete
 
 ```sh
