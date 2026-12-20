@@ -825,6 +825,7 @@ fn direct(text: &str) -> Result<Problem> {
     if body.matches(" over ").count() > 1 {
         return Err("multiple domains".into());
     }
+    let integer_roots = task == Goal::Solutions && body.ends_with(" over the integers");
     let integer_factors = task == Goal::Factor && body.ends_with(" over the integers");
     let real_coordinates = task == Goal::Determine && body.ends_with(" over the reals");
     let real_equation = task == Goal::Solutions && body.ends_with(" over the reals");
@@ -838,6 +839,10 @@ fn direct(text: &str) -> Result<Problem> {
         Goal::Solutions => body
             .strip_suffix(" over the reals")
             .or_else(|| body.strip_suffix(" over the complex numbers"))
+            .or_else(|| {
+                body.strip_suffix(" over the integers")
+                    .filter(|_| integer_roots)
+            })
             .unwrap_or(body),
         _ => body,
     };
@@ -1016,6 +1021,13 @@ fn direct(text: &str) -> Result<Problem> {
             .map(|e| e.compile(vars.len()))
             .collect::<Result<_>>()?
     };
+    if integer_roots {
+        if vars.len() != 1 || original.len() != 1 || finite.is_some() {
+            return Err("expected one univariate equation over the integers".into());
+        }
+        super::finite::integer_expr(&original[0])?;
+        task = Goal::IntegerSolutions;
+    }
     if integer_factors && rows[0].0.iter().any(|(_, c)| !(c % &rows[0].1).is_zero()) {
         return Err("integer coefficients required".into());
     }

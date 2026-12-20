@@ -187,7 +187,7 @@ impl Domain {
     }
 }
 
-fn integer_expr(e: &Expr) -> Result<()> {
+pub(super) fn integer_expr(e: &Expr) -> Result<()> {
     match e {
         Expr::Number(q) if !q.is_integer() => Err("integer coefficients required".into()),
         Expr::Apply('/', _, _) | Expr::Variance { .. } | Expr::Scalar(..) => {

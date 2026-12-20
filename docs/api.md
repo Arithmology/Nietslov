@@ -408,6 +408,55 @@ valid problem beyond the current search limits. Check `status` and
   declarations return errors. Search can return `unknown`. Budget follows
   `construct`. There is no strategy, result or proof field in the input.
 
+### Complete solution sets
+
+Use `goal: {solve: all}` to request every assignment. For a single
+unknown you can also name it. The two examples run through the agent.
+
+```sh
+nietslov describe manifest | jq '.integer_solutions_example' | nietslov agent
+nietslov describe manifest | jq '.finite_solutions_example' | nietslov agent
+```
+
+```yaml
+version: 1
+unknowns: {x: integer}
+constraints: ["x^2=9"]
+goal: {solve: all}
+```
+
+The `integer_roots` answer has `variable: x` and `values: ["-3","3"]`.
+Values are distinct, sorted decimal integers. The accompanying linear
+factors retain multiplicity and nonintegral roots for replay. This route
+accepts one polynomial equation in a single letter with integer sums,
+products and powers of degree 1 through 12. It requires a complete split
+over the rationals. A remaining factor gives `unknown`, even when some
+roots were found. For example, `2*x=3` has a certified empty list while
+`x^2=2` remains unresolved by this route.
+
+```yaml
+version: 1
+unknowns: {x: 0..2, y: 0..2}
+constraints: ["x+y=2"]
+goal: {solve: all}
+```
+
+The `points` answer has `variables: [x,y]` and
+`points: [[0,2],[1,1],[2,0]]`. Read coordinates in the returned variable
+order. This route handles polynomial equalities covering all single-letter
+scalars on a common `0..N` range, or natural numbers when the equations
+prove sufficient bounds. The native list limit is 256 points.
+An unsupported declaration, a larger set or a budget stop never produces
+a partial list labelled complete.
+
+One returned assignment witnesses existence. Where `count: all` applies,
+a positive count proves existence and a count of one proves uniqueness.
+To prove a universal claim, retain the premises and count assignments
+satisfying the negation when expressible. Zero counterexamples suffice,
+even when the premises have no solutions. Check the original count as
+well if nonemptiness matters. `find` requests a fixed value across the
+solutions. It does not choose an arbitrary witness.
+
 ### More mathematical objects
 
 The compiler uses each object's domain, shape and goal together.

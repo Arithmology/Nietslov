@@ -64,6 +64,7 @@ pub enum Goal {
     Value,
     Polynomial,
     Solutions,
+    IntegerSolutions,
     Determine,
     Observables,
     Minimum,
@@ -207,6 +208,13 @@ pub enum Answer {
     Points {
         variables: Vec<String>,
         points: Vec<Vec<u32>>,
+    },
+    /// Distinct integer solutions. Factors also retain nonintegral roots
+    /// so that a verifier can establish completeness without a search.
+    IntegerRoots {
+        variable: String,
+        values: Vec<String>,
+        factors: Vec<LinearFactor>,
     },
     Roots {
         variable: String,
@@ -1632,6 +1640,9 @@ impl Certificate {
                 value,
                 ..
             } => return sum::proof(&p, coefficients, value.as_deref()),
+            Answer::IntegerRoots {
+                values, factors, ..
+            } => return roots::integer_proof(&p, values, factors),
             Answer::Roots { roots, .. } | Answer::Eigenvalues { roots } => roots
                 .iter()
                 .map(|(r, _)| format!("v0 = ({r} : K)"))
