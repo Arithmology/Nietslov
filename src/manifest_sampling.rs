@@ -1,0 +1,268 @@
+//! Read a single finite sample. Each production consumes its entire phrase.
+//! No free-form substring becomes a formula or a coordinate name.
+use super::{
+    compile, read, Axes, Constraint, Declaration, Domain, Goal, Object, Sampling, Unknown,
+};
+
+struct Sample {
+    count: usize,
+    domain: Domain,
+    sampling: Option<Sampling>,
+}
+
+fn integer(s: &str) -> Option<i32> {
+    s.parse().ok()
+}
+
+fn interval(s: &str) -> Option<(i32, i32)> {
+    let (a, b) = s.split_once(" through ")?;
+    let (lo, hi) = (integer(a)?, integer(b)?);
+    (lo <= hi).then_some((lo, hi))
+}
+
+fn range((lo, hi): (i32, i32)) -> Domain {
+    Domain::Named(format!("{lo}..{hi}"))
+}
+
+// Only consecutive increasing runs have an implicit interior. Explicit
+// members must be unique, since sampling duplicate tickets has different odds.
+fn set(s: &str) -> Option<Domain> {
+    let items = s.split(',').map(str::trim).collect::<Vec<_>>();
+    match items.as_slice() {
+        [first, "...", last] | [first, _, "...", last] => {
+            let (lo, hi) = (integer(first)?, integer(last)?);
+            if lo >= hi
+                || (items.len() == 4 && (integer(items[1])? != lo.checked_add(1)? || hi <= lo + 1))
+            {
+                return None;
+            }
+            Some(range((lo, hi)))
+        }
+        _ => {
+            let mut xs = items
+                .iter()
+                .map(|x| integer(x).map(i64::from))
+                .collect::<Option<Vec<_>>>()?;
+            xs.sort_unstable();
+            (!xs.windows(2).any(|p| p[0] == p[1])).then_some(Domain::Values(xs))
+        }
+    }
+}
+
+impl Sample {
+    fn declaration(self, constraints: Vec<Constraint>, goal: Goal) -> Declaration {
+        let v = Object::Function {
+            from: Axes::One(format!("1..{}", self.count)),
+            to: self.domain,
+            sampling: self.sampling,
+        };
+        Declaration {
+            version: 1,
+            statement: None,
+            given: Default::default(),
+            unknowns: [("x".into(), Unknown::Object(v))].into(),
+            constraints,
+            goal,
+        }
+    }
+
+    fn statistic(&self, s: &str) -> Option<String> {
+        let kind = match s.strip_prefix("the ").unwrap_or(s) {
+            "sum" => "sum",
+            "product" => "product",
+            "maximum" | "largest value" | "largest roll" => "max",
+            "minimum" | "smallest value" | "smallest roll" => "min",
+            _ => return None,
+        };
+        if matches!(kind, "sum" | "product") {
+            return Some(format!("{kind}(i in 1..{}: x(i))", self.count));
+        }
+        let args = (1..=self.count)
+            .map(|i| format!("x({i})"))
+            .collect::<Vec<_>>();
+        Some(format!("{kind}({})", args.join(",")))
+    }
+
+    fn event(&self, s: &str) -> Option<String> {
+        match s {
+            "their values are distinct"
+            | "the entries are distinct"
+            | "the entries are pairwise distinct" => return Some("all_different(x)".into()),
+            "have an odd sum" => return Some(format!("mod({},2)=1", self.statistic("sum")?)),
+            "have an even sum" => return Some(format!("mod({},2)=0", self.statistic("sum")?)),
+            _ => {}
+        }
+        if let Some(value) = s.strip_prefix("sum to ") {
+            return Some(format!("{}={}", self.statistic("sum")?, integer(value)?));
+        }
+        let s = s
+            .strip_prefix("their ")
+            .or_else(|| s.strip_prefix("have a "))
+            .unwrap_or(s);
+        if let Some((stat, n)) = s.split_once(" divisible by ") {
+            let x = self.statistic(stat.strip_suffix(" is").unwrap_or(stat))?;
+            let d = integer(n)?;
+            return (d > 0).then(|| format!("mod({x},{d})=0"));
+        }
+        let (stat, test) = s.split_once(" is ")?;
+        let x = self.statistic(stat)?;
+        match test {
+            "even" => Some(format!("mod({x},2)=0")),
+            "odd" => Some(format!("mod({x},2)=1")),
+            _ => {
+                let (prefix, op) = [
+                    ("at least ", ">="),
+                    ("at most ", "<="),
+                    ("greater than ", ">"),
+                    ("less than ", "<"),
+                    ("", "="),
+                ]
+                .into_iter()
+                .find(|(prefix, _)| test.starts_with(prefix))?;
+                Some(format!("{x}{op}{}", integer(&test[prefix.len()..])?))
+            }
+        }
+    }
+
+    fn filters(&self, s: &str) -> Option<Vec<Constraint>> {
+        // Min and max name every position. Bound the total text before
+        // repeated comparisons can expand a short head many times.
+        let mut remaining = super::MAX_BYTES;
+        s.split(" and ")
+            .flat_map(|x| x.split(" with "))
+            .map(|item| {
+                let condition = item.strip_prefix("contain ").unwrap_or(item);
+                if matches!(
+                    condition,
+                    "no two consecutive integers" | "no two consecutive elements"
+                ) {
+                    if !matches!(self.sampling, Some(Sampling::Pick))
+                        || (condition.ends_with("elements")
+                            && matches!(self.domain, Domain::Values(_)))
+                    {
+                        return None;
+                    }
+                    let axis = format!("1..{}", self.count);
+                    Some(Constraint::Each {
+                        forall: [("i".into(), axis.clone()), ("j".into(), axis)].into(),
+                        filter: Some("i<j".into()),
+                        require: "abs(x(i)-x(j))!=1".into(),
+                    })
+                } else {
+                    let test = self.event(item)?;
+                    remaining = remaining.checked_sub(test.len())?;
+                    Some(Constraint::Formula(test))
+                }
+            })
+            .collect()
+    }
+}
+
+fn subset(s: &str) -> Option<(Sample, &str)> {
+    let (k, rest) = s.split_once("-element subsets of {")?;
+    let count = read::number(k)?;
+    let (members, predicate) = rest.split_once("} ")?;
+    if !(1..=compile::AXES).contains(&count) {
+        return None;
+    }
+    Some((
+        Sample {
+            count,
+            domain: set(members)?,
+            sampling: Some(Sampling::Pick),
+        },
+        predicate,
+    ))
+}
+
+fn sample(head: &str) -> Option<Sample> {
+    let draw = head.strip_prefix("draw ");
+    let (n, body) = draw.unwrap_or(head).split_once(' ')?;
+    let count = read::number(n)?;
+    if !(1..=compile::AXES).contains(&count) {
+        return None;
+    }
+    let mut sampling = None;
+    let domain = if draw.is_some() {
+        let (how, span) = body
+            .strip_prefix("integers uniformly ")?
+            .split_once(" from ")?;
+        sampling = match how {
+            "with replacement" => None,
+            "without replacement" => Some(Sampling::Draw),
+            _ => return None,
+        };
+        range(interval(span)?)
+    } else if let Some(span) = body.strip_prefix("labeled registers each contain an integer from ")
+    {
+        range(interval(span)?)
+    } else {
+        let independent = body.strip_prefix("independent ");
+        let (faces, tail) = independent
+            .unwrap_or(body)
+            .strip_prefix("fair ")?
+            .split_once("-sided dice")?;
+        let faces = i32::try_from(read::number(faces)?).ok()?;
+        if faces < 2 {
+            return None;
+        }
+        let labels = match tail {
+            " are independent" if independent.is_none() => (1, faces),
+            "" if independent.is_some() => (1, faces),
+            _ if independent.is_some() => interval(tail.strip_prefix(" are labeled ")?)?,
+            _ => return None,
+        };
+        if labels.1.abs_diff(labels.0) != faces as u32 - 1 {
+            return None;
+        }
+        range(labels)
+    };
+    Some(Sample {
+        count,
+        domain,
+        sampling,
+    })
+}
+
+pub(super) fn infer(text: &str) -> Option<Declaration> {
+    let body = text.trim();
+    let first = body.split_ascii_whitespace().next()?;
+    if !first.eq_ignore_ascii_case("how")
+        && !first.eq_ignore_ascii_case("draw")
+        && read::number(first).is_none()
+    {
+        return None;
+    }
+    let normalized = if body.contains('…') {
+        read::normalize(&body.replace('…', "..."))?
+    } else {
+        read::normalize(body)?
+    };
+    let lower = normalized.to_ascii_lowercase();
+    if let Some(s) = lower.strip_prefix("how many ") {
+        let (sample, predicate) = subset(s)?;
+        let facts = sample.filters(predicate)?;
+        return Some(sample.declaration(facts, Goal::Count("x".into())));
+    }
+    let (head, rest) = lower.split_once(". ")?;
+    let sample = sample(head)?;
+    if head.contains(" labeled registers ") {
+        let facts =
+            sample.filters(rest.strip_suffix(". how many register settings are possible")?)?;
+        return Some(sample.declaration(facts, Goal::Count("x".into())));
+    }
+    let (facts, ask) = if let Some(s) = rest.strip_prefix("given that ") {
+        let (condition, ask) = s.split_once(", ")?;
+        (sample.filters(condition)?, ask)
+    } else {
+        (vec![], rest)
+    };
+    let ask = ask.strip_prefix("what is the ")?;
+    let goal = if let Some(event) = ask.strip_prefix("probability that ") {
+        Goal::Probability(sample.event(event)?)
+    } else {
+        let x = ask.strip_prefix("expected ")?;
+        Goal::Expectation(sample.statistic(x.strip_prefix("value of ").unwrap_or(x))?)
+    };
+    Some(sample.declaration(facts, goal))
+}

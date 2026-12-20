@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 const LIMIT: &str = "manifest expansion limit";
 const INDEX: &str = "expected an exact bounded integer index";
 const DOMAIN: &str = "expected a nonempty integer domain";
-const AXES: usize = 4096;
+pub(super) const AXES: usize = 4096;
 const TYPES: &[&str] = &[
     "real",
     "integer",

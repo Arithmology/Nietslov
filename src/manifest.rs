@@ -10,6 +10,8 @@ use serde_json::Value;
 mod compile;
 #[path = "manifest_read.rs"]
 mod read;
+#[path = "manifest_sampling.rs"]
+mod sampling;
 
 pub const SCHEMA: &str = "nietslov/manifest/v1";
 const MAX_BYTES: usize = 2_097_152;
@@ -196,7 +198,7 @@ impl Manifest {
         }
         match self {
             Self::Statement { statement, .. } => {
-                if let Some(d) = read::infer(statement) {
+                if let Some(d) = read::infer(statement).or_else(|| sampling::infer(statement)) {
                     if let Ok(problem) = compile::declaration(&d) {
                         return Ok((problem, Some(d)));
                     }
