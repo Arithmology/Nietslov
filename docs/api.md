@@ -333,8 +333,7 @@ an object or string. Only the CLI opens a file.
 echo '{"operation":"manifest","manifest":{"version":1,"statement":"What is the sum of 18 and 9?"}}' | nietslov agent
 ```
 
-With only `version` and `statement`, the complete text goes to the reader
-unchanged. This is the mode to use when measuring unassisted discovery.
+Use only `version` and `statement` to measure unassisted discovery.
 Alternatively give the mathematical objects, conditions and a single goal.
 In this form an optional `statement` records provenance. The conditions
 and goal carry the mathematical meaning.
@@ -395,6 +394,30 @@ exact problem and verifies the inner goal proof. Supplying the original also
 checks provenance. Lean checks the mathematical proof after the same Rust
 compilation check. Neither verifier establishes that a supplied declaration
 faithfully translates a prose statement. Report these modes separately.
+
+### Inferred declarations
+
+For a statement-only manifest the reader can infer a declaration from
+explicit scalar domains, equations and a question. It supports real
+and integer variables, juxtaposed products of declared single letters,
+superscript powers, sums and products, extrema, real roots and some counts
+of ordered integer tuples. For example, try
+
+```sh
+echo '{"operation":"manifest","manifest":{"version":1,"statement":"Two positive reals r,s have sum 7 and product 10. Determine r²+s²."}}' | nietslov agent
+```
+
+The answer is 29. Inspect `inferred` to see the domain, conditions and goal,
+or submit it on its own as the next manifest. The same field is available
+on Rust `manifest::Discovery`. The certificate retains the full source.
+Replay repeats the inference and compares the compiled problem. Previously
+issued proofs of the exact source text can also be replayed. A declaration
+supplied by the caller is never rewritten from its prose.
+
+When the entire statement cannot be read in this form, discovery passes
+the original text to the general reader. Real models with single-letter
+variables, equations and explicit exclusions of zero can also use quotient
+proofs. All denominator checks remain in force.
 
 ## Asking for a mathematical result
 

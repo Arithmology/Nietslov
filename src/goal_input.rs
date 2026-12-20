@@ -665,7 +665,10 @@ fn standard(text: &str, deferred: &mut Deferred) -> Result<Problem> {
     }
     if let Some(body) = text.trim().strip_prefix("Model ") {
         return model::declared(body).or_else(|err| {
-            if body.contains("trace(") {
+            // Preserve the established quotient path for unguarded models.
+            if err == "nonconstant divisor" && body.contains("!=") {
+                rational_model(body).ok_or(err)
+            } else if body.contains("trace(") {
                 matrix::trace_model(body).map_err(|_| err)
             } else {
                 Err(err)
@@ -685,6 +688,50 @@ fn standard(text: &str, deferred: &mut Deferred) -> Result<Problem> {
             .or_else(|| measure::english(text))
             .ok_or(reason)
     })
+}
+
+// A real model with variable denominators can use the existing quotient
+// proof. Reassert each explicit nonzero guard as a defined self-quotient.
+// Never turn a sign, integer or other domain restriction into an equality.
+fn rational_model(body: &str) -> Option<Problem> {
+    let (facts, goal) = body.rsplit_once(';')?;
+    let target = goal.trim().strip_prefix("find ")?;
+    let mut names = vec![];
+    let mut rows = vec![];
+    for s in facts.split(';').map(str::trim) {
+        if let Some(vars) = s.strip_prefix("real ") {
+            for id in vars.split(',').map(str::trim) {
+                if id.len() != 1 || model::name(id).is_err() || names.contains(&id) {
+                    return None;
+                }
+                names.push(id);
+            }
+        } else if let Some((x, n)) = s.split_once("!=") {
+            let x = x.trim();
+            if !names.contains(&x) || n.trim() != "0" {
+                return None;
+            }
+            rows.push(format!("{x}/{x}=1"));
+        } else if s.contains('=') && !s.contains(['<', '>', '!']) {
+            rows.push(s.to_string())
+        } else {
+            return None;
+        }
+    }
+    let text = format!(
+        "Determine {target} given {} over the reals",
+        rows.join("; ")
+    );
+    let mut p = direct(&text).ok()?;
+    if p.task != Goal::Determine
+        || !p.real_coordinates
+        || p.vars.len() != names.len()
+        || p.vars.iter().any(|id| !names.contains(&id.as_str()))
+    {
+        return None;
+    }
+    p.interpretation = Some(text);
+    Some(p)
 }
 
 fn direct(text: &str) -> Result<Problem> {
