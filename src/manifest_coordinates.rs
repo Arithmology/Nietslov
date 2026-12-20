@@ -231,6 +231,9 @@ mod lines;
 mod shapes;
 
 pub(super) fn infer(s: &str) -> Option<Declaration> {
+    if let Some(d) = shapes::tetrahedra(s) {
+        return Some(d);
+    }
     let (facts, q) = s.rsplit_once(". ")?;
     observed(facts, q)
         .or_else(|| circle(facts, q))
