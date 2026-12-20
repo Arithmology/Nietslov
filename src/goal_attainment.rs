@@ -16,6 +16,8 @@ mod cubic;
 mod hankel;
 #[path = "goal_packing.rs"]
 mod packing;
+#[path = "goal_quadrature.rs"]
+mod quadrature;
 #[path = "goal_rank.rs"]
 mod rank;
 #[path = "goal_ratios.rs"]
@@ -36,6 +38,18 @@ impl Graph {
             Some(v)
         } else {
             None
+        }
+    }
+
+    fn signed_literal(&self, u: Id) -> Option<Q> {
+        match self.nodes[u] {
+            Node::Num(q) => Some(integer(q)),
+            Node::Binary('-', a, b) if matches!(self.nodes[a], Node::Num(0)) => match self.nodes[b]
+            {
+                Node::Num(q) => Some(-integer(q)),
+                _ => None,
+            },
+            _ => None,
         }
     }
 

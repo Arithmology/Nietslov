@@ -1,6 +1,6 @@
 //! Recover a rectangular product from squared residuals. Rational
 //! pivoting proposes factors. A trace inequality certifies them.
-use super::{integer, spend, Answer, Domain, Goal, Graph, Identity, Node, Problem, Result, Q};
+use super::{spend, Answer, Domain, Goal, Graph, Identity, Node, Problem, Result, Q};
 use crate::{
     goal::{input::model::bounds::curved::positive_squares, projection::number},
     linear::project,
@@ -30,15 +30,6 @@ impl Graph {
         if !self.fit_candidate(task) {
             return Ok(None);
         }
-        let num = |u: usize| match self.nodes[u] {
-            Node::Num(q) => Some(integer(q)),
-            Node::Binary('-', a, b) if matches!(self.nodes[a], Node::Num(0)) => match self.nodes[b]
-            {
-                Node::Num(q) => Some(-integer(q)),
-                _ => None,
-            },
-            _ => None,
-        };
         let mut cells = vec![];
         let mut inc = vec![vec![]; self.domains.len()];
         let mut labels = BTreeMap::new();
@@ -47,12 +38,12 @@ impl Graph {
                 return Ok(None);
             };
             let (dot, value) = match self.nodes[z] {
-                Node::Binary('-', a, b) => match (num(a), num(b)) {
+                Node::Binary('-', a, b) => match (self.signed_literal(a), self.signed_literal(b)) {
                     (Some(q), None) => (b, q),
                     (None, Some(q)) => (a, q),
                     _ => return Ok(None),
                 },
-                Node::Binary('+', a, b) => match (num(a), num(b)) {
+                Node::Binary('+', a, b) => match (self.signed_literal(a), self.signed_literal(b)) {
                     (Some(q), None) => (b, -q),
                     (None, Some(q)) => (a, -q),
                     _ => (z, Q::zero()),

@@ -591,6 +591,20 @@ and no extrema. All 36 requests now have matching answers and native
 replays. The original six retain their dense proofs. See the
 [dual checks and limitations](../docs/api.md#proving-affine-bounds-by-duality).
 
+## Can a finite distribution attain the next moment bound?
+
+```sh
+nietslov run moment-quadrature --output quadrature
+```
+
+For each degree from two through nine, the [experiment](moment_quadrature.rs)
+constructs independent examples for a minimum and a maximum. The
+engine receives the interval, lower moments and objective. It must
+prove the bound and provide an attaining distribution using no more
+than the declared slots. Each result must replay within its discovery
+budget and fail after removal of the leading node coefficient.
+See the [certificate and proof](../docs/api.md#certifying-bounds-on-the-next-moment).
+
 ## Can a projection certify a least-squares matrix fit?
 
 ```sh
