@@ -45,7 +45,7 @@ impl Graph {
 
     // Split only associative operations. Count repeated references with
     // multiplicity and charge them before expanding shared subexpressions.
-    fn split(&self, root: Id, op: char, left: &mut usize) -> Result<Vec<Id>> {
+    pub(super) fn split(&self, root: Id, op: char, left: &mut usize) -> Result<Vec<Id>> {
         let mut todo = vec![root];
         let mut parts = vec![];
         while let Some(i) = todo.pop() {

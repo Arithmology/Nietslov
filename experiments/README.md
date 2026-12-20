@@ -1,5 +1,38 @@
 # Learning from observations
 
+## Can implications count functions under composition constraints?
+
+```sh
+nietslov run conditional-choices --output choices
+```
+
+The [study](conditional_choices.rs) compares with direct enumeration
+of pairs of functions on three or four points. They satisfy different
+composition identities at one argument or everywhere. The last case
+counts tuples of commuting maps on two points. Of the four possible
+maps, only the identity commutes with every other one. This supplies
+a separate count. Every result must replay and reject both a changed
+count and a replay one work unit below completion.
+
+Single release batches against `0d9ff36`, including startup. The
+first sixteen study inputs use 64 KiB and ten million work units.
+The last uses standard table space and one billion work units.
+Additional controls vary the selectors, omit individual entries and
+swap factors. Full assignments supply their reference counts.
+
+| Workload | Answered | Seconds |
+|---|---:|---:|
+| Installed study | 8 → 17 / 17 | 0.010 → 0.118 |
+| Additional controls, 64 KiB | 135 → 210 / 210 | 0.044 → 0.047 |
+| Additional controls, 16 KiB | 84 → 209 / 210 | 0.031 → 0.036 |
+
+The new answers take more time. One 16 KiB case still exceeded
+the table limit. Applying propagation first lost 53 earlier results
+at default work. Preserving small frontiers recovered all 53. On the
+same 234 default requests both releases answered 230 and charged the
+same work. A separate 3,663 previous responses were byte-identical.
+All additional counts matched, replayed and rejected alterations.
+
 ## Can forbidden triples reveal independent affine geometries?
 
 ```sh

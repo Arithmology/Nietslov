@@ -21,6 +21,8 @@ pub use consequence::{
 mod frontier;
 #[path = "goal_images.rs"]
 mod images;
+#[path = "goal_implications.rs"]
+mod implications;
 #[path = "goal_orbit_intervals.rs"]
 mod intervals;
 #[path = "goal_orders.rs"]
@@ -72,6 +74,7 @@ pub(in crate::goal) struct Graph {
     measure: Option<frontier::Measure>,
     search: Option<sublevel::Search>,
     images: Option<images::Images>,
+    choices: Option<implications::Choices>,
 }
 
 impl Graph {
@@ -412,8 +415,12 @@ pub(in crate::goal) fn read(s: &str) -> Result<Problem> {
             }
         }
     };
-    if matches!(task, Goal::Count | Goal::Measure) && (s.len() > 16384 || g.rows.len() > 512) {
-        return Err(LIMIT.into());
+    if s.len() > 16384 || g.rows.len() > 512 {
+        match task {
+            Goal::Measure => return Err(LIMIT.into()),
+            Goal::Count => g.choices = Some(implications::Choices::compile(&g).ok_or(LIMIT)?),
+            _ => {}
+        }
     }
     if g.measure.is_none() {
         g.compress();
@@ -574,6 +581,9 @@ impl Graph {
 
     fn finite(&self, p: &Problem, left: &mut usize, usage: &mut ResourceUsage) -> Result<Answer> {
         if p.task == Goal::Count {
+            if let Some(plan) = &self.choices {
+                return plan.count(left, usage);
+            }
             if let Some(plan) = intervals::Plan::discover(self, *left) {
                 return plan.count(left, usage);
             }
@@ -582,6 +592,20 @@ impl Graph {
             return order.optimize(p.task, left, usage);
         }
         if let Some(result) = frontier::solve(self, p.task, left, usage) {
+            // Small frontiers can be far cheaper than enumerating
+            // choices. Reuse the remaining work only when the table
+            // did not fit. Its storage is already released.
+            if p.task == Goal::Count
+                && self.distinct.is_empty()
+                && result
+                    .as_ref()
+                    .is_err_and(|e| e == "table budget exhausted")
+            {
+                if let Some(plan) = implications::Choices::compile(self) {
+                    usage.required_table_bytes = None;
+                    return plan.count(left, usage);
+                }
+            }
             return result;
         }
         if self.measure.is_some() {
