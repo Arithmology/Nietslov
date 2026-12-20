@@ -408,6 +408,41 @@ valid problem beyond the current search limits. Check `status` and
   declarations return errors. Search can return `unknown`. Budget follows
   `construct`. There is no strategy, result or proof field in the input.
 
+### More mathematical objects
+
+The compiler uses each object's domain, shape and goal together.
+Inspect any declaration with `compile_manifest` before spending a search
+budget. For example, both occurrences of a symmetric matrix entry name
+the same coordinate.
+
+```yaml
+version: 1
+unknowns:
+  A: {type: matrix, rows: 2, columns: 2, domain: real, symmetric: true}
+constraints: ["trace(A)=5", "det(A)=6"]
+goal: {find: "trace(A^2)"}
+```
+
+| Declaration inside `unknowns` | Mathematical contract |
+|---|---|
+| `M: {type: matrix, rows: 2, columns: 3, domain: real}` | Entries `M(i,j)` start at 1. Set `symmetric: true` only for square matrices. |
+| `v: {type: vectors, count: 4, dimension: 3}` | Real vectors indexed from 1. Use `dot(v(i),v(j))` or `distance2(v(i),v(j))`. |
+| `p: {type: polynomial, field: real, max_degree: 3}` | `max_degree` is an upper bound. `degree` requires a nonzero leading coefficient. Use one of the two. |
+| `p: {type: polynomial, field: rational}` | With no degree bound, use a linear polynomial identity and a value observation. |
+| `T: {type: series, variable: z}` | Supply the series relation and its constant term. Ask for a coefficient. |
+| `a: {type: sequence, domain: integer, initial: [2,3], index: n, rule: "a(n+2)=a(n+1)+a(n)"}` | Supply the initialized prefix and recurrence. Use `find` with an indexed observation. |
+
+For a fixed table use `given: {W: {entries: [[1,2],[3,4]]}}` and refer
+to `W(i,j)`. For an image of rational scalars, declare the coordinates
+as `rational`. The available image method requires completeness over the
+reals and a rational witness for each value. It can therefore stop without
+a result even if the rational image is finite.
+
+The [declaration controls](../experiments/declarations/) contain complete
+examples for individual object types. Only the `manifest` member of a
+control is input. Reserved names include domain names, operators, native
+keywords and functions such as `sum`, `total`, `min` and `avg`.
+
 ### Ordered entries
 
 Use `strictly_increasing`, `strictly_decreasing`, `nondecreasing` or
@@ -504,7 +539,11 @@ color permutations is implied.
 
 Ordered and distinctness predicates accept the same binders as sums.
 For example `all_different(i in I, j in I where i<j: a(j)-a(i))`
-compares every selected difference. At least two arguments are required.
+compares every selected difference. For distinct bit coordinates a
+nonconstant tuple has a sum between 1 and one less than the tuple size.
+The compiler can use these bounds for `not all_equal` when every
+argument is a bit. Other domains keep the general comparison.
+At least two arguments are required.
 Repeated expressions retain their multiplicity.
 
 ### Replay and scope
@@ -1328,7 +1367,7 @@ to the original wording, including units, object identity and domain.
 | Input | Meaning |
 |---|---|
 | `real x,y`, `positive p`, `nonnegative u`, `integer k`, `natural n` | Unknown scalars. Naturals include zero. |
-| `inferred real x` | Real placeholder requiring a rational witness. |
+| `rational x` | Rational coordinate requiring a rational witness. The legacy syntax `inferred real x` remains an alias. |
 | `let a=EXPR` | A scoped name for a previously expressible quantity. |
 | `poly f 2`, `poly g <=3` | Unspecified polynomials of exact or bounded degree. `f(7)` evaluates and `f[2]` refers to the quadratic coefficient. |
 | `point A`, `point B=u,v` | Unknown or given point with coordinates `A.x`, `A.y`. |
@@ -1855,9 +1894,7 @@ nietslov verify --verifier lean - < composed/certificate4.json
 The first request proves that the sum is either −11 or 11. Both give
 11 after taking the absolute value. The second returns 2, 3 and 4.
 Use `Determine … given …` or `Image … given …` with polynomial equations.
-The phrase reader can also recover a conditional target when the direct
-reader cannot express the requested operation as a polynomial. The engine
-can project operands, condition later projections
+For nonpolynomial targets the solver can project operands, condition later projections
 on earlier values and reject combinations that violate a linking equation.
 
 A `Model` or `Theory` declaration can use the same scalar operations.

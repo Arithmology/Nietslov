@@ -327,3 +327,35 @@ fn strict_wire_documents_and_certificate_binding() {
         assert!(execute(&json!({"operation":"compile_manifest","manifest":malformed})).is_err());
     }
 }
+
+#[test]
+fn cardinality_needs_bit_coordinates() {
+    for (domain, n) in [
+        (json!([1, 0]), 6),
+        (json!([1, 0, 1]), 18),
+        (json!([-1, 1]), 6),
+        (json!([0, 1, 2]), 24),
+    ] {
+        let d = json!({"version":1,"unknowns":{"b":{"type":"function","from":"1..3","to":domain}},
+            "constraints":["not all_equal(b(1),b(2),b(2),b(3))"],"goal":{"count":"b"}});
+        assert_eq!(run(d)["answer"]["count"], n.to_string());
+    }
+}
+
+#[test]
+fn interaction_grouping_follows_bound_coordinates() {
+    let mut m = json!({"version":1,"given":{"I":"1..5"},
+        "unknowns":{"p":{"type":"function","from":"I","to":"real"}},
+        "definitions":{"gap":{"indices":{"u":"I","v":"I"},"value":"p(u)-p(v)"}},
+        "goal":{"minimum":"sum(i in I,j in I where i<j: gap(i,j)^2)"}});
+    let named = Manifest::from_value(&m).unwrap().compile().unwrap();
+    m.as_object_mut().unwrap().remove("definitions");
+    m["goal"]["minimum"] = json!("sum(i in I,j in I where i<j: (p(i)-p(j))^2)");
+    let direct = Manifest::from_value(&m).unwrap().compile().unwrap();
+    // The internal let identifiers may differ.
+    assert!(named.contains("; let ") && direct.contains("; let "));
+    assert_eq!(
+        named.matches("; let ").count(),
+        direct.matches("; let ").count()
+    );
+}

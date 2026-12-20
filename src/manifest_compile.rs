@@ -43,7 +43,8 @@ struct Compiler {
     frequencies: BTreeMap<(String, i64), String>,
     share_entries: bool,
     positive: IndexSet<String>,
-    interaction: Option<String>,
+    interactions: bool,
+    bits: IndexSet<String>,
     finite: bool,
     matrix_image: bool,
     matrix_equations: bool,
@@ -570,7 +571,7 @@ impl Compiler {
                 && matches!(x, Unknown::Object(Object::Function { .. }))
                 && matches!(domain.as_str(), "real" | "positive" | "nonnegative")
             {
-                self.interaction = Some(format!("{id}("));
+                self.interactions = true;
             }
             let bounded = !TYPES.contains(&domain.as_str());
             if finite.replace(bounded).is_some_and(|b| b != bounded) {
@@ -578,6 +579,15 @@ impl Compiler {
             }
             self.charge(domain.len() + vars.len())?;
             if bounded {
+                // Keep multiplicities in the domain. Only membership in {0,1}
+                // is required to use cardinality bounds on a predicate.
+                if domain == "0..1"
+                    || domain.starts_with('[')
+                        && serde_json::from_str::<Vec<i64>>(&domain)
+                            .is_ok_and(|xs| xs.iter().all(|&x| x == 0 || x == 1))
+                {
+                    self.bits.extend(names.iter().cloned());
+                }
                 rows.push(match sampling {
                     None => format!("{vars} in {domain}"),
                     Some(Sampling::Draw) => format!("draw {vars} from {domain}"),
@@ -679,7 +689,7 @@ impl Compiler {
                         .map(|t| self.positive_ratio(t))
                         .collect::<Option<Vec<_>>>()
                     else {
-                        return self.indexed_sum(body, terms);
+                        return self.indexed_sum(terms);
                     };
                     let mut names = vec![];
                     for (x, d) in pairs {
@@ -759,12 +769,17 @@ impl Compiler {
         }
         Ok(expression)
     }
-    fn indexed_sum(&mut self, body: &str, terms: Vec<String>) -> Result<String> {
-        let block = terms.len() > 6
-            && self
-                .interaction
-                .as_ref()
-                .is_some_and(|pattern| body.matches(pattern).nth(1).is_some());
+    fn indexed_sum(&mut self, terms: Vec<String>) -> Result<String> {
+        // Count coordinates after resolving bindings. Naming an interaction
+        // must not change the grouping of a large sum.
+        let block = self.interactions
+            && terms.len() > 6
+            && terms.iter().any(|t| {
+                bindings::identifiers(t)
+                    .filter(|id| self.used.contains(*id))
+                    .nth(1)
+                    .is_some()
+            });
         let terms = terms
             .into_iter()
             .map(|t| format!("({t})"))
@@ -835,7 +850,7 @@ impl Compiler {
         if matches!(id, "sum" | "product") {
             if let Some(terms) = self.aggregate(body, depth)? {
                 if id == "sum" {
-                    return self.indexed_sum(body, terms);
+                    return self.indexed_sum(terms);
                 }
                 return Ok(format!(
                     "({})",
@@ -1147,6 +1162,12 @@ impl Compiler {
                     let a = &args[0];
                     if args.len() <= 2 {
                         tests.push(format!("{a}!={}", args.last().unwrap()))
+                    } else if args.iter().all(|t| self.bits.contains(t)) {
+                        // Only the two constant assignments have sum 0 or n.
+                        let sum = args.join("+");
+                        self.charge(2 * sum.len() + 16)?;
+                        tests.push(format!("{sum}>=1"));
+                        tests.push(format!("{sum}<={}", args.len() - 1));
                     } else {
                         let mut terms = vec![];
                         for x in &args[1..] {

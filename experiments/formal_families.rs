@@ -73,5 +73,26 @@ pub fn study() -> Result<Value> {
             "constraints":[format!("totalPairs>={}",n-1)],"goal":{"count":"all"}}))?;
         cases.push(json!({"independent":expected,"compact":count(&d,expected)?}));
     }
+    for n in [4, 6, 8] {
+        // For centered x, the fourth difference sum equals
+        // n sum(x^4) + 3 sum(x^2)^2 >= 4 sum(x^2)^2.
+        // Equal numbers of -1/2 and 1/2 attain both prescribed sums.
+        let expected = (n * n / 4).to_string();
+        let d = Manifest::from_value(&json!({"version":1,"given":{"I":format!("1..{n}")},
+            "unknowns":{"p":{"type":"function","from":"I","to":"real"}},
+            "definitions":{"gap":{"indices":{"u":"I","v":"I"},"where":"u<v","value":"p(u)-p(v)"}},
+            "constraints":[format!("sum(i in I,j in I where i<j: gap(i,j)^2)={expected}")],
+            "goal":{"minimum":"sum(i in I,j in I where i<j: gap(i,j)^4)"}}))?;
+        let r = d.discover(DEFAULT_BUDGET)?;
+        let c = r.certificate().ok_or("missing minimum")?;
+        if !matches!(&c.proof.answer, Answer::Extremum {value, ..} if *value == expected)
+            || !c.verify_against(&d, None)?
+            || d.discover(0)?.certificate().is_some()
+        {
+            return Err("unconfirmed minimum".into());
+        }
+        cases
+            .push(json!({"independent":expected,"compact":{"certificate":c,"work":r.result.work}}));
+    }
     Ok(json!({"verified":cases.len(),"cases":cases}))
 }

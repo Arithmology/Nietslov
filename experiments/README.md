@@ -20,9 +20,19 @@ problems must agree. Independent enumeration of all edge masks gives
 6, 18 and 12 admissible colorings. A second family defines the pairwise
 differences of binary variables and their total squared difference.
 For each size 2 through 6 a separate enumeration uses the number of
-ones times the number of zeros. The definitions add no choices. Each
-count must replay against its declaration. A zero budget must yield no
-certificate.
+ones times the number of zeros. The definitions add no choices.
+
+For real families of size 4, 6 and 8 the experiment names pairwise
+differences and fixes the sum of their squares at n²/4. Center the
+coordinates and let S be their sum of squares. The pairwise square sum
+equals nS. The fourth-power sum equals n times the sum of fourth powers
+of the coordinates plus 3S², hence is at least 4S². Assigning half the
+entries to −1/2 and half to 1/2 attains the bound. The expected minima
+are 4, 9 and 16. Grouping by references in the original spelling missed
+the last two bounds. Grouping by the expanded coordinates recovers both.
+
+Each result must replay against its declaration. A zero budget must
+yield no certificate.
 
 [Problem manifests](problem_manifests.rs) compares 12 declarations of
 binary functions with explicit coordinates and an independent count.
