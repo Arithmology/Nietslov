@@ -273,6 +273,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::sum_streams),
     },
     Experiment {
+        name: "integer-relations",
+        title: "Which integer relations determine a count or extremum?",
+        requires: &[],
+        native: Some(experiments::integer_relations),
+    },
+    Experiment {
         name: "indexed-statistics",
         title: "Which observations follow from the whole sequence?",
         requires: &[],

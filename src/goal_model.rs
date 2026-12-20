@@ -250,6 +250,35 @@ fn axis(terms: &Terms) -> Option<(usize, &Int, Option<&Int>)> {
     Some((j, scale, offset))
 }
 
+// In a*x + b = c*y^2 with positive a,c and both coordinates
+// integral, x >= L implies y^2 >= ceil((a*L+b)/c). The next square
+// gives another valid lower bound for x. Ignore all other monomials.
+fn square_lower_bound(row: &Terms, j: usize, axes: &[(bool, bool)], limit: &Int) -> Option<Int> {
+    let (mut scale, mut constant, mut square) = (None, Int::zero(), None);
+    for (m, c) in row {
+        match m.iter().sum::<usize>() {
+            0 => constant = c.clone(),
+            1 if m[j] == 1 => scale = Some(c),
+            2 if square.is_none() && m[j] == 0 && axes[m.iter().position(|&e| e == 2)?].0 => {
+                square = Some(c)
+            }
+            _ => return None,
+        }
+    }
+    let (a, c) = (scale?, square?);
+    if a.is_zero() || c.is_zero() || a.signum() == c.signum() {
+        return None;
+    }
+    let b = constant * a.signum();
+    let (a, c) = (a.abs(), c.abs());
+    let bound = Q::new(&a * limit + &b, c.clone()).ceil().to_integer();
+    if !bound.is_positive() {
+        return None;
+    }
+    let root = (&bound - Int::from(1)).sqrt() + Int::from(1);
+    Some(Q::new(c * root.pow(2) - b, a).ceil().to_integer())
+}
+
 impl Problem {
     // Collect the two independent facts about each coordinate. Extrema need
     // integrality alone. A finite index also needs nonnegativity.
@@ -322,14 +351,30 @@ impl Problem {
                 Int::from(strict) - b.cloned().unwrap_or_default(),
                 a.clone(),
             );
-            if !strict && endpoint.is_integer() {
+            let mut rounded = if a.is_positive() {
+                endpoint.ceil()
+            } else {
+                endpoint.floor()
+            };
+            if a.is_positive() && self.task == Goal::Minimum && (strict || !rounded.is_zero()) {
+                let lo = rounded.to_integer();
+                if let Some(tighter) = self
+                    .rows
+                    .iter()
+                    .filter_map(|(row, _)| square_lower_bound(row, j, &axes, &lo))
+                    .max()
+                {
+                    rounded = rounded.max(Q::from_integer(tighter));
+                }
+            }
+            if !strict && endpoint == rounded {
                 continue;
             }
             let x = Expr::Variable(j);
             g.expr = if a.is_positive() {
-                binary('-', x, Expr::Number(endpoint.ceil()))
+                binary('-', x, Expr::Number(rounded))
             } else {
-                binary('-', Expr::Number(endpoint.floor()), x)
+                binary('-', Expr::Number(rounded), x)
             };
             g.test = Test::Nonnegative;
             (g.terms, g.den) = g.expr.compile(self.vars.len())?;
@@ -984,5 +1029,46 @@ pub(super) fn interpreted(body: String, deferred: &mut Option<String>) -> Result
             *deferred = Some(text);
             Err(e)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn integer_square_bounds_retain_every_signed_solution() {
+        let axes = [(true, false), (true, false)];
+        for a in [-3, -1, 1, 2] {
+            for c in [1, 2, 4] {
+                for b in -3..=4 {
+                    let scale = if a < 0 { -c } else { c };
+                    let row = vec![
+                        (vec![1, 0], Int::from(a)),
+                        (vec![0, 0], Int::from(b)),
+                        (vec![0, 2], Int::from(-scale)),
+                    ];
+                    for first in -4..=8 {
+                        let lower = square_lower_bound(&row, 0, &axes, &first.into());
+                        for y in -12..=12 {
+                            let numerator = scale * y * y - b;
+                            if numerator % a == 0 && numerator / a >= first {
+                                assert!(lower
+                                    .as_ref()
+                                    .is_none_or(|v| *v <= Int::from(numerator / a)));
+                            }
+                        }
+                    }
+                    assert!(square_lower_bound(
+                        &row,
+                        0,
+                        &[(true, false), (false, false)],
+                        &2.into()
+                    )
+                    .is_none());
+                }
+            }
+        }
+        let mixed = vec![(vec![1, 0, 0], 1.into()), (vec![0, 1, 1], (-1).into())];
+        assert!(square_lower_bound(&mixed, 0, &[(true, false); 3], &2.into()).is_none());
     }
 }

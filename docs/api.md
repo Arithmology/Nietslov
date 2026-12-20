@@ -702,6 +702,34 @@ any stated pair count before translation. Unsupported qualifications
 leave the statement intact. The geometric bounds have native replay.
 Lean export for these Gram certificates is unavailable.
 
+### Integer relations
+
+A square condition can be stated without naming a root.
+
+```yaml
+version: 1
+unknowns: {n: natural}
+constraints: ["n>4", "is_square(n+1)"]
+goal: {minimum: n}
+```
+
+The answer is 8. Use one `is_square` condition per formula in an
+unbounded model extremum. The compiler introduces a nonnegative integer
+root. For an integer minimum, a bound on an affine expression equal
+to a positive multiple of an integer square can be rounded to the next
+admissible square. A bound still needs an attaining witness.
+
+The compiler can also count simultaneous polynomial equations on a
+shared integer interval starting at zero. This applies to single-letter
+scalar variables that all occur in the equations. Every listed coordinate
+remains distinct. Integer matrix filters can compare a trace, a squared
+Frobenius norm and a two-by-two determinant using finite scalar operations.
+
+```sh
+nietslov describe manifest | jq '.integer_example' | nietslov agent
+nietslov run integer-relations --output integers
+```
+
 ### Formal power series
 
 Use the equation, the initial data at zero and the requested observation.

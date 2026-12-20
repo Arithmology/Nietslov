@@ -277,11 +277,68 @@ fn indexed(head: &str, query: &str) -> Option<Declaration> {
     Some(definition)
 }
 
+fn bounded(s: &str) -> Option<Declaration> {
+    let (n, m, body) = dimension(prefix(s, &["Consider the "])?)?;
+    let (cells, rest) = body
+        .strip_prefix("integer matrices ")?
+        .split_once(" with entries from ")?;
+    let (bounds, rest) = rest.split_once(" inclusive. Among those with ")?;
+    let (lo, hi) = bounds.split_once(" through ")?;
+    let (lo, hi) = (lo.parse::<i32>().ok()?, hi.parse::<i32>().ok()?);
+    if lo > hi || n != m {
+        return None;
+    }
+    let mut d = scalars(&[], "real", false);
+    array(&mut d, &format!("A={cells}"))?;
+    let Given::Matrix { entries } = &d.given["A"] else {
+        return None;
+    };
+    if entries.len() != n || entries.iter().any(|row| row.len() != m) || d.unknowns.len() != n * m {
+        return None;
+    }
+    for x in d.unknowns.values_mut() {
+        *x = Unknown::Scalar(Domain::Named(format!("{lo}..{hi}")))
+    }
+    let (facts, ask) = rest.split_once(", how many have ")?;
+    let test = |s: &str| -> Option<String> {
+        match s {
+            "positive determinant" => return Some("det(A)>0".into()),
+            "coprime trace and absolute determinant" => {
+                return Some("gcd(trace(A),abs(det(A)))=1".into())
+            }
+            _ => {}
+        }
+        let (op, rest) = if let Some(r) = s.strip_prefix("trace ") {
+            ("trace", r)
+        } else if let Some(r) = s.strip_prefix("determinant ") {
+            ("det", r)
+        } else {
+            let (k, r) = s
+                .strip_prefix("sum of squares of all ")?
+                .split_once(" entries ")?;
+            if number(k)? != n * m {
+                return None;
+            }
+            ("frobenius2", r)
+        };
+        let (op2, value) = if let Some(v) = rest.strip_prefix("at least ") {
+            (">=", v)
+        } else {
+            ("<=", rest.strip_prefix("at most ")?)
+        };
+        Some(format!("{op}(A){op2}{}", value.parse::<i32>().ok()?))
+    };
+    for fact in facts.replace(", and ", ", ").split(", ").chain([ask]) {
+        d.constraints.push(Constraint::Formula(test(fact)?));
+    }
+    Some(d)
+}
+
 pub(super) fn infer(s: &str) -> Option<Declaration> {
     if !s.contains("matri") {
         return None;
     }
-    if let Some(d) = extremal(s) {
+    if let Some(d) = bounded(s).or_else(|| extremal(s)) {
         return Some(d);
     }
     let (head, q) = split(s, &[". ", ", what is ", ", find ", ", determine "])?;
