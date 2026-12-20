@@ -239,6 +239,8 @@ mod conditional_choices;
 mod conditioned_spaces;
 #[path = "constructions.rs"]
 mod constructions;
+#[path = "convex_faces.rs"]
+mod convex_faces;
 #[path = "cubic_moments.rs"]
 mod cubic_moments;
 #[path = "cyclic_words.rs"]
@@ -414,6 +416,7 @@ pub use conditional_access::study as conditional_access;
 pub use conditional_choices::study as conditional_choices;
 pub use conditioned_spaces::study as conditioned_spaces;
 pub use constructions::study as constructions;
+pub use convex_faces::study as convex_faces;
 pub use cubic_moments::study as cubic_moments;
 pub use cyclic_words::study as cyclic_words;
 pub use definition_closure::study as definition_closure;

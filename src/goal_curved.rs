@@ -9,6 +9,7 @@ enum Identity {
     Tangent {
         squares: Vec<(Q, Vec<Q>)>,
         residuals: Vec<(usize, Q)>,
+        guards: Vec<(usize, Q)>,
         factor: Q,
     },
     Discriminant {
@@ -33,13 +34,14 @@ fn coefficient(terms: &Terms, powers: &[usize]) -> Q {
 
 // Complete squares on an affine section. The quadratic is either the
 // objective itself or an ellipsoid constraining a linear objective.
-fn tangent(p: &Problem, target: &Terms) -> Option<Bound> {
+fn tangent(p: &Problem, target: &Terms, active: &[usize]) -> Option<Bound> {
     let n = p.vars.len();
     let q = p.rows.iter().position(|(r, _)| !affine(r));
     if affine(target) != q.is_some() {
         return None;
     }
-    let size = n + p.rows.iter().filter(|(r, _)| !r.is_empty()).count() - usize::from(q.is_some());
+    let size = n + active.len() + p.rows.iter().filter(|(r, _)| !r.is_empty()).count()
+        - usize::from(q.is_some());
     let mut system = vec![vec![Q::zero(); size]; size];
     let mut offset = vec![Q::zero(); size];
     let mut grad = offset.clone();
@@ -79,10 +81,16 @@ fn tangent(p: &Problem, target: &Terms) -> Option<Bound> {
             offset[i] = -coeff / &two
         }
     }
-    for (i, (r, d)) in p.rows.iter().enumerate() {
-        if Some(i) == q || r.is_empty() {
-            continue;
-        }
+    let equalities = p
+        .rows
+        .iter()
+        .enumerate()
+        .filter(|(i, (r, _))| Some(*i) != q && !r.is_empty())
+        .map(|(i, (r, d))| (i, r, d));
+    let faces = active
+        .iter()
+        .map(|&i| (i, &p.guards[i].terms, &p.guards[i].den));
+    for (i, r, d) in equalities.chain(faces) {
         if !affine(r) {
             return None;
         }
@@ -133,6 +141,17 @@ fn tangent(p: &Problem, target: &Terms) -> Option<Bound> {
     }
 
     let squares = positive_squares(system, n).filter(|s| s.len() == n)?;
+    let mut guards = vec![];
+    for (j, m) in constraints
+        .drain(constraints.len() - active.len()..)
+        .zip(point.drain(size - active.len()..))
+    {
+        // The signed objective gap contains -2m times a nonnegative guard.
+        if m.is_positive() {
+            return None;
+        }
+        guards.push((j, -m * &two));
+    }
     for (j, m) in constraints.into_iter().zip(point.drain(n..)) {
         residuals.push((j, m * &two));
     }
@@ -141,6 +160,7 @@ fn tangent(p: &Problem, target: &Terms) -> Option<Bound> {
         identity: Identity::Tangent {
             squares,
             residuals,
+            guards,
             factor: scale,
         },
     })
@@ -275,6 +295,7 @@ fn polar(p: &Problem, target: &Terms) -> Option<Bound> {
         point,
         identity: Identity::Tangent {
             squares: positive_squares(matrix, n)?,
+            guards: vec![],
             residuals: vec![(*i, l / ki), (*j, h / kj), (k, m * &two / kk)],
             factor: Q::one() / two,
         },
@@ -331,6 +352,80 @@ fn product(p: &Problem, target: &Terms) -> Option<Bound> {
     })
 }
 
+// A definite Hessian needs n independent directions of the same sign.
+// The product rule adds a symmetrized outer product (at most one of
+// each sign), a power adds at most one rank-one term. Count syntax
+// before spending solver work on a provably singular section.
+fn directions(e: &super::super::Expr) -> Option<usize> {
+    use super::super::Expr::*;
+    Some(match e {
+        Number(_) | Variable(_) => 0,
+        Apply('+' | '-', a, b) => directions(a)? + directions(b)?,
+        Apply('*', a, b) => {
+            directions(a)?
+                + directions(b)?
+                + usize::from(a.depends_on_variables() && b.depends_on_variables())
+        }
+        Apply('/', a, b) if !b.depends_on_variables() => directions(a)?,
+        Power(a, k) => directions(a)? + usize::from(*k > 1),
+        _ => return None,
+    })
+}
+
+// A violated closed half-space suggests a tighter affine section.
+// Replay solves just the submitted section. Wrong multiplier signs,
+// singular sections and inadmissible points never certify a bound.
+pub(super) fn faces(
+    p: &Problem,
+    left: &mut usize,
+    replay: Option<&[(usize, String)]>,
+) -> Result<Bound> {
+    let (expr, target, _) = p.target.as_ref().ok_or(MISSING)?;
+    let n = p.vars.len();
+    if !p.real_coordinates
+        || !p.affine()
+        || p.guards.is_empty()
+        || directions(expr).is_some_and(|k| k < n)
+        || !p
+            .guards
+            .iter()
+            .all(|g| matches!(g.test, super::Test::Nonnegative) && affine(&g.terms))
+    {
+        return Err(MISSING.into());
+    }
+    let mut active = vec![];
+    if let Some(weights) = replay {
+        if weights.len() > n || weights.iter().any(|(i, _)| *i >= p.guards.len()) {
+            return Err(MISSING.into());
+        }
+        active.extend(weights.iter().map(|(i, _)| *i));
+    }
+    let scan: usize = p.guards.iter().map(|g| g.terms.len() + 1).sum();
+    let setup = 1 + target.len() + p.rows.iter().map(|(r, _)| r.len()).sum::<usize>();
+    // Leave the previous routes available if even one face would not fit.
+    if replay.is_none() && *left < setup + (n + p.rows.len()).pow(3) + scan {
+        return Err(MISSING.into());
+    }
+    charge(left, setup)?;
+    loop {
+        charge(left, (n + p.rows.len() + active.len()).pow(3) + scan)?;
+        let b = tangent(p, target, &active).ok_or(MISSING)?;
+        if replay.is_some() {
+            return Ok(b);
+        }
+        let worst = p
+            .guards
+            .iter()
+            .enumerate()
+            .map(|(i, g)| (Problem::evaluate_terms(&g.terms, &b.point) / &g.den, i))
+            .min();
+        match worst {
+            Some((v, i)) if v.is_negative() && active.len() < n => active.push(i),
+            _ => return Ok(b),
+        }
+    }
+}
+
 pub(super) fn derive(p: &Problem, left: &mut usize) -> Result<Bound> {
     let target = &p.target.as_ref().ok_or(MISSING)?.1;
     charge(
@@ -343,7 +438,7 @@ pub(super) fn derive(p: &Problem, left: &mut usize) -> Result<Bound> {
             (p.vars.len() + p.rows.len() - usize::from(affine(target))).pow(2),
         )?;
     }
-    tangent(p, target)
+    tangent(p, target, &[])
         .or_else(|| polar(p, target))
         .or_else(|| product(p, target))
         .ok_or_else(|| MISSING.into())
@@ -391,7 +486,12 @@ impl Bound {
                 .cloned()
                 .zip(self.point.iter().map(ToString::to_string))
                 .collect(),
-            weights: vec![],
+            weights: match &self.identity {
+                Identity::Tangent { guards, .. } => {
+                    guards.iter().map(|(i, w)| (*i, w.to_string())).collect()
+                }
+                _ => vec![],
+            },
             identity: Some(identity),
         })
     }
@@ -401,6 +501,7 @@ impl Bound {
             Identity::Tangent {
                 squares,
                 residuals,
+                guards,
                 factor,
             } => {
                 let facts = (0..p.original.len())
@@ -433,6 +534,15 @@ impl Bound {
                     let term = "Lean.Grind.OrderedRing.mul_nonneg (by grind) Lean.Grind.OrderedRing.sq_nonneg";
                     nonnegative = format!("(plus _ _ {nonnegative} ({term}))");
                 }
+                for (j, m) in guards {
+                    use_coefficient(m);
+                    let expr = p.guards[*j].expr.lean();
+                    rhs += &format!(" + ({m}:K)*({expr})");
+                    let term = format!(
+                        "Lean.Grind.OrderedRing.mul_nonneg (by grind) (show (0:K) ≤ {expr} by grind)"
+                    );
+                    nonnegative = format!("(plus _ _ {nonnegative} ({term}))");
+                }
                 for (j, m) in residuals {
                     use_coefficient(m);
                     rhs += &format!(" - ({m}:K)*{}", p.original[*j].lean());
@@ -443,7 +553,9 @@ impl Bound {
                     "  have idn : {diff} = ({factor}:K)*({rhs}) := by\n    clear guard{facts}\n"
                 );
                 proof += &shared_inverse(&divisors);
-                proof += "    grind (ringSteps := 500000)\n  rw [idn]\n  clear idn guard\n";
+                let clear = if guards.is_empty() { " guard" } else { "" };
+                proof +=
+                    &format!("    grind (ringSteps := 500000)\n  rw [idn]\n  clear idn{clear}\n");
                 if !residuals.is_empty() {
                     // Cancel entire multiplier terms from the outside in.
                     // An equation can also occur inside a square.

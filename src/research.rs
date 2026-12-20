@@ -225,6 +225,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::partial_sums),
     },
     Experiment {
+        name: "convex-faces",
+        title: "Can a tangent on a face prove a global quadratic bound?",
+        requires: LEAN,
+        native: Some(experiments::convex_faces),
+    },
+    Experiment {
         name: "tangent-arithmetic",
         title: "Can Lean check dense rational tangent identities under the same proof limits?",
         requires: LEAN,

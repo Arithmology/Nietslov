@@ -1547,13 +1547,15 @@ identity and evaluates every premise and the objective at the witness.
 Lean proves the inequality over an ordered field and checks an exact
 rational assignment including any integer or disequality conditions.
 
-Nonlinear proofs have empty `weights` and an `identity` field.
+Nonlinear proofs specify an `identity`. Tangent bounds on active
+faces also carry nonnegative guard multipliers in `weights`.
 `tangent` supports an affine objective on a definite ellipsoid,
 including cross terms and affine sections. The engine solves for the
 contact point and factors the quadratic form into positive squares.
 The same factorization proves a minimum of a positive definite quadratic
 or a maximum of a negative definite quadratic subject to affine equalities.
-The stationary point must also satisfy the original guards.
+The stationary point must also satisfy the original guards. Closed
+affine inequalities can [select a boundary](#quadratic-bounds-on-affine-faces).
 `discriminant` bounds an affine function of the product of three
 coordinates when their sum and sum of pairwise products are fixed.
 It uses the squared product of pairwise differences. Both
@@ -3266,6 +3268,46 @@ its original order, checks its domain and runs a single exclusion search
 above its absolute determinant. Search and replay both respect work and
 table limits. The existing one-sided bound can survive an interrupted
 search when enough work remains. Lean export is unavailable for this path.
+
+### Quadratic bounds on affine faces
+
+```sh
+nietslov describe construct | jq '.convex_faces_example' | nietslov agent
+nietslov run convex-faces --output faces
+```
+
+For real variables with affine equations and closed affine inequalities
+gᵢ(x) ≥ 0, minimize a positive definite quadratic or maximize a negative
+definite one. The example minimizes u² + v² subject to u + 2v ≥ 8 and
+u ≤ 1. Its value is 53/4 at (1, 7/2).
+
+The search starts with the equality constraints. If the stationary
+point violates any inequality, it adds the most negative gᵢ as an
+equality and solves the restricted problem. A `tangent` certificate
+lists the selected inequalities in `weights` as pairs of zero-based
+guard indices and nonnegative rational multipliers. The indices
+include domain guards in declaration order. Replay solves only
+the submitted section, checks all original constraints at the
+witness and recomputes every multiplier.
+
+Let f be the objective for a minimum or its negative for a maximum.
+Write f(x) = xᵀHx + bᵀx + c. For the proposed witness z, stationarity
+gives 2Hz + b as a linear combination of the equality normals and
+the selected guard normals. At any feasible x the equality terms
+cancel. Each selected gᵢ vanishes at z, so
+
+    f(x) − f(z) = (x−z)ᵀH(x−z) + Σᵢ wᵢ gᵢ(x).
+
+Exact elimination proves H positive definite. Nonnegative wᵢ make
+this a global bound, and the witness attains it. Lean checks the
+polynomial identity, signs and attainment.
+
+The search follows one sequence of faces. Rescaling inequalities
+can change that sequence. It does not backtrack. A singular system,
+a wrong multiplier sign or insufficient work yields no proof by this
+route. The solver charges for each restricted system and guard scan.
+A structural check skips objectives with too few independent quadratic
+directions for definiteness.
 
 ### Verifying rational tangent bounds in Lean
 

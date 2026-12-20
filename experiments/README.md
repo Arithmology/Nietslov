@@ -578,6 +578,20 @@ cannot be realized. A separate exact elimination checked the determinants
 of all 16 witnesses. All 1,870 historical replies were unchanged. See
 [the method and limits](../docs/api.md#certifying-determinant-extrema).
 
+## Can a tangent on a face prove a global quadratic bound?
+
+```sh
+nietslov run convex-faces --output faces
+```
+
+With Lean 4.37.1 the [experiment](convex_faces.rs) checks minima and
+maxima on closed half-spaces, including cross terms, simultaneous
+contacts and an affine equality. The earlier solver proved one of
+six by simplex squares. That proof remains in use. The other five
+now have tangent certificates. Each witness must attain the reference
+value, replay within the discovery budget, pass Lean and fail with an
+extra negative multiplier. See [the proof and limits](../docs/api.md#quadratic-bounds-on-affine-faces).
+
 ## Can Lean check dense rational tangent bounds?
 
 Run `nietslov run tangent-arithmetic --output tangent-proofs` with
