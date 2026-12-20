@@ -309,6 +309,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::binary_selections),
     },
     Experiment {
+        name: "affine-caps",
+        title: "Can forbidden triples reveal independent affine geometries?",
+        requires: &[],
+        native: Some(experiments::affine_caps),
+    },
+    Experiment {
         name: "complete-projections",
         title: "Can a bound on the number of positive solutions certify a complete projection?",
         requires: &[],
