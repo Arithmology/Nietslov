@@ -57,6 +57,7 @@ pub(super) fn compare(questions: Vec<(String, Value)>) -> Result<Value> {
         let correct = |a: &Answer| match a {
             Answer::Determined { value, .. }
             | Answer::PolynomialIdentity { value, .. }
+            | Answer::Integral { value, .. }
             | Answer::Value { value }
             | Answer::Count { count: value }
             | Answer::NormalizedExtremum { value, .. }

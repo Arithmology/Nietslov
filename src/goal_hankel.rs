@@ -1,6 +1,6 @@
 //! Coefficient norms of vector polynomials. Recover the convolution
 //! before constructing an attaining example and its supporting form.
-use super::{integer, spend, Answer, Domain, Goal, Graph, Identity, Int, Problem, Result, Q};
+use super::{integer, spend, Answer, Domain, Goal, Graph, Identity, Int, Node, Problem, Result, Q};
 use crate::goal::input::model::bounds::curved::positive_squares;
 use crate::{
     goal::{projection::number, rational_root},
@@ -57,10 +57,28 @@ impl Graph {
             let (id, r) = self.nonnegative_level(i).unwrap();
             let mut pairs = vec![];
             for t in self.split(id, '+', left)? {
-                let Some(pair) = self.product_axes(t) else {
+                if let Some(pair) = self.product_axes(t) {
+                    pairs.push(pair);
+                    continue;
+                }
+                // A collected cross term 2xy represents both orders.
+                // Keep the same multiplicity and completeness checks below.
+                let factors = self.split(t, '*', left)?;
+                let [a, b, c] = factors.as_slice() else {
                     return Ok(None);
                 };
-                pairs.push(pair);
+                let mut axes = vec![];
+                for &f in [a, b, c] {
+                    match self.nodes[f] {
+                        Node::Num(2) => {}
+                        Node::Var(x) => axes.push(x),
+                        _ => return Ok(None),
+                    }
+                }
+                let [x, y] = axes.as_slice() else {
+                    return Ok(None);
+                };
+                pairs.extend([(*x, *y), (*y, *x)]);
             }
             if pairs.len() % width != 0 || pairs.len() > n * width {
                 return Ok(None);
