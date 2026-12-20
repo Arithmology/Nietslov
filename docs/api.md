@@ -2948,6 +2948,51 @@ above its absolute determinant. Search and replay both respect work and
 table limits. The existing one-sided bound can survive an interrupted
 search when enough work remains. Lean export is unavailable for this path.
 
+### Certifying quadratic extrema on linear subspaces
+
+```sh
+nietslov describe construct | jq '.quadratic_sections_example' | nietslov agent
+nietslov run quadratic-sections --output sections
+```
+
+The example maximizes `(3*b*c)^2` subject to `a+b=0` and
+`a^2+b^2+c^2=2`. Substitution gives `2*b^2+c^2=2`. The two nonnegative
+summands have product at most one, attained when both equal one.
+The optimum is 9/2.
+
+For explicitly real variables, `goal::discover` can project a homogeneous
+quadratic objective and a single quadratic normalization onto the kernel
+of homogeneous linear equations. It searches for rational endpoints of
+the resulting matrix pencil. In the free coordinates, write the objective
+as xᵀAx and the normalization as xᵀBx = 1. For a minimum λ, native replay
+checks A − λB is positive semidefinite by exact square completion. A
+maximum reverses the sign. A zero pivot requires the entire remaining
+row to vanish. A rational direction with positive B norm must attain
+equality. Replay reconstructs every coordinate from the submitted free
+coordinates and checks the full witness. It never needs the candidate
+search or an assumption that all eigenvalues are rational.
+
+For the maximum of a squared form with B positive definite, Cauchy's
+inequality gives (xᵀAx)² ≤ xᵀAB⁻¹Ax. In this case the upper bound checks
+λB − AB⁻¹A. With T = B⁻¹A, equality on a direction v gives T²v = λv.
+For λ positive, choose w = ±Tv so vᵀBw ≥ 0. Then v + w/√λ is nonzero
+and is an eigenvector of T with eigenvalue ±√λ. Normalizing this
+vector attains λ in the **original** squared objective.
+
+The `normalized_extremum` answer contains exact rational strings for
+`value`, `direction` and `squared_norm` (the quadratic normalization
+evaluated on the direction). Vectors use the original variable names.
+Without `companion`, divide the direction by √squared_norm. With
+`companion`, add `companion / sqrt(value)` to the direction first and
+normalize the resulting vector using the original quadratic equation.
+These certificates support native replay. Lean export is unavailable.
+
+Long sums in explicit real equality models can be read as balanced sums
+of smaller expressions within the existing polynomial expansion limits.
+For affine equalities and a definite quadratic objective, the existing
+tangent proof can apply directly, including its Lean export. Budget
+exhaustion or a missing rational endpoint leaves the question open.
+
 ### Proving bounds from touching quadratic constraints
 
 ```sh

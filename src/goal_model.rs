@@ -772,6 +772,10 @@ impl<'a> Model<'a> {
             return Err("unused relation".into());
         }
         let expr = request.map(|s| self.expr(s)).transpose()?;
+        self.finish_expr(expr)
+    }
+
+    fn finish_expr(mut self, expr: Option<Expr>) -> Result<Problem> {
         let n = self.names.len();
         if self.guards.len() > 256
             || self.constraints.len() > 8
@@ -835,6 +839,65 @@ impl<'a> Model<'a> {
             calculus: None,
         })
     }
+}
+
+// Dense forms may exceed the atom limit of one recursive read. Balance
+// top-level sums, retaining the usual depth, expansion and lowered size checks.
+pub(super) fn quadratic(body: &str) -> Result<Problem> {
+    fn sum(parts: &[&str], m: &mut Model<'_>) -> Result<Expr> {
+        if let [s] = parts {
+            return read_expr(s, &m.symbols, &mut m.checks, super::ReadMode::Eager);
+        }
+        let (a, b) = parts.split_at(parts.len() / 2);
+        Ok(binary('+', sum(a, m)?, sum(b, m)?))
+    }
+    let read = |s: &str, m: &mut Model<'_>| {
+        let terms = super::space::parts(s, '+')?;
+        if terms.len() > super::EXPR_SIZE {
+            return Err(LIMIT.into());
+        }
+        sum(&terms, m)
+    };
+    if !body.starts_with("real ") || body.contains(['@', '{', '}', '!', '<', '>', '|']) {
+        return Err(INVALID.into());
+    }
+    let (facts, request) = body.rsplit_once(';').ok_or(INVALID)?;
+    let (task, expr) = match request.trim().split_once(' ') {
+        Some(("minimum", x)) => (Goal::Minimum, x),
+        Some(("maximum", x)) => (Goal::Maximum, x),
+        _ => return Err(INVALID.into()),
+    };
+    let mut m = Model {
+        wide_projection: true,
+        ..Default::default()
+    };
+    for s in facts.split(';').map(str::trim) {
+        if s.starts_with("real ") {
+            m.statement(s)?;
+        } else {
+            if m.constraints.len() >= 8 {
+                return Err(LIMIT.into());
+            }
+            let (a, b) = s.split_once('=').ok_or(INVALID)?;
+            let row = binary('-', read(a, &mut m)?, read(b, &mut m)?);
+            m.constraints.push(row);
+        }
+    }
+    let target = read(expr, &mut m)?;
+    let mut p = m.finish_expr(Some(target))?;
+    let (_, terms, _) = p.target.as_ref().ok_or(INVALID)?;
+    if !p.real_coordinates
+        || !p.checks.is_empty()
+        || !terms.iter().any(|(m, _)| m.iter().sum::<usize>() == 2)
+        || terms
+            .iter()
+            .chain(p.rows.iter().flat_map(|(r, _)| r))
+            .any(|(m, _)| m.iter().sum::<usize>() > 2)
+    {
+        return Err(INVALID.into());
+    }
+    p.task = task;
+    Ok(p)
 }
 
 // A synthesized model may use real variables as placeholders. Only an

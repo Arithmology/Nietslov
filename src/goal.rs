@@ -150,6 +150,15 @@ pub enum Answer {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         identity: Option<BoundIdentity>,
     },
+    /// Normalize direction in the given form. If a companion is present,
+    /// first add companion / sqrt(value) to direction.
+    NormalizedExtremum {
+        value: String,
+        direction: BTreeMap<String, String>,
+        squared_norm: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        companion: Option<BTreeMap<String, String>>,
+    },
     /// Normalized inner products in norm-equation order, up to rotation.
     GramExtremum {
         value: String,
@@ -1509,9 +1518,9 @@ impl Certificate {
             Answer::SquarePreimages {
                 center, squares, ..
             } => return roots::square_proof(&p, center, squares),
-            Answer::Extremum { .. } | Answer::GramExtremum { .. } => {
-                return Err("unexpected extremum".into())
-            }
+            Answer::Extremum { .. }
+            | Answer::GramExtremum { .. }
+            | Answer::NormalizedExtremum { .. } => return Err("unexpected extremum".into()),
             Answer::Derivative { .. } | Answer::Antiderivative { .. } | Answer::Integral { .. } => {
                 return calculus::proof(&p, &self.answer)
             }

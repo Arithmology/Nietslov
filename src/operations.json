@@ -103,6 +103,7 @@
     "periodic_example": {"operation":"construct","problem":"Space k in 17..100016; where mod(k^2+2*k+1,12)=4 | mod(k,9)>7; count"},
     "balanced_draws_example": {"operation":"construct","problem":"Space draw a,b,c,d,e,f,g,h,j from 1..9; let t=a+b+c; where d+e+f=t & g+h+j=t & a+d+g=t & b+e+h=t & c+f+j=t & a+e+j=t & c+e+g=t; count"},
     "partial_sums_example": {"operation":"construct","problem":"Space a,b,c,d,e,f,g,h,j,k,l,m in 0..1; where a+b+c+d+e+f+g+h+j+k+l+m=5; count"},
+    "quadratic_sections_example": {"operation":"construct","problem":"Model real a,b,c; a+b=0; a^2+b^2+c^2=2; maximum (3*b*c)^2"},
     "quadratic_contacts_example": {"operation":"construct","problem":"Model real x,y; nonnegative t; (x-5)^2+y^2<=t^2; (x+3)^2+(y-4)^2<=t^2; (x+3)^2+(y+4)^2<=t^2; minimum t"},
     "simplex_bounds_example": {"operation":"construct","problem":"Model nonnegative x,y,z; x+y+z=1; maximum 4*x*y+x+3"},
     "reductions_example": {"operation":"construct","problem":"Model real x,y; x^2+4*y^2=25; x*y=6; x>0; find x^3+8*y^3"},
