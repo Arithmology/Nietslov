@@ -37,6 +37,34 @@ correct answers with native replay. Each case checks that a new clause
 prevents reuse of the original certificate and that a smaller work allowance
 leaves the search uncertified.
 
+## Can a matrix observation retain the order of its products?
+
+```sh
+nietslov run matrix-statements --output matrices
+```
+
+No external dependencies. Diagonal matrices give independent values
+for power traces, shifted determinants and products of two unknown
+matrices. Centered spectra, pairs of elementary matrices and rotations
+of two traceless blocks give the norm controls. Exhaustive signed
+cofactor expansion checks every binary matrix through order four.
+
+The installed predecessor solved 0/46 statements and 42/46 explicit
+models. Translating the statements alone recovered those 42. A small
+product had lost its factors, and three symmetric families missed the
+rational equality example. Trying the factored model and a rotated
+pair closed all four. An early small-model proof failed replay because
+the verifier re-expanded its factors. Replay now follows the spectral
+certificate into the factored reader. All 46 pass native verification
+and withhold certificates at zero budget. Larger powers and arbitrary
+matrix identities remain limited by expression size and search.
+
+On Apple silicon the median of seven fresh release JSONL sessions
+with ten passes over 46 statements rose from 8.2 ms for 460 unresolved
+requests at `52f5c85` to 284.5 ms including proof output. Translation
+without the new witness or retry took 305.3 ms. Direct models took
+294.3 ms before and 261.2 ms after. All previous answers matched.
+
 ## Can a Euclidean question supply its own coordinates?
 
 ```sh

@@ -1,5 +1,7 @@
 //! Lower only declarations. Verbatim statements never pass through here.
 use super::*;
+#[path = "manifest_matrix.rs"]
+mod matrix;
 #[path = "manifest_series.rs"]
 mod series;
 #[path = "manifest_vectors.rs"]
@@ -26,6 +28,10 @@ const FUNCTIONS: &[&str] = &[
 
 #[derive(Default)]
 struct Compiler {
+    definitions: Vec<String>,
+    share_entries: bool,
+    symmetric: IndexSet<String>,
+    matrices: Names<matrix::Grid>,
     auxiliary: Vec<(String, String)>,
     vectors: Names<(usize, usize)>,
     polynomials: Names<u8>,
@@ -251,7 +257,7 @@ impl Compiler {
         for (id, g) in &d.given {
             if !self.numbers.contains_key(id) {
                 let v = match g {
-                    Given::Map { .. } => continue,
+                    Given::Map { .. } | Given::Matrix { .. } => continue,
                     Given::Values(xs) => values(xs)?,
                     Given::Exact(s) => self.domain(s)?,
                     _ => unreachable!(),
@@ -301,6 +307,31 @@ impl Compiler {
         for (id, x) in &d.unknowns {
             let real;
             let (axes, dom, sampling) = match x {
+                Unknown::Object(Object::Matrix {
+                    rows,
+                    columns,
+                    domain,
+                    symmetric,
+                }) => {
+                    if *rows == 0
+                        || *columns == 0
+                        || rows.saturating_mul(*columns) > AXES
+                        || *symmetric && rows != columns
+                    {
+                        return Err("invalid matrix dimensions".into());
+                    }
+                    if *symmetric {
+                        self.symmetric.insert(id.clone());
+                    }
+                    (
+                        vec![
+                            (1..=*rows as i64).collect(),
+                            (1..=*columns as i64).collect(),
+                        ],
+                        domain,
+                        None,
+                    )
+                }
                 Unknown::Object(Object::Vectors { count, dimension }) => {
                     if *count == 0 || *dimension == 0 || count.saturating_mul(*dimension) > AXES {
                         return Err("invalid vector family size".into());
@@ -382,8 +413,20 @@ impl Compiler {
                 return Err(LIMIT.into());
             }
             let mut names = vec![];
-            let mut cells = BTreeMap::new();
+            let mut cells: BTreeMap<Vec<i64>, String> = BTreeMap::new();
             for point in coords {
+                if matches!(
+                    x,
+                    Unknown::Object(Object::Matrix {
+                        symmetric: true,
+                        ..
+                    })
+                ) && point[0] > point[1]
+                {
+                    let shared = cells[&vec![point[1], point[0]]].clone();
+                    cells.insert(point, shared);
+                    continue;
+                }
                 let key = if matches!(d.goal, Goal::Count(_))
                     && matches!(dom,Domain::Named(s) if TYPES.contains(&s.as_str()))
                 {
@@ -401,6 +444,18 @@ impl Compiler {
                 };
                 names.push(key.clone());
                 cells.insert(point, key);
+            }
+            if let Unknown::Object(Object::Matrix { rows, columns, .. }) = x {
+                self.matrices.insert(
+                    id.clone(),
+                    (1..=*rows as i64)
+                        .map(|i| {
+                            (1..=*columns as i64)
+                                .map(|j| cells[&vec![i, j]].clone())
+                                .collect()
+                        })
+                        .collect(),
+                );
             }
             self.cells.insert(id.clone(), cells);
             let vars = names.join(",");
@@ -429,12 +484,13 @@ impl Compiler {
                 rows.push(format!("{domain} {vars}"))
             }
         }
+        self.matrix_definitions(d)?;
         Ok((rows, finite.unwrap_or(false)))
     }
 }
 
 // Return the call body and the unconsumed suffix.
-fn call(s: &str) -> Result<(&str, &str)> {
+pub(super) fn call(s: &str) -> Result<(&str, &str)> {
     let rest = s.strip_prefix('(').ok_or("expected (")?;
     let mut level = 0;
     for (i, c) in rest.char_indices() {
@@ -449,6 +505,77 @@ fn call(s: &str) -> Result<(&str, &str)> {
 }
 
 impl Compiler {
+    pub(super) fn fresh_real(&mut self) -> Result<String> {
+        for i in self.names.len()..=AXES * 3 {
+            let name = format!("aux{i}");
+            if self.names.insert(name.clone()) {
+                return Ok(name);
+            }
+        }
+        Err(LIMIT.into())
+    }
+
+    // Only at the outside of a continuous extremum can a bound replace
+    // the inner min/max. Keep all restrictions on the original coordinates.
+    fn target(
+        &mut self,
+        s: &str,
+        rows: &mut Vec<String>,
+        facts: &mut Vec<String>,
+        maximum: bool,
+        finite: bool,
+    ) -> Result<String> {
+        let name = if maximum { "min" } else { "max" };
+        if let Some(tail) = s
+            .trim()
+            .strip_prefix(name)
+            .filter(|s| !finite && s.starts_with('('))
+        {
+            let (body, rest) = call(tail)?;
+            if rest.is_empty() {
+                if let Some(terms) = self.aggregate(body, 1)? {
+                    let u = self.fresh_real()?;
+                    let op = if maximum { "<=" } else { ">=" };
+                    // min(f_i) > 0 iff every f_i is positive.
+                    let positive: IndexSet<_> = terms.iter().map(|t| format!("{t}>0")).collect();
+                    let all = maximum
+                        && positive.is_subset(&facts.iter().cloned().collect::<IndexSet<_>>());
+                    if all {
+                        facts.retain(|f| !positive.contains(f));
+                    }
+                    if all {
+                        facts.push(format!("{u}>0"));
+                    }
+                    rows.push(format!("real {u}"));
+                    facts.extend(terms.iter().map(|t| format!("{u}{op}{t}")));
+                    return Ok(u);
+                }
+            }
+        }
+        let expression = self.expr(s, 0)?;
+        // Leave the outer sum accessible to the streaming model reader.
+        if !self.matrices.is_empty() && s.trim_start().starts_with("frobenius2(") {
+            let terms = goal::parts(&expression, '+')?;
+            let mut plain = Vec::new();
+            for term in terms {
+                match call(term) {
+                    Ok((body, "")) => plain.push(body),
+                    _ => plain.push(term),
+                }
+            }
+            return Ok(plain.join("+"));
+        }
+        if !self.vectors.is_empty()
+            && s.trim_start().starts_with("sum(")
+            && expression.starts_with('(')
+        {
+            let (body, rest) = call(&expression)?;
+            if rest.is_empty() {
+                return Ok(body.to_string());
+            }
+        }
+        Ok(expression)
+    }
     fn function(&mut self, id: &str, body: &str, depth: usize) -> Result<String> {
         if matches!(id, "sum" | "product") {
             if let Some(terms) = self.aggregate(body, depth)? {
@@ -461,6 +588,12 @@ impl Compiler {
                         .join(if id == "sum" { "+" } else { "*" })
                 ));
             }
+        }
+        if !self.matrices.is_empty()
+            && matches!(id, "trace" | "det" | "frobenius2")
+            && !self.names.contains(id)
+        {
+            return self.matrix_expression(id, body);
         }
         let args = goal::parts(body, ',')?;
         if !self.vectors.is_empty() && !self.names.contains(id) {
@@ -746,6 +879,9 @@ pub(super) fn declaration(d: &Declaration) -> Result<String> {
         return c.sequence(d, id, seq);
     }
     let (mut rows, mut finite) = c.declare(d)?;
+    c.share_entries = !finite
+        && !rows.is_empty()
+        && matches!(d.goal, Goal::Find(_) | Goal::Maximum(_) | Goal::Minimum(_));
     let mut tests = IndexSet::new();
     for constraint in &d.constraints {
         match constraint {
@@ -854,6 +990,7 @@ pub(super) fn declaration(d: &Declaration) -> Result<String> {
                     rows.push(format!("positive {labels}"));
                     facts.extend(c.auxiliary.into_iter().map(|(u, x)| format!("{x}*{u}^2=1")));
                 }
+                rows.extend(c.definitions);
                 rows.extend(facts);
                 "Model"
             };

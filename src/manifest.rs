@@ -49,7 +49,15 @@ pub struct Declaration {
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
 #[serde(untagged, deny_unknown_fields)]
+pub enum Entry {
+    Integer(i64),
+    Symbol(String),
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(untagged, deny_unknown_fields)]
 pub enum Given {
+    Matrix { entries: Vec<Vec<Entry>> },
     Map { parameter: String, formula: String },
     Integer(i64),
     Exact(String),
@@ -99,6 +107,13 @@ pub struct Sequence {
 #[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Object {
     Sequence(Sequence),
+    Matrix {
+        rows: usize,
+        columns: usize,
+        domain: Domain,
+        #[serde(default)]
+        symmetric: bool,
+    },
     Vectors {
         count: usize,
         dimension: usize,

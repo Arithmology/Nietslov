@@ -446,6 +446,47 @@ the original text to the general reader. Real models with single-letter
 variables, equations and explicit exclusions of zero can also use quotient
 proofs. All denominator checks remain in force.
 
+### Matrices and their observations
+
+```yaml
+version: 1
+unknowns:
+  A: {type: matrix, rows: 3, columns: 3, domain: real}
+constraints:
+  - trace(A)=2
+  - trace(A^2)=6
+  - det(A)=-2
+goal: {find: "trace(A^4)"}
+```
+
+This returns 18 with the matrix still unknown. Entries use one-based
+indices such as `A(2,1)`. A square matrix can have `symmetric: true`.
+Opposite entries then refer to one scalar, including in the count of
+assignments. For a known layout use `given: {M: {entries: [[u, 2], [2, w]]}}`
+with `u` and `w` declared separately in `unknowns`. Entries are integers
+or names of scalar unknowns.
+
+Use `trace`, `det` and the squared Frobenius norm `frobenius2` on
+matrix expressions. Write products explicitly and in order, for example
+`frobenius2(A*B-B*A)`. Sums, differences, left integer factors and
+powers from 1 through 32 must respect the dimensions and expansion
+budget. An undeclared `I` denotes the identity when the square matrix
+order is unambiguous. Repeated powers in a scalar product should be
+parenthesized. The native reader can keep a power trace intact, expand
+entries, or share compound entries inside a determinant.
+
+```sh
+nietslov describe manifest | jq '.matrix_example' | nietslov agent
+nietslov run matrix-statements --output matrices
+```
+
+For sufficiently explicit statements the reader extracts the shape,
+entry domain, symmetry and scalar observations before compiling.
+Unsupported domain qualifiers and unresolved dimensions leave the
+original question intact. A typed declaration beyond the solver's
+capacity can still return unknown. See [matrix observations](#matrix-observations)
+for the native operations. Spectral identity certificates use native replay.
+
 ### Vectors and indexed expressions
 
 A `vectors` family declares labeled real vectors, indexed from one.
@@ -4269,6 +4310,17 @@ slots of squared norms into square blocks and expands their alternating
 products AB−BA. It matches the target's bilinear squares, including signs,
 cancellations and multiplicities, against a submultiset of these entries.
 Extra squares in the dominating form are nonnegative.
+
+For a shared squared norm R, a rational equality example can exist even
+when a sparse pair requires irrational entries. In two blocks try the
+symmetric corners `[[t,t],[t,-t]]` and `[[t,-t],[-t,-t]]`, with all other
+entries zero and t² = R/8. The corners are perpendicular and traceless,
+their total squared norm is 8t² and the squared norm of their commutator
+is 32t⁴. Only an exact rational t is tried. The search substitutes each
+candidate into the original problem, checking repeated coordinates,
+all constraints and the actual objective. The bound proof stays the
+same. Small dense problems can retry the factored representation when
+a sum of squared bilinear forms was expanded away.
 
 For two blocks with individual squared norms r and s the bound is 2rs.
 For fixed A the linear operator B ↦ (AB−BA)ᵀ is skew-adjoint for the

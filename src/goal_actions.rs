@@ -24,6 +24,19 @@ pub(super) struct System {
     squares: Vec<Form>,
 }
 impl Graph {
+    pub(in crate::goal) fn action_candidate(&self) -> bool {
+        let Node::Binary('+', _, last) = self.nodes[self.target] else {
+            return false;
+        };
+        let Node::Power(base, 2) = self.nodes[last] else {
+            return false;
+        };
+        matches!(self.nodes[base], Node::Binary('+' | '-', _, _))
+            && !self.rows.is_empty()
+            && self.domains.iter().all(|d| *d == Domain::Real)
+            && (0..self.rows.len()).all(|i| self.level(i).is_some())
+    }
+
     pub(super) fn actions(&self, left: &mut usize) -> Result<Option<System>> {
         if self.rows.is_empty() || self.domains.iter().any(|d| *d != Domain::Real) {
             return Ok(None);
@@ -151,7 +164,38 @@ impl System {
 
     // Try supports suggested by a single term and by constructive interference
     // of two terms. No matrix coordinates or known optimizers are supplied.
-    pub(super) fn witness(&self, g: &Graph, value: &Q, left: &mut usize) -> Result<Option<Vec<Q>>> {
+    pub(super) fn witness(
+        &self,
+        g: &Graph,
+        value: &Q,
+        width: usize,
+        left: &mut usize,
+    ) -> Result<Option<Vec<Q>>> {
+        // A rotation of the two traceless symmetric directions has
+        // eight equal-magnitude entries. Its scale can be rational even
+        // when the sparse pair's scale is irrational. Check the original
+        // slots because the bound may dominate a proper subcollection.
+        if let [(ids, r)] = self.rows.as_slice() {
+            if let Some(scale) = rational_root(&(integer(*r) / integer(8))) {
+                let blocks = ids.chunks_exact(width * width);
+                let neg = -&scale;
+                for (i, a) in blocks.clone().enumerate() {
+                    for b in blocks.clone().skip(i + 1) {
+                        spend(left, g.domains.len())?;
+                        let mut x = vec![Q::zero(); g.domains.len()];
+                        for (block, off) in [(a, &scale), (b, &neg)] {
+                            x[block[0]] = scale.clone();
+                            x[block[1]] = off.clone();
+                            x[block[width]] = off.clone();
+                            x[block[width + 1]] = neg.clone();
+                        }
+                        if g.attained(&x, value, left)? {
+                            return Ok(Some(x));
+                        }
+                    }
+                }
+            }
+        }
         let mut tried = BTreeSet::new();
         for f in &self.squares {
             for (i, &((a, b), c)) in f.iter().enumerate() {

@@ -307,7 +307,7 @@ impl Graph {
             if let Some(system) = self.actions(left)? {
                 for width in system.widths() {
                     if let Some(value) = system.bound(width, left)? {
-                        if let Some(x) = system.witness(self, &value, left)? {
+                        if let Some(x) = system.witness(self, &value, width, left)? {
                             return Ok(Some(Self::answer(
                                 p,
                                 Identity::Spectral { width },
