@@ -3028,6 +3028,25 @@ above its absolute determinant. Search and replay both respect work and
 table limits. The existing one-sided bound can survive an interrupted
 search when enough work remains. Lean export is unavailable for this path.
 
+### Verifying rational tangent bounds in Lean
+
+```sh
+nietslov describe construct | jq '.tangent_arithmetic_example' | nietslov agent
+nietslov run tangent-arithmetic --output tangent-proofs
+```
+
+For a tangent bound, `Certificate::lean_source` first proves the
+polynomial identity without using the constraints. For rational
+multipliers it takes a common denominator D. Lean checks
+`1/d = (D/d) * (1/D)` for each divisor d, then normalizes the
+polynomial with one shared inverse. Each equality constraint cancels
+its own multiplier term. This preserves identical subexpressions
+inside the squares. The final inequality follows from the sign of
+each weight and nonnegativity of squares.
+
+The theorem still requires the bound for every admissible assignment
+and attainment at the submitted point. The proof limits are unchanged.
+
 ### Certifying quadratic extrema on linear subspaces
 
 ```sh

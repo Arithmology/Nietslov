@@ -225,6 +225,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::partial_sums),
     },
     Experiment {
+        name: "tangent-arithmetic",
+        title: "Can Lean check dense rational tangent identities under the same proof limits?",
+        requires: LEAN,
+        native: Some(experiments::tangent_arithmetic),
+    },
+    Experiment {
         name: "quadratic-sections",
         title: "Can a bound on a linear subspace certify the original quadratic extremum?",
         requires: &[],

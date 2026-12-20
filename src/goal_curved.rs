@@ -3,6 +3,7 @@
 use super::{affine, charge, Answer, Goal, Problem, Result, Terms, MISSING, Q};
 use crate::goal::BoundIdentity;
 use num_traits::{One, Signed, Zero};
+use std::collections::BTreeSet;
 
 enum Identity {
     Tangent {
@@ -345,6 +346,29 @@ pub(super) fn derive(p: &Problem, left: &mut usize) -> Result<Bound> {
         .ok_or_else(|| MISSING.into())
 }
 
+// A distinct inverse for each denominator can swamp ring normalization.
+// Let Lean check 1/d = (D/d)·(1/D) for each divisor independently.
+fn shared_inverse(ds: &BTreeSet<crate::Int>) -> String {
+    use num_integer::Integer;
+    if ds.len() < 2 {
+        return String::new();
+    }
+    let common = ds.iter().fold(crate::Int::one(), |a, b| a.lcm(b));
+    let mut steps = "    simp only [Lean.Grind.Field.div_eq_mul_inv]\n".to_string();
+    for d in ds {
+        if d != &common {
+            let multiple = &common / d;
+            steps += &format!(
+                "    have inv : ({d}:K)⁻¹ = ({multiple}:K)*({common}:K)⁻¹ := by grind
+    simp only [inv]
+    clear inv
+"
+            );
+        }
+    }
+    steps
+}
+
 impl Bound {
     pub(super) fn answer(&self, p: &Problem, left: &mut usize) -> Result<Answer> {
         let (_, ts, den) = p.target.as_ref().ok_or(MISSING)?;
@@ -376,28 +400,65 @@ impl Bound {
                 residuals,
                 factor,
             } => {
-                let mut proof = String::new();
+                let facts = (0..p.original.len())
+                    .map(|i| format!(" h{i}"))
+                    .collect::<String>();
+                let mut divisors = BTreeSet::new();
+                let mut use_coefficient = |q: &Q| {
+                    if !q.denom().is_one() {
+                        divisors.insert(q.denom().clone());
+                    }
+                };
+                use_coefficient(factor);
                 let mut rhs = "(0:K)".to_owned();
-                for (i, (d, axis)) in squares.iter().enumerate() {
+                let mut nonnegative = "(show (0:K) ≤ 0 by grind)".to_owned();
+                for (d, axis) in squares {
+                    use_coefficient(d);
                     let form = axis
                         .iter()
                         .zip(&self.point)
                         .enumerate()
                         .filter(|(_, (a, _))| !a.is_zero())
-                        .map(|(j, (a, x))| format!("({a}:K)*(v{j}-({x}:K))"))
+                        .map(|(j, (a, x))| {
+                            use_coefficient(a);
+                            use_coefficient(x);
+                            format!("({a}:K)*(v{j}-({x}:K))")
+                        })
                         .collect::<Vec<_>>()
                         .join("+");
-                    proof += &format!(
-                        "  have pos{i} : 0 ≤ ({form})^2 := Lean.Grind.OrderedRing.sq_nonneg\n"
-                    );
                     rhs += &format!(" + ({d}:K)*({form})^2");
+                    let term = "Lean.Grind.OrderedRing.mul_nonneg (by grind) Lean.Grind.OrderedRing.sq_nonneg";
+                    nonnegative = format!("(plus _ _ {nonnegative} ({term}))");
                 }
-                let mut rewrite = String::new();
                 for (j, m) in residuals {
+                    use_coefficient(m);
                     rhs += &format!(" - ({m}:K)*{}", p.original[*j].lean());
-                    rewrite += &format!("  rw [h{j}] at idn\n");
                 }
-                proof+=&format!("  have idn : {diff} = ({factor}:K)*({rhs}) := by grind (ringSteps := 500000)\n{rewrite}  grind");
+                // The polynomial identity is unconditional. Prove it before
+                // substituting any constraints or reasoning about signs.
+                let mut proof = format!(
+                    "  have idn : {diff} = ({factor}:K)*({rhs}) := by\n    clear guard{facts}\n"
+                );
+                proof += &shared_inverse(&divisors);
+                proof += "    grind (ringSteps := 500000)\n  rw [idn]\n  clear idn guard\n";
+                if !residuals.is_empty() {
+                    // Cancel entire multiplier terms from the outside in.
+                    // An equation can also occur inside a square.
+                    let cancel = residuals
+                        .iter()
+                        .rev()
+                        .map(|(j, _)| format!("sub _ _ _ h{j}"))
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    proof += "  have sub : ∀ a b c : K, c = 0 → a - b*c = a := by grind\n";
+                    proof += &format!("  rw [{cancel}]\n");
+                }
+                if !facts.is_empty() {
+                    proof += &format!("  clear{facts}\n");
+                }
+                proof += "  apply Lean.Grind.OrderedRing.mul_nonneg (by grind)\n";
+                proof += "  have plus : ∀ a b : K, 0 ≤ a → 0 ≤ b → 0 ≤ a + b := by grind\n";
+                proof += &format!("  exact {nonnegative}");
                 proof
             }
             Identity::Discriminant {
