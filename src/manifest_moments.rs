@@ -66,14 +66,6 @@ fn named(s: &str) -> Option<Declaration> {
     Some(d)
 }
 
-fn family(n: usize, kind: &str) -> Unknown {
-    Unknown::Object(Object::Function {
-        from: Axes::One(format!("1..{n}")),
-        to: Domain::Named(kind.into()),
-        sampling: None,
-    })
-}
-
 fn bounded(s: &str) -> Option<Declaration> {
     let (interval, s) = prefix(s, &["a probability measure on ["])?.split_once("] has at most ")?;
     let [a, b]: [Rational; 2] = values(interval)?.try_into().ok()?;

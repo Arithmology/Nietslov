@@ -317,6 +317,8 @@ mod implicit_quantities;
 mod incidence_rows;
 #[path = "indexed_statistics.rs"]
 mod indexed_statistics;
+#[path = "indexed_sums.rs"]
+mod indexed_sums;
 #[path = "induction.rs"]
 mod induction;
 #[path = "inferred_declarations.rs"]
@@ -515,6 +517,7 @@ pub use implications::implications;
 pub use implicit_quantities::study as implicit_quantities;
 pub use incidence_rows::study as incidence_rows;
 pub use indexed_statistics::study as indexed_statistics;
+pub use indexed_sums::study as indexed_sums;
 pub use induction::induction;
 pub use inferred_declarations::study as inferred_declarations;
 pub use integer_domains::study as integer_domains;

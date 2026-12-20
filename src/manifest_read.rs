@@ -30,6 +30,8 @@ mod neighbors;
 mod networks;
 #[path = "manifest_power_series.rs"]
 pub(super) mod series;
+#[path = "manifest_sums.rs"]
+mod sums;
 #[path = "manifest_transitions.rs"]
 mod transitions;
 
@@ -149,6 +151,14 @@ fn domain(s: &str) -> Option<(&str, &str, bool)> {
             nonzero.is_some(),
         ))
     }
+}
+
+fn family(n: usize, kind: &str) -> Unknown {
+    Unknown::Object(Object::Function {
+        from: Axes::One(format!("1..{n}")),
+        to: Domain::Named(kind.into()),
+        sampling: None,
+    })
 }
 
 pub(super) fn scalars(ids: &[&str], kind: &str, nonzero: bool) -> Declaration {
@@ -629,6 +639,7 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
         .or_else(|| matrices::infer(&s))
         .or_else(|| arrays::infer(&s))
         .or_else(|| measurements::infer(&s))
+        .or_else(|| sums::infer(&s))
         .or_else(|| moments::infer(&s))
         .or_else(|| neighbors::infer(&s))
         .or_else(|| transitions::infer(&s))

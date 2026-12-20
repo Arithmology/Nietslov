@@ -67,6 +67,7 @@ fn operation(s: &str) -> Option<(&'static str, &str)> {
         ("squared Frobenius norm", "frobenius2"),
         ("trace", "trace"),
         ("tr", "trace"),
+        ("permanent", "permanent"),
         ("determinant", "det"),
         ("det", "det"),
     ] {
@@ -338,6 +339,46 @@ fn bounded(s: &str) -> Option<Declaration> {
     Some(d)
 }
 
+fn stochastic(s: &str) -> Option<Declaration> {
+    let (n, m, s) = dimension(prefix(s, &["among nonnegative real "])?)?;
+    let (a, s) = s
+        .strip_prefix("matrices ")?
+        .split_once(" in which every row and column sums to ")?;
+    let id = label(a)?;
+    if n != m || n > 6 || matches!(id, "i" | "j" | "p") {
+        return None;
+    }
+    let (total, query) = s.split_once(", ")?;
+    let total = number(total)?;
+    let (goal, expr) = objective(query)?;
+    let mut d = scalars(&[], "real", false);
+    d.unknowns.insert(
+        id.into(),
+        Unknown::Object(Object::Matrix {
+            rows: n,
+            columns: n,
+            domain: Domain::Named("nonnegative".into()),
+            symmetric: false,
+        }),
+    );
+    for indices in ["i,j", "j,i"] {
+        d.constraints.push(Constraint::Each {
+            forall: Names::from([("i".into(), format!("1..{n}"))]),
+            filter: None,
+            require: format!("sum(j in 1..{n}:{id}({indices}))={total}"),
+        });
+    }
+    let expansion = format!(
+        "sum over permutations p of {{1,...,{n}}} of the product over i=1,...,{n} of {id}_(i,p(i))"
+    );
+    d.goal = goal(if expr == expansion {
+        format!("permanent({id})")
+    } else {
+        observe(&d, expr)?
+    });
+    Some(d)
+}
+
 pub(super) fn infer(s: &str) -> Option<Declaration> {
     if s.contains(" algebra ") {
         return actions::infer(s);
@@ -345,7 +386,8 @@ pub(super) fn infer(s: &str) -> Option<Declaration> {
     if !s.contains("matri") && !s.contains(" array ") {
         return None;
     }
-    if let Some(d) = bounded(s)
+    if let Some(d) = stochastic(s)
+        .or_else(|| bounded(s))
         .or_else(|| extremal(s))
         .or_else(|| relations::infer(s))
     {

@@ -152,7 +152,49 @@ pub(super) fn subscripts(text: &str) -> Option<Declaration> {
     }
     infer(&normalize(&ascii)?)
 }
+// Switch pairwise separation on only when both points are active.
+// Inactive unit vectors can always be supplied by repetition.
+fn sites(s: &str) -> Option<Declaration> {
+    let (n, s) = take_number(s)?;
+    let (space, s) = s
+        .strip_prefix("labeled sites on the unit sphere in ")?
+        .split_once(", where the sites may be chosen freely and inactive sites may coincide, ")?;
+    let dim = dimension(space)?;
+    let bound = prefix(
+        s,
+        &["how many can be active if every two active sites have distance at least "],
+    )?;
+    let square = number(bound)?.checked_pow(2)?;
+    if !(2..=64).contains(&n) || !(1..=16).contains(&dim) {
+        return None;
+    }
+    let mut d = scalars(&[], "real", false);
+    d.given
+        .insert("points".into(), Given::Exact(format!("1..{n}")));
+    d.unknowns.insert(
+        "P".into(),
+        Unknown::Object(Object::Vectors {
+            count: n,
+            dimension: dim,
+        }),
+    );
+    d.unknowns.insert("b".into(), family(n, "real"));
+    restriction(&mut d, false, "norm2(P(i))=1");
+    restriction(&mut d, false, "b(i)^2=b(i)");
+    let k = if square == 1 {
+        String::new()
+    } else {
+        format!("{square}*")
+    };
+    restriction(&mut d, true, &format!("distance2(P(i),P(j))>={k}b(i)*b(j)"));
+    d.goal = Goal::Maximum("sum(i in points:b(i))".into());
+    Some(d)
+}
+
 pub(super) fn infer(text: &str) -> Option<Declaration> {
+    if let Some(s) = prefix(text, &["from "]) {
+        return sites(s);
+    }
     let s = optional(text, &["for ", "choose ", "let "]);
     if s.contains(" be ") {
         return frame(s).or_else(|| correlations(s));
