@@ -1,5 +1,22 @@
 # Learning from observations
 
+## What do mixtures and absorbing states determine?
+
+```sh
+nietslov run state-values --output values
+```
+
+No external dependencies. Compare two-player games against matching
+uniform strategies and potential-outcome tables against attainable
+bounds from their marginal totals. Check fixation in populations of
+two through four using symmetry under exchange of types.
+
+The new statement reader answered all 18 controls, up from zero.
+All agreed and replayed. Zero work produced no proofs. Across seven
+release runs of 180 JSONL requests, median statement time rose from
+8.3 to 55.9 ms including proofs. Identical compiled requests took
+47.5 and 47.9 ms with identical replies.
+
 ## Which position constraints determine a path or cycle statistic?
 
 ```sh

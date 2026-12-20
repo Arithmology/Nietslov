@@ -345,6 +345,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::cyclic_positions),
     },
     Experiment {
+        name: "state-values",
+        title: "What do mixtures and absorbing states determine?",
+        requires: &[],
+        native: Some(experiments::state_values),
+    },
+    Experiment {
         name: "coefficient-statements",
         title: "Which coefficients follow from the equations at zero?",
         requires: &[],

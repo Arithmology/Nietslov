@@ -71,6 +71,7 @@ pub(super) fn normalize(s: &str) -> Option<String> {
         exponent = false;
         match c {
             'ʲ' => out.push_str("^j"),
+            '’' => out.push(char::from(39)),
             '′' => out.push(char::from(39)),
             '−' => out.push('-'),
             '×' | '·' => out.push('*'),
