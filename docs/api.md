@@ -3496,6 +3496,73 @@ An incomplete cover yields no certificate. Native replay regenerates
 the cover, the value and the whole Gram matrix from the original model.
 Lean export is unavailable for this graph.
 
+### Certifying bounds on the next moment
+
+```sh
+nietslov describe construct | jq '.moment_quadrature_example' | nietslov agent
+nietslov run moment-quadrature --output quadrature
+```
+
+A real model can describe a probability measure by real sites xᵢ
+in a common closed interval [a,b] and nonnegative masses wᵢ.
+Specify the total mass one and all raw moments μⱼ = Σ wᵢ xᵢʲ
+through degree d−1. Ask for the minimum or maximum of μ_d for
+d ≥ 2. Use integral endpoints with a < b. A nonzero integer scale
+on each moment sum allows rational data with integral equations.
+The reader checks all pairings, powers, intervals and declarations.
+The example maximizes the second moment at mean one on [−2,3]
+and returns 7.
+
+**Reading the answer.** A `quadrature` answer includes the exact
+`value`, two polynomials `nodes` (F) and `numerator` (N) with rational
+coefficients in ascending order, and `slots` giving pairs of site and
+mass names. Assign the distinct real roots t of F in increasing order
+to successive slots. Each has mass N(t)/F′(t). Set any remaining
+sites to a with zero mass. For the example F(t) = t² − t − 6 and
+N(t) = t, giving sites −2 and 3 with masses 2/5 and 3/5.
+
+**The bound.** Write L for expectation on the supplied moments.
+Choose a monic polynomial h from this table.
+
+| Degree | Minimum | Maximum |
+|---|---|---|
+| Even | 1 | (t−a)(t−b) |
+| Odd | t−a | t−b |
+
+Put r = (d − deg h)/2. Discovery solves the r equations
+L(tʲ h g) = 0 for 0 ≤ j < r for a monic polynomial g of degree r.
+Only moments below degree d enter the linear system. The proposed
+node polynomial is F = h g. The monic degree-d polynomial Fg = h g²
+is nonnegative for a minimum and nonpositive for a maximum. Its
+expectation vanishes for a measure supported on F. Since the lower
+moments are fixed, this proves optimality once attainment is checked.
+
+**Attainment.** Replay uses the submitted F directly. It checks the
+degree, leading coefficient, required endpoint roots and available
+slots. For n = deg F, require the recurrence
+
+    μ_{j+n} = −Σ_{i=0}^{n−1} Fᵢ μ_{j+i}.
+
+It must agree with every supplied moment from degree n onward.
+Continue it through degree max(d, 2n−1), including the requested
+value. Form Hᵢⱼ = μ_{i+j} and Kᵢⱼ = μ_{i+j+1} for i,j < n.
+Exact symmetric elimination must prove H positive definite and
+K − aH and bH − K positive semidefinite.
+
+In the basis 1,t,…,tⁿ⁻¹ modulo F, let C multiply by t. The recurrence
+gives HC = K, so C is self-adjoint in the H inner product with
+spectrum in [a,b]. The constant vector is cyclic, hence all n roots
+are distinct and real. Its squared projections onto the eigenspaces
+give positive masses summing to μ₀ = 1. Their moments agree through
+degree n−1 by construction and thereafter by the recurrence.
+Lagrange interpolation gives their explicit values, with
+
+    Nⱼ = Σ_{i=0}^{n−1−j} F_{i+j+1} μᵢ.
+
+Insufficient slots, a singular discovery system, failed positivity
+or exhausted work give no conclusion from this method. The proof
+uses native verification. Lean export is unavailable for this identity.
+
 ### Certifying a least-squares matrix fit
 
 ```sh

@@ -307,6 +307,8 @@ mod matching_bounds;
 mod matrix_observations;
 #[path = "measured_objects.rs"]
 mod measured_objects;
+#[path = "moment_quadrature.rs"]
+mod moment_quadrature;
 #[path = "necessity.rs"]
 mod necessity;
 #[path = "observable_basis.rs"]
@@ -444,6 +446,7 @@ pub use latin_rectangles::study as latin_rectangles;
 pub use matching_bounds::study as matching_bounds;
 pub use matrix_observations::study as matrix_observations;
 pub use measured_objects::study as measured_objects;
+pub use moment_quadrature::study as moment_quadrature;
 pub use necessity::study as necessity;
 pub use observable_basis::study as observable_basis;
 pub use observable_images::study as observable_images;

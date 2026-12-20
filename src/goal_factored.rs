@@ -303,6 +303,9 @@ impl Graph {
         if let Some(a) = self.projector(p.task, left)? {
             return Ok(a);
         }
+        if let Some(a) = self.quadrature(p, left)? {
+            return Ok(a);
+        }
         if let Some(a) = self.rank_fit(p, left)? {
             return Ok(a);
         }

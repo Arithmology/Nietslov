@@ -169,6 +169,15 @@ pub enum Answer {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         companion: Option<BTreeMap<String, String>>,
     },
+    /// The ordered real roots of the monic node polynomial carry
+    /// masses numerator(root) / nodes′(root). Coefficients ascend.
+    /// Additional (site, mass) slots have zero mass at the left endpoint.
+    Quadrature {
+        value: String,
+        nodes: Vec<String>,
+        numerator: Vec<String>,
+        slots: Vec<(String, String)>,
+    },
     /// Normalized inner products in norm-equation order, up to rotation.
     GramExtremum {
         value: String,
@@ -970,17 +979,24 @@ fn direct_search(
     result.unit = p.unit.take();
     result.clauses = std::mem::take(&mut p.clauses);
     let mut left = initial;
-    // Dense elimination can exhaust the budget even on a small
-    // complete distance system. Try the original pair structure first.
+    // Preserve the original pairing before dense elimination can
+    // consume the budget on a distance system or a moment sequence.
     if p.space.is_none()
         && p.real_coordinates
-        && p.task == Goal::Maximum
+        && (p.task == Goal::Maximum || p.task == Goal::Minimum && p.rows.len() >= 2)
         && p.guards.len() >= 3
         && problem.trim_start().starts_with("Model ")
     {
         if let Ok(q) = input::factored_model(problem.trim()) {
             if let Some(input::Space::Factored(g)) = &q.space {
-                if let Ok(Some(answer)) = g.projector(p.task, &mut left) {
+                let proposal = if g.moment_candidate(p.task) {
+                    g.quadrature(&q, &mut left)
+                } else if p.task == Goal::Maximum {
+                    g.projector(p.task, &mut left)
+                } else {
+                    Ok(None)
+                };
+                if let Ok(Some(answer)) = proposal {
                     result.factorization = Some(g.summary());
                     result.work = initial - left;
                     result.certificate = Some(Certificate {
@@ -1321,7 +1337,8 @@ impl Certificate {
             input::sublevel(&self.problem)?
         } else if matches!(
             self.answer,
-            Answer::GramExtremum { .. }
+            Answer::Quadrature { .. }
+                | Answer::GramExtremum { .. }
                 | Answer::Extremum {
                     identity: Some(
                         BoundIdentity::Hankel
@@ -1418,6 +1435,13 @@ impl Certificate {
                     &mut limit,
                     &mut ResourceUsage::new(limits),
                 )?;
+                return Ok(p);
+            }
+            if matches!(self.answer, Answer::Quadrature { .. }) {
+                if self.depth != 0 {
+                    return Err("invalid quadrature depth".into());
+                }
+                g.check_quadrature(&p, &self.answer, &mut limit)?;
                 return Ok(p);
             }
             if matches!(self.answer, Answer::GramExtremum { .. }) {
@@ -1576,6 +1600,7 @@ impl Certificate {
             } => return roots::square_proof(&p, center, squares),
             Answer::Extremum { .. }
             | Answer::GramExtremum { .. }
+            | Answer::Quadrature { .. }
             | Answer::NormalizedExtremum { .. } => return Err("unexpected extremum".into()),
             Answer::Derivative { .. } | Answer::Antiderivative { .. } | Answer::Integral { .. } => {
                 return calculus::proof(&p, &self.answer)

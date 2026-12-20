@@ -357,6 +357,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::cubic_moments),
     },
     Experiment {
+        name: "moment-quadrature",
+        title: "Can a finite distribution attain the next moment bound?",
+        requires: &[],
+        native: Some(experiments::moment_quadrature),
+    },
+    Experiment {
         name: "rank-approximation",
         title: "Can a projection certify a least-squares matrix fit?",
         requires: &[],
