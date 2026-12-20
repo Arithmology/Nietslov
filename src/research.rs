@@ -309,6 +309,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::ratio_sums),
     },
     Experiment {
+        name: "gram-volumes",
+        title: "Can a Gram matrix certify the largest attainable volume?",
+        requires: &[],
+        native: Some(experiments::gram_volumes),
+    },
+    Experiment {
         name: "determinant-bounds",
         title: "Can row inner products certify a determinant optimum?",
         requires: &[],

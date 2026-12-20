@@ -3308,6 +3308,56 @@ An incomplete cover yields no certificate. Native replay regenerates
 the cover, the value and the whole Gram matrix from the original model.
 Lean export is unavailable for this graph.
 
+### Certifying volume bounds on a sphere
+
+```sh
+nietslov describe construct | jq '.gram_volumes_example' | nietslov agent
+nietslov run gram-volumes --output volumes
+```
+
+The example maximizes the squared area of a triangle on the unit
+circle. The result is 27/16. The same `gram_extremum` certificate
+used for separation gives the value and the matrix of inner products
+divided by the common squared radius R, in norm-equation order.
+
+The engine recovers n points in d real coordinates from disjoint norm
+equations with the same positive integer R. A maximum may have a positive
+integer divisor. The factored reader budgets each matrix row separately
+within the existing size and nesting limits. The engine requires a single
+consistent assignment of coordinates to axes across all entries, including
+any constraint on the sum. Extra restrictions invalidate this reduction.
+
+**Gram determinant.** For n ≤ d, the matrix G must contain every
+pairwise inner product. An optional equation specifies the squared
+norm H of the sum of the points as a nonnegative integer. In an
+orthonormal basis starting with the normalized all-ones vector,
+the first diagonal entry is q = H/n. The remaining entries on the
+diagonal sum to nR − q. Hadamard's inequality for positive semidefinite
+matrices and the arithmetic-geometric mean inequality give
+
+    det G ≤ q ((nR − q)/(n − 1))^(n − 1).
+
+The matrix with diagonal R and constant off-diagonal
+(H − nR)/(n(n − 1)) has eigenvalues q and (nR − q)/(n − 1)
+with multiplicities one and n − 1. Both are nonnegative for
+0 ≤ H ≤ n²R. It therefore exists in dimension d, satisfies the sum
+equation and attains equality. With no sum equation, Hadamard gives
+Rⁿ directly, attained by orthogonal vectors with H = nR.
+
+**Squared edge determinant.** For n = d + 1, each row subtracts the
+same vertex from a different vertex. Write E for the d by n matrix
+of these differences acting on point indices. Its row space is the
+orthogonal complement of ones. Since EEᵀ = I + 11ᵀ has determinant n,
+det(EGEᵀ) equals n times the determinant of the compression of G to
+that space. This compression is positive semidefinite with trace
+nR − H/n ≤ nR. Its eigenvalues give the bound n(nR/d)ᵈ for the
+squared determinant. The preceding constant-entry matrix with H = 0
+has rank d and attains it. Division by (d!)² gives squared simplex volume.
+
+Native replay recovers the axes, rebuilds the bound and attaining
+matrix and checks both against the certificate. These bounds have
+no Lean exporter.
+
 ### Certifying optimal separation on a sphere
 
 ```sh

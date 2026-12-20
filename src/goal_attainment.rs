@@ -81,12 +81,16 @@ impl Graph {
     }
 
     fn level(&self, i: usize) -> Option<(Id, i128)> {
+        self.nonnegative_level(i).filter(|&(_, r)| r > 0)
+    }
+
+    fn nonnegative_level(&self, i: usize) -> Option<(Id, i128)> {
         let &(a, "=", b) = self.rows.get(i)? else {
             return None;
         };
         match (&self.nodes[a], &self.nodes[b]) {
-            (Node::Num(t), _) if *t > 0 => Some((b, *t)),
-            (_, Node::Num(t)) if *t > 0 => Some((a, *t)),
+            (Node::Num(t), _) if *t >= 0 => Some((b, *t)),
+            (_, Node::Num(t)) if *t >= 0 => Some((a, *t)),
             _ => None,
         }
     }

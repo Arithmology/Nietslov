@@ -6,6 +6,8 @@ use std::collections::BTreeSet;
 
 #[path = "goal_energy.rs"]
 mod energy;
+#[path = "goal_gram_volume.rs"]
+mod volume;
 
 struct Sphere {
     n: usize,
@@ -152,6 +154,9 @@ impl Graph {
         left: &mut usize,
         replay: Option<&Answer>,
     ) -> Result<Option<Answer>> {
+        if !matches!(self.nodes[self.target], Node::Var(_)) {
+            return self.gram_volume(left);
+        }
         let Some(Sphere {
             n,
             d,
