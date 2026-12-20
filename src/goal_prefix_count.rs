@@ -1,8 +1,10 @@
 //! Count finite assignments with bounds on overlapping partial sums.
 //! A prefix that no later comparison extends can be forgotten immediately.
-use super::{model, values, Answer, Goal, IndexTrial, Problem, Result, Trial, BAD, LIMIT};
+use super::{
+    cover::Cover, model, values, Answer, Goal, IndexTrial, Problem, Result, Trial, BAD, LIMIT,
+};
 use crate::Nat;
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 use std::collections::{hash_map::Entry, BTreeMap, HashMap};
 
 fn charge(left: &mut usize, amount: usize) -> Result<()> {
@@ -20,6 +22,7 @@ struct Sum {
 
 pub(in crate::goal) struct Prefixes {
     domains: Vec<Vec<i32>>,
+    pub(super) cover: Option<Cover>,
     sums: Vec<Sum>,
     stages: Vec<Vec<usize>>,
 }
@@ -27,12 +30,12 @@ pub(in crate::goal) struct Prefixes {
 // Accept only independent positions and conjunctions of sums of distinct
 // names. Every input comparison intersects an interval. Preserve repeated
 // domain entries as separate choices. No branch can discard a predicate.
-pub(in crate::goal::input) fn read(body: &str) -> Result<Problem> {
+pub(in crate::goal::input) fn read(body: &str, large: bool) -> Result<Problem> {
     let (facts, goal) = body.rsplit_once(';').ok_or(BAD)?;
     if goal.trim() != "count" {
         return Err(BAD.into());
     }
-    let mut names = Vec::new();
+    let mut names = IndexSet::new();
     let mut domains = Vec::new();
     let mut bounds = BTreeMap::new();
     let mut atoms = 0;
@@ -50,7 +53,7 @@ pub(in crate::goal::input) fn read(body: &str) -> Result<Problem> {
                 let k = i64::from(rhs.trim().parse::<i32>().map_err(|_| BAD)?);
                 let mut key = lhs
                     .split('+')
-                    .map(|x| names.iter().position(|v| *v == x.trim()).ok_or(BAD))
+                    .map(|x| names.get_index_of(x.trim()).ok_or(BAD))
                     .collect::<std::result::Result<Vec<_>, _>>()?;
                 key.sort_unstable();
                 if key.windows(2).any(|p| p[0] == p[1]) {
@@ -72,16 +75,30 @@ pub(in crate::goal::input) fn read(body: &str) -> Result<Problem> {
                 if names.contains(&name) {
                     return Err(BAD.into());
                 }
-                if names.len() >= 128 {
+                if names.len() >= 4096 {
                     return Err(LIMIT.into());
                 }
-                names.push(name);
+                names.insert(name);
                 domains.push(xs.clone());
             }
         }
     }
     if domains.is_empty() || bounds.is_empty() {
         return Err(BAD.into());
+    }
+    let cover = Cover::compile(&domains, &bounds);
+    let mut p = Problem::observation(
+        Goal::Measure,
+        names.into_iter().map(str::to_string).collect(),
+    );
+    // The existing graph path handles up to 256 axes on short input.
+    // Leave those questions with it, including earlier resource limits.
+    if domains.len() > 256 {
+        p.space = Some(super::Plan::Cover(cover.ok_or(LIMIT)?));
+        return Ok(p);
+    }
+    if large || domains.len() > 128 {
+        return Err(LIMIT.into());
     }
     // Fill gaps in each chain without adding predicates. The projection
     // stores a sum once even when several distinct comparisons extend it.
@@ -96,7 +113,7 @@ pub(in crate::goal::input) fn read(body: &str) -> Result<Problem> {
         }
     }
     let mut sums: Vec<Sum> = Vec::new();
-    let mut stages = vec![vec![]; names.len()];
+    let mut stages = vec![vec![]; domains.len()];
     let mut ids: BTreeMap<Vec<usize>, usize> = BTreeMap::new();
     // Lexicographic order places a parent before all its extensions.
     for (key, (lo, hi)) in bounds {
@@ -118,11 +135,8 @@ pub(in crate::goal::input) fn read(body: &str) -> Result<Problem> {
             hi,
         });
     }
-    let mut p = Problem::observation(
-        Goal::Measure,
-        names.into_iter().map(str::to_string).collect(),
-    );
     p.space = Some(super::Plan::Sums(Prefixes {
+        cover,
         domains,
         sums,
         stages,
