@@ -1,5 +1,34 @@
 # Learning from observations
 
+## Does each projected root lift through the entire polynomial?
+
+```sh
+nietslov run polynomial-lifts --output lifts
+```
+
+The [study](polynomial_lifts.rs) has two possible source values per
+question and evaluates the objective independently at their lifts.
+In 32 cases zero is feasible but suboptimal. The old reader silently
+kept just one power of a polynomial, so a valid nonzero root could
+vanish during both discovery and replay. The full polynomial now
+determines each candidate. Multiple target terms cannot supply a
+unique lift through this method.
+
+Release comparison against `e18e4eb` at default limits. Timings
+include startup and are medians after warmup over five alternating
+study runs and three additional batches. These adversarial cases
+deliberately exercise the defect and do not estimate its frequency.
+
+| Requests | Correct | Incorrect | Unanswered | Total work | Median ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 64 study questions | 0 → 64 | 32 → 0 | 32 → 0 | 25,888 → 28,592 | 12.68 → 18.82 |
+| 450 varied powers and coefficients | 0 → 450 | 164 → 0 | 286 → 0 | 181,963 → 201,112 | 49.23 → 57.96 |
+
+The earlier verifier accepted all 196 wrong certificates. The new
+one rejected all 196 and all 514 altered values. Every corrected
+answer replayed. A separate set of 3,663 earlier requests produced
+byte-identical replies.
+
 ## Can descending one coordinate count a finite integer variety?
 
 ```sh

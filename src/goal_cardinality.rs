@@ -7,7 +7,8 @@ use num_integer::{Integer, Roots};
 use num_traits::{One, Signed, ToPrimitive, Zero};
 use std::collections::BTreeSet;
 
-// b y^degree = a x^power + c, with x and y nonnegative integers.
+// b y^degree = f(x). Keep the first power separately for identities
+// on binomials. Every other coefficient participates in a lift.
 struct Map {
     y: usize,
     degree: u32,
@@ -15,48 +16,53 @@ struct Map {
     a: Int,
     b: Int,
     c: Int,
+    higher: Vec<(u32, Int)>,
 }
 
 impl Map {
     fn read(ts: &Terms, x: usize) -> Option<Self> {
-        if !(2..=3).contains(&ts.len()) {
-            return None;
-        }
-        let (mut source, mut target, mut offset) = (None, None, None);
+        let mut source = vec![];
+        let (mut target, mut offset) = (None, Int::zero());
+        let mut gcd = Int::zero();
         for (m, k) in ts {
+            gcd = gcd.gcd(k);
             let Some(i) = m.iter().position(|&e| e != 0) else {
-                offset = Some(k);
+                offset = k.clone();
                 continue;
             };
             if m[i] != m.iter().sum::<usize>() {
                 return None;
             }
             if i == x {
-                source = Some((m[i] as u32, k));
-            } else {
-                target = Some((i, m[i] as u32, k));
+                source.push((m[x] as u32, k))
+            } else if target.replace((i, m[i] as u32, k)).is_some() {
+                return None;
             }
         }
-        let (power, a) = source?;
         let (y, degree, b) = target?;
-        let zero = Int::zero();
-        let c = offset.unwrap_or(&zero);
-        let scale = -b.signum() * a.gcd(b).gcd(c);
-        if scale.is_zero() || b.is_zero() {
+        let scale = -b.signum() * gcd;
+        if scale.is_zero() {
             return None;
         }
+        source.sort_by_key(|&(e, _)| e);
+        let mut terms = source.into_iter().map(|(e, k)| (e, k / &scale));
+        let (power, a) = terms.next()?;
         Some(Self {
             y,
             degree,
             power,
-            a: a / &scale,
+            a,
             b: -b / &scale,
-            c: c / &scale,
+            c: offset / &scale,
+            higher: terms.collect(),
         })
     }
-
     fn lift(&self, x: u64) -> Option<Int> {
-        let v = &self.a * Int::from(x).pow(self.power) + &self.c;
+        let x = Int::from(x);
+        let mut v = &self.a * x.pow(self.power) + &self.c;
+        for (e, k) in &self.higher {
+            v += k * x.pow(*e)
+        }
         if v.is_negative() {
             return None;
         }
@@ -103,7 +109,8 @@ impl<'a> Bound<'a> {
         for m in maps {
             // Positive integer powers are injective, so passing from
             // x,y to x^(power/4),y^(degree/2) preserves the upper bound.
-            if m.degree % 2 == 0
+            if m.higher.is_empty()
+                && m.degree % 2 == 0
                 && m.power % 4 == 0
                 && m.a.is_positive()
                 && (m.c == -Int::one() || m.c == Int::from(-2) && m.a.is_odd() && m.b.is_odd())
@@ -117,7 +124,13 @@ impl<'a> Bound<'a> {
         // d = h x^power. Recover h from the first two slopes.
         let mut slopes: Vec<_> = maps
             .iter()
-            .filter(|m| m.degree % 2 == 0 && m.a.is_positive() && m.b.is_one() && m.c.is_one())
+            .filter(|m| {
+                m.higher.is_empty()
+                    && m.degree % 2 == 0
+                    && m.a.is_positive()
+                    && m.b.is_one()
+                    && m.c.is_one()
+            })
             .collect();
         slopes.sort_by_key(|m| &m.a);
         for (i, &m) in slopes.iter().enumerate() {
@@ -350,7 +363,11 @@ pub(super) fn mediants(p: &Problem, left: &mut usize) -> Result<Option<Answer>> 
         .iter()
         .filter_map(|(row, _)| Map::read(row, 1))
         .find(|m| {
-            m.degree % 2 == 0 && m.power % 2 == 0 && !m.c.is_zero() && m.c.pow(2) <= &m.a * &m.b
+            m.higher.is_empty()
+                && m.degree % 2 == 0
+                && m.power % 2 == 0
+                && !m.c.is_zero()
+                && m.c.pow(2) <= &m.a * &m.b
         })
     else {
         return Ok(None);

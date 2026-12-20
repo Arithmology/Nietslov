@@ -279,6 +279,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::vieta_descent),
     },
     Experiment {
+        name: "polynomial-lifts",
+        title: "Does each projected root lift through the entire polynomial?",
+        requires: &[],
+        native: Some(experiments::polynomial_lifts),
+    },
+    Experiment {
         name: "complete-projections",
         title: "Can a bound on the number of positive solutions certify a complete projection?",
         requires: &[],
