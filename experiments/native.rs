@@ -176,6 +176,8 @@ mod balanced_draws;
 mod blindspots;
 #[path = "certified_reductions.rs"]
 mod certified_reductions;
+#[path = "complete_projections.rs"]
+mod complete_projections;
 #[path = "complete_roots.rs"]
 mod complete_roots;
 #[path = "composable_search.rs"]
@@ -309,6 +311,7 @@ pub use backward_questions::study as backward_questions;
 pub use balanced_draws::study as balanced_draws;
 pub use blindspots::blindspots;
 pub use certified_reductions::study as certified_reductions;
+pub use complete_projections::study as complete_projections;
 pub use complete_roots::study as complete_roots;
 pub use composable_search::study as composable_search;
 pub use composed_observations::study as composed_observations;

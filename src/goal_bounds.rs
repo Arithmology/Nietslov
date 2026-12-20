@@ -14,6 +14,8 @@ use num_traits::{One, Signed, Zero};
 
 #[path = "goal_balance.rs"]
 mod balance;
+#[path = "goal_cardinality.rs"]
+mod cardinality;
 #[path = "goal_curved.rs"]
 mod curved;
 #[path = "goal_fibre.rs"]
@@ -365,7 +367,12 @@ impl Problem {
             return Ok(bound.answer(self));
         }
         match self.endpoint(left, trace, None) {
-            Err(e) if e != "budget exhausted" => ordered::derive(self, left, None)?.ok_or(e),
+            Err(e) if e != "budget exhausted" => {
+                if let Some(answer) = ordered::derive(self, left, None)? {
+                    return Ok(answer);
+                }
+                cardinality::derive(self, left, None)?.ok_or(e)
+            }
             result => result,
         }
     }
@@ -512,6 +519,9 @@ impl Problem {
                 simplex::derive(self, left)?.ok_or(INVALID)?.answer(self)
             }
             BoundIdentity::SumOfSquares => sos::derive(self, left)?.ok_or(INVALID)?.answer(self),
+            BoundIdentity::CompleteProjection { .. } => {
+                cardinality::derive(self, left, Some(*id))?.ok_or(INVALID)?
+            }
             BoundIdentity::FiniteImage => fibre::derive(self, left)?.ok_or(INVALID)?.answer(self),
             BoundIdentity::BalancedProduct => {
                 balance::derive(self, left)?.ok_or(INVALID)?.answer(self)
@@ -661,6 +671,9 @@ impl Problem {
             return Ok(separation::derive(self, &mut left)?
                 .ok_or(INVALID)?
                 .proof(self));
+        }
+        if matches!(identity, Some(BoundIdentity::CompleteProjection { .. })) {
+            return Err("integer projection has no Lean export".into());
         }
         if matches!(identity, Some(BoundIdentity::FiniteImage)) {
             return Ok(fibre::derive(self, &mut left)?.ok_or(INVALID)?.proof(self));

@@ -1,5 +1,33 @@
 # Learning from observations
 
+## Can a few integer witnesses exhaust an unbounded problem?
+
+```sh
+nietslov run complete-projections --output projections
+```
+
+The [study](complete_projections.rs) varies polynomial roots, quartic
+coefficients and scaled simultaneous squares. Its five families use
+12 parameters each. All 60 results matched the independent objectives
+and replayed within 256 work units. One unit below each discovery cost
+every search stopped without a certificate. See the [projection rules
+and theorem assumptions](../docs/api.md#proving-an-integer-projection-is-complete).
+
+After warmup, five alternating release batches compared the same
+default-budget requests against `57e9c5a`. Times include startup while
+other jobs were running. Additional work tests positive candidates
+and lifts the survivors after simpler bounds failed.
+
+| Cases | Answered before → after | Total work before → after | Median elapsed before → after |
+| --- | ---: | ---: | ---: |
+| Installed study | 0/60 → 60/60 | 26,880 → 33,998 | 19.6 → 26.1 ms |
+| Univariate equations with varying powers, lifts and filters | 8/160 → 160/160 | 76,552 → 85,008 | 24.1 → 34.3 ms |
+| Shuffled and rescaled simultaneous squares and quartics | 0/130 → 130/130 | 80,580 → 123,257 | 26.5 → 25.2 ms |
+
+The tests also reject duplicate roots, a feasible but suboptimal
+witness, changed hypotheses, and a single hit when two are needed.
+The separate 3,567-request regression archive was byte-identical.
+
 ## Can positive ratios reveal a bound after scaling and permutation?
 
 ```sh

@@ -65,6 +65,14 @@ pub enum Goal {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+pub enum ProjectionBound {
+    SignChanges,
+    Quartic,
+    DiophantineTriple,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum BoundIdentity {
     Tangent,
     Discriminant,
@@ -74,14 +82,26 @@ pub enum BoundIdentity {
     Separation,
     BalancedProduct,
     FiniteImage,
+    CompleteProjection {
+        rule: ProjectionBound,
+        axis: usize,
+        first: u64,
+        second: Option<u64>,
+    },
     Sublevel,
     Determinant,
     OrderedGaps,
     PrincipalMinors,
     Constant,
-    Capacity { first: usize },
-    RatioSum { shapiro: bool },
-    Spectral { width: usize },
+    Capacity {
+        first: usize,
+    },
+    RatioSum {
+        shapiro: bool,
+    },
+    Spectral {
+        width: usize,
+    },
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
