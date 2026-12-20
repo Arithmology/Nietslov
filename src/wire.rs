@@ -934,6 +934,9 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
             };
             let mut answer = json!(d.result);
             answer["compiled"] = V::String(d.compiled);
+            if let Some(declaration) = d.inferred {
+                answer["inferred"] = json!(declaration)
+            }
             answer["answer"] = answer["certificate"]["answer"].clone();
             answer["status"] = json!(if d.result.certificate.is_some() {
                 "found"

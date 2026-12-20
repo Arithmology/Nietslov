@@ -1,5 +1,26 @@
 # Learning from observations
 
+## Can a question supply its own declaration?
+
+```sh
+nietslov run inferred-declarations --output readings
+```
+
+No external dependencies. Four families vary an integer from 3 to 8.
+They test a symmetric expression, constrained minimization, ordered
+integer pairs and a quotient identity. The controls use the elementary
+identities for squares of sums and direct counting of the free integer.
+The general reader answered 0/24. Statement-only manifests recovered
+24/24 with native replay and no certificates at zero budget. Each
+inferred declaration is included for inspection.
+
+Release JSONL, median of seven fresh sessions of 12 passes over the 24
+unchanged statements on Apple silicon. Against `ab403a8`, manifest wall
+time rose from 6.6 ms for 288 unresolved requests to 32.3 ms including
+the solutions and proof output. Direct text requests took 5.9 and 6.0 ms.
+The additional work is in reading and solving. Coverage outside this
+grammar remains open.
+
 ## What does a declaration buy over a verbatim request?
 
 ```sh

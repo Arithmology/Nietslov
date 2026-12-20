@@ -273,6 +273,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::sum_streams),
     },
     Experiment {
+        name: "inferred-declarations",
+        title: "Can a statement recover its own declarations?",
+        requires: &[],
+        native: Some(experiments::inferred_declarations),
+    },
+    Experiment {
         name: "problem-manifests",
         title: "Can indexed declarations recover finite counts without supplied coordinates?",
         requires: &[],

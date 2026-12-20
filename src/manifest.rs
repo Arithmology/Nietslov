@@ -8,6 +8,8 @@ use serde_json::Value;
 
 #[path = "manifest_compile.rs"]
 mod compile;
+#[path = "manifest_read.rs"]
+mod read;
 
 pub const SCHEMA: &str = "nietslov/manifest/v1";
 const MAX_BYTES: usize = 2_097_152;
@@ -120,6 +122,7 @@ pub enum Goal {
 /// The compiled problem remains visible even when discovery stops early.
 pub struct Discovery {
     pub compiled: String,
+    pub inferred: Option<Declaration>,
     pub result: goal::Discovery,
     manifest: Manifest,
 }
@@ -180,6 +183,10 @@ impl Manifest {
     }
 
     pub fn compile(&self) -> Result<String> {
+        self.prepare().map(|(compiled, _)| compiled)
+    }
+
+    fn prepare(&self) -> Result<(String, Option<Declaration>)> {
         let (version, statement) = match self {
             Self::Statement { version, statement } => (*version, Some(statement)),
             Self::Declared(d) => (d.version, d.statement.as_ref()),
@@ -188,8 +195,15 @@ impl Manifest {
             return Err("expected manifest version 1 and nonempty statement when present".into());
         }
         match self {
-            Self::Statement { statement, .. } => Ok(statement.clone()),
-            Self::Declared(d) => compile::declaration(d),
+            Self::Statement { statement, .. } => {
+                if let Some(d) = read::infer(statement) {
+                    if let Ok(problem) = compile::declaration(&d) {
+                        return Ok((problem, Some(d)));
+                    }
+                }
+                Ok((statement.clone(), None))
+            }
+            Self::Declared(d) => Ok((compile::declaration(d)?, None)),
         }
     }
 
@@ -202,9 +216,10 @@ impl Manifest {
     }
 
     fn run(&self, solve: impl FnOnce(&str) -> goal::Discovery) -> Result<Discovery> {
-        let compiled = self.compile()?;
+        let (compiled, inferred) = self.prepare()?;
         Ok(Discovery {
             result: solve(&compiled),
+            inferred,
             compiled,
             manifest: self.clone(),
         })
@@ -223,12 +238,20 @@ impl Discovery {
 
 impl Certificate {
     pub(crate) fn bound(&self, expected: Option<&Manifest>) -> Result<bool> {
+        // An older verbatim certificate is still a proof of the complete
+        // original question. Never permit a provenance-only statement here.
+        let matches = |m: &Manifest| -> Result<bool> {
+            Ok(
+                matches!(m,Manifest::Statement{version:1,statement} if !statement.trim().is_empty() && statement.len()<=MAX_BYTES && *statement==self.proof.problem)
+                    || m.compile()? == self.proof.problem,
+            )
+        };
         Ok(self.schema == SCHEMA
             && self.proof.schema == goal::SCHEMA
             && expected.is_none_or(|m| m == &self.manifest)
-            && self.manifest.compile()? == self.proof.problem
+            && matches(&self.manifest)?
             && match expected {
-                Some(m) => m.compile()? == self.proof.problem,
+                Some(m) => matches(m)?,
                 None => true,
             })
     }
