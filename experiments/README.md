@@ -3895,3 +3895,20 @@ proofs. Total work fell from 1,210,287 to 828 units. Across five
 release runs of 24 JSONL requests, median high-budget time fell from
 850.2 to 18.3 ms for statements and from 856.4 to 16.0 ms for the
 compiled models. Default statement time fell from 271.8 to 17.5 ms.
+
+## Do YAML line breaks preserve mathematical inputs?
+
+```sh
+nietslov run manifest-spacing --output wrapping
+```
+
+No external dependencies. Compare 18 block scalars with their
+single-line controls. Use repeated spaces, newlines and indented
+continuations in questions with permutation inverses and polynomial
+subscripts. Compare the compiled mathematics before search.
+
+All 18 wrapped inputs now match their controls, up from zero. The
+single-line inputs retained identical replies. Across seven release
+batches of 180 zero-budget JSONL requests, median time for the blocks
+rose from 6.6 to 22.4 ms as they began compiling. The single-line
+controls took 21.6 and 21.1 ms.

@@ -467,6 +467,11 @@ faithfully translates a prose statement. Report these modes separately.
 
 ### Inferred declarations
 
+A YAML block can wrap a question between words. The reader keeps
+the original text in the certificate, including the line breaks.
+For an example with permutation inverses, run
+`nietslov describe manifest | jq '.multiline_example' | nietslov agent`.
+
 For a statement-only manifest the reader can infer a declaration from
 explicit scalar domains, equations and a question. It supports real
 and integer variables, juxtaposed products of declared single letters,

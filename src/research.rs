@@ -345,6 +345,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::cyclic_positions),
     },
     Experiment {
+        name: "manifest-spacing",
+        title: "Do YAML line breaks preserve mathematical inputs?",
+        requires: &[],
+        native: Some(experiments::manifest_spacing),
+    },
+    Experiment {
         name: "state-values",
         title: "What do mixtures and absorbing states determine?",
         requires: &[],
