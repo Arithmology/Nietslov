@@ -471,6 +471,20 @@ and no extrema. All 36 requests now have matching answers and native
 replays. The original six retain their dense proofs. See the
 [dual checks and limitations](../docs/api.md#proving-affine-bounds-by-duality).
 
+## Can a convolution prove a sharp coefficient bound?
+
+```sh
+nietslov run coefficient-bounds --output coefficients
+```
+
+The [experiment](coefficient_bounds.rs) varies degree and coefficient
+position over twelve real systems. Expanding a product of complex
+linear factors independently gives an attainable value. The engine
+receives only the coefficient equations and objective, recovers
+the structure and must prove a matching upper bound. Each proof
+must replay within the discovery budget. Removing the multipliers
+must invalidate it. See the [derivation](../docs/api.md#certifying-bounds-on-polynomial-coefficients).
+
 ## Can one rank identity certify three different geometric bounds?
 
 ```sh

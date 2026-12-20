@@ -86,6 +86,7 @@ pub enum ProjectionBound {
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BoundIdentity {
+    Hankel,
     Linear,
     Contacts,
     Tangent,
@@ -694,7 +695,8 @@ fn automatic(problem: &str, usage: &mut ResourceUsage) -> Discovery {
         && problem.trim_start().starts_with("Model ")
     {
         if let Ok(p) = input::factored_model(problem.trim()) {
-            if matches!(&p.space,Some(input::Space::Factored(g)) if g.geometric_candidate(p.task)) {
+            if matches!(&p.space,Some(input::Space::Factored(g)) if g.geometric_candidate(p.task) || (p.task==Goal::Maximum && g.coefficient_candidate()))
+            {
                 let mut next =
                     direct_search(problem, &mut Ok(p), usage.limits.work - result.work, usage);
                 next.work += result.work;
@@ -1317,6 +1319,10 @@ impl Certificate {
             self.answer,
             Answer::GramExtremum { .. }
                 | Answer::Extremum {
+                    identity: Some(BoundIdentity::Hankel),
+                    ..
+                }
+                | Answer::Extremum {
                     identity: Some(BoundIdentity::RatioSum { .. }),
                     ..
                 }
@@ -1423,7 +1429,8 @@ impl Certificate {
             if let Answer::Extremum {
                 identity:
                     Some(
-                        id @ (BoundIdentity::Capacity { .. }
+                        id @ (BoundIdentity::Hankel
+                        | BoundIdentity::Capacity { .. }
                         | BoundIdentity::RatioSum { .. }
                         | BoundIdentity::Spectral { .. }),
                     ),

@@ -146,7 +146,10 @@ fn tangent(p: &Problem, target: &Terms) -> Option<Bound> {
     })
 }
 
-pub(super) fn positive_squares(mut system: Vec<Vec<Q>>, n: usize) -> Option<Vec<(Q, Vec<Q>)>> {
+pub(in crate::goal::input) fn positive_squares(
+    mut system: Vec<Vec<Q>>,
+    n: usize,
+) -> Option<Vec<(Q, Vec<Q>)>> {
     // Exact LDLᵀ decomposition. A zero pivot in a semidefinite
     // remainder must have a zero row. Retain all nonzero square terms.
     let mut squares = Vec::new();
