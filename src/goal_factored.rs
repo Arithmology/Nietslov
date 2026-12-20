@@ -101,7 +101,10 @@ impl Graph {
         self.geometric_candidate(task)
             || self.support_candidate()
             || self.fit_candidate(task)
-            || task == Goal::Maximum && (self.coefficient_candidate() || self.trace_candidate())
+            || task == Goal::Maximum
+                && (self.coefficient_candidate()
+                    || self.trace_candidate()
+                    || self.action_candidate())
     }
 
     fn intern(&mut self, e: Expr) -> Result<Id> {

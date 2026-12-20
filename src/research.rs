@@ -273,6 +273,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::sum_streams),
     },
     Experiment {
+        name: "matrix-statements",
+        title: "Can matrix observations retain their algebra without supplied coordinates?",
+        requires: &[],
+        native: Some(experiments::matrix_statements),
+    },
+    Experiment {
         name: "vector-statements",
         title: "Can geometric questions recover their own coordinates?",
         requires: &[],

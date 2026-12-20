@@ -1348,6 +1348,7 @@ impl Certificate {
                     identity: Some(
                         BoundIdentity::Hankel
                             | BoundIdentity::RankFit { .. }
+                            | BoundIdentity::Spectral { .. }
                             | BoundIdentity::CenteredTrace
                             | BoundIdentity::SphericalSelection
                             | BoundIdentity::KissingBound { .. }

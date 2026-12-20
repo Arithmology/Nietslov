@@ -317,6 +317,8 @@ mod latin_rectangles;
 mod matching_bounds;
 #[path = "matrix_observations.rs"]
 mod matrix_observations;
+#[path = "matrix_statements.rs"]
+mod matrix_statements;
 #[path = "measured_objects.rs"]
 mod measured_objects;
 #[path = "moment_quadrature.rs"]
@@ -467,6 +469,7 @@ pub use joints::joints;
 pub use latin_rectangles::study as latin_rectangles;
 pub use matching_bounds::study as matching_bounds;
 pub use matrix_observations::study as matrix_observations;
+pub use matrix_statements::study as matrix_statements;
 pub use measured_objects::study as measured_objects;
 pub use moment_quadrature::study as moment_quadrature;
 pub use necessity::study as necessity;

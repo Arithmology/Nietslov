@@ -30,16 +30,6 @@ impl Compiler {
         (1..=n).map(|i| self.point(id, i as i64)).collect()
     }
 
-    fn fresh_real(&mut self) -> Result<String> {
-        for i in self.names.len()..=AXES * 3 {
-            let name = format!("aux{i}");
-            if self.names.insert(name.clone()) {
-                return Ok(name);
-            }
-        }
-        Err(LIMIT.into())
-    }
-
     pub(super) fn vector_expression(&mut self, id: &str, args: &[&str]) -> Result<Option<String>> {
         let e = match (id, args) {
             ("norm2", [x]) => {
@@ -125,56 +115,5 @@ impl Compiler {
             _ => return Ok(None),
         };
         Ok(Some(format!("({e})")))
-    }
-
-    // Only at the outside of a continuous extremum can a bound replace
-    // the inner min/max. Keep all restrictions on the original coordinates.
-    pub(super) fn target(
-        &mut self,
-        s: &str,
-        rows: &mut Vec<String>,
-        facts: &mut Vec<String>,
-        maximum: bool,
-        finite: bool,
-    ) -> Result<String> {
-        let name = if maximum { "min" } else { "max" };
-        if let Some(tail) = s
-            .trim()
-            .strip_prefix(name)
-            .filter(|s| !finite && s.starts_with('('))
-        {
-            let (body, rest) = call(tail)?;
-            if rest.is_empty() {
-                if let Some(terms) = self.aggregate(body, 1)? {
-                    let u = self.fresh_real()?;
-                    let op = if maximum { "<=" } else { ">=" };
-                    // min(f_i) > 0 iff every f_i is positive.
-                    let positive: IndexSet<_> = terms.iter().map(|t| format!("{t}>0")).collect();
-                    let all = maximum
-                        && positive.is_subset(&facts.iter().cloned().collect::<IndexSet<_>>());
-                    if all {
-                        facts.retain(|f| !positive.contains(f));
-                    }
-                    if all {
-                        facts.push(format!("{u}>0"));
-                    }
-                    rows.push(format!("real {u}"));
-                    facts.extend(terms.iter().map(|t| format!("{u}{op}{t}")));
-                    return Ok(u);
-                }
-            }
-        }
-        let expression = self.expr(s, 0)?;
-        // Leave the outer sum accessible to the streaming model reader.
-        if !self.vectors.is_empty()
-            && s.trim_start().starts_with("sum(")
-            && expression.starts_with('(')
-        {
-            let (body, rest) = call(&expression)?;
-            if rest.is_empty() {
-                return Ok(body.to_string());
-            }
-        }
-        Ok(expression)
     }
 }

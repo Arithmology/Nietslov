@@ -6,6 +6,8 @@ use super::*;
 mod euclidean;
 #[path = "manifest_functions.rs"]
 mod functions;
+#[path = "manifest_matrix_read.rs"]
+mod matrices;
 
 fn prefix<'a>(s: &'a str, choices: &[&str]) -> Option<&'a str> {
     choices.iter().find_map(|x| {
@@ -525,4 +527,5 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
         .or_else(|| extremum(&s))
         .or_else(|| roots(&s))
         .or_else(|| euclidean::infer(&s))
+        .or_else(|| matrices::infer(&s))
 }
