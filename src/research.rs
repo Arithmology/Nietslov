@@ -327,6 +327,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::cyclic_words),
     },
     Experiment {
+        name: "latin-rectangles",
+        title: "Can inequalities reveal complete rows and columns?",
+        requires: &[],
+        native: Some(experiments::latin_rectangles),
+    },
+    Experiment {
         name: "complete-projections",
         title: "Can a bound on the number of positive solutions certify a complete projection?",
         requires: &[],

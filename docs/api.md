@@ -849,6 +849,31 @@ coefficients. The existing small folds retain precedence. Native
 verification repeats the reduction. There is no dedicated Lean export.
 See the [installed study](../experiments/edge_counts.rs).
 
+#### Counts from row and column exclusions
+
+For independent finite positions sharing a set of distinct values,
+the count operation can identify a rectangle from pairwise inequalities.
+The longer side must equal the size of the value set, at most nine.
+The shorter side must have length at least two. The intersection of
+two adjacent cells’ closed neighborhoods gives a line. The engine
+recovers both axes and checks the entire inequality graph, including
+the absence of extra exclusions. Repeated inequalities are harmless.
+
+A row is a perfect matching of columns to available values. Remove
+one matching at a time. When every remaining edge must occur, choose
+one edge and move its matching first, restoring the possible orders
+in the count. Otherwise enumerate all next matchings. The result
+includes all labelings. To reuse a completion count, the engine must
+exhibit row and column permutations preserving every available edge.
+Distance profiles only narrow this search.
+
+Work covers reconstruction, matching branches, profile comparisons
+and permutation trials. Each retained table entry charges the profile,
+the remaining masks and the count. Exhaustion and arithmetic overflow
+produce no certificate. Native replay repeats the calculation. There
+is no Lean export. See `latin_rectangles_example` in
+`nietslov describe construct` and the [study](../experiments/latin_rectangles.rs).
+
 #### Cycles through binary words
 
 For a finite binary count, sums of squared differences give Hamming

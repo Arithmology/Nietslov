@@ -1,5 +1,36 @@
 # Learning from observations
 
+## Can inequalities reveal complete rows and columns?
+
+```sh
+nietslov run latin-rectangles --output rectangles
+```
+
+No external dependencies. For widths three through five, assign symbols
+cell by cell and count every completed row prefix. For two rows of widths
+six through nine, use inclusion-exclusion on fixed points of the second
+permutation. Check native replay, altered counts and interruption.
+The matching recurrence for full decompositions is described in
+[McKay and Wanless, Theorem 1(3)](https://arxiv.org/pdf/0909.2101#page=3).
+
+Release medians over six alternating pairs against `8c46d08`, including
+startup. The study uses ten million work units. Other controls shuffle
+names, orientations, alphabet offsets and repeated comparisons.
+
+| Workload | Answered | Seconds |
+|---|---:|---:|
+| Installed study | 2 → 13 / 13 | 0.0067 → 0.0087 |
+| Rearrangements, default | 32 → 144 / 144 | 0.0465 → 0.0495 |
+| Rearrangements, 64 KiB and ten million work units | 16 → 128 / 144 | 0.0159 → 0.0171 |
+
+The extra counts cost time. Sixteen cases still hit the small table
+limit. Neither release answered any of 60 damaged grids. A separate
+three-row control used inclusion-exclusion for the last permutation,
+grouping second permutations by cycle lengths. At ten million work units
+the candidate answered 15 of 20 and at one billion all 20, up from zero.
+All returned counts matched. A regression test separates two residual
+graphs with equal distance profiles but different numbers of matchings.
+
 ## Can distance constraints recover a cycle through all binary words?
 
 ```sh
