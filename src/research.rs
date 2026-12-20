@@ -423,6 +423,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::incidence_rows),
     },
     Experiment {
+        name: "finite-transitions",
+        title: "Can binary tables express relations, compositions and synchronous updates?",
+        requires: &[],
+        native: Some(experiments::finite_transitions),
+    },
+    Experiment {
         name: "neighbor-statistics",
         title: "Which assignments obey the local constraints on a labeled graph?",
         requires: &[],

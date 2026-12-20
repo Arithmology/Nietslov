@@ -30,6 +30,8 @@ mod neighbors;
 mod networks;
 #[path = "manifest_power_series.rs"]
 pub(super) mod series;
+#[path = "manifest_transitions.rs"]
+mod transitions;
 
 pub(super) fn prefix<'a>(s: &'a str, choices: &[&str]) -> Option<&'a str> {
     choices.iter().find_map(|x| {
@@ -629,6 +631,7 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
         .or_else(|| measurements::infer(&s))
         .or_else(|| moments::infer(&s))
         .or_else(|| neighbors::infer(&s))
+        .or_else(|| transitions::infer(&s))
         .or_else(|| networks::infer(&s))
         .or_else(|| series::infer(&s))
 }

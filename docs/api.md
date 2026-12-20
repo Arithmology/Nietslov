@@ -612,6 +612,31 @@ nietslov describe manifest | jq '.incidence_example' | nietslov agent
 nietslov run incidence-rows --output choices
 ```
 
+A binary table can also describe a labeled relation or an update. A
+strict partial order has no diagonal, excludes opposing edges and is
+closed under composition. For an associative operation on an explicit
+set of integer labels, each input pair has exactly one output. The two
+parenthesizations agree for each possible output of each triple. This
+does not impose a unit or commutativity.
+
+For a Boolean map on binary words, impose the requested weak order on
+each upward edge. For a cyclic listing with a specified first word,
+adjacent words have Hamming distance one and all remaining pairs must
+differ. The closing edge is included and reversal counts separately.
+
+A synchronous binary ring uses one row per labeled site and one column
+per phase. The reader checks the polynomial update on all eight local
+inputs and accepts only bit outputs. The last update returns to the
+initial column. Determinism gives one trajectory per returning start,
+including starts of shorter period. Large tables can exceed expression,
+work or memory limits. Native replay is available for factored searches
+that have no Lean export.
+
+```sh
+nietslov describe manifest | jq '.transition_example' | nietslov agent
+nietslov run finite-transitions --output transitions
+```
+
 For a finite decision table each row can choose a column, or it can
 distribute a stated supply under exact column demands. Use nonnegative
 real shipments and balanced totals for transport. A depot assignment
