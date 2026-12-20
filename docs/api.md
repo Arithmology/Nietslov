@@ -536,6 +536,34 @@ leading zeros. See [periodic observations](#periodic-observations) for
 limits. Try `nietslov describe manifest | jq '.arithmetic_example' | nietslov agent`
 or `nietslov run arithmetic-statements --output arithmetic`.
 
+An explicitly supplied matrix supports one-based indexed entries in
+expressions, including quantified sums. In the following walk, states 2
+and 3 are terminal. The weight of the jump to state 2 is twice the weight
+of the jump to state 3.
+
+```yaml
+version: 1
+given:
+  W: {entries: [[0,2,1], [0,0,0], [0,0,0]]}
+unknowns:
+  v: {type: function, from: "1..3", to: real}
+constraints:
+  - "v(2)=1"
+  - "v(3)=0"
+  - "v(1)*sum(j in 1..3: W(1,j))=sum(j in 1..3: W(1,j)*v(j))"
+goal: {find: "v(1)"}
+```
+
+The result is 2/3. The statement reader uses indexed balances for
+conductance networks, finite absorbing walks with positive integer
+weights and independent stationary samples on an irreducible chain.
+It checks paths to a boundary, validates transition weights, and
+preserves signed flow at each declared internal node. Use uppercase
+letters as named nodes. For a discounted terminal payoff the discount
+applies to every step, including the last. Inspect the inferred system via
+`nietslov describe manifest | jq '.network_example' | nietslov agent`
+or run `nietslov run network-statements --output networks`.
+
 For one finite sample, the reader distinguishes unordered subsets, labeled
 registers, independent fair dice and uniform draws with an explicit replacement
 rule. It can condition on distinct entries, totals, parity and comparisons of

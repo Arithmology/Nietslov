@@ -273,6 +273,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::sum_streams),
     },
     Experiment {
+        name: "network-statements",
+        title: "Can weighted networks share one indexed representation?",
+        requires: &[],
+        native: Some(experiments::network_statements),
+    },
+    Experiment {
         name: "arithmetic-statements",
         title: "Can integer questions preserve endpoints, alternatives and multiplicity?",
         requires: &[],

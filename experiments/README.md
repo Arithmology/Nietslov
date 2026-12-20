@@ -1,5 +1,26 @@
 # Learning from observations
 
+## Can weighted networks share one indexed representation?
+
+```sh
+nietslov run network-statements --output networks
+```
+
+No external dependencies. For seven choices of a weight, compare series
+conductances, a two-arc cut, absorption probabilities, discounted payouts
+and independent stationary samples. Compute controls by adding series
+resistances, taking the smaller capacity, counting one-step odds and
+multiplying the two stationary masses in each order. Only the statements
+reach the engine.
+
+Direct text and the preceding manifest reader each answered 0/35.
+Statement manifests answered all 35 with native replay and none with
+zero work. Median release time for 350 statement requests rose from 8.3
+to 32.7 ms including proofs across seven fresh JSONL processes. Identical
+compiled controls took 23.8 and 23.1 ms respectively with unchanged
+evidence. The measurements include startup under concurrent load. Missing
+boundary paths and invalid transition weights stay unsupported.
+
 ## Do the endpoints of a finite sample touch?
 
 ```sh
