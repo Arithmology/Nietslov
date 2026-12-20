@@ -50,6 +50,7 @@
     "incidence_example": {"operation":"manifest","manifest":{"version":1,"statement":"How many domino tilings cover a fixed 2 by 4 grid of unit cells using horizontal or vertical dominoes, without overlap or gaps?"}},
     "transition_example": {"operation":"manifest","manifest":{"version":1,"statement":"Count strict partial orders on a labeled three-element set."}},
     "frequency_example": {"operation":"manifest","manifest":{"version":1,"unknowns":{"x":{"type":"function","from":"1..17","to":[-2,-2,3]}},"goal":{"expectation":"frequency(x,-2)"}}},
+    "multiline_example": {"operation":"manifest","manifest":"version: 1\nstatement: |-\n  For\n  permutations X,Y of 3 letters.\n  How many ordered pairs satisfy XY⁻¹=identity?"},
     "family_example": {"operation":"manifest","manifest":{"version":1,"statement":"For permutations A,B of 3 letters. How many ordered pairs satisfy ABA^-1B^-1=identity?"}},
     "neighbor_example": {"operation":"manifest","manifest":{"version":1,"statement":"Choose a subset of a 2 by 3 array of sites uniformly among all subsets containing no horizontal or vertical nearest neighbors. Include the empty set and use open boundaries. What is the expected number of chosen sites?"}},
     "named_sample_example": {"operation":"manifest","manifest":{"version":1,"statement":"Draw two numbers Q,t in order, uniformly without replacement from 1 through 5. Given t>Q, find the expected value of (t-Q)^2."}},

@@ -53,10 +53,15 @@ fn split<'a>(s: &'a str, choices: &[&str]) -> Option<(&'a str, &'a str)> {
         .map(|(a, b)| (a.trim(), b.trim()))
 }
 
+fn words(s: &str) -> Option<String> {
+    (s.len() <= 4096).then(|| s.split_whitespace().collect::<Vec<_>>().join(" "))
+}
+
 pub(super) fn normalize(s: &str) -> Option<String> {
-    if s.len() > 4096 {
-        return None;
-    }
+    symbols(&words(s)?)
+}
+
+fn symbols(s: &str) -> Option<String> {
     let mut out = String::new();
     let mut exponent = false;
     for c in s.chars() {
@@ -82,8 +87,10 @@ pub(super) fn normalize(s: &str) -> Option<String> {
             _ => return None,
         }
     }
-    let text = out.split_whitespace().collect::<Vec<_>>().join(" ");
-    Some(text.strip_suffix(['.', '?']).unwrap_or(&text).to_owned())
+    if out.ends_with(['.', '?']) {
+        out.pop();
+    }
+    Some(out)
 }
 
 pub(super) fn number(s: &str) -> Option<usize> {
@@ -622,14 +629,13 @@ fn roots(s: &str) -> Option<Declaration> {
 }
 
 pub(super) fn infer(text: &str) -> Option<Declaration> {
-    if text.len() <= 4096 {
-        if let Some(s) = prefix(text, &["for permutations "]) {
-            return compile::permutations::infer(s);
-        }
+    let text = words(text)?;
+    if let Some(s) = prefix(&text, &["for permutations "]) {
+        return compile::permutations::infer(s);
     }
-    let s = match normalize(text) {
+    let s = match symbols(&text) {
         Some(s) => s,
-        None => return euclidean::subscripts(text).or_else(|| measurements::subscripted(text)),
+        None => return euclidean::subscripts(&text).or_else(|| measurements::subscripted(&text)),
     };
     arithmetic::infer(&s)
         .or_else(|| functions::infer(&s))
