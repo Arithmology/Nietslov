@@ -283,6 +283,8 @@ mod finite_expressions;
 mod finite_frontiers;
 #[path = "finite_goals.rs"]
 mod finite_goals;
+#[path = "finite_moments.rs"]
+mod finite_moments;
 #[path = "finite_observations.rs"]
 mod finite_observations;
 #[path = "finite_orders.rs"]
@@ -482,6 +484,7 @@ pub use factored_search::study as factored_search;
 pub use finite_expressions::study as finite_expressions;
 pub use finite_frontiers::study as finite_frontiers;
 pub use finite_goals::study as finite_goals;
+pub use finite_moments::study as finite_moments;
 pub use finite_observations::study as finite_observations;
 pub use finite_orders::study as finite_orders;
 pub use finite_samples::study as finite_samples;

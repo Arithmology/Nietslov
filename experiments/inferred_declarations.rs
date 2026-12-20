@@ -61,6 +61,7 @@ pub(super) fn compare(questions: Vec<(String, Value)>) -> Result<Value> {
             | Answer::Count { count: value }
             | Answer::NormalizedExtremum { value, .. }
             | Answer::GramExtremum { value, .. }
+            | Answer::Quadrature { value, .. }
             | Answer::Extremum { value, .. } => expected == value.as_str(),
             Answer::Image { values, .. } if expected.is_array() => json!(values) == expected,
             _ => json!(a) == expected,

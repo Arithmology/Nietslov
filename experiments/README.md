@@ -1,5 +1,36 @@
 # Learning from observations
 
+## What can moments and partial independence determine?
+
+```sh
+nietslov run finite-moments --output moments
+```
+
+No external dependencies. Across six scales, generate two-atom measures,
+Bernoulli collision probabilities, bounded fourth moments, pooled
+components and mixtures. Check each observation against independent
+distributions. Also compare minimum and maximum probabilities of every
+count from two through five pairwise independent fair bits against an
+unrestricted law on all bit strings.
+
+All 36 count extrema agreed. The full laws used 372,566 work units
+combined and the count laws used 51,156. Choosing sites uniformly
+conditional on each count reconstructed the objectives and all four
+two-bit cell probabilities on the 36 witnesses. The unrestricted laws
+are controls only. All 66 inferred answers replayed, up from zero.
+Zero work returned no proofs.
+
+Across seven release runs of 660 JSONL requests, median statement time
+rose from 16.9 ms to 1,373.7 ms including solving and proof construction.
+On identical compiled inputs the medians were 1,255.5 and 1,182.8 ms
+with identical replies. Runs overlapped other work.
+
+In a separate Lean check on the first three binary mixture controls,
+the previous exporter reached its algebra limit on two examples, once
+during elimination and once after splitting on the two roots. Using
+the same Lean ring step allowance as other polynomial identities verified
+all three generated theorems. The engine's work budget is unchanged.
+
 ## What do metric data determine about a figure?
 
 ```sh

@@ -786,6 +786,41 @@ can also ask for all possible radii. To infer a positive radius directly
 from the equations, at least one stated point must have a positive
 coordinate along that axis.
 
+### Moments and partial independence
+
+```yaml
+version: 1
+statement: >-
+  Four unbiased bits are pairwise independent.
+  Find the greatest possible probability that all four are one.
+```
+
+The upper bound is 1/6. Let S count the ones in n such bits. The
+inferred declaration contains n+1 probabilities p(i) for S=i. They sum
+to 1, with E[S]=n/2 and E[S(S−1)]=n(n−1)/4. Conversely any feasible
+count law gives a joint law by choosing a uniform subset of size S.
+Each site is selected with probability 1/2, each pair with probability
+1/4. Thus both directions preserve every event about the number of
+ones or zeros. A question naming particular sites cannot use this step.
+
+The reader distinguishes independent components from readings that
+are independent only within a latent class. Pool observations multiply
+working probabilities. Conditional observations multiply within each
+class before mixing over the classes. The inferred constraints show
+the strict probability bounds.
+
+For named atoms at distinct real positions, the declaration retains
+positive masses and all distinctness conditions. A probability measure
+with at most n atoms on a closed interval can instead use n bounded
+positions with nonnegative masses summing to one. For independent
+copies with identical finite support probabilities, equality has
+probability equal to the sum of the squared masses.
+
+```sh
+nietslov describe manifest | jq '.moments_example' | nietslov agent
+nietslov run finite-moments --output moments
+```
+
 ### Integer relations
 
 A square condition can be stated without naming a root.
