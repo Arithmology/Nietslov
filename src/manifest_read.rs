@@ -18,6 +18,8 @@ mod functions;
 pub(super) mod identity;
 #[path = "manifest_matrix_read.rs"]
 mod matrices;
+#[path = "manifest_networks.rs"]
+mod networks;
 
 pub(super) fn prefix<'a>(s: &'a str, choices: &[&str]) -> Option<&'a str> {
     choices.iter().find_map(|x| {
@@ -604,4 +606,5 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
         .or_else(|| euclidean::infer(&s))
         .or_else(|| matrices::infer(&s))
         .or_else(|| arrays::infer(&s))
+        .or_else(|| networks::infer(&s))
 }

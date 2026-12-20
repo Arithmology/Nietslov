@@ -670,6 +670,18 @@ impl Compiler {
             .into_iter()
             .map(|s| self.integer(s, 0))
             .collect::<Result<Vec<_>>>()?;
+        // A supplied matrix shares one-based indexing with an unknown
+        // matrix. Its elements are already exact scalar expressions.
+        if !self.cells.contains_key(id) {
+            if let (Some(rows), [i, j]) = (self.matrices.get(id), key.as_slice()) {
+                let index = |v: &i64| usize::try_from(*v).ok()?.checked_sub(1);
+                return index(i)
+                    .and_then(|i| rows.get(i))
+                    .and_then(|row| row.get(index(j)?))
+                    .cloned()
+                    .ok_or_else(|| format!("undeclared coordinate {id}{key:?}"));
+            }
+        }
         self.cell(id, &key)
     }
 
