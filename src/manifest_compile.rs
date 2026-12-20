@@ -612,8 +612,10 @@ impl Compiler {
             return self.matrix_expression(id, body);
         }
         let args = goal::parts(body, ',')?;
-        if !self.vectors.is_empty() && !self.names.contains(id) {
-            if let Some(expr) = self.vector_expression(id, &args)? {
+        if !self.names.contains(id)
+            && (!self.vectors.is_empty() || args.iter().any(|a| a.trim_start().starts_with('(')))
+        {
+            if let Some(expr) = self.vector_expression(id, &args, depth)? {
                 return Ok(expr);
             }
         }

@@ -1,5 +1,26 @@
 # Learning from observations
 
+## Do coordinate observations preserve every possible value?
+
+```sh
+nietslov run coordinate-statements --output geometry
+```
+
+No external dependencies. Across seven scales, check a perpendicular
+bisector, a pair of reflected points, a translated circle and both
+ordinary and oriented circumcircles. The independent controls use reflection,
+axis intercepts and the length of the objective gradient. The oriented
+case must retain both signs.
+
+Direct text and the preceding manifest reader each answered 0/35.
+Statement manifests answered all 35 with native replay and none with
+zero work. For seven fresh release JSONL processes per mode, each repeating
+all 35 questions ten times, median statement time rose from 22.0 to
+73.2 ms including proofs. Identical compiled requests took 71.0 and
+75.3 ms with unchanged evidence. The latter timings varied from 54.3 to
+307.7 ms under concurrent load. Incomplete distance lists, negative
+ordinary distances and dimension mismatches stay unsupported.
+
 ## Can ordered lines express and count finite arrays?
 
 ```sh

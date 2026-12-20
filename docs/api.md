@@ -496,6 +496,26 @@ Try `nietslov describe manifest | jq '.aggregate_example' | nietslov agent`
 for both signs of a difference, or run
 `nietslov run aggregate-statements --output groups`.
 
+Use explicit tuples of 2 to 32 coordinates in `norm2`, `dot` and
+`distance2`. Each component is a scalar expression. An indexed vector
+and a tuple can occur together when their dimensions agree.
+
+```yaml
+version: 1
+unknowns: {x: real, y: real}
+constraints:
+  - "x+y=6"
+  - "distance2((x,y),(0,0))=distance2((x,y),(4,0))"
+goal: {find: "norm2((x,y))"}
+```
+
+This returns 20. The statement reader also recognizes equidistance,
+lists of squared distances, points on circles and absolute distances
+from a center with signed radius. Ordinary numeric distances must be
+nonnegative. Squaring an absolute value preserves both possible signs.
+Try `nietslov describe manifest | jq '.coordinates_example' | nietslov agent`
+or `nietslov run coordinate-statements --output geometry`.
+
 For one finite sample, the reader distinguishes unordered subsets, labeled
 registers, independent fair dice and uniform draws with an explicit replacement
 rule. It can condition on distinct entries, totals, parity and comparisons of

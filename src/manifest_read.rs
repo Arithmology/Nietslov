@@ -6,6 +6,8 @@ use super::*;
 mod aggregates;
 #[path = "manifest_arrays.rs"]
 mod arrays;
+#[path = "manifest_coordinates.rs"]
+mod coordinates;
 #[path = "manifest_euclidean.rs"]
 mod euclidean;
 #[path = "manifest_functions.rs"]
@@ -291,6 +293,7 @@ fn objective(s: &str) -> Option<(Objective, &str)> {
         s,
         &[
             "set of all possible values of ",
+            "full set of possible values of ",
             "all possible values of ",
             "every possible value of ",
         ],
@@ -578,6 +581,7 @@ pub(super) fn infer(text: &str) -> Option<Declaration> {
         .or_else(|| ordered_chain(&s))
         .or_else(|| extremum(&s))
         .or_else(|| roots(&s))
+        .or_else(|| coordinates::infer(&s))
         .or_else(|| euclidean::infer(&s))
         .or_else(|| matrices::infer(&s))
         .or_else(|| arrays::infer(&s))
