@@ -339,6 +339,8 @@ mod matrix_statements;
 mod measured_objects;
 #[path = "moment_quadrature.rs"]
 mod moment_quadrature;
+#[path = "named_samples.rs"]
+mod named_samples;
 #[path = "necessity.rs"]
 mod necessity;
 #[path = "network_statements.rs"]
@@ -500,6 +502,7 @@ pub use matrix_observations::study as matrix_observations;
 pub use matrix_statements::study as matrix_statements;
 pub use measured_objects::study as measured_objects;
 pub use moment_quadrature::study as moment_quadrature;
+pub use named_samples::study as named_samples;
 pub use necessity::study as necessity;
 pub use network_statements::study as network_statements;
 pub use observable_basis::study as observable_basis;

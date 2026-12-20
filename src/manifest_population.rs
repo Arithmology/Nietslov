@@ -85,25 +85,6 @@ fn urn(head: &str, rest: &str) -> Option<Declaration> {
     Some(d)
 }
 
-// Alias a sorted observation only after the scalar reader has accounted
-// for every letter, operation and implicit multiplication.
-fn ranked(ids: &[&str], s: &str) -> Option<String> {
-    if ids.is_empty() {
-        return None;
-    }
-    let expr = read::formula(&read::scalars(ids, "integer", false), s)?;
-    let mut result = String::new();
-    for c in expr.chars() {
-        if c.is_ascii_alphabetic() {
-            let i = ids.iter().position(|id| id.starts_with(c))? + 1;
-            result.push_str(&format!("x({i})"));
-        } else {
-            result.push(c)
-        }
-    }
-    Some(result)
-}
-
 fn tickets(head: &str, rest: &str) -> Option<Declaration> {
     let (n, body) = head.split_once(' ')?;
     let body = body.strip_prefix("distinct ").unwrap_or(body);
@@ -153,11 +134,15 @@ fn tickets(head: &str, rest: &str) -> Option<Declaration> {
     for condition in conditions {
         let expr = sample
             .event(condition)
-            .or_else(|| ranked(&ids, condition))?;
+            .or_else(|| super::named::position(&ids, condition))?;
         constraints.push(Constraint::Formula(expr));
     }
     let goal = if let Some(s) = ask.strip_prefix("probability that ") {
-        Goal::Probability(sample.event(s).or_else(|| ranked(&ids, s))?)
+        Goal::Probability(
+            sample
+                .event(s)
+                .or_else(|| super::named::position(&ids, s))?,
+        )
     } else {
         let s = ask.strip_prefix("expected ")?;
         let expr = if let Some((kind, labels)) = s.split_once(" of the ") {
@@ -167,7 +152,9 @@ fn tickets(head: &str, rest: &str) -> Option<Declaration> {
             sample.statistic(kind)?
         } else {
             let s = s.strip_prefix("value of ").unwrap_or(s);
-            sample.statistic(s).or_else(|| ranked(&ids, s))?
+            sample
+                .statistic(s)
+                .or_else(|| super::named::position(&ids, s))?
         };
         Goal::Expectation(expr)
     };

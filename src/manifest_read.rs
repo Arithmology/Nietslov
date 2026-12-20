@@ -81,7 +81,7 @@ pub(super) fn number(s: &str) -> Option<usize> {
     .or_else(|| s.parse().ok())
 }
 
-fn names(s: &str) -> Option<Vec<&str>> {
+pub(super) fn names(s: &str) -> Option<Vec<&str>> {
     let mut names = vec![];
     for id in s.split(',').flat_map(|x| x.split(" and ")).map(str::trim) {
         if id.len() != 1 || !id.as_bytes()[0].is_ascii_alphabetic() || names.contains(&id) {
