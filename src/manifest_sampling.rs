@@ -10,6 +10,8 @@ mod conditional;
 mod named;
 #[path = "manifest_population.rs"]
 mod population;
+#[path = "manifest_walks.rs"]
+mod walks;
 #[path = "manifest_words.rs"]
 mod words;
 
@@ -341,25 +343,12 @@ fn sample(head: &str) -> Option<Sample> {
 
 pub(super) fn infer(text: &str) -> Option<Declaration> {
     let body = text.trim();
-    let first = body.split_ascii_whitespace().next()?;
-    if !["for", "a", "each"]
-        .iter()
-        .any(|w| first.eq_ignore_ascii_case(w))
-        && !first.eq_ignore_ascii_case("how")
-        && !first.eq_ignore_ascii_case("draw")
-        && !first.eq_ignore_ascii_case("place")
-        && !first.eq_ignore_ascii_case("choose")
-        && !first.eq_ignore_ascii_case("an")
-        && read::number(first).is_none()
-    {
-        return None;
-    }
     let normalized = if body.contains('…') {
         read::normalize(&body.replace('…', "..."))?
     } else {
         read::normalize(body)?
     };
-    if let Some(d) = conditional::infer(&normalized) {
+    if let Some(d) = conditional::infer(&normalized).or_else(|| walks::infer(&normalized)) {
         return Some(d);
     }
     let lower = normalized.to_ascii_lowercase();

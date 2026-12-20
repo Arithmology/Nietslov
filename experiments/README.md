@@ -1,5 +1,22 @@
 # Learning from observations
 
+## Which position constraints determine a path or cycle statistic?
+
+```sh
+nietslov run cyclic-positions --output positions
+```
+
+No external dependencies. Compare labeled arc gaps, nonnegative
+walks, area sequences, bracelet orbits and cyclic scores. Independent
+controls enumerate complete step strings, extend the area sequences,
+mark all images of each bracelet and evaluate local scores directly.
+
+All 30 new answers agreed with their controls and replayed, up from
+zero. Zero work produced no proofs. Across seven runs of 300 release
+JSONL requests median statement time rose from 14.6 to 109.3 ms
+including proofs. Compiled requests took 95.2 and 101.2 ms with
+identical replies.
+
 ## Can a generated family reuse an existing finite search?
 
 ```sh
