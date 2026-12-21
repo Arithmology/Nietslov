@@ -111,3 +111,17 @@ fn positive_even_cofactor_requires_an_ordered_axis() {
         .certificate
         .is_none());
 }
+
+#[test]
+fn wider_coordinates_keep_the_degree_bound() {
+    let q = "Image t+1 given t=(7^30)^4; t^2>4";
+    let c = discover(q, DEFAULT_BUDGET).certificate.unwrap();
+    assert!(c.verify());
+    let expensive = q.replace("t^2", "t^30");
+    let d = discover(&expensive, DEFAULT_BUDGET);
+    assert!(d.certificate.is_none());
+    assert_eq!(d.reason.as_deref(), Some("projection limit"));
+    let mut bad = c;
+    bad.problem = expensive;
+    assert!(!bad.verify());
+}

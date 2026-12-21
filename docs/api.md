@@ -495,8 +495,8 @@ and otherwise only nonnegative even-power terms has no real root.
 Replay tests every condition exactly and evaluates
 the polynomial target on the surviving coordinates. It sorts distinct
 outputs and keeps the first surviving witness for each. The result can be
-empty. An unresolved cover stays unknown. The usual eight conditions
-and 128-bit rational coordinate bounds apply. This proof has no Lean export.
+empty. An unresolved cover stays unknown. The eight-condition limit covers
+equations and comparisons together. This proof has no Lean export.
 
 ```sh
 nietslov describe manifest | jq '.guarded_image_example' | nietslov agent
@@ -516,12 +516,13 @@ This certificate has no Lean export.
 nietslov describe manifest | jq '.cofinite_image_example' | nietslov agent
 ```
 
-For unguarded polynomial images, the engine can use wider rational
+For polynomial images, the engine can use wider rational
 witnesses at low degree. Above 128 bits, the component width times
 the largest monomial degree must fit 8,192 bits, with the usual 1,024-bit
 ceiling per numerator and denominator. Discovery checks the elimination
-basis. Replay checks the original generators. Both charge additional work
-for wider arithmetic and require exact substitution.
+basis. Replay checks the original generators. Both check guards and the
+target, charge additional work for wider arithmetic and require exact
+substitution.
 
 ```sh
 nietslov describe manifest | jq '.wide_witness_example' | nietslov agent

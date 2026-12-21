@@ -83,8 +83,15 @@ fn filter_image(p: &Problem, roots: &[String], left: &mut usize) -> Result<Answe
     let mut image = BTreeMap::new();
     for r in roots {
         let x = number(r)?;
-        if !fits_witness(p, &x, std::iter::empty(), left)? {
-            return Err(LIMIT.into());
+        // The cover checked the equations. Charge and bound the remaining
+        // substitutions by the same width times degree rule.
+        let bits = x.numer().bits().max(x.denom().bits()) as usize;
+        if bits > 128 {
+            for ts in p.guards.iter().map(|g| g.finite().0).chain([terms]) {
+                if !fits_powers(bits, ts.iter().map(|(m, _)| m), left)? {
+                    return Err(LIMIT.into());
+                }
+            }
         }
         let point = [x];
         if p.admissible(&point, left)? {
@@ -409,7 +416,15 @@ fn slices(f: &Poly, j: usize) -> Option<[Q; 2]> {
 // A degree-64 monomial on 128-bit coordinates has at most 8192 bits
 // per component before the coefficient. Keep that same product bound
 // for low-degree images, charging the additional limbs on both paths.
-// Guard evaluation and non-image searches retain the fixed width.
+fn fits_powers<'a>(
+    bits: usize,
+    mut powers: impl ExactSizeIterator<Item = &'a Powers>,
+    left: &mut usize,
+) -> Result<bool> {
+    spend(left, powers.len() * (bits.div_ceil(128) - 1))?;
+    Ok(!powers.any(|m| m.iter().sum::<usize>() * bits > MAX_DEGREE * 128))
+}
+
 fn fits_witness<'a>(
     p: &Problem,
     x: &Q,
@@ -424,11 +439,7 @@ fn fits_witness<'a>(
         return Ok(false);
     }
     for row in rows {
-        spend(left, row.len() * ((bits as usize).div_ceil(128) - 1))?;
-        if row
-            .keys()
-            .any(|m| m.iter().sum::<usize>() * bits as usize > MAX_DEGREE * 128)
-        {
+        if !fits_powers(bits as usize, row.keys(), left)? {
             return Ok(false);
         }
     }

@@ -235,7 +235,7 @@ impl Guard {
         }
         powers.iter().position(|k| *k == 1)
     }
-    pub(super) fn finite(&self) -> (&Terms, &Int) {
+    pub(in crate::goal) fn finite(&self) -> (&Terms, &Int) {
         (&self.terms, &self.den)
     }
     pub(super) fn holds(&self, q: &Q) -> bool {
