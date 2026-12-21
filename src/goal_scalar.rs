@@ -70,7 +70,7 @@ impl Reader<'_> {
         use super::ReadMode;
         if matches!(
             self.mode,
-            ReadMode::Modular | ReadMode::Deferred | ReadMode::Shared
+            ReadMode::Modular | ReadMode::Deferred | ReadMode::Shared | ReadMode::Terms
         ) || (self.mode == ReadMode::RealEquation
             && name == "abs"
             && args.iter().any(Expr::depends_on_variables))

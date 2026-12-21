@@ -189,6 +189,7 @@ pub enum Constraint {
 #[serde(rename_all = "lowercase")]
 pub enum Goal {
     Measure(Box<goal::measure::Measure>),
+    Integral(Box<goal::measure::integrals::Integral>),
     Evaluate(String),
     Find(String),
     /// All attained values. Image equations can reuse closed exact

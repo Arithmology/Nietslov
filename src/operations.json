@@ -51,6 +51,7 @@
     "required": ["manifest"], "optional": ["budget"],
     "usage": "Submit the same formal declaration as compile_manifest. A human or agent owns the transcription. No statement, solver directives or free text.",
     "returns": "Compiled mathematical problem, status, answer, work, diagnostic evidence and, on success, a certificate bound to the declaration. Pass the original manifest to verify.",
+    "joint_integral_example": {"operation":"manifest","manifest":{"version":1,"goal":{"integral":{"domain":{"hermitian_gaussian":{"order":2,"diagonal_variance":2,"off_diagonal_component_variance":1}},"expectation":[{"trace":"H^2+I"}]}}}},
     "cycle_index_example": {"operation":"manifest","manifest":{"version":1,"goal":{"measure":{"domain":{"functions":{"domain":{"product":[2,2]},"codomain":3}},"quotient":["axes","values"]}}}},
     "image_coefficients_example": {"operation":"manifest","manifest":{"version":1,"given":{"n":4},"unknowns":{"z":"rational"},"definitions":{"A":{"value":"sum(j in 1..n: 2*j-1)"},"R":{"value":"(A+n)/(3*(n+1))"}},"constraints":["(z-R)*(z+R)=0"],"goal":{"image":"z"}}},
     "integer_solutions_example": {"operation":"manifest","manifest":{"version":1,"unknowns":{"x":"integer"},"constraints":["x^2=9"],"goal":{"solve":"all"}}},

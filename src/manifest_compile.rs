@@ -1295,7 +1295,7 @@ pub(super) fn declaration(
     d: &Declaration,
     coordinates: Option<&mut Vec<Coordinate>>,
 ) -> Result<String> {
-    if let Goal::Measure(m) = &d.goal {
+    if matches!(d.goal, Goal::Measure(_) | Goal::Integral(_)) {
         if !(d.unknowns.is_empty()
             && d.constraints.is_empty()
             && d.definitions.is_empty()
@@ -1303,7 +1303,11 @@ pub(super) fn declaration(
         {
             return Err("a closed measure cannot discard outer declarations".into());
         }
-        return m.compile();
+        return match &d.goal {
+            Goal::Measure(m) => m.compile(),
+            Goal::Integral(i) => i.compile(),
+            _ => unreachable!(),
+        };
     }
     let mut c = Compiler::default();
     c.givens(d)?;

@@ -151,7 +151,7 @@ pub(super) fn read_expr(
         definitions: &[],
         symbols: Some(symbols),
         checks,
-        left: if mode == super::ReadMode::Shared {
+        left: if matches!(mode, super::ReadMode::Shared | super::ReadMode::Terms) {
             256
         } else {
             48

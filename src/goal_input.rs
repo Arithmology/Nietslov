@@ -254,7 +254,26 @@ impl Expr {
             }
             Self::Apply(op, a, b) => join(*op, a.lower()?, b.lower()?),
             Self::Power(a, n) => {
-                let base = a.lower()?;
+                let mut base = a.lower()?;
+                // Keep larger powers balanced to bound tree depth. Leave
+                // the representations of existing small powers unchanged.
+                if *n > 32 {
+                    let mut e = *n;
+                    let mut result = None;
+                    while e != 0 {
+                        if e & 1 != 0 {
+                            result = Some(match result {
+                                None => base.clone(),
+                                Some(r) => join('*', r, base.clone())?,
+                            });
+                        }
+                        e >>= 1;
+                        if e != 0 {
+                            base = join('*', base.clone(), base)?;
+                        }
+                    }
+                    return result.ok_or(LIMIT.into());
+                }
                 let mut p = (json!(1), 1, 1);
                 for _ in 0..*n {
                     p = join('*', p, base.clone())?;
@@ -305,6 +324,7 @@ enum ReadMode<'a> {
     RealEquation,
     Deferred,
     Modular,
+    Terms,
     Shared,
 }
 
@@ -457,10 +477,12 @@ impl Reader<'_> {
             let len = self.text.bytes().take_while(u8::is_ascii_digit).count();
             let n = self.text[..len].parse::<usize>().map_err(|_| SYNTAX)?;
             self.text = &self.text[len..];
-            let max = if self.mode == ReadMode::Modular {
-                65536
-            } else {
-                32
+            let max = match self.mode {
+                ReadMode::Modular => 65536,
+                // Explicit polynomial extraction bounds expansion in
+                // Expr::lower before any coefficient arithmetic.
+                ReadMode::Terms => EXPR_SIZE,
+                _ => 32,
             };
             if n == 0 || n > max || (braces && !self.eat('}')) {
                 return Err(SYNTAX.into());
@@ -562,7 +584,7 @@ pub(crate) fn polynomial_terms(
         .map(|(i, x)| (x.clone(), model::Object::Scalar(Expr::Variable(i))))
         .collect();
     let mut checks = vec![];
-    let expr = model::read_expr(s, &symbols, &mut checks, ReadMode::Shared)?;
+    let expr = model::read_expr(s, &symbols, &mut checks, ReadMode::Terms)?;
     if !checks.is_empty() {
         return Err(SYNTAX.into());
     }

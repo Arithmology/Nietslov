@@ -654,6 +654,64 @@ cycle splits, coefficient transitions and function assignments by orbit.
 Retained state counts toward the table budget. Unrepresentable widths
 and exhausted budgets give no cardinality.
 
+### Exact joint integrals
+
+The closed `integral` goal has a `domain` and one statistic. It takes no
+outer data. For example, a Hermitian Gaussian with matrix variable H
+has independent, centered coordinates on and above the diagonal. The
+upper entries have independent real and imaginary parts.
+
+```yaml
+version: 1
+goal:
+  integral:
+    domain:
+      hermitian_gaussian:
+        order: 2
+        diagonal_variance: 2
+        off_diagonal_component_variance: 1
+    expectation:
+      - trace: H^2+I
+```
+
+For Rust use `goal::measure::integrals::Integral` or the regular
+manifest methods. Inspect `joint_integral_example` under `describe
+manifest` in a research installation. The finite rational result is
+returned as `answer.value`. Native replay reconstructs the joint law,
+normalization and statistic. No Lean exporter is provided.
+
+**Matrix laws.** The positive integral diagonal variance must be twice
+the rational variance of each off-diagonal component. A second family
+uses `domain: {haar: {unitary: n}}` or
+`domain: {haar: {unitary_symplectic: n}}`. Here U is the random matrix
+and n is its full complex size, even in the symplectic case.
+
+The `expectation` list multiplies scalar observations. Use either traces
+or absolute determinants throughout. Each observation contains
+`trace` or `abs_det` of a rational polynomial in the matrix and identity
+I, with optional scalar `power` defaulting to 1. Absolute determinant
+powers must be even. A `covariance` list takes two real statistics.
+Complex unitary trace covariance is unsupported. Trace products use
+exact derivative tables. Determinants use fraction-free elimination.
+
+**Polynomial densities.** A domain with `product` and `density`
+specifies one `{interval: [a,b]}` per coordinate on identical supports.
+The density multiplies the same factors on each coordinate and a power
+of every pair difference. A factor `{linear: [c,d], power: k}` contributes
+(c+d x) raised to k. The `density.each` list accepts nonnegative factors
+with nonzero weight. The `density.pair_difference_power` can be 0, 2 or 4.
+Use `probability: {each_in: [[u,v],[w,z]]}` for a union of intervals
+applied to every coordinate. The compiler clips and merges intervals.
+Specify exact fractions as strings.
+
+**Walk bridges.** A `walks` domain takes equal-length `start` and `end`
+lists, `increments: [-1,1]` and an integer `steps`. Every path takes
+independent fair steps conditioned on its specified endpoint.
+`probability.every_time` takes a list of simultaneous predicates
+including endpoints. `positive` excludes zero and negative positions.
+`strictly_increasing` orders the positions by path index and requires
+equal parity among the starts. Impossible conditioning is an error.
+
 ### Replay and scope
 
 The Rust entry points are `manifest::Manifest::parse`, `inspect`,
