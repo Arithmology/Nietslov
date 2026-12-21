@@ -8,6 +8,8 @@ use num_traits::{One, Zero};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
 
+#[path = "goal_cofinite.rs"]
+pub(super) mod cofinite;
 #[path = "goal_correlation.rs"]
 mod correlation;
 #[path = "goal_quadratic.rs"]
@@ -338,6 +340,35 @@ fn slices(f: &Poly, j: usize) -> Option<[Q; 2]> {
     ])
 }
 
+// A degree-64 monomial on 128-bit coordinates has at most 8192 bits
+// per component before the coefficient. Keep that same product bound
+// for low-degree images, charging the additional limbs on both paths.
+// Guard evaluation and non-image searches retain the fixed width.
+fn fits_witness<'a>(
+    p: &Problem,
+    x: &Q,
+    rows: impl Iterator<Item = &'a Poly>,
+    left: &mut usize,
+) -> Result<bool> {
+    let bits = x.numer().bits().max(x.denom().bits());
+    if bits <= 128 {
+        return Ok(true);
+    }
+    if bits > 1024 || p.task != super::Goal::Image || !p.guards.is_empty() || p.quotient.is_some() {
+        return Ok(false);
+    }
+    for row in rows {
+        spend(left, row.len() * ((bits as usize).div_ceil(128) - 1))?;
+        if row
+            .keys()
+            .any(|m| m.iter().sum::<usize>() * bits as usize > MAX_DEGREE * 128)
+        {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 fn witness(p: &Problem, basis: &[Row], point: &mut [Option<Q>], left: &mut usize) -> Result<bool> {
     let mut best: Option<(usize, Vec<Q>)> = None;
     for row in basis {
@@ -390,7 +421,7 @@ fn witness(p: &Problem, basis: &[Row], point: &mut [Option<Q>], left: &mut usize
         return p.admits_optional(point, left);
     };
     for x in values {
-        if x.numer().bits() > 128 || x.denom().bits() > 128 {
+        if !fits_witness(p, &x, basis.iter().map(|row| &row.f), left)? {
             continue;
         }
         point[j] = Some(x);
@@ -708,7 +739,7 @@ impl Projection {
                 .iter()
                 .map(|v| {
                     let q = number(x.get(v).ok_or(UNKNOWN)?)?;
-                    if q.numer().bits() > 128 || q.denom().bits() > 128 {
+                    if !fits_witness(p, &q, sys.iter(), left)? {
                         return Err(LIMIT.into());
                     }
                     Ok(Some(q))

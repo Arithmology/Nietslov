@@ -206,6 +206,10 @@ pub enum Answer {
         value: String,
         gram: Vec<Vec<String>>,
     },
+    /// Every element of the declared field except these sorted rationals.
+    Cofinite {
+        excluded: Vec<String>,
+    },
     Image {
         values: Vec<String>,
         examples: Vec<BTreeMap<String, String>>,
@@ -1167,6 +1171,9 @@ fn direct_search(
                 usage,
             )
             .map(|answer| (answer, None)),
+            Err(reason) if p.task == Goal::Image && reason == projection::UNKNOWN => {
+                projection::cofinite::image(p, &mut left).map(|answer| (answer, None))
+            }
             Err(reason) => Err(reason),
         };
         result.work = initial - left;
@@ -1394,6 +1401,12 @@ impl Certificate {
                 return Err("invalid projection depth".into());
             }
             proof.check(&p, &self.answer, &mut limit)?;
+            return Ok(p);
+        }
+        if matches!(self.answer, Answer::Cofinite { .. }) {
+            if self.depth != 0 || projection::cofinite::image(&p, &mut limit)? != self.answer {
+                return Err("invalid cofinite image".into());
+            }
             return Ok(p);
         }
         if p.quotient.is_some() || p.task == Goal::Image {
@@ -1676,6 +1689,7 @@ impl Certificate {
             | Answer::Inverse { .. }
             | Answer::Singular { .. } => return Err("missing matrix".into()),
             Answer::Observables { .. } => return Err("missing observable basis".into()),
+            Answer::Cofinite { .. } => return Err("cofinite image has no Lean export".into()),
             Answer::Image { .. } => return Err("missing projection".into()),
             Answer::Count { .. } | Answer::Points { .. } => {
                 return Err("missing finite domain".into())

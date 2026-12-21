@@ -740,6 +740,11 @@ impl Graph {
     // Re-evaluate the original DAG independently of the projected tables.
     // Reject malformed or infeasible witnesses before expensive replay.
     pub(in crate::goal) fn check_example(&self, p: &Problem, a: &Answer) -> Result<()> {
+        // An empty optimizer set has no point to check. Replay still
+        // recomputes the complete finite result against the declaration.
+        if self.witness && matches!(a, Answer::Empty) {
+            return Ok(());
+        }
         if !self.witness && self.search.is_none() && self.images.is_none() {
             return Ok(());
         }
@@ -906,6 +911,9 @@ impl Graph {
             return Ok(Answer::Count {
                 count: count.to_string(),
             });
+        }
+        if self.witness && count == 0 {
+            return Ok(Answer::Empty);
         }
         let value = best.ok_or("empty conditioning space")?;
         if self.witness {
