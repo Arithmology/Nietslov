@@ -3201,3 +3201,10 @@ builds finite ideals directly by adding one point whose immediate
 predecessors are present. It deduplicates sets of points, compares
 all sizes from zero through seven in one to four dimensions against
 the public measure, replays each result and rejects altered totals.
+
+### Partitions of sparse graphs
+
+Run `nietslov run edge-partitions --output partitions`. The
+[study](edge_partitions.rs) lists all subsets of each edge set, tests
+which are legal parts, and compares an exhaustive cover count to the
+public measure. Replay checks every certificate and rejects altered totals.

@@ -1,6 +1,6 @@
 //! Count a finite class by forgetting every detail of a prefix that
 //! cannot affect its completions. All transitions carry exact multiplicities.
-use super::{Int, Meter, Result, INVALID};
+use super::{fields, Base, Int, Meter, Result, INVALID};
 use num_traits::{One, Zero};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -12,12 +12,22 @@ mod arcs;
 mod ideals;
 #[path = "goal_order_filter.rs"]
 mod orders;
+#[path = "goal_partitions.rs"]
+mod partitions;
 
 pub(super) const PREFIX: &str = "Finite transfer ";
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
 #[serde(untagged, deny_unknown_fields)]
 pub enum Transfer {
+    Partition {
+        domain: EdgePartition,
+        constraints: [PartCondition; 1],
+    },
+    Uniform {
+        domain: Families,
+        constraints: [UniformCondition; 1],
+    },
     Ideals {
         domain: IdealDomain,
         constraints: [Cardinality; 1],
@@ -33,6 +43,38 @@ pub enum Transfer {
         domain: Pairs,
         constraints: Vec<Condition>,
     },
+}
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct EdgePartition {
+    pub partitions: Base,
+}
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PartCondition {
+    pub every_part: Shape,
+}
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum Shape {
+    Degree(u8),
+    Clique(u8),
+}
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Families {
+    pub families: Base,
+}
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UniformCondition {
+    pub codegree: Codegree,
+}
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Codegree {
+    pub order: u8,
+    pub value: u8,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -106,6 +148,7 @@ pub enum Chain {
     Natural,
 }
 pub(super) enum Plan {
+    Partition(partitions::Plan),
     Ideals(usize, usize),
     Order(usize, Vec<orders::Rule>),
     Layers {
@@ -125,6 +168,36 @@ impl Transfer {
     }
     pub(super) fn plan(&self) -> Result<Plan> {
         match self {
+            Self::Partition {
+                domain,
+                constraints,
+            } => {
+                let part = match constraints[0].every_part {
+                    Shape::Degree(1) => partitions::Part::Matching,
+                    Shape::Clique(3) => partitions::Part::Triangle,
+                    _ => return Err(INVALID.into()),
+                };
+                Ok(Plan::Partition(partitions::Plan::new(
+                    &domain.partitions,
+                    part,
+                )?))
+            }
+            Self::Uniform {
+                domain:
+                    Families {
+                        families: Base::Subsets { of, size: 3 },
+                    },
+                constraints:
+                    [UniformCondition {
+                        codegree: Codegree { order: 2, value: 1 },
+                    }],
+            } => {
+                let pairs = Base::Subsets { of: *of, size: 2 };
+                Ok(Plan::Partition(partitions::Plan::new(
+                    &pairs,
+                    partitions::Part::Triangle,
+                )?))
+            }
             Self::Ideals {
                 domain,
                 constraints,
@@ -186,6 +259,7 @@ impl Transfer {
 impl Plan {
     pub(super) fn count(&self, m: &mut Meter) -> Result<Int> {
         match *self {
+            Self::Partition(ref p) => Ok(Int::from(p.count(m)?)),
             Self::Ideals(d, n) => Ok(Int::from(ideals::count(d, n, m)?)),
             Self::Order(n, ref rules) => orders::count(n, rules, m),
             Self::Layers {

@@ -219,6 +219,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::spherical_designs),
     },
     Experiment {
+        name: "edge-partitions",
+        title: "Can isomorphic residual graphs share counts without losing labels?",
+        requires: &[],
+        native: Some(experiments::edge_partitions),
+    },
+    Experiment {
         name: "ideal-layers",
         title: "Can a cut at an interior slice count the same ideals as point growth?",
         requires: &[],

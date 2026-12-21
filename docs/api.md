@@ -4832,3 +4832,24 @@ restored, so a tie never assumes that the shape itself is symmetric.
 This uses the interior-slice idea of [Bal](https://arxiv.org/abs/2611.34737).
 Native replay recomputes the slices. Insufficient work, table space
 or integer width stops the count without a certificate.
+
+### Partitions of simple edges
+
+A measure with `domain.partitions` accepts a complete pair set
+`{"subsets":{"of":6,"size":2}}` or a graph with `vertices` and
+one-based `edges`. Specify one condition, either
+`{"every_part":{"degree":1}}` (all vertices present in every matching)
+or `{"every_part":{"clique":3}}` (each part is a triangle).
+Vertices retain their labels and there is no ordering of the parts.
+For families of three-element subsets, a
+`{"codegree":{"order":2,"value":1}}` constraint says that every pair
+appears exactly once. It compiles to the same triangle partition.
+
+The part covering a fixed edge is unique. For triangles all the parts
+at a vertex biject with ways to pair its neighbors along available edges.
+Remove the resulting parts and recurse on the residual graph. Twin
+vertices give equal continuations by transposition. Equal fingerprints
+only select candidates for an exact isomorphism check. Only a complete
+adjacency-preserving bijection permits reuse. The implementation uses
+16-bit vertex sets and checked 128-bit counts. Native replay repeats
+the decomposition, with no Lean export.

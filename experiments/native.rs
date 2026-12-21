@@ -263,6 +263,8 @@ mod determinant_bounds;
 mod draw_reductions;
 #[path = "edge_counts.rs"]
 mod edge_counts;
+#[path = "edge_partitions.rs"]
+mod edge_partitions;
 #[path = "equivalence.rs"]
 mod equivalence;
 #[path = "exact_covers.rs"]
@@ -457,6 +459,7 @@ pub use definition_closure::study as definition_closure;
 pub use determinant_bounds::study as determinant_bounds;
 pub use draw_reductions::study as draw_reductions;
 pub use edge_counts::study as edge_counts;
+pub use edge_partitions::study as edge_partitions;
 pub use equivalence::study as equivalence;
 pub use exact_covers::study as exact_covers;
 pub use exact_observations::study as exact_observations;
