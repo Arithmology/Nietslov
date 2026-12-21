@@ -10,6 +10,7 @@ use num_traits::Zero;
 mod actions;
 #[path = "goal_affine_program.rs"]
 mod affine_program;
+pub(in crate::goal) use affine_program::cone;
 #[path = "goal_cubic.rs"]
 mod cubic;
 #[path = "goal_hankel.rs"]

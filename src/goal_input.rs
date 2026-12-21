@@ -6,6 +6,7 @@ use serde_json::{json, Value};
 
 #[path = "goal_factored.rs"]
 mod factored;
+pub(in crate::goal) use factored::cone;
 pub(super) use factored::{read as factored_model, sublevel};
 pub use factored::{BoundDirection, BoundStep, Factorization, PartialBound, BOUND_SCHEMA};
 #[path = "goal_list.rs"]
