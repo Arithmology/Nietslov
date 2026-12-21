@@ -501,6 +501,17 @@ This certificate has no Lean export.
 nietslov describe manifest | jq '.cofinite_image_example' | nietslov agent
 ```
 
+For unguarded polynomial images, the engine can use wider rational
+witnesses at low degree. Above 128 bits, the component width times
+the largest monomial degree must fit 8,192 bits, with the usual 1,024-bit
+ceiling per numerator and denominator. Discovery checks the elimination
+basis. Replay checks the original generators. Both charge additional work
+for wider arithmetic and require exact substitution.
+
+```sh
+nietslov describe manifest | jq '.wide_witness_example' | nietslov agent
+```
+
 When an image exceeds the ordinary expression limit, the reader can
 evaluate parenthesized groups containing no unknowns as exact rational
 coefficients. Identical groups within an equation share the evaluation.

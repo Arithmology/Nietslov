@@ -524,6 +524,10 @@ pub use formal_families::study as formal_families;
 mod solution_sets;
 pub use solution_sets::study as solution_sets;
 
+#[path = "witness_width.rs"]
+mod witness_width;
+pub use witness_width::study as witness_width;
+
 #[path = "cofinite_images.rs"]
 mod cofinite_images;
 pub use cofinite_images::study as cofinite_images;

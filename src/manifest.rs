@@ -192,7 +192,7 @@ pub enum Goal {
     Find(String),
     /// All attained values, or a cofinite image with sorted exclusions
     /// for independent linear auxiliary equations over a coordinate.
-    /// Image equations can reuse closed exact
+    /// Rational witness width depends on degree. Image equations can reuse closed exact
     /// expressions, including named definitions with no unknowns.
     Image(String),
     Solve(String),

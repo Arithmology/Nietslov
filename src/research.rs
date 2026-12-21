@@ -27,6 +27,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::formal_families),
     },
     Experiment {
+        name: "witness-width",
+        title: "Can low-degree images certify wider rational witnesses?",
+        requires: &[],
+        native: Some(experiments::witness_width),
+    },
+    Experiment {
         name: "cofinite-images",
         title: "Which values are missing from an infinite coordinate image?",
         requires: &[],

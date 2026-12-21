@@ -1,5 +1,15 @@
 # Learning from observations
 
+## Rational witness width
+
+Run `nietslov run witness-width --output witnesses` outside the checkout
+with the standard installation. The [study](witness_width.rs) declares
+two equations for x and its shifted reciprocal. It grades the witnesses
+against 7/A and A/(A+7) for A = 100^e. At e = 10 and 19 both versions
+replay. At e = 20, 23 and 31 the previous search failed to recover the
+witness. All five now replay within the same default work budget.
+Each case records the independent coordinates and certificate.
+
 ## Cofinite coordinate images
 
 Run `nietslov run cofinite-images --output images` outside the checkout

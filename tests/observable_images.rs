@@ -207,3 +207,14 @@ fn no_cofinite_claim_for_coupled_fibres_or_unsplit_coefficients() {
     c.answer = Answer::Cofinite { excluded: vec![] };
     assert!(!c.verify());
 }
+
+#[test]
+fn low_degree_image_replays_large_witnesses_and_rejects_substitutions() {
+    let mut c = solved("Image x given (10^23)^2*x=7; y*(x+1)=1");
+    let Answer::Image { values, examples } = &mut c.answer else {
+        panic!()
+    };
+    assert_eq!(values, &[format!("7/1{}", "0".repeat(46))]);
+    examples[0].insert("y".into(), "1".into());
+    assert!(!c.verify());
+}
