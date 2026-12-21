@@ -1,5 +1,15 @@
 # Learning from observations
 
+## Empty finite optimizers
+
+Run `nietslov run empty-optimizers --output optima` outside the checkout
+with the standard installation. The [study](empty_optimizers.rs) varies
+the parity of a linear constraint over a 5 by 5 grid. A separate nested
+loop grades the minimum and maximum of the coordinate difference.
+On a78230c the two feasible cases replayed and the other two stopped at
+`empty conditioning space`. All four now replay, including the two
+empty sets. A zero work allowance returns no certificate.
+
 ## Exact image coefficients
 
 From outside the checkout run `nietslov run image-coefficients --output images`.

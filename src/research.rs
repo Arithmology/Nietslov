@@ -27,6 +27,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::formal_families),
     },
     Experiment {
+        name: "empty-optimizers",
+        title: "Can a finite witness search prove that no optimizer exists?",
+        requires: &[],
+        native: Some(experiments::empty_optimizers),
+    },
+    Experiment {
         name: "image-coefficients",
         title: "Can exact images reuse a repeated rational coefficient?",
         requires: &[],
