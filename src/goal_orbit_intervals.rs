@@ -75,6 +75,11 @@ impl Graph {
         let mut weights = if let Ok(row) = self.form(&[(id, 1)], n, &mut self.nodes.len()) {
             row
         } else {
+            // A partial bound can have more axes than a full scan.
+            // Only the polynomial fallback uses Expr's u16 variable mask.
+            if n > u16::BITS as usize {
+                return None;
+            }
             // Powers of constants, collected like terms and cancellations.
             let mut room = super::super::EXPR_SIZE;
             let expr = self.expression(id, &mut room)?;

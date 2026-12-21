@@ -129,3 +129,17 @@ fn never_infer_equivalence_from_a_partial_match() {
         );
     }
 }
+
+#[test]
+fn wide_partial_bound_skips_unrepresentable_expansion() {
+    let names = (0..17)
+        .map(|i| format!("x{i}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    let problem = format!(
+        "Space {names} in 1..13; where max({names})=13 & (x13+x14+x15+x16)^6+1<=x12; count"
+    );
+    let result = nietslov::goal::discover(&problem, 4096);
+    assert!(result.certificate.is_none());
+    assert!(result.partial.is_some());
+}
