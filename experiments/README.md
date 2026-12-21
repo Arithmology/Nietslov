@@ -3178,3 +3178,11 @@ Run `nietslov run line-covers --output covers` with the installed CLI.
 The [study](line_covers.rs) compares six rectangular covering systems
 with direct enumeration of all smaller cardinalities. It replays every
 result and rejects a decrease of one. No external dependencies are needed.
+
+### Overlapping partitions
+
+Run `nietslov run block-arrays --output blocks`. The [study](block_arrays.rs)
+interleaves the regions and relabels the coordinates. It checks the
+recovered counts against independent cell assignments on three systems,
+then replays each result and rejects a modified one. The installed CLI
+needs no additional dependencies.

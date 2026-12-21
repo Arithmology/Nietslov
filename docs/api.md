@@ -4762,3 +4762,24 @@ establish impossibility. When needed, complete branching on an uncovered
 site must finish before raising the bound. The original constraints and
 objective are evaluated again on the final placement. Resource
 exhaustion yields no certificate.
+
+### Overlapping rectangular partitions
+
+With the same finite alphabet in every cell, pairwise inequalities and
+`count` can describe a full square of side n with one occurrence of
+each symbol per row, column and rectangular block. The Latin rectangle
+reader supports up to nine symbols. The two block side lengths must
+multiply to n. To validate the decomposition, intersect closed
+neighborhoods, recover the axes from singleton intersections, and
+verify the complete partition product and every adjacency. Neither
+cell labels nor alphabet order determine the geometry.
+
+After transposition if needed, a block has r rows and c columns with
+r ≥ c. In a band of r rows, each block partitions the alphabet among
+its columns. The existing Latin rectangle matching recursion counts
+the row arrangements. Normalize one partition by relabeling symbols.
+Within its stabilizer, swapping symbols inside parts, swapping parts,
+and permuting the other blocks preserve the number of completions.
+Sum orbits with their exact sizes and restore the ordered columns.
+For two or three bands, the last column sets are forced once the
+preceding bands have been chosen. Native replay repeats the count.

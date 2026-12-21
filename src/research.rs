@@ -219,6 +219,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::spherical_designs),
     },
     Experiment {
+        name: "block-arrays",
+        title: "Can overlapping block constraints be recovered after relabeling?",
+        requires: &[],
+        native: Some(experiments::block_arrays),
+    },
+    Experiment {
         name: "line-covers",
         title: "Can the boundary of unused lines certify a minimum cover?",
         requires: &[],

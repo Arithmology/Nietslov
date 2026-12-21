@@ -219,6 +219,8 @@ mod balanced_draws;
 mod binary_selections;
 #[path = "blindspots.rs"]
 mod blindspots;
+#[path = "block_arrays.rs"]
+mod block_arrays;
 #[path = "certified_reductions.rs"]
 mod certified_reductions;
 #[path = "character_counts.rs"]
@@ -430,6 +432,7 @@ pub use backward_questions::study as backward_questions;
 pub use balanced_draws::study as balanced_draws;
 pub use binary_selections::study as binary_selections;
 pub use blindspots::blindspots;
+pub use block_arrays::study as block_arrays;
 pub use certified_reductions::study as certified_reductions;
 pub use character_counts::study as character_counts;
 pub use coefficient_bounds::study as coefficient_bounds;
