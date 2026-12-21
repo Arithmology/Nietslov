@@ -8,7 +8,7 @@ mod caps;
 mod interval;
 type Set = u128;
 
-fn spend(left: &mut usize, n: usize) -> Result<()> {
+pub(super) fn spend(left: &mut usize, n: usize) -> Result<()> {
     *left = left.checked_sub(n).ok_or(EXHAUSTED)?;
     Ok(())
 }

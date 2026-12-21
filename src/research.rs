@@ -219,6 +219,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::spherical_designs),
     },
     Experiment {
+        name: "line-covers",
+        title: "Can the boundary of unused lines certify a minimum cover?",
+        requires: &[],
+        native: Some(experiments::line_covers),
+    },
+    Experiment {
         name: "selection-bounds",
         title: "Can interval restrictions and cyclic orbits certify maximum selections?",
         requires: &[],

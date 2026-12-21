@@ -6,8 +6,11 @@ use crate::{goal::DEFAULT_BUDGET, Rational};
 use indexmap::IndexMap;
 use std::collections::BTreeMap;
 
+#[path = "goal_line_cover.rs"]
+mod lines;
 #[path = "goal_selection.rs"]
 mod selection;
+pub(super) use lines::Board;
 #[path = "goal_sum_streams.rs"]
 mod streams;
 

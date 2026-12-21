@@ -319,6 +319,8 @@ mod joint_integrals;
 mod joints;
 #[path = "latin_rectangles.rs"]
 mod latin_rectangles;
+#[path = "line_covers.rs"]
+mod line_covers;
 #[path = "manifest_spacing.rs"]
 mod manifest_spacing;
 #[path = "map_orbits.rs"]
@@ -477,6 +479,7 @@ pub use inverse_images::study as inverse_images;
 pub use joint_integrals::study as joint_integrals;
 pub use joints::joints;
 pub use latin_rectangles::study as latin_rectangles;
+pub use line_covers::study as line_covers;
 pub use manifest_spacing::study as manifest_spacing;
 pub use map_orbits::study as map_orbits;
 pub use matching_bounds::study as matching_bounds;
