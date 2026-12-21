@@ -61,12 +61,21 @@ fn coordinate_problem(p: &Problem) -> Result<Problem> {
         return Err(UNKNOWN.into());
     }
     let mut axis = Problem::observation(super::Goal::Image, p.vars.clone());
+    // Prove the cover over the reals. Each root still needs a rational witness.
+    axis.real_coordinates = true;
     axis.original = p.original.clone();
     axis.rows = p.rows.clone();
     let x = super::input::Expr::Variable(0);
     let (terms, den) = x.compile(1)?;
     axis.target = Some((x, terms, den));
     Ok(axis)
+}
+
+// On a nonnegative axis every power is nonnegative. On an unrestricted
+// ordered axis only even powers give that guarantee.
+fn nonnegative_power(p: &Problem, degree: usize) -> bool {
+    p.nonnegative_target()
+        || (p.task == super::Goal::Image && p.real_coordinates && degree % 2 == 0)
 }
 
 fn filter_image(p: &Problem, roots: &[String], left: &mut usize) -> Result<Answer> {
@@ -603,12 +612,13 @@ fn close(
     }
     let mut positive_factor = vec![];
     if residual.len() != 1 {
-        // A covering polynomial need not split into linear factors.
-        // On a nonnegative observation this residual has no zero.
+        // A positive constant plus nonnegative terms has no zero.
         let leading = residual.last().ok_or(UNKNOWN)?;
-        if !p.nonnegative_target()
-            || residual[0].is_zero()
-            || residual.iter().any(|x| *x < Int::zero())
+        if residual[0].is_zero()
+            || residual
+                .iter()
+                .enumerate()
+                .any(|(i, x)| *x < Int::zero() || !x.is_zero() && !nonnegative_power(p, i))
         {
             return Err("unresolved projection factor".into());
         }
@@ -711,11 +721,7 @@ impl Projection {
     pub(super) fn check(&self, p: &Problem, a: &Answer, left: &mut usize) -> Result<()> {
         if p.guarded_image() {
             let roots = self.preimages.as_ref().ok_or(MISSING)?;
-            if roots.len() > 12
-                || self.quadratic.is_some()
-                || !self.excluded.is_empty()
-                || !self.positive_factor.is_empty()
-            {
+            if roots.len() > 12 || self.quadratic.is_some() || !self.excluded.is_empty() {
                 return Err(UNKNOWN.into());
             }
             let axis = coordinate_problem(p)?;
@@ -798,16 +804,16 @@ impl Projection {
         if self.positive_factor.is_empty() {
             prod.insert(one.clone(), Q::one());
         } else {
-            if !p.nonnegative_target()
-                || self.positive_factor.len() < 2
-                || self.positive_factor.last().unwrap() != "1"
-            {
+            if self.positive_factor.len() < 2 || self.positive_factor.last().unwrap() != "1" {
                 return Err("invalid positive factor".into());
             }
             spend(left, self.positive_factor.len())?;
             for (i, c) in self.positive_factor.iter().enumerate() {
                 let q = number(c)?;
-                if q < Q::zero() || (i == 0 && q.is_zero()) {
+                if q < Q::zero()
+                    || (i == 0 && q.is_zero())
+                    || !q.is_zero() && !nonnegative_power(p, i)
+                {
                     return Err("invalid positive coefficient".into());
                 }
                 let mut m = one.clone();

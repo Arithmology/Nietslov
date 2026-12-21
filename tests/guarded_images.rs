@@ -93,3 +93,21 @@ fn unresolved_or_invalid_is_never_an_empty_image() {
         assert!(d.reason.is_some());
     }
 }
+
+#[test]
+fn positive_even_cofactor_requires_an_ordered_axis() {
+    let q = "Image t given (t+4)*(t^4+7*t^2+2)=0; t<0";
+    let mut c = discover(q, DEFAULT_BUDGET).certificate.unwrap();
+    assert!(c.verify());
+    assert_eq!(json!(c.answer)["values"], json!(["-4"]));
+    // Preserve the polynomial identity but introduce a sign-indefinite term.
+    c.problem = q.replace("7*t^2", "7*t");
+    c.projection.as_mut().unwrap().positive_factor.swap(1, 2);
+    assert!(!c.verify());
+    assert!(discover("Image t given t^3+2=0; t<0", DEFAULT_BUDGET)
+        .certificate
+        .is_none());
+    assert!(discover("Image t given t^2+2=0", DEFAULT_BUDGET)
+        .certificate
+        .is_none());
+}

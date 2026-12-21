@@ -490,7 +490,9 @@ a result even if the rational image is finite.
 For **one rational variable**, combine a polynomial equation with
 polynomial comparisons `<`, `<=`, `>`, `>=` or `!=` in `constraints`.
 Native replay proves the finite coordinate cover in `projection.preimages`,
-including rejected roots. It tests every condition exactly and evaluates
+including rejected roots. A residual factor with a positive constant
+and otherwise only nonnegative even-power terms has no real root.
+Replay tests every condition exactly and evaluates
 the polynomial target on the surviving coordinates. It sorts distinct
 outputs and keeps the first surviving witness for each. The result can be
 empty. An unresolved cover stays unknown. The usual eight conditions
