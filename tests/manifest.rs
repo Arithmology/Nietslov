@@ -405,3 +405,31 @@ fn closed_groups_cannot_hide_undefined_operands_or_unbounded_symbolic_work() {
         assert!(d.certificate.is_none());
     }
 }
+
+#[test]
+fn empty_optimizer_requires_an_exhaustive_search_of_the_bound_problem() {
+    let example = &api::specification("manifest").unwrap()["empty_optimizer_example"];
+    assert_eq!(execute(example).unwrap()["answer"], json!({"kind":"empty"}));
+    for op in ["minimizer", "maximizer"] {
+        let mut m = example["manifest"].clone();
+        m["goal"] = json!({(op):"u-v"});
+        let d = run(m.clone());
+        assert_eq!(d["answer"], json!({"kind":"empty"}));
+        let mut verify = json!({"operation":"verify","manifest":m,
+            "certificate":d["certificate"],"verifier":"native"});
+        assert_eq!(execute(&verify).unwrap()["valid"], true);
+        assert!(
+            execute(&json!({"operation":"manifest","manifest":m,"budget":0})).unwrap()
+                ["certificate"]
+                .is_null()
+        );
+        m["constraints"][0] = json!("2*u+2*v=4");
+        verify["manifest"] = m.clone();
+        assert_eq!(execute(&verify).unwrap()["valid"], false);
+        let d = run(m);
+        assert_eq!(d["answer"]["kind"], "extremum");
+        verify["certificate"] = d["certificate"].clone();
+        verify["certificate"]["proof"]["answer"] = json!({"kind":"empty"});
+        assert_eq!(execute(&verify).unwrap()["valid"], false);
+    }
+}

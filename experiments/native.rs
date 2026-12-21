@@ -524,6 +524,10 @@ pub use formal_families::study as formal_families;
 mod solution_sets;
 pub use solution_sets::study as solution_sets;
 
+#[path = "empty_optimizers.rs"]
+mod empty_optimizers;
+pub use empty_optimizers::study as empty_optimizers;
+
 #[path = "image_coefficients.rs"]
 mod image_coefficients;
 pub use image_coefficients::study as image_coefficients;
