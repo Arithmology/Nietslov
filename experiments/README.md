@@ -3058,3 +3058,33 @@ units retained identical answers and certificates. All replayed.
 The 104 available Lean sources matched byte for byte. No case needed
 more work or table space. Labeled diameter 5 now fits default work.
 Labeled diameter 6 still needs 22,932 units.
+
+### Counting modulo finite actions
+
+Run `nietslov run cycle-index --output actions`. The
+[study](cycle_index.rs) enumerates a three-color function on two binary
+arguments independently of the solver. It compares all eight subsets
+of three symmetry generators, checks native replay, and repeats discovery
+and replay one work unit below completion.
+
+For a group acting on a finite set the sum of fixed counts counts pairs
+of an object and an element of its stabilizer. Each orbit contributes
+exactly the group order. Partitioning this sum by cycle lengths permits
+a nonfree action without guessing stabilizers. On pairs of cycles of
+lengths a and b, simultaneous motion gives gcd(a,b) independent orbits.
+Within one cycle, displacement up to sign identifies undirected edges.
+An even cycle cannot preserve a tournament because its half turn reverses
+an opposite pair. A side swap on a product acts twice as the same
+permutation on each side and exchanges offsets j and 1−j.
+
+Independent connected components give a multiset product for unlabelled
+objects and an exponential series for labelled ones. For directed
+graphs, sum over invariant unions of source components with one minus
+sign per orbit of chosen components. Every nonempty condensation has a
+source, so the sum vanishes. Cross arcs may point out only. This yields
+the reciprocal component series, from which the logarithmic derivative
+recovers strongly connected counts. For a side swap, a fixed multiset
+contains individually fixed components and pairs exchanged by the swap.
+These arguments rely on positive regular degree for balanced bipartite
+components. Neither isolated vertices nor directed arcs can be silently
+treated as balanced components.

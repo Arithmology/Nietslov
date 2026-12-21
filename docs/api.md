@@ -635,6 +635,50 @@ argument is a bit. Other domains keep the general comparison.
 At least two arguments are required.
 Repeated expressions retain their multiplicity.
 
+### Closed finite measures
+
+A measure binds a domain, predicates and group action in one expression.
+Omit the quotient to keep labels. Every predicate must hold simultaneously.
+Within a measure, repeated predicates or generators have no additional
+effect. No outer fields besides the version and goal are permitted.
+
+```yaml
+version: 1
+goal:
+  measure:
+    domain: {functions: {domain: {product: [2, 2]}, codomain: 3}}
+    quotient: [axes, values]
+```
+
+This counts ternary functions on two binary coordinates up to permuting
+coordinates and renaming colors. The `factors` generator additionally
+allows an independent permutation of the symbols on each axis. Products
+of binary sets support any positive codomain size in the byte domain.
+
+| Domain | Predicates | Quotient generators |
+| --- | --- | --- |
+| `families: {subsets: {of: n, size: k}}` | `spanning`, and for pairs also `connected`, `even_degree`, `{degree: d}` | `vertices` |
+| `families: {injections: {length: 2, into: n}}` | `strongly_connected` | `vertices` |
+| `orientations: {subsets: {of: n, size: 2}}` | `{outdegree: d}` | `vertices` |
+| `families: {product: [n, n]}` | uniform positive `{degree: d}` required, optional `connected` | `factors` required, optional `exchange` |
+
+A family is a subset of the indicated set. An orientation selects one
+direction for each pair. A degree applies to every vertex. Spanning
+requires every vertex to occur. In a product the two copies are disjoint.
+`factors` acts independently on each copy and `exchange` swaps them.
+Positive sizes and degrees use byte integers, with degree zero also
+allowed for ordinary graphs and orientations.
+
+Inspect `manifest.cycle_index_example` through `describe` in a research
+installation. Rust callers can build `goal::measure::Measure` or load a
+manifest and use the standard compilation and discovery methods. The
+compiled `Cardinality` expression is a closed mathematical request.
+Native verification recomputes the exact count with the supplied limits.
+There is no Lean exporter for this reduction. Work charges class visits,
+cycle splits, coefficient transitions and function assignments by orbit.
+Retained state counts toward the table budget. Unrepresentable widths
+and exhausted budgets give no cardinality.
+
 ### Replay and scope
 
 The Rust entry points are `manifest::Manifest::parse`, `inspect`,
