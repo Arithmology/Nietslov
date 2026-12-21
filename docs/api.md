@@ -704,6 +704,16 @@ attaining prefix per live row. Its storage counts against the table
 limit and the final example is checked on the original expressions.
 Other finite objectives can require full enumeration.
 
+For a finite `minimizer` or `maximizer` with no feasible assignment,
+a complete search returns `{"kind":"empty"}`. Native replay checks the
+same constraints and objective. A budget stop remains inconclusive.
+A value-only minimum, maximum, expectation or conditional probability
+on an empty space remains undefined.
+
+```sh
+nietslov describe manifest | jq '.empty_optimizer_example' | nietslov agent
+```
+
 ## Asking for a mathematical result
 
 ```sh

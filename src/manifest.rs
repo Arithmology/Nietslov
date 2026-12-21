@@ -196,7 +196,9 @@ pub enum Goal {
     Image(String),
     Solve(String),
     Minimum(String),
+    /// An attaining assignment, or empty for a proved infeasible finite space.
     Minimizer(String),
+    /// An attaining assignment, or empty for a proved infeasible finite space.
     Maximizer(String),
     Maximum(String),
     Count(String),
