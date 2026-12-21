@@ -10,6 +10,18 @@ replay. At e = 20, 23 and 31 the previous search failed to recover the
 witness. All five now replay within the same default work budget.
 Each case records the independent coordinates and certificate.
 
+## Guarded finite images
+
+Run `nietslov run guarded-images --output images` outside the checkout
+with the standard installation. The [study](guarded_images.rs) compares
+strict and weak quadratic inequalities at seven thresholds. An independent
+integer loop checks membership by position relative to the endpoints and
+grades the distinct rational values after squaring. Each case records
+the control, work and replayable proof. Zero work must yield no proof.
+On c3e9585 the compiler rejected all 14 guarded inputs. Native replay
+now verifies all 14 in 3,490 work units. Removing the comparisons gives
+14 proofs in 2,912 units on both versions.
+
 ## Cofinite coordinate images
 
 Run `nietslov run cofinite-images --output images` outside the checkout

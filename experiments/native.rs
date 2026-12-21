@@ -549,6 +549,9 @@ pub use solution_sets::study as solution_sets;
 mod witness_width;
 pub use witness_width::study as witness_width;
 
+#[path = "guarded_images.rs"]
+mod guarded_images;
+pub use guarded_images::study as guarded_images;
 #[path = "cofinite_images.rs"]
 mod cofinite_images;
 pub use cofinite_images::study as cofinite_images;
