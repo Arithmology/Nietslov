@@ -1295,7 +1295,10 @@ pub(super) fn declaration(
     d: &Declaration,
     coordinates: Option<&mut Vec<Coordinate>>,
 ) -> Result<String> {
-    if matches!(d.goal, Goal::Measure(_) | Goal::Integral(_)) {
+    if matches!(
+        d.goal,
+        Goal::Measure(_) | Goal::Integral(_) | Goal::Character(_)
+    ) {
         if !(d.unknowns.is_empty()
             && d.constraints.is_empty()
             && d.definitions.is_empty()
@@ -1306,6 +1309,7 @@ pub(super) fn declaration(
         return match &d.goal {
             Goal::Measure(m) => m.compile(),
             Goal::Integral(i) => i.compile(),
+            Goal::Character(c) => c.measure.compile(),
             _ => unreachable!(),
         };
     }

@@ -204,6 +204,8 @@ pub enum Goal {
     Sum(String),
     Expectation(String),
     Probability(String),
+    #[serde(untagged)]
+    Character(Box<goal::measure::characters::Request>),
 }
 
 /// One original coordinate and the symbol used for it by the compiler.

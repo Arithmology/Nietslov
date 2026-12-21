@@ -5,6 +5,8 @@ use crate::{Int, Result};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+#[path = "goal_characters.rs"]
+pub mod characters;
 #[path = "goal_cycles.rs"]
 mod cycles;
 #[path = "goal_integrals.rs"]
@@ -103,6 +105,9 @@ impl Meter<'_> {
 }
 
 fn request(problem: &str) -> Option<(Goal, &str)> {
+    if problem.starts_with(characters::PREFIX) {
+        return Some((Goal::Measure, problem));
+    }
     problem
         .strip_prefix(PREFIX)
         .map(|s| (Goal::Count, s))
@@ -115,6 +120,12 @@ fn request(problem: &str) -> Option<(Goal, &str)> {
 fn evaluate((task, text): (Goal, &str), meter: &mut Meter) -> Result<Answer> {
     if text.len() > 2_097_152 {
         return Err("measure size limit".into());
+    }
+    if task == Goal::Measure {
+        let c: characters::Character =
+            serde_json::from_str(text.strip_prefix(characters::PREFIX).ok_or(INVALID)?)
+                .map_err(|e| e.to_string())?;
+        return c.evaluate(meter);
     }
     if task == Goal::Integral {
         let i: integrals::Integral = serde_json::from_str(text).map_err(|e| e.to_string())?;
