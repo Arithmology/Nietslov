@@ -327,6 +327,8 @@ mod line_covers;
 mod manifest_spacing;
 #[path = "map_orbits.rs"]
 mod map_orbits;
+#[path = "margin_volumes.rs"]
+mod margin_volumes;
 #[path = "matching_bounds.rs"]
 mod matching_bounds;
 #[path = "matrix_observations.rs"]
@@ -485,6 +487,7 @@ pub use latin_rectangles::study as latin_rectangles;
 pub use line_covers::study as line_covers;
 pub use manifest_spacing::study as manifest_spacing;
 pub use map_orbits::study as map_orbits;
+pub use margin_volumes::study as margin_volumes;
 pub use matching_bounds::study as matching_bounds;
 pub use matrix_observations::study as matrix_observations;
 pub use measured_objects::study as measured_objects;

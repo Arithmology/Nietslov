@@ -205,11 +205,18 @@ pub enum Goal {
     Maximizer(String),
     Maximum(String),
     Count(String),
+    Volume(Volume),
     Sum(String),
     Expectation(String),
     Probability(String),
     #[serde(untagged)]
     Observable(Box<goal::measure::Observable>),
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Volume {
+    NormalizedLattice,
 }
 
 /// One original coordinate and the symbol used for it by the compiler.

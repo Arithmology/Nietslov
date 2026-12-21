@@ -4783,3 +4783,32 @@ and permuting the other blocks preserve the number of completions.
 Sum orbits with their exact sizes and restore the ordered columns.
 For two or three bands, the last column sets are forced once the
 preceding bands have been chosen. Native replay repeats the count.
+
+### Normalized lattice volume
+
+Request `{"volume":"normalized_lattice"}` on nonnegative real variables
+with complete equal row and column sums. The two positive integral
+margins may differ. The coefficient reader recovers two partitions of
+the coordinates, with each pair meeting once, and checks their totals.
+Equations may be reordered and rescaled. The coordinate order and
+choice of matrix or indexed declaration are immaterial. Each side
+has length 2 through 16, subject to polynomial, table and work limits.
+Partial counts require a proved 128-bit bound. An unsupported width
+or incomplete calculation yields no certificate.
+
+The output assigns volume one to a unimodular simplex in the induced
+affine lattice. The dimension is (h−1)(w−1). Divide both margins by
+their common factor to obtain primitive margins w/g and h/g, where
+g = gcd(h,w). The incidence matrix is totally unimodular. Ehrhart
+reciprocity converts negative dilations into counts of positive tables.
+Subtracting the all-ones matrix lowers the dilation by g. This supplies
+the other half of the samples for a full finite difference of order
+equal to the dimension. Finally restore the common scale to that power.
+
+Each additional row is a product of prefix sums on the column totals,
+restricted to the required total degree. An adjacent prefix operation
+applied to equal coordinates has binomial multiplicities. Store one
+entry per sorted tuple and update in descending rank. Complementary
+totals join the two halves with the number of distinct permutations
+of that tuple. Native verification recomputes the count and difference.
+The geometric theorems are assumptions. There is no Lean export.

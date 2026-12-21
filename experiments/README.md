@@ -3186,3 +3186,10 @@ interleaves the regions and relabels the coordinates. It checks the
 recovered counts against independent cell assignments on three systems,
 then replays each result and rejects a modified one. The installed CLI
 needs no additional dependencies.
+
+### Transportation sections
+
+Run `nietslov run margin-volumes --output volumes` from the installed
+CLI. The [study](margin_volumes.rs) compares normalized lattice volumes
+with inclusion-exclusion on capped simplex sections. It replays every
+result and rejects a changed volume. No extra dependencies are needed.

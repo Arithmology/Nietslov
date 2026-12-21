@@ -219,6 +219,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::spherical_designs),
     },
     Experiment {
+        name: "margin-volumes",
+        title: "Can lattice counts recover the volume of bounded simplex sections?",
+        requires: &[],
+        native: Some(experiments::margin_volumes),
+    },
+    Experiment {
         name: "block-arrays",
         title: "Can overlapping block constraints be recovered after relabeling?",
         requires: &[],
