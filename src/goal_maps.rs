@@ -90,7 +90,7 @@ pub(super) fn unrooted(s: &Maps, m: &mut Meter) -> Result<Int> {
         let darts = 2 * n / period;
         // An edge reversed by the action leaves one dangling dart and
         // requires a cone of order two. All others leave two darts.
-        for h in 0..=g {
+        for (h, _) in q[n].iter().enumerate() {
             if 2 * g + 2 * period < 2 + 2 * h * period {
                 break;
             }

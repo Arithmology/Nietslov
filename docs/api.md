@@ -4602,3 +4602,48 @@ declarations are accepted.
 
 All counts are exact. Resource exhaustion gives no certificate.
 These routes support native replay only.
+
+### Enumerative measures
+
+These are closed `goal.measure` declarations. See
+`enumeration_example` under `describe manifest`. The following
+theorem-based methods are implemented over exact integers and
+rationals. Native replay reconstructs the calculation. The mathematical
+theorems are assumptions of the methods and have no Lean proof here.
+
+* `domain.ideals.product` is a list of one to three nonnegative
+  chain lengths. The optional constraint `"symmetric"` requires
+  invariance under all coordinate permutations on equal axes.
+  Counting uses MacMahon's box product and
+  [Stembridge's theorem](https://www.sciencedirect.com/science/article/pii/S0001870885710237).
+* `domain.cellular_maps` declares a positive number of `edges`,
+  `genus` and `orientable:true`. Specify `constraints:["connected"]`
+  and `quotient:["orientation_preserving"]`. Loops and parallel
+  edges are allowed. The computation combines the
+  [Carrell–Chapuy recurrence](https://arxiv.org/abs/1402.6300) with
+  [cyclic quotients](https://www.mathnet.ru/PresentFiles/7556/nedela.pdf#page=37).
+  A reversed edge produces a half-edge. Convolution over cyclic
+  residues counts branch assignments satisfying Riemann–Hurwitz.
+  Divisor inversion enforces surjectivity.
+* `domain.curves` specifies `projective_space` of dimension at
+  least two, `degree` and `genus:0`. Require `"irreducible"` with
+  `general_points` or `general_linear_spaces` giving a `codimension`
+  of at least two and a `count`. General complex incidences must
+  give expected dimension zero. Genus-zero reconstruction uses the
+  two splittings of the four-pointed line and the divisor equation.
+  Equal conditions remain labeled throughout the recursion.
+* `dimension.cohomology` with `field:"Q"` and
+  `space.stable_curves` containing `genus:0` and at least three
+  labeled `marked` points requests total Betti number of the compact
+  space. The [stable tree decomposition](https://people.math.harvard.edu/~ctm/papers/home/text/papers/euler/euler.pdf)
+  uses the Euler characteristic of each open stratum and the
+  vanishing of odd cohomology.
+* `coefficients.given.gromov_witten` specifies the dimension of
+  `projective_space`, the degrees of the `hypersurfaces`, `genus:0`
+  and `marks:0`. The intersection must be a smooth Calabi–Yau
+  threefold. `coefficients.divisor_convolution.power` gives p in
+  `N(d) = sum(k | d, k^p a(d/k))`. The result is a at the positive
+  `coefficients.index`. The genus-zero mirror theorem supplies the
+  Yukawa series. The change to flat coordinates is triangular, followed
+  by Möbius inversion. The invariant alone makes no assertion about
+  the number of embedded curves.

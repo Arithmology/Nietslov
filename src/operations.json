@@ -50,6 +50,7 @@
   "manifest": {
     "required": ["manifest"], "optional": ["budget"],
     "usage": "Submit the same formal declaration as compile_manifest. A human or agent owns the transcription. No statement, solver directives or free text.",
+    "enumeration_example": {"operation":"manifest","manifest":{"version":1,"goal":{"measure":{"domain":{"curves":{"projective_space":3,"genus":0,"degree":1}},"constraints":["irreducible",{"general_linear_spaces":{"codimension":2,"count":4}}]}}}},
     "character_example": {"operation":"manifest","manifest":{"version":1,"goal":{"measure":{"multiplicity":{"of":{"specht":[2,2]},"in_tensor":[{"specht":[3,1]},{"specht":[3,1]}]}}}}},
     "cut_example": {"operation":"manifest","manifest":{"version":1,"goal":{"measure":{"domain":{"edge_sets":{"vertices":5,"edges":[[1,2],[2,4],[4,5],[5,1],[1,3],[3,4]]}},"constraints":["acyclic"]}}}},
     "joint_integral_example": {"operation":"manifest","manifest":{"version":1,"goal":{"integral":{"domain":{"hermitian_gaussian":{"order":2,"diagonal_variance":2,"off_diagonal_component_variance":1}},"expectation":[{"trace":"H^2+I"}]}}}},

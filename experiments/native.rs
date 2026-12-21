@@ -321,6 +321,8 @@ mod joints;
 mod latin_rectangles;
 #[path = "manifest_spacing.rs"]
 mod manifest_spacing;
+#[path = "map_orbits.rs"]
+mod map_orbits;
 #[path = "matching_bounds.rs"]
 mod matching_bounds;
 #[path = "matrix_observations.rs"]
@@ -470,6 +472,7 @@ pub use joint_integrals::study as joint_integrals;
 pub use joints::joints;
 pub use latin_rectangles::study as latin_rectangles;
 pub use manifest_spacing::study as manifest_spacing;
+pub use map_orbits::study as map_orbits;
 pub use matching_bounds::study as matching_bounds;
 pub use matrix_observations::study as matrix_observations;
 pub use measured_objects::study as measured_objects;
