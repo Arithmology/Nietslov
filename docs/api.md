@@ -483,9 +483,34 @@ goal: {find: "trace(A^2)"}
 
 For a fixed table use `given: {W: {entries: [[1,2],[3,4]]}}` and refer
 to `W(i,j)`. For an image of rational scalars, declare the coordinates
-as `rational`. The available image method requires completeness over the
+as `rational`. A finite image requires completeness over the
 reals and a rational witness for each value. It can therefore stop without
 a result even if the rational image is finite.
+
+An image of a single coordinate can also be cofinite. The answer
+`{"kind":"cofinite","excluded":["-3"]}` denotes the declared field
+minus −3. An empty exclusion list denotes the whole field. Native replay
+checks independent equations A(t)u + B(t) = 0, each with a separate
+auxiliary u. It verifies a complete rational split of A and excludes
+exactly its roots where B is nonzero. A common root leaves u free.
+Repeated exclusions occur only once, in increasing order. Unresolved
+factors or shared auxiliary coordinates do not establish this result.
+This certificate has no Lean export.
+
+```sh
+nietslov describe manifest | jq '.cofinite_image_example' | nietslov agent
+```
+
+For unguarded polynomial images, the engine can use wider rational
+witnesses at low degree. Above 128 bits, the component width times
+the largest monomial degree must fit 8,192 bits, with the usual 1,024-bit
+ceiling per numerator and denominator. Discovery checks the elimination
+basis. Replay checks the original generators. Both charge additional work
+for wider arithmetic and require exact substitution.
+
+```sh
+nietslov describe manifest | jq '.wide_witness_example' | nietslov agent
+```
 
 When an image exceeds the ordinary expression limit, the reader can
 evaluate parenthesized groups containing no unknowns as exact rational
@@ -737,7 +762,7 @@ comparison with composition disabled.
 | Factor | A scalar and primitive linear factors with multiplicities |
 | Sum *expression* for i=A..B | A polynomial in the upper endpoint, the empty-range result and a value when B is numeric |
 | Determine *expression* given *equations* | One value shared by all solutions and an example establishing existence |
-| Image *expression* given *equations* | Every possible value and one assignment per value |
+| Image *expression* given *equations* | Every value with a witness, or the finite complement of a coordinate image |
 
 Use single Latin letters, decimal or integer literals, parentheses, `+`,
 `-`, `*`, division by nonzero scalars and integer powers of magnitude 1–32.

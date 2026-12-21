@@ -50,7 +50,9 @@
   "manifest": {
     "required": ["manifest"], "optional": ["budget"],
     "usage": "Submit the same formal declaration as compile_manifest. A human or agent owns the transcription. No statement, solver directives or free text.",
-    "returns": "Compiled mathematical problem, status, answer, work, diagnostic evidence and, on success, a certificate bound to the declaration. Finite optimizer queries return kind empty for a proved infeasible space. Pass the original manifest to verify.",
+    "returns": "Compiled mathematical problem, status, answer, work, diagnostic evidence and, on success, a certificate bound to the declaration. A cofinite image returns kind cofinite with sorted excluded values. Finite optimizer queries return kind empty for a proved infeasible space. Pass the original manifest to verify.",
+    "wide_witness_example": {"operation":"manifest","manifest":{"version":1,"unknowns":{"x":"rational","y":"rational"},"constraints":["(10^23)^2*x=7","y*(x+1)=1"],"goal":{"image":"x"}}},
+    "cofinite_image_example": {"operation":"manifest","manifest":{"version":1,"unknowns":{"t":"rational","u":"rational","v":"rational"},"constraints":["(t+2)^2*u=0","(t+3)*v=1"],"goal":{"image":"t"}}},
     "empty_optimizer_example": {"operation":"manifest","manifest":{"version":1,"unknowns":{"u":"0..4","v":"0..4"},"constraints":["2*u+2*v=5"],"goal":{"minimizer":"u-v"}}},
     "cycle_index_example": {"operation":"manifest","manifest":{"version":1,"goal":{"measure":{"domain":{"functions":{"domain":{"product":[2,2]},"codomain":3}},"quotient":["axes","values"]}}}},
     "image_coefficients_example": {"operation":"manifest","manifest":{"version":1,"given":{"n":4},"unknowns":{"z":"rational"},"definitions":{"A":{"value":"sum(j in 1..n: 2*j-1)"},"R":{"value":"(A+n)/(3*(n+1))"}},"constraints":["(z-R)*(z+R)=0"],"goal":{"image":"z"}}},
