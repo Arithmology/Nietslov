@@ -43,6 +43,54 @@ pub struct Projection {
     /// An exact real witness when rational coordinates cannot be recovered.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quadratic: Option<QuadraticWitness>,
+    /// Complete, ordered coordinate cover before testing the image conditions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preimages: Option<Vec<String>>,
+}
+
+impl Problem {
+    pub(super) fn guarded_image(&self) -> bool {
+        self.task == super::Goal::Image && !self.guards.is_empty()
+    }
+}
+
+// Prove completeness on the coordinate, where each witness is unique. A
+// guard on a hidden variable cannot be decided from one projected witness.
+fn coordinate_problem(p: &Problem) -> Result<Problem> {
+    if p.vars.len() != 1 || p.rows.is_empty() || p.quotient.is_some() {
+        return Err(UNKNOWN.into());
+    }
+    let mut axis = Problem::observation(super::Goal::Image, p.vars.clone());
+    axis.original = p.original.clone();
+    axis.rows = p.rows.clone();
+    let x = super::input::Expr::Variable(0);
+    let (terms, den) = x.compile(1)?;
+    axis.target = Some((x, terms, den));
+    Ok(axis)
+}
+
+fn filter_image(p: &Problem, roots: &[String], left: &mut usize) -> Result<Answer> {
+    let (_, terms, den) = p.target.as_ref().ok_or(UNKNOWN)?;
+    let mut image = BTreeMap::new();
+    for r in roots {
+        let x = number(r)?;
+        if !fits_witness(p, &x, std::iter::empty(), left)? {
+            return Err(LIMIT.into());
+        }
+        let point = [x];
+        if p.admissible(&point, left)? {
+            spend(left, terms.len() + 1)?;
+            let y = Problem::evaluate_terms(terms, &point) / den;
+            if y.numer().bits().max(y.denom().bits()) > 1024 {
+                return Err(LIMIT.into());
+            }
+            image
+                .entry(y)
+                .or_insert_with(|| Point::from([(p.vars[0].clone(), r.clone())]));
+        }
+    }
+    let (values, examples) = image.into_iter().map(|(y, x)| (y.to_string(), x)).unzip();
+    Ok(Answer::Image { values, examples })
 }
 
 fn spend(left: &mut usize, amount: usize) -> Result<()> {
@@ -160,6 +208,15 @@ impl Row {
 }
 
 pub(super) fn discover(p: &Problem, left: &mut usize) -> Result<(Answer, Projection)> {
+    if p.guarded_image() {
+        let (answer, mut proof) = discover(&coordinate_problem(p)?, left)?;
+        let Answer::Image { values, .. } = answer else {
+            return Err(UNKNOWN.into());
+        };
+        let image = filter_image(p, &values, left)?;
+        proof.preimages = Some(values);
+        return Ok((image, proof));
+    }
     let n = p.vars.len();
     let system = generators(p)?;
     let mut deferred = None;
@@ -605,6 +662,7 @@ fn close(
         excluded,
         positive_factor,
         quadratic,
+        preimages: None,
     };
     proof.check(p, &answer, left)?;
     Ok((answer, proof))
@@ -651,11 +709,44 @@ impl Projection {
     // Multiply the original generators by the supplied polynomials.
     // The result must be exactly the monic product, with no residual.
     pub(super) fn check(&self, p: &Problem, a: &Answer, left: &mut usize) -> Result<()> {
+        if p.guarded_image() {
+            let roots = self.preimages.as_ref().ok_or(MISSING)?;
+            if roots.len() > 12
+                || self.quadratic.is_some()
+                || !self.excluded.is_empty()
+                || !self.positive_factor.is_empty()
+            {
+                return Err(UNKNOWN.into());
+            }
+            let axis = coordinate_problem(p)?;
+            let points = roots
+                .iter()
+                .map(|r| Point::from([(p.vars[0].clone(), r.clone())]))
+                .collect::<Vec<_>>();
+            self.verify_cover(&axis, roots, &points, left)?;
+            if &filter_image(p, roots, left)? != a {
+                return Err("invalid guarded image".into());
+            }
+            return Ok(());
+        }
         let (values, examples) = self.parts(p, a)?;
         self.check_cover(p, values, examples, left)
     }
 
     pub(super) fn check_cover(
+        &self,
+        p: &Problem,
+        values: &[String],
+        examples: &[Point],
+        left: &mut usize,
+    ) -> Result<()> {
+        if self.preimages.is_some() || p.guarded_image() {
+            return Err(UNKNOWN.into());
+        }
+        self.verify_cover(p, values, examples, left)
+    }
+
+    fn verify_cover(
         &self,
         p: &Problem,
         values: &[String],
@@ -852,6 +943,9 @@ impl Projection {
     }
 
     pub(super) fn lean(&self, p: &Problem, a: &Answer) -> Result<String> {
+        if self.preimages.is_some() {
+            return Err("guarded image has no Lean export".into());
+        }
         let (values, examples) = self.parts(p, a)?;
         let n = p.vars.len();
         let vars = (0..n)

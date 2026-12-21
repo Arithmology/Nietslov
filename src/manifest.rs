@@ -196,6 +196,8 @@ pub enum Goal {
     /// for independent linear auxiliary equations over a coordinate.
     /// Rational witness width depends on degree. Image equations can reuse closed exact
     /// expressions, including named definitions with no unknowns.
+    /// With one rational coordinate, include an equation and optional
+    /// polynomial comparisons (<, <=, >, >=, !=) before mapping its finite roots.
     Image(String),
     Solve(String),
     Minimum(String),

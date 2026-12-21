@@ -905,6 +905,9 @@ fn search(
     let Some(reading) = reading else {
         return direct_search(problem, parsed, budget, usage);
     };
+    if parsed.as_ref().is_ok_and(Problem::guarded_image) {
+        return direct_search(problem, parsed, budget, usage);
+    }
     // Reserve room for component projections on larger polynomial systems.
     // The integer index and single-equation searches retain the full budget.
     let wide = parsed.as_ref().is_ok_and(|p| {

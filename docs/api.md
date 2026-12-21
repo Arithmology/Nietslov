@@ -487,6 +487,19 @@ as `rational`. A finite image requires completeness over the
 reals and a rational witness for each value. It can therefore stop without
 a result even if the rational image is finite.
 
+For **one rational variable**, combine a polynomial equation with
+polynomial comparisons `<`, `<=`, `>`, `>=` or `!=` in `constraints`.
+Native replay proves the finite coordinate cover in `projection.preimages`,
+including rejected roots. It tests every condition exactly and evaluates
+the polynomial target on the surviving coordinates. It sorts distinct
+outputs and keeps the first surviving witness for each. The result can be
+empty. An unresolved cover stays unknown. The usual eight conditions
+and 128-bit rational coordinate bounds apply. This proof has no Lean export.
+
+```sh
+nietslov describe manifest | jq '.guarded_image_example' | nietslov agent
+```
+
 An image of a single coordinate can also be cofinite. The answer
 `{"kind":"cofinite","excluded":["-3"]}` denotes the declared field
 minus −3. An empty exclusion list denotes the whole field. Native replay

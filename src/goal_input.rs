@@ -943,7 +943,12 @@ fn direct(text: &str, fold: bool) -> Result<Problem> {
     if task == Goal::Count && finite.is_none() {
         return Err("integer domain required".into());
     }
-    let normalized = notation(body)?;
+    // Disambiguate disequality from the postfix factorial before reading a sum.
+    let normalized = if task == Goal::Image && body.contains("!=") {
+        notation(&body.replace("!=", "≠"))?
+    } else {
+        notation(body)?
+    };
     if task == Goal::Value {
         if let Some(matrix) = matrix::read(&normalized, &defs, &mut checks)? {
             return matrix.problem(checks);
@@ -979,12 +984,13 @@ fn direct(text: &str, fold: bool) -> Result<Problem> {
     let conditions = conditions.replace(", and ", ";").replace(" and ", ";");
     let mut saved = 0;
     let mut query = None;
+    let mut guards = vec![];
     for (is_target, fragment) in target
         .into_iter()
         .map(|t| (true, t))
         .chain(list::fragments(&conditions).map(|s| (false, s)))
     {
-        if original.len() >= 8 {
+        if original.len() + guards.len() >= 8 {
             return Err(LIMIT.into());
         }
         let mut p = Reader {
@@ -1003,28 +1009,32 @@ fn direct(text: &str, fold: bool) -> Result<Problem> {
             left: 48,
         };
         let a = if grouped { p.product()? } else { p.sum()? };
-        let expr = if !is_target
-            && matches!(
-                task,
-                Goal::Solutions | Goal::Determine | Goal::Count | Goal::Image
-            ) {
-            if !p.eat('=') {
+        if is_target {
+            query = Some(a);
+        } else if matches!(
+            task,
+            Goal::Solutions | Goal::Determine | Goal::Count | Goal::Image
+        ) {
+            if p.eat('=') {
+                original.push(binary('-', a, p.sum()?));
+            } else if task == Goal::Image {
+                let (op, rest) = ["<=", ">=", "≠", "<", ">"]
+                    .into_iter()
+                    .find_map(|op| p.text.trim_start().strip_prefix(op).map(|rest| (op, rest)))
+                    .ok_or("expected an image equation or comparison")?;
+                p.text = rest;
+                guards.push(Guard::comparison(a, op, p.sum()?));
+            } else {
                 return Err("expected equality".into());
             }
-            binary('-', a, p.sum()?)
         } else {
-            a
-        };
+            original.push(a);
+        }
         if p.peek().is_some() {
             return Err(SYNTAX.into());
         }
         if let ReadMode::Coefficients(cache) = p.mode {
             saved += cache.saved;
-        }
-        if is_target {
-            query = Some(expr)
-        } else {
-            original.push(expr);
         }
     }
     if fold && (text.len() > 1024 + saved || checks.len() > 256) {
@@ -1122,8 +1132,14 @@ fn direct(text: &str, fold: bool) -> Result<Problem> {
     } else {
         None
     };
+    if !guards.is_empty() && (vars.len() != 1 || original.is_empty()) {
+        return Err("guarded image requires one coordinate and an equation".into());
+    }
+    for g in &mut guards {
+        g.compile(vars.len())?;
+    }
     Ok(Problem {
-        guards: vec![],
+        guards,
         interpretation: None,
         clauses: vec![],
         unit: None,
