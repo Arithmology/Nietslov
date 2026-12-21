@@ -1476,8 +1476,16 @@ pub(super) fn declaration(
             .iter()
             .flat_map(|f| bindings::identifiers(f))
             .collect::<IndexSet<_>>();
+        let comparison = |s: &String| s.contains(['<', '>', '!']);
+        if facts.iter().any(comparison) {
+            if !matches!(d.goal, Goal::Image(_)) || !all("rational") || d.unknowns.len() != 1 {
+                return Err("image comparisons require a single rational coordinate".into());
+            }
+            if facts.iter().all(comparison) {
+                return Err("guarded image requires an equation".into());
+            }
+        }
         if facts.is_empty()
-            || facts.iter().any(|s| s.contains(['<', '>', '!']))
             || c.cells
                 .values()
                 .flat_map(|f| f.values())

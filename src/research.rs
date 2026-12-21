@@ -33,6 +33,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::witness_width),
     },
     Experiment {
+        name: "guarded-images",
+        title: "Can exact sign tests precede a many-to-one observation?",
+        requires: &[],
+        native: Some(experiments::guarded_images),
+    },
+    Experiment {
         name: "cofinite-images",
         title: "Which values are missing from an infinite coordinate image?",
         requires: &[],
