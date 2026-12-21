@@ -184,6 +184,30 @@ pub(in crate::goal) struct Guard {
 }
 
 impl Guard {
+    pub(super) fn comparison(a: Expr, op: &str, b: Expr) -> Self {
+        let expr = if op.starts_with('<') {
+            binary('-', b, a)
+        } else {
+            binary('-', a, b)
+        };
+        let test = match op {
+            "!=" | "≠" => Test::Nonzero,
+            "<" | ">" => Test::Positive,
+            _ => Test::Nonnegative,
+        };
+        Self {
+            expr,
+            test,
+            terms: vec![],
+            den: 1.into(),
+        }
+    }
+
+    pub(super) fn compile(&mut self, n: usize) -> Result<()> {
+        (self.terms, self.den) = self.expr.compile(n)?;
+        Ok(())
+    }
+
     pub(in crate::goal) fn cancellable(&self) -> Option<&Terms> {
         matches!(self.test, Test::Nonzero | Test::Positive).then_some(&self.terms)
     }
@@ -211,7 +235,7 @@ impl Guard {
         }
         powers.iter().position(|k| *k == 1)
     }
-    pub(super) fn finite(&self) -> (&Terms, &Int) {
+    pub(in crate::goal) fn finite(&self) -> (&Terms, &Int) {
         (&self.terms, &self.den)
     }
     pub(super) fn holds(&self, q: &Q) -> bool {
@@ -632,16 +656,10 @@ impl<'a> Model<'a> {
             if let Some((a, b)) = s.split_once(op) {
                 let a = expression(a, symbols, &mut self.checks)?;
                 let b = expression(b, symbols, &mut self.checks)?;
-                let delta = if op.starts_with('<') {
-                    binary('-', b, a)
+                if op == "=" {
+                    self.constraints.push(binary('-', a, b));
                 } else {
-                    binary('-', a, b)
-                };
-                match op {
-                    "=" => self.constraints.push(delta),
-                    "!=" => self.guard(delta, Test::Nonzero),
-                    "<" | ">" => self.guard(delta, Test::Positive),
-                    _ => self.guard(delta, Test::Nonnegative),
+                    self.guards.push(Guard::comparison(a, op, b));
                 }
                 return Ok(());
             }
@@ -857,12 +875,10 @@ impl<'a> Model<'a> {
             .map(|e| e.compile(n))
             .collect::<Result<_>>()?;
         for g in &mut self.guards {
-            let (terms, den) = g.expr.compile(n)?;
+            g.compile(n)?;
             if n == 0 && !g.holds(&scalar::closed(&g.expr)?) {
                 return Err(DOMAIN.into());
             }
-            g.terms = terms;
-            g.den = den;
         }
         Ok(Problem {
             task,

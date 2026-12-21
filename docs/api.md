@@ -487,6 +487,21 @@ as `rational`. A finite image requires completeness over the
 reals and a rational witness for each value. It can therefore stop without
 a result even if the rational image is finite.
 
+For **one rational variable**, combine a polynomial equation with
+polynomial comparisons `<`, `<=`, `>`, `>=` or `!=` in `constraints`.
+Native replay proves the finite coordinate cover in `projection.preimages`,
+including rejected roots. A residual factor with a positive constant
+and otherwise only nonnegative even-power terms has no real root.
+Replay tests every condition exactly and evaluates
+the polynomial target on the surviving coordinates. It sorts distinct
+outputs and keeps the first surviving witness for each. The result can be
+empty. An unresolved cover stays unknown. The eight-condition limit covers
+equations and comparisons together. This proof has no Lean export.
+
+```sh
+nietslov describe manifest | jq '.guarded_image_example' | nietslov agent
+```
+
 An image of a single coordinate can also be cofinite. The answer
 `{"kind":"cofinite","excluded":["-3"]}` denotes the declared field
 minus −3. An empty exclusion list denotes the whole field. Native replay
@@ -501,12 +516,13 @@ This certificate has no Lean export.
 nietslov describe manifest | jq '.cofinite_image_example' | nietslov agent
 ```
 
-For unguarded polynomial images, the engine can use wider rational
+For polynomial images, the engine can use wider rational
 witnesses at low degree. Above 128 bits, the component width times
 the largest monomial degree must fit 8,192 bits, with the usual 1,024-bit
 ceiling per numerator and denominator. Discovery checks the elimination
-basis. Replay checks the original generators. Both charge additional work
-for wider arithmetic and require exact substitution.
+basis. Replay checks the original generators. Both check guards and the
+target, charge additional work for wider arithmetic and require exact
+substitution.
 
 ```sh
 nietslov describe manifest | jq '.wide_witness_example' | nietslov agent
