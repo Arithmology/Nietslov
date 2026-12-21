@@ -3227,3 +3227,11 @@ Run `nietslov run rank-gaps --output orders`. The [study](rank_gaps.rs)
 compares the public declaration against direct tests of relative ranks
 on every subsequence of every permutation at three sizes. It replays
 the certificates and rejects altered totals.
+
+### Paths glued across a cut
+
+Run `nietslov run cycle-seams --output circuits`. The [study](cycle_seams.rs)
+checks closed spanning chains on paired polygons with varying sizes
+and chords. A direct walk counts both directions from one fixed vertex.
+It compares the unoriented count, replays the public certificate and
+rejects an altered count.

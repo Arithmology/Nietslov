@@ -4903,3 +4903,34 @@ all gap lengths uniquely in reverse. Rank the balanced words by ballot
 numbers and the ordered minima by binomial coefficients. Sum exact
 multiplicities between consecutive layers. Unsupported widths,
 overflow and resource stops return no certificate. Replay is native.
+
+### Closed chains across a symmetric cut
+
+For a degree-two connected edge set the graph itself can admit a
+shorter interface than a sweep by edge span. The split requires an
+involutive symmetry exchanging equal halves, each containing an
+interior vertex, and at most sixteen terminals per half. It verifies
+that symmetry on every edge. Each half fits in a 32-bit mask. The
+crossing edges must split into independent components packable in
+two groups of at most eight terminals per side. Other graphs and graphs
+that fit entirely in a single packed cut retain the sweep.
+
+The restriction of a spanning cycle to either half is a path cover.
+An interior vertex has degree two. Each boundary vertex needs zero,
+one or two crossing edges. A path between degree-one vertices matters
+only through its endpoints. Count those pairings with multiplicity,
+rejecting a cycle wholly within a half or the crossing edges. This
+uses the path structure idea in [McKay](https://users.cecs.anu.edu.au/~bdm/papers/knights.pdf).
+
+For each residual degree vector, join path ends alternately by fixed
+paths and free links. Starting at the least terminal forces the first
+path and avoids counting the reversed traversal twice. Store the
+number of compatible completions for every link matching. On each
+compatible crossing, contract the other half. A premature cycle
+contributes zero. The remaining pairing indexes the table. The two
+halves can exchange roles. A second simultaneous reflection is used
+only if it also preserves every edge. Restore the exact orbit sizes.
+
+Native verification repeats the calculation. The workers share the
+work budget and retain separate tables charged against one memory
+limit. There is no Lean export for the split.

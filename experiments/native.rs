@@ -251,6 +251,8 @@ mod cubic_moments;
 mod cut_states;
 #[path = "cycle_index.rs"]
 mod cycle_index;
+#[path = "cycle_seams.rs"]
+mod cycle_seams;
 #[path = "cyclic_words.rs"]
 mod cyclic_words;
 #[path = "declarations.rs"]
@@ -456,6 +458,7 @@ pub use convex_faces::study as convex_faces;
 pub use cubic_moments::study as cubic_moments;
 pub use cut_states::study as cut_states;
 pub use cycle_index::study as cycle_index;
+pub use cycle_seams::study as cycle_seams;
 pub use cyclic_words::study as cyclic_words;
 pub use definition_closure::study as definition_closure;
 pub use determinant_bounds::study as determinant_bounds;

@@ -225,6 +225,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::spherical_designs),
     },
     Experiment {
+        name: "cycle-seams",
+        title: "Can paired endpoints certify closed spanning chains?",
+        requires: &[],
+        native: Some(experiments::cycle_seams),
+    },
+    Experiment {
         name: "rank-gaps",
         title: "Can ordered gaps preserve forbidden subsequence counts?",
         requires: &[],
