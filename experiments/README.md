@@ -2821,8 +2821,10 @@ The two methods agree on 35, 3, 812, 35, 0 and 6 orbits. Among these,
 short requests. The interval scan completes each within 4,096 units
 and replays each result natively.
 
-With one unit less than needed, each count stays open. With no table
-space, five stay open and one still proves zero because every block
+With one unit less than the interval scan uses, five counts stay open.
+A cheaper proof establishes the empty case in 240 units and must replay
+at the reduced allowance. With just one unit all six remain open.
+With no table space, five stay open and one still proves zero because every block
 fails its guard before storage. The experiment needs no external tools.
 
 The same command now pairs each case with an expanded affine ordering

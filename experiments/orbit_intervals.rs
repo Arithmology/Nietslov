@@ -28,7 +28,16 @@ pub fn study() -> Result<Value> {
         {
             return Err("orbit count disagrees with enumeration".into());
         }
-        let short = solve(&problem, Resources::with_work(result.work - 1));
+        // Below the scan cost a cheaper independent proof may still
+        // succeed. Require that proof to replay at its actual allowance.
+        let reduced = Resources::with_work(result.work - 1);
+        let short = solve(&problem, reduced);
+        if let Some(c) = &short.certificate {
+            if c.answer != proof.answer || !c.verify_with_resources(reduced)? {
+                return Err("invalid lower-budget result".into());
+            }
+        }
+        let stopped = solve(&problem, Resources::with_work(1));
         let small = solve(
             &problem,
             Resources {
@@ -36,7 +45,7 @@ pub fn study() -> Result<Value> {
                 ..limits
             },
         );
-        if short.certificate.is_some()
+        if stopped.certificate.is_some()
             || (expected > 0
                 && (small.certificate.is_some()
                     || small.reason.as_deref() != Some("table budget exhausted")))
@@ -53,7 +62,7 @@ pub fn study() -> Result<Value> {
         if other.answer != proof.answer || !other.verify_with_resources(limits)? {
             return Err("equivalent presentations disagree".into());
         }
-        cases.push(json!({"problem":problem,"control":expected,"tied_maximum":ties,"result":result,"alternate":equivalent,"short":short,"small":small}));
+        cases.push(json!({"problem":problem,"control":expected,"tied_maximum":ties,"result":result,"alternate":equivalent,"short":short,"stopped":stopped,"small":small}));
     }
     Ok(json!({"limits":limits,"cases":cases}))
 }
