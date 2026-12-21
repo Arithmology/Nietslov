@@ -319,6 +319,8 @@ mod joint_integrals;
 mod joints;
 #[path = "latin_rectangles.rs"]
 mod latin_rectangles;
+#[path = "line_covers.rs"]
+mod line_covers;
 #[path = "manifest_spacing.rs"]
 mod manifest_spacing;
 #[path = "map_orbits.rs"]
@@ -393,6 +395,8 @@ mod relational_models;
 mod renewal;
 #[path = "resource_budgets.rs"]
 mod resource_budgets;
+#[path = "selection_bounds.rs"]
+mod selection_bounds;
 #[path = "sharp_bounds.rs"]
 mod sharp_bounds;
 #[path = "simplex_bounds.rs"]
@@ -475,6 +479,7 @@ pub use inverse_images::study as inverse_images;
 pub use joint_integrals::study as joint_integrals;
 pub use joints::joints;
 pub use latin_rectangles::study as latin_rectangles;
+pub use line_covers::study as line_covers;
 pub use manifest_spacing::study as manifest_spacing;
 pub use map_orbits::study as map_orbits;
 pub use matching_bounds::study as matching_bounds;
@@ -512,6 +517,7 @@ pub use reductions::study as reductions;
 pub use relational_models::study as relational_models;
 pub use renewal::renewal;
 pub use resource_budgets::study as resource_budgets;
+pub use selection_bounds::study as selection_bounds;
 pub use sharp_bounds::study as sharp_bounds;
 pub use simplex_bounds::study as simplex_bounds;
 pub use spectrum::study as spectrum;

@@ -90,6 +90,7 @@ pub(in crate::goal) struct Graph {
     search: Option<sublevel::Search>,
     images: Option<images::Images>,
     count: Option<Counting>,
+    cover: Option<frontier::Board>,
 }
 
 impl Graph {
@@ -512,7 +513,11 @@ pub(in crate::goal) fn read(s: &str) -> Result<Problem> {
         };
         if let Some((ids, domain)) = declaration {
             for id in ids.split(',') {
-                if names.len() >= if finite { 256 } else { crate::goal::MODEL_AXES } {
+                if (!finite && names.len() >= crate::goal::MODEL_AXES)
+                    || (finite
+                        && names.len() >= 256
+                        && !matches!(&domain,Domain::Finite(v) if matches!(v.as_slice(), [0,1]|[1,0])))
+                {
                     return Err(LIMIT.into());
                 }
                 let var = g.nodes.insert_full(Node::Var(names.len())).0;
@@ -586,6 +591,14 @@ pub(in crate::goal) fn read(s: &str) -> Result<Problem> {
             }
         }
     };
+    if task == Goal::Minimum && finite && !g.witness {
+        g.cover = frontier::Board::compile(&g);
+    }
+    // Only the validated incidence problem can bypass the general
+    // frontier's axis limit. All other wide spaces fail as before.
+    if finite && names.len() > 256 && g.cover.is_none() {
+        return Err(LIMIT.into());
+    }
     if task == Goal::Count && finite {
         g.count = cube::Cycle::compile(&g)
             .map(Counting::Cycle)
@@ -809,6 +822,9 @@ impl Graph {
     }
 
     fn finite(&self, p: &Problem, left: &mut usize, usage: &mut ResourceUsage) -> Result<Answer> {
+        if let Some(board) = &self.cover {
+            return board.minimum(self, left, usage);
+        }
         if p.task == Goal::Count {
             match &self.count {
                 Some(Counting::Choices(plan)) => return plan.count(left, usage),

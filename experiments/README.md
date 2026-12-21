@@ -3209,3 +3209,19 @@ affine exclusions by trying all permutations of two to eight labels.
 It compares the direct counts to compiled declarations, replays the
 certificates and rejects a changed count in every case. The controls
 need no external dependencies.
+
+### Selection bounds
+
+Run `nietslov run selection-bounds --output selections`. The
+[study](selection_bounds.rs) directly checks all binary choices for
+two systems on 15 to 18 labels. It compares translated triples on a
+line and independent sets on a circle to their exhaustive optima,
+replays every proof and checks that raising the result fails verification.
+Only the installed CLI is required.
+
+### Minimum covers
+
+Run `nietslov run line-covers --output covers` with the installed CLI.
+The [study](line_covers.rs) compares six rectangular covering systems
+with direct enumeration of all smaller cardinalities. It replays every
+result and rejects a decrease of one. No external dependencies are needed.

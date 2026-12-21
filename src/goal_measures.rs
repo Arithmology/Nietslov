@@ -7,6 +7,8 @@ use serde::{Deserialize, Serialize};
 
 #[path = "goal_characters.rs"]
 pub mod characters;
+#[path = "goal_circulant.rs"]
+pub mod circulant;
 #[path = "goal_cycles.rs"]
 mod cycles;
 #[path = "goal_design.rs"]
@@ -24,6 +26,7 @@ pub mod transfers;
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
 #[serde(untagged, deny_unknown_fields)]
 pub enum Observable {
+    Selection { measure: circulant::Objective },
     Transfer { measure: transfers::Transfer },
     Character { measure: characters::Character },
     Enumeration { measure: enumeration::Enumeration },
@@ -31,6 +34,7 @@ pub enum Observable {
 impl Observable {
     pub(crate) fn compile(&self) -> Result<String> {
         match self {
+            Self::Selection { measure } => measure.compile(),
             Self::Transfer { measure } => measure.compile(),
             Self::Character { measure } => measure.compile(),
             Self::Enumeration { measure } => measure.compile(),
@@ -195,7 +199,8 @@ fn request(problem: &str) -> Option<(Goal, &str)> {
     if let Some(p) = problem.strip_prefix(design::MAX) {
         return Some((Goal::Maximum, p));
     }
-    if problem.starts_with(transfers::PREFIX)
+    if problem.starts_with(circulant::PREFIX)
+        || problem.starts_with(transfers::PREFIX)
         || problem.starts_with(characters::PREFIX)
         || problem.starts_with(enumeration::PREFIX)
     {
@@ -224,6 +229,10 @@ fn evaluate((task, text): (Goal, &str), meter: &mut Meter) -> Result<Answer> {
         return s.evaluate(task, meter);
     }
     let text = if task == Goal::Measure {
+        if let Some(raw) = text.strip_prefix(circulant::PREFIX) {
+            let g: circulant::Objective = serde_json::from_str(raw).map_err(|e| e.to_string())?;
+            return g.evaluate(meter);
+        }
         if let Some(raw) = text.strip_prefix(transfers::PREFIX) {
             let t: transfers::Transfer = serde_json::from_str(raw).map_err(|e| e.to_string())?;
             return Ok(Answer::Count {
