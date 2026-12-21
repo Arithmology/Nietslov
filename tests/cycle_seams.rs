@@ -6,8 +6,9 @@ use serde_json::json;
 use std::num::NonZeroUsize;
 
 fn graph(edges: Vec<[usize; 2]>) -> Manifest {
+    let n = edges.iter().flatten().max().unwrap();
     Manifest::from_value(&json!({"version":1,"goal":{"measure":{
-        "domain":{"edge_sets":{"vertices":28,"edges":edges}},
+        "domain":{"edge_sets":{"vertices":n,"edges":edges}},
         "constraints":["connected",{"degree":2}]
     }}}))
     .unwrap()
@@ -33,9 +34,36 @@ fn ladder() -> Vec<[usize; 2]> {
     edges
 }
 
+fn twin_rings() -> Vec<[usize; 2]> {
+    let mut edges = vec![];
+    for i in 1..=6 {
+        let j = i % 6 + 1;
+        edges.extend([[i, j], [37 - i, 37 - j]]);
+        for v in [i + 6, i + 12] {
+            edges.extend([[i, v], [37 - i, 37 - v], [v, v + 12]]);
+            if i <= 5 {
+                edges.extend([[v, v + 13], [v + 1, v + 12]]);
+            }
+        }
+    }
+    edges
+}
+
 #[test]
 fn sparse_crossings_retain_the_sweep() {
     let mut edges = ladder();
+    assert_eq!(
+        graph(edges.clone())
+            .discover_with_resources(Resources::with_work(130795))
+            .unwrap()
+            .certificate()
+            .unwrap()
+            .proof
+            .answer,
+        Answer::Count {
+            count: "773".into()
+        }
+    );
     edges.truncate(45);
     let r = Resources::with_work(4275);
     let d = graph(edges).discover_with_resources(r).unwrap();
@@ -46,18 +74,18 @@ fn sparse_crossings_retain_the_sweep() {
 }
 #[test]
 fn exact_budget_and_binding_survive_parallel_join() {
-    let edges = ladder();
+    let edges = twin_rings();
     let m = graph(edges.clone());
     let mut prior = None;
     for workers in [1, 3] {
-        let mut r = Resources::with_work(1_000_000);
+        let mut r = Resources::with_work(10_000_000);
         r.workers = NonZeroUsize::new(workers);
         let d = m.discover_with_resources(r).unwrap();
         let mut proof = d.certificate().unwrap();
         assert_eq!(
             proof.proof.answer,
             Answer::Count {
-                count: "773".into()
+                count: "104754".into()
             }
         );
         let work = d.result.work;
@@ -83,9 +111,9 @@ fn exact_budget_and_binding_survive_parallel_join() {
 }
 #[test]
 fn exhausted_table_is_not_a_proof_of_disconnection() {
-    let mut r = Resources::with_work(1_000_000);
+    let mut r = Resources::with_work(10_000_000);
     r.table_bytes = 1;
-    assert!(graph(ladder())
+    assert!(graph(twin_rings())
         .discover_with_resources(r)
         .unwrap()
         .certificate()
@@ -97,7 +125,7 @@ fn cycles_on_both_sides_cannot_close_early() {
     edges.truncate(34);
     edges.push([4, 15]);
     let m = graph(edges);
-    let mut r = Resources::with_work(1_000_000);
+    let mut r = Resources::with_work(10_000_000);
     let d = m.discover_with_resources(r).unwrap();
     let proof = d.certificate().unwrap();
     assert_eq!(proof.proof.answer, Answer::Count { count: "0".into() });

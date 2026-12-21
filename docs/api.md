@@ -4938,9 +4938,10 @@ that symmetry on every edge. Each half fits in a 32-bit mask. The
 crossing edges must split into independent components packable in
 two groups of at most eight terminals per side. Retain the sweep for
 other graphs and when the two sides of the separator together fit
-in a single packed cut. Also retain it if the number of subsets
-of crossing edges does not exceed the number of ternary degree
-vectors on one side. This avoids a larger dense index on sparse cuts.
+in a single packed cut. To amortize a dense degree index, the planner
+uses connected halves where every terminal touches the interior and
+the mean crossing degree exceeds two. These criteria only select the
+algorithm. Both algorithms count exactly the same spanning cycles.
 
 The restriction of a spanning cycle to either half is a path cover.
 An interior vertex has degree two. Each boundary vertex needs zero,

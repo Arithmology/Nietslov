@@ -70,7 +70,7 @@ impl Split {
         for (i, &v) in order.iter().enumerate() {
             idx[v] = i;
         }
-        let mut later = [0; SIDE];
+        let mut later = [0u32; SIDE];
         let mut needed = [2u8; SIDE];
         let mut cross = vec![];
         for (i, &v) in order.iter().enumerate() {
@@ -83,10 +83,27 @@ impl Split {
                 }
             }
         }
-        // The dense index has one entry per ternary degree vector.
-        // Do not build it when simply choosing crossing edges has
-        // fewer possibilities, even before imposing constraints.
-        if cross.len() <= 3usize.pow(b as u32).ilog2() as usize {
+        // A sparse crossing is cheaper to sweep. Use the dense
+        // ternary index only for branching cuts with more than two
+        // crossing edges per terminal on average. Each terminal must
+        // also carry information out of the interior.
+        let contacts = later[..first].iter().fold(0, |mask, x| mask | x);
+        if cross.len() <= 2 * b || (contacts >> first).count_ones() as usize != b {
+            return None;
+        }
+        // Keep separate components on the ordinary sweep. The half
+        // swap already establishes the same condition on the other side.
+        let mut seen = 1u32;
+        let mut pending = seen;
+        while pending != 0 {
+            let v = pending.trailing_zeros() as usize;
+            pending &= pending - 1;
+            for &u in g[v].iter().take_while(|&&u| u < h) {
+                pending |= (1 << u) & !seen;
+                seen |= 1 << u;
+            }
+        }
+        if seen.count_ones() as usize != h {
             return None;
         }
         let mut mirror = (0..b).collect();

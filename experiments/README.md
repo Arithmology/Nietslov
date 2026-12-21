@@ -3266,7 +3266,7 @@ the certificates and rejects altered totals.
 ### Paths glued across a cut
 
 Run `nietslov run cycle-seams --output circuits`. The [study](cycle_seams.rs)
-checks closed spanning chains on paired polygons with varying sizes
-and chords. A direct walk counts both directions from one fixed vertex.
+checks closed spanning chains on paired rings with varying offsets
+between attachments. A direct walk counts both directions from a fixed vertex.
 It compares the unoriented count, replays the public certificate and
 rejects an altered count.
