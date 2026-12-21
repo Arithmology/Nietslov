@@ -301,6 +301,8 @@ mod gram_volumes;
 mod hidden_relations;
 #[path = "histories.rs"]
 mod histories;
+#[path = "ideal_layers.rs"]
+mod ideal_layers;
 #[path = "implications.rs"]
 mod implications;
 #[path = "induction.rs"]
@@ -474,6 +476,7 @@ pub use gram_projections::study as gram_projections;
 pub use gram_volumes::study as gram_volumes;
 pub use hidden_relations::study as hidden_relations;
 pub use histories::histories;
+pub use ideal_layers::study as ideal_layers;
 pub use implications::implications;
 pub use induction::induction;
 pub use integer_rays::study as integer_rays;

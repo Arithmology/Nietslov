@@ -4812,3 +4812,23 @@ entry per sorted tuple and update in descending rank. Complementary
 totals join the two halves with the number of distinct permutations
 of that tuple. Native verification recomputes the count and difference.
 The geometric theorems are assumptions. There is no Lean export.
+
+### Finite ideals in products of chains
+
+In `goal.measure`, use `domain.ideals.product` with one to four
+`"natural"` entries and a single constraint `{"size":n}` for an
+unsigned byte n. An ideal contains every point coordinatewise below
+each of its points. Coordinates are labelled. The empty ideal counts
+once. This complements finite boxes with a symmetry constraint.
+
+The second slice B has at most half the prescribed size. For each B,
+the first slice contains B and every later slice lies inside it.
+Count these two independent parts by excess above their lower bounds.
+Apply the same cut to the first slice, where the first row contains the
+union of two floors. The product of the three series gives the number
+of completions at the required degree. Sorting the bounding lengths
+of B saves repeated work. Only distinct permutations of lengths are
+restored, so a tie never assumes that the shape itself is symmetric.
+This uses the interior-slice idea of [Bal](https://arxiv.org/abs/2611.34737).
+Native replay recomputes the slices. Insufficient work, table space
+or integer width stops the count without a certificate.

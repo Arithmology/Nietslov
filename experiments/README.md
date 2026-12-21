@@ -3193,3 +3193,11 @@ Run `nietslov run margin-volumes --output volumes` from the installed
 CLI. The [study](margin_volumes.rs) compares normalized lattice volumes
 with inclusion-exclusion on capped simplex sections. It replays every
 result and rejects a changed volume. No extra dependencies are needed.
+
+### Interior cuts in products of chains
+
+Run `nietslov run ideal-layers --output ideals`. The [study](ideal_layers.rs)
+builds finite ideals directly by adding one point whose immediate
+predecessors are present. It deduplicates sets of points, compares
+all sizes from zero through seven in one to four dimensions against
+the public measure, replays each result and rejects altered totals.

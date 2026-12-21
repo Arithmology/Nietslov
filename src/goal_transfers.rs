@@ -8,6 +8,8 @@ use std::collections::{BTreeMap, HashMap};
 
 #[path = "goal_matching_cut.rs"]
 mod arcs;
+#[path = "goal_ideal_layers.rs"]
+mod ideals;
 #[path = "goal_order_filter.rs"]
 mod orders;
 
@@ -16,6 +18,10 @@ pub(super) const PREFIX: &str = "Finite transfer ";
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
 #[serde(untagged, deny_unknown_fields)]
 pub enum Transfer {
+    Ideals {
+        domain: IdealDomain,
+        constraints: [Cardinality; 1],
+    },
     Order {
         domain: Orders,
         constraints: Vec<Triple>,
@@ -79,7 +85,28 @@ pub enum Condition {
     ConnectedUnion,
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct IdealDomain {
+    pub ideals: UnboundedProduct,
+}
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UnboundedProduct {
+    pub product: Vec<Chain>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Cardinality {
+    pub size: u8,
+}
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Chain {
+    Natural,
+}
 pub(super) enum Plan {
+    Ideals(usize, usize),
     Order(usize, Vec<orders::Rule>),
     Layers {
         length: usize,
@@ -98,6 +125,13 @@ impl Transfer {
     }
     pub(super) fn plan(&self) -> Result<Plan> {
         match self {
+            Self::Ideals {
+                domain,
+                constraints,
+            } if (1..=4).contains(&domain.ideals.product.len()) => Ok(Plan::Ideals(
+                domain.ideals.product.len(),
+                constraints[0].size.into(),
+            )),
             Self::Order {
                 domain,
                 constraints,
@@ -152,6 +186,7 @@ impl Transfer {
 impl Plan {
     pub(super) fn count(&self, m: &mut Meter) -> Result<Int> {
         match *self {
+            Self::Ideals(d, n) => Ok(Int::from(ideals::count(d, n, m)?)),
             Self::Order(n, ref rules) => orders::count(n, rules, m),
             Self::Layers {
                 length,

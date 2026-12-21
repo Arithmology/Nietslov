@@ -219,6 +219,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::spherical_designs),
     },
     Experiment {
+        name: "ideal-layers",
+        title: "Can a cut at an interior slice count the same ideals as point growth?",
+        requires: &[],
+        native: Some(experiments::ideal_layers),
+    },
+    Experiment {
         name: "margin-volumes",
         title: "Can lattice counts recover the volume of bounded simplex sections?",
         requires: &[],
