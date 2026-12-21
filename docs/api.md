@@ -487,6 +487,21 @@ as `rational`. The available image method requires completeness over the
 reals and a rational witness for each value. It can therefore stop without
 a result even if the rational image is finite.
 
+When an image exceeds the ordinary expression limit, the reader can
+evaluate parenthesized groups containing no unknowns as exact rational
+coefficients. Identical groups within an equation share the evaluation.
+Use a named definition to keep repeated mathematics readable.
+
+```sh
+nietslov describe manifest | jq '.image_coefficients_example' | nietslov agent
+```
+
+The example gives `["-4/3","4/3"]`. The expanded problem stays in the
+certificate. Replay rebuilds the coefficients and checks the full image.
+Each closed group must be defined, even under multiplication by zero.
+The remaining expression must fit the ordinary size and depth limits.
+An `expression limit` leaves the result `unknown`.
+
 The [declaration controls](../experiments/declarations/) contain complete
 examples for individual object types. Only the `manifest` member of a
 control is input. Reserved names include domain names, operators, native

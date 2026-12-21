@@ -523,3 +523,7 @@ pub use formal_families::study as formal_families;
 #[path = "solution_sets.rs"]
 mod solution_sets;
 pub use solution_sets::study as solution_sets;
+
+#[path = "image_coefficients.rs"]
+mod image_coefficients;
+pub use image_coefficients::study as image_coefficients;

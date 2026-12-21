@@ -51,6 +51,12 @@ pub use input::{
 };
 pub use roots::{LinearFactor, RootSearch};
 
+// The original problem travels with a projection. Admission and the
+// expression reader must agree on the envelope for its source text.
+pub(crate) fn image_input(text: &str) -> bool {
+    text.len() <= 2_097_152 && text.trim_start().starts_with("Image ")
+}
+
 pub const SCHEMA: &str = "nietslov/goal/v1";
 pub const DEFAULT_BUDGET: usize = 16_384;
 /// Largest representable explicit work request.
