@@ -3225,3 +3225,48 @@ Run `nietslov run line-covers --output covers` with the installed CLI.
 The [study](line_covers.rs) compares six rectangular covering systems
 with direct enumeration of all smaller cardinalities. It replays every
 result and rejects a decrease of one. No external dependencies are needed.
+
+### Overlapping partitions
+
+Run `nietslov run block-arrays --output blocks`. The [study](block_arrays.rs)
+interleaves the regions and relabels the coordinates. It checks the
+recovered counts against independent cell assignments on three systems,
+then replays each result and rejects a modified one. The installed CLI
+needs no additional dependencies.
+
+### Transportation sections
+
+Run `nietslov run margin-volumes --output volumes` from the installed
+CLI. The [study](margin_volumes.rs) compares normalized lattice volumes
+with inclusion-exclusion on capped simplex sections. It replays every
+result and rejects a changed volume. No extra dependencies are needed.
+
+### Interior cuts in products of chains
+
+Run `nietslov run ideal-layers --output ideals`. The [study](ideal_layers.rs)
+builds finite ideals directly by adding one point whose immediate
+predecessors are present. It deduplicates sets of points, compares
+all sizes from zero through seven in one to four dimensions against
+the public measure, replays each result and rejects altered totals.
+
+### Partitions of sparse graphs
+
+Run `nietslov run edge-partitions --output partitions`. The
+[study](edge_partitions.rs) lists all subsets of each edge set, tests
+which are legal parts, and compares an exhaustive cover count to the
+public measure. Replay checks every certificate and rejects altered totals.
+
+### Forbidden relative orders
+
+Run `nietslov run rank-gaps --output orders`. The [study](rank_gaps.rs)
+compares the public declaration against direct tests of relative ranks
+on every subsequence of every permutation at three sizes. It replays
+the certificates and rejects altered totals.
+
+### Paths glued across a cut
+
+Run `nietslov run cycle-seams --output circuits`. The [study](cycle_seams.rs)
+checks closed spanning chains on paired rings with varying offsets
+between attachments. A direct walk counts both directions from a fixed vertex.
+It compares the unoriented count, replays the public certificate and
+rejects an altered count.

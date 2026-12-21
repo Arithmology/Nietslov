@@ -21,6 +21,8 @@ pub mod fields;
 pub mod integrals;
 #[path = "goal_transfers.rs"]
 pub mod transfers;
+#[path = "goal_margin_volume.rs"]
+pub(crate) mod volume;
 
 /// Additional closed measures whose domain isn't a finite relation.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
@@ -199,7 +201,8 @@ fn request(problem: &str) -> Option<(Goal, &str)> {
     if let Some(p) = problem.strip_prefix(design::MAX) {
         return Some((Goal::Maximum, p));
     }
-    if problem.starts_with(circulant::PREFIX)
+    if problem.starts_with(volume::PREFIX)
+        || problem.starts_with(circulant::PREFIX)
         || problem.starts_with(transfers::PREFIX)
         || problem.starts_with(characters::PREFIX)
         || problem.starts_with(enumeration::PREFIX)
@@ -229,6 +232,9 @@ fn evaluate((task, text): (Goal, &str), meter: &mut Meter) -> Result<Answer> {
         return s.evaluate(task, meter);
     }
     let text = if task == Goal::Measure {
+        if let Some(raw) = text.strip_prefix(volume::PREFIX) {
+            return volume::evaluate(raw, meter);
+        }
         if let Some(raw) = text.strip_prefix(circulant::PREFIX) {
             let g: circulant::Objective = serde_json::from_str(raw).map_err(|e| e.to_string())?;
             return g.evaluate(meter);

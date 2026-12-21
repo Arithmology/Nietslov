@@ -1507,6 +1507,12 @@ pub(super) fn declaration(
         }
     }
     let mut facts = tests.into_iter().collect::<Vec<_>>();
+    if matches!(d.goal, Goal::Volume(_)) {
+        if finite || !c.definitions.is_empty() || !d.definitions.is_empty() {
+            return Err("volume requires explicit nonnegative coordinates".into());
+        }
+        return goal::measure::volume::compile(&rows, &facts);
+    }
     if let Some(model) = c.ordered(d, &facts) {
         return Ok(model);
     }

@@ -231,6 +231,42 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::spherical_designs),
     },
     Experiment {
+        name: "cycle-seams",
+        title: "Can paired endpoints certify closed spanning chains?",
+        requires: &[],
+        native: Some(experiments::cycle_seams),
+    },
+    Experiment {
+        name: "rank-gaps",
+        title: "Can ordered gaps preserve forbidden subsequence counts?",
+        requires: &[],
+        native: Some(experiments::rank_gaps),
+    },
+    Experiment {
+        name: "edge-partitions",
+        title: "Can isomorphic residual graphs share counts without losing labels?",
+        requires: &[],
+        native: Some(experiments::edge_partitions),
+    },
+    Experiment {
+        name: "ideal-layers",
+        title: "Can a cut at an interior slice count the same ideals as point growth?",
+        requires: &[],
+        native: Some(experiments::ideal_layers),
+    },
+    Experiment {
+        name: "margin-volumes",
+        title: "Can lattice counts recover the volume of bounded simplex sections?",
+        requires: &[],
+        native: Some(experiments::margin_volumes),
+    },
+    Experiment {
+        name: "block-arrays",
+        title: "Can overlapping block constraints be recovered after relabeling?",
+        requires: &[],
+        native: Some(experiments::block_arrays),
+    },
+    Experiment {
         name: "line-covers",
         title: "Can the boundary of unused lines certify a minimum cover?",
         requires: &[],

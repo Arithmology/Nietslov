@@ -219,6 +219,8 @@ mod balanced_draws;
 mod binary_selections;
 #[path = "blindspots.rs"]
 mod blindspots;
+#[path = "block_arrays.rs"]
+mod block_arrays;
 #[path = "certified_reductions.rs"]
 mod certified_reductions;
 #[path = "character_counts.rs"]
@@ -249,6 +251,8 @@ mod cubic_moments;
 mod cut_states;
 #[path = "cycle_index.rs"]
 mod cycle_index;
+#[path = "cycle_seams.rs"]
+mod cycle_seams;
 #[path = "cyclic_words.rs"]
 mod cyclic_words;
 #[path = "declarations.rs"]
@@ -261,6 +265,8 @@ mod determinant_bounds;
 mod draw_reductions;
 #[path = "edge_counts.rs"]
 mod edge_counts;
+#[path = "edge_partitions.rs"]
+mod edge_partitions;
 #[path = "equivalence.rs"]
 mod equivalence;
 #[path = "exact_covers.rs"]
@@ -299,6 +305,8 @@ mod gram_volumes;
 mod hidden_relations;
 #[path = "histories.rs"]
 mod histories;
+#[path = "ideal_layers.rs"]
+mod ideal_layers;
 #[path = "implications.rs"]
 mod implications;
 #[path = "induction.rs"]
@@ -325,6 +333,8 @@ mod line_covers;
 mod manifest_spacing;
 #[path = "map_orbits.rs"]
 mod map_orbits;
+#[path = "margin_volumes.rs"]
+mod margin_volumes;
 #[path = "matching_bounds.rs"]
 mod matching_bounds;
 #[path = "matrix_observations.rs"]
@@ -385,6 +395,8 @@ mod quarter;
 mod questions;
 #[path = "rank_approximation.rs"]
 mod rank_approximation;
+#[path = "rank_gaps.rs"]
+mod rank_gaps;
 #[path = "ratio_sums.rs"]
 mod ratio_sums;
 #[path = "reductions.rs"]
@@ -430,6 +442,7 @@ pub use backward_questions::study as backward_questions;
 pub use balanced_draws::study as balanced_draws;
 pub use binary_selections::study as binary_selections;
 pub use blindspots::blindspots;
+pub use block_arrays::study as block_arrays;
 pub use certified_reductions::study as certified_reductions;
 pub use character_counts::study as character_counts;
 pub use coefficient_bounds::study as coefficient_bounds;
@@ -445,11 +458,13 @@ pub use convex_faces::study as convex_faces;
 pub use cubic_moments::study as cubic_moments;
 pub use cut_states::study as cut_states;
 pub use cycle_index::study as cycle_index;
+pub use cycle_seams::study as cycle_seams;
 pub use cyclic_words::study as cyclic_words;
 pub use definition_closure::study as definition_closure;
 pub use determinant_bounds::study as determinant_bounds;
 pub use draw_reductions::study as draw_reductions;
 pub use edge_counts::study as edge_counts;
+pub use edge_partitions::study as edge_partitions;
 pub use equivalence::study as equivalence;
 pub use exact_covers::study as exact_covers;
 pub use exact_observations::study as exact_observations;
@@ -469,6 +484,7 @@ pub use gram_projections::study as gram_projections;
 pub use gram_volumes::study as gram_volumes;
 pub use hidden_relations::study as hidden_relations;
 pub use histories::histories;
+pub use ideal_layers::study as ideal_layers;
 pub use implications::implications;
 pub use induction::induction;
 pub use integer_rays::study as integer_rays;
@@ -482,6 +498,7 @@ pub use latin_rectangles::study as latin_rectangles;
 pub use line_covers::study as line_covers;
 pub use manifest_spacing::study as manifest_spacing;
 pub use map_orbits::study as map_orbits;
+pub use margin_volumes::study as margin_volumes;
 pub use matching_bounds::study as matching_bounds;
 pub use matrix_observations::study as matrix_observations;
 pub use measured_objects::study as measured_objects;
@@ -512,6 +529,7 @@ pub use quadratic_witnesses::study as quadratic_witnesses;
 pub use quarter::quarter;
 pub use questions::study as questions;
 pub use rank_approximation::study as rank_approximation;
+pub use rank_gaps::study as rank_gaps;
 pub use ratio_sums::study as ratio_sums;
 pub use reductions::study as reductions;
 pub use relational_models::study as relational_models;

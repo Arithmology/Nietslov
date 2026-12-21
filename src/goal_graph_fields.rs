@@ -10,6 +10,8 @@ use std::collections::BTreeSet;
 mod cut;
 #[path = "goal_matchings.rs"]
 mod matchings;
+#[path = "goal_seam.rs"]
+mod seam;
 
 pub(super) const EVENT: &str = "Event mass ";
 const WIDTH: &str = "unsupported graph width";
@@ -341,6 +343,13 @@ impl Plan {
             });
         }
         let n = self.edges.len();
+        if matches!(self.task, Task::Chains { cycle: true, .. }) {
+            if let Some(split) = seam::Split::find(self) {
+                return Ok(Answer::Count {
+                    count: split.count(m)?.to_string(),
+                });
+            }
+        }
         let bits = match self.task {
             Task::Crossing => n,
             Task::Proper(q) if q >= 0 => n * (64 - (q.max(1) - 1).leading_zeros() as usize),

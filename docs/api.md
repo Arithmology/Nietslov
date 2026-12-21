@@ -4802,3 +4802,163 @@ establish impossibility. When needed, complete branching on an uncovered
 site must finish before raising the bound. The original constraints and
 objective are evaluated again on the final placement. Resource
 exhaustion yields no certificate.
+
+### Overlapping rectangular partitions
+
+With the same finite alphabet in every cell, pairwise inequalities and
+`count` can describe a full square of side n with one occurrence of
+each symbol per row, column and rectangular block. The Latin rectangle
+reader supports up to nine symbols. The two block side lengths must
+multiply to n. To validate the decomposition, intersect closed
+neighborhoods, recover the axes from singleton intersections, and
+verify the complete partition product and every adjacency. Neither
+cell labels nor alphabet order determine the geometry.
+
+After transposition if needed, a block has r rows and c columns with
+r ≥ c. In a band of r rows, each block partitions the alphabet among
+its columns. The existing Latin rectangle matching recursion counts
+the row arrangements. Normalize one partition by relabeling symbols.
+Within its stabilizer, swapping symbols inside parts, swapping parts,
+and permuting the other blocks preserve the number of completions.
+Sum orbits with their exact sizes and restore the ordered columns.
+For two or three bands, the last column sets are forced once the
+preceding bands have been chosen. Native replay repeats the count.
+
+### Normalized lattice volume
+
+Request `{"volume":"normalized_lattice"}` on nonnegative real variables
+with complete equal row and column sums. The two positive integral
+margins may differ. The coefficient reader recovers two partitions of
+the coordinates, with each pair meeting once, and checks their totals.
+Equations may be reordered and rescaled. The coordinate order and
+choice of matrix or indexed declaration are immaterial. Each side
+has length 2 through 16, subject to polynomial, table and work limits.
+Partial counts require a proved 128-bit bound. An unsupported width
+or incomplete calculation yields no certificate.
+
+The output assigns volume one to a unimodular simplex in the induced
+affine lattice. The dimension is (h−1)(w−1). Divide both margins by
+their common factor to obtain primitive margins w/g and h/g, where
+g = gcd(h,w). The incidence matrix is totally unimodular. Ehrhart
+reciprocity converts negative dilations into counts of positive tables.
+Subtracting the all-ones matrix lowers the dilation by g. This supplies
+the other half of the samples for a full finite difference of order
+equal to the dimension. Finally restore the common scale to that power.
+
+Each additional row is a product of prefix sums on the column totals,
+restricted to the required total degree. An adjacent prefix operation
+applied to equal coordinates has binomial multiplicities. Store one
+entry per sorted tuple and update in descending rank. Complementary
+totals join the two halves with the number of distinct permutations
+of that tuple. Native verification recomputes the count and difference.
+The geometric theorems are assumptions. There is no Lean export.
+
+### Finite ideals in products of chains
+
+In `goal.measure`, use `domain.ideals.product` with one to four
+`"natural"` entries and a single constraint `{"size":n}` for an
+unsigned byte n. An ideal contains every point coordinatewise below
+each of its points. Coordinates are labelled. The empty ideal counts
+once. This complements finite boxes with a symmetry constraint.
+
+The second slice B has at most half the prescribed size. For each B,
+the first slice contains B and every later slice lies inside it.
+Count these two independent parts by excess above their lower bounds.
+Apply the same cut to the first slice, where the first row contains the
+union of two floors. The product of the three series gives the number
+of completions at the required degree. Sorting the bounding lengths
+of B saves repeated work. Only distinct permutations of lengths are
+restored, so a tie never assumes that the shape itself is symmetric.
+This uses the interior-slice idea of [Bal](https://arxiv.org/abs/2611.34737).
+Native replay recomputes the slices. Insufficient work, table space
+or integer width stops the count without a certificate.
+
+### Partitions of simple edges
+
+A measure with `domain.partitions` accepts a complete pair set
+`{"subsets":{"of":6,"size":2}}` or a graph with `vertices` and
+one-based `edges`. Specify one condition, either
+`{"every_part":{"degree":1}}` (all vertices present in every matching)
+or `{"every_part":{"clique":3}}` (each part is a triangle).
+Vertices retain their labels and there is no ordering of the parts.
+For families of three-element subsets, a
+`{"codegree":{"order":2,"value":1}}` constraint says that every pair
+appears exactly once. It compiles to the same triangle partition.
+
+The part covering a fixed edge is unique. For triangles all the parts
+at a vertex biject with ways to pair its neighbors along available edges.
+Remove the resulting parts and recurse on the residual graph. Twin
+vertices give equal continuations by transposition. Equal fingerprints
+only select candidates for an exact isomorphism check. Only a complete
+adjacency-preserving bijection permits reuse. The implementation uses
+16-bit vertex sets and checked 128-bit counts. Native replay repeats
+the decomposition, with no Lean export.
+
+### Forbidden subsequences
+
+For `domain.permutations` from zero through 63, a constraint of the
+form `{"avoids":[8,1,6]}` excludes every subsequence whose entries
+have the indicated relative order. The ranks are distinct integers
+and need not be consecutive. All exclusions apply simultaneously.
+
+Monotone exclusions constrain the two extremal dimensions of a
+tableau. Other exclusions can be checked on each appended element.
+For a rise followed by an inversion above the rise and then a new
+maximum, reversal and order duality give equivalent counts. This
+family has a smaller representation based on
+[Conway, Guttmann and Zinn-Justin](https://arxiv.org/abs/1709.01248).
+
+Maintain the chosen values in consecutive blocks below the largest
+unchosen value. Track the earliest block ending a rise of each
+required length. Appending a value improves only the first minimum
+ending at or above its gap. The other minima move with their blocks.
+If the value is above a completed rise, the gaps between that minimum
+and this value become unavailable until all larger values are used.
+Choosing there earlier would force the forbidden subsequence. These
+intervals nest because the minimum can only decrease.
+
+One link ends at each block. At an exposed gap the two sides of an
+insertion can either join an adjacent block or leave a gap. A left
+join removes the adjacent link. A right join moves the neighboring
+openings to the threshold, because all these gaps must wait until
+the intervening larger values are gone. At the high end a right join
+discards the new maximum. Each completed sequence of joins determines
+all gap lengths uniquely in reverse. Rank the balanced words by ballot
+numbers and the ordered minima by binomial coefficients. Sum exact
+multiplicities between consecutive layers. Unsupported widths,
+overflow and resource stops return no certificate. Replay is native.
+
+### Closed chains across a symmetric cut
+
+For a degree-two connected edge set the graph itself can admit a
+shorter interface than a sweep by edge span. The split requires an
+involutive symmetry exchanging equal halves, each containing an
+interior vertex, and at most sixteen terminals per half. It verifies
+that symmetry on every edge. Each half fits in a 32-bit mask. The
+crossing edges must split into independent components packable in
+two groups of at most eight terminals per side. Retain the sweep for
+other graphs and when the two sides of the separator together fit
+in a single packed cut. To amortize a dense degree index, the planner
+uses connected halves where every terminal touches the interior and
+the mean crossing degree exceeds two. These criteria only select the
+algorithm. Both algorithms count exactly the same spanning cycles.
+
+The restriction of a spanning cycle to either half is a path cover.
+An interior vertex has degree two. Each boundary vertex needs zero,
+one or two crossing edges. A path between degree-one vertices matters
+only through its endpoints. Count those pairings with multiplicity,
+rejecting a cycle wholly within a half or the crossing edges. This
+uses the path structure idea in [McKay](https://users.cecs.anu.edu.au/~bdm/papers/knights.pdf).
+
+For each residual degree vector, join path ends alternately by fixed
+paths and free links. Starting at the least terminal forces the first
+path and avoids counting the reversed traversal twice. Store the
+number of compatible completions for every link matching. On each
+compatible crossing, contract the other half. A premature cycle
+contributes zero. The remaining pairing indexes the table. The two
+halves can exchange roles. A second simultaneous reflection is used
+only if it also preserves every edge. Restore the exact orbit sizes.
+
+Native verification repeats the calculation. The workers share the
+work budget and retain separate tables charged against one memory
+limit. There is no Lean export for the split.

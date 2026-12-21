@@ -2,7 +2,11 @@
 //! removes a perfect matching of columns to the remaining symbols.
 use super::{Answer, Domain, Graph, Node, ResourceUsage, Result, EXHAUSTED, OVERFLOW};
 
+#[path = "goal_block_arrays.rs"]
+mod blocks;
+
 pub(super) struct Rectangle {
+    block: Option<(usize, usize)>,
     n: usize,
     height: usize,
     work: usize,
@@ -52,6 +56,16 @@ impl Rectangle {
             closed[*i] |= 1 << j;
             closed[*j] |= 1 << i;
         }
+        let work = g.rows.len() + size * size;
+        if size == n * n && closed[0].count_ones() as usize > 2 * n - 1 {
+            let shape = blocks::shape(n, &closed)?;
+            return Some(Self {
+                n,
+                height: n,
+                block: Some(shape),
+                work: work + n * size * size,
+            });
+        }
         // Adjacent cells share exactly one line. The intersection of
         // their closed neighborhoods is that entire line.
         let other = (closed[0] & !1).trailing_zeros() as usize;
@@ -85,7 +99,8 @@ impl Rectangle {
         Some(Self {
             n,
             height: size / n,
-            work: g.rows.len() + size * size,
+            work,
+            block: None,
         })
     }
     pub(super) fn count(&self, left: &mut usize, usage: &mut ResourceUsage) -> Result<Answer> {
@@ -109,10 +124,14 @@ impl Rectangle {
             stored: 0,
             usage,
         };
-        let count = search
-            .count(rows, n - 1)?
-            .checked_mul((1..=n as u128).product())
-            .ok_or(OVERFLOW)?;
+        let count = if let Some((r, c)) = self.block {
+            blocks::count(r, c, &mut search)?
+        } else {
+            search
+                .count(rows, n - 1)?
+                .checked_mul((1..=n as u128).product())
+                .ok_or(OVERFLOW)?
+        };
         Ok(Answer::Count {
             count: count.to_string(),
         })
