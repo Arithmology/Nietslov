@@ -251,7 +251,7 @@ fn exact(x: Int, d: &Int) -> Result<Int> {
     Ok(q)
 }
 
-fn choose(n: usize, k: usize) -> Int {
+pub(super) fn choose(n: usize, k: usize) -> Int {
     if k > n {
         return Int::zero();
     }

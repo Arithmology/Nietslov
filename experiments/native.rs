@@ -309,6 +309,8 @@ mod integer_support;
 mod interactions;
 #[path = "inverse_images.rs"]
 mod inverse_images;
+#[path = "joint_integrals.rs"]
+mod joint_integrals;
 #[path = "joints.rs"]
 mod joints;
 #[path = "latin_rectangles.rs"]
@@ -458,6 +460,7 @@ pub use integer_simplices::study as integer_simplices;
 pub use integer_support::study as integer_support;
 pub use interactions::interactions;
 pub use inverse_images::study as inverse_images;
+pub use joint_integrals::study as joint_integrals;
 pub use joints::joints;
 pub use latin_rectangles::study as latin_rectangles;
 pub use manifest_spacing::study as manifest_spacing;

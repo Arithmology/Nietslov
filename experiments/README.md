@@ -3088,3 +3088,35 @@ contains individually fixed components and pairs exchanged by the swap.
 These arguments rely on positive regular degree for balanced bipartite
 components. Neither isolated vertices nor directed arcs can be silently
 treated as balanced components.
+
+### Joint integrals and boundary contact
+
+Run `nietslov run joint-integrals --output paths`. The
+[study](joint_integrals.rs) counts endpoint-conditioned step sequences
+directly and compares with a determinant of single-particle counts.
+Swapping tails after the first collision cancels opposite permutations
+in the determinant. With equal parity, paths cannot exchange order
+without a collision. For a positive wall, reflection up to first contact
+with zero subtracts the count starting at the reflected position.
+The denominator counts all independent bridges. Both boundary choices
+are tested, including perturbed certificates.
+
+The same determinant engine applies to polynomial ensembles. Expanding
+the two alternating determinants and integrating each variable gives
+the determinant of one-coordinate moments times a factorial. The
+normalizer cancels that factorial. For the fourth power of the
+Vandermonde, repeat each column with its derivative, integrate column
+pairs and expand over pairings. The resulting skew moment has entry
+(j−i) times moment i+j−1 for zero-based indices. Fraction-free
+Pfaffian elimination computes the ratio on any supported interval union.
+
+The Weyl integration formula gives the Fourier basis for the unitary
+law and the sine basis for paired symplectic eigenvalues. The Hermitian
+Gaussian eigenvalue law gives monic Hermite polynomials. Compressing
+multiplication to the first n basis functions gives the normalized
+expectation of a product over eigenvalues. A trace is a sum over those
+eigenvalues. Exponentiating a linear combination of traces converts
+that sum to a product. Differentiating the resulting determinant at
+zero recovers the joint moments without a large-dimension limit.
+Projection occurs only after applying every factor so excursions beyond
+the first n basis functions can contribute on return.

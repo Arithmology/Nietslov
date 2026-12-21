@@ -57,14 +57,14 @@ impl Reader<'_> {
         // has the same atom allowance at the current nesting depth.
         let row_budget = self.left;
         loop {
-            if self.mode == super::ReadMode::Shared {
+            if matches!(self.mode, super::ReadMode::Shared | super::ReadMode::Terms) {
                 self.left = row_budget;
             }
             if !self.eat('[') {
                 return Err(SHAPE.into());
             }
             let row = self.entries(']')?;
-            let limit = if self.mode == super::ReadMode::Shared {
+            let limit = if matches!(self.mode, super::ReadMode::Shared | super::ReadMode::Terms) {
                 12
             } else {
                 6
@@ -107,7 +107,7 @@ impl Reader<'_> {
         if n != rows[0].len() {
             return Err(SQUARE.into());
         }
-        if self.mode == super::ReadMode::Shared {
+        if matches!(self.mode, super::ReadMode::Shared | super::ReadMode::Terms) {
             if name != "det" || !self.eat(')') {
                 return Err(SYNTAX.into());
             }

@@ -213,6 +213,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::factored_search),
     },
     Experiment {
+        name: "joint-integrals",
+        title: "Can a joint measure preserve exact normalization and contact events?",
+        requires: &[],
+        native: Some(experiments::joint_integrals),
+    },
+    Experiment {
         name: "cycle-index",
         title: "Can a finite action replace enumeration without losing stabilizers?",
         requires: &[],

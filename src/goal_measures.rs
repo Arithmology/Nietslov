@@ -7,6 +7,8 @@ use serde::{Deserialize, Serialize};
 
 #[path = "goal_cycles.rs"]
 mod cycles;
+#[path = "goal_integrals.rs"]
+pub mod integrals;
 
 const PREFIX: &str = "Cardinality ";
 const INVALID: &str = "unsupported domain, predicate or action";
@@ -100,9 +102,26 @@ impl Meter<'_> {
     }
 }
 
-fn evaluate(text: &str, meter: &mut Meter) -> Result<Answer> {
+fn request(problem: &str) -> Option<(Goal, &str)> {
+    problem
+        .strip_prefix(PREFIX)
+        .map(|s| (Goal::Count, s))
+        .or_else(|| {
+            problem
+                .strip_prefix(integrals::PREFIX)
+                .map(|s| (Goal::Integral, s))
+        })
+}
+fn evaluate((task, text): (Goal, &str), meter: &mut Meter) -> Result<Answer> {
     if text.len() > 2_097_152 {
         return Err("measure size limit".into());
+    }
+    if task == Goal::Integral {
+        let i: integrals::Integral = serde_json::from_str(text).map_err(|e| e.to_string())?;
+        let value = i.evaluate(meter)?;
+        return Ok(Answer::Value {
+            value: value.to_string(),
+        });
     }
     let m: Measure = serde_json::from_str(text).map_err(|e| e.to_string())?;
     let count = cycles::Plan::new(&m)?.count(meter)?;
@@ -112,14 +131,14 @@ fn evaluate(text: &str, meter: &mut Meter) -> Result<Answer> {
 }
 
 pub(super) fn discover(problem: &str, usage: &mut ResourceUsage) -> Option<Discovery> {
-    let text = problem.strip_prefix(PREFIX)?;
+    let text = request(problem)?;
     let mut meter = Meter {
         usage,
         work: 0,
         live: 0,
     };
     let mut d = Discovery {
-        goal: Some(Goal::Count),
+        goal: Some(text.0),
         ..Default::default()
     };
     match evaluate(text, &mut meter) {
@@ -140,11 +159,11 @@ pub(super) fn discover(problem: &str, usage: &mut ResourceUsage) -> Option<Disco
 }
 
 // Rebuild from the complete declaration. The supplied result never
-// participates in generating the terms of a fixed-point sum.
+// participates in generating the terms of the calculation.
 pub(super) fn replay(c: &Certificate, limits: Resources) -> Option<Result<()>> {
-    let text = c.problem.strip_prefix(PREFIX)?;
+    let text = request(&c.problem)?;
     if c.schema != SCHEMA || c.depth != 0 || c.composition.is_some() || c.projection.is_some() {
-        return Some(Err("invalid cardinality proof".into()));
+        return Some(Err("invalid measure proof".into()));
     }
     let mut usage = ResourceUsage::new(limits);
     Some(
@@ -160,7 +179,7 @@ pub(super) fn replay(c: &Certificate, limits: Resources) -> Option<Result<()>> {
             if a == c.answer {
                 Ok(())
             } else {
-                Err("different cardinality".into())
+                Err("different measure".into())
             }
         }),
     )
