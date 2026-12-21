@@ -209,11 +209,11 @@ impl Program {
     }
 }
 impl Graph {
-    fn scalar(&self, i: usize) -> Option<Q> {
+    fn scalar(&self, i: usize) -> Option<crate::Int> {
         match self.nodes[i] {
-            Node::Num(n) => Some(integer(n)),
+            Node::Num(n) => Some(n.into()),
             Node::Binary('-', a, b) => match (&self.nodes[a], &self.nodes[b]) {
-                (Node::Num(l), Node::Num(r)) => Some(integer(*l) - integer(*r)),
+                (Node::Num(l), Node::Num(r)) => Some(crate::Int::from(*l) - *r),
                 _ => None,
             },
             _ => None,
@@ -239,17 +239,17 @@ impl Graph {
         roots: &[(usize, i32)],
         width: usize,
         left: &mut usize,
-    ) -> Result<Vec<Q>> {
-        let mut row = vec![Q::zero(); width + 1];
-        let mut pending = BTreeMap::<usize, Q>::new();
+    ) -> Result<Vec<crate::Int>> {
+        let mut row = vec![crate::Int::default(); width + 1];
+        let mut pending = BTreeMap::<usize, crate::Int>::new();
         for &(i, w) in roots {
-            *pending.entry(i).or_default() += integer(w);
+            *pending.entry(i).or_default() += w;
         }
         while let Some((i, w)) = pending.pop_last() {
             spend(left, 1)?;
             match self.nodes[i] {
                 Node::Var(j) => row[j] += w,
-                Node::Num(v) => row[width] += w * integer(v),
+                Node::Num(v) => row[width] += w * v,
                 Node::Binary(op @ ('+' | '-'), a, b) => {
                     *pending.entry(a).or_default() += &w;
                     *pending.entry(b).or_default() += if op == '+' { w } else { -w };
@@ -287,7 +287,11 @@ impl Graph {
         usage.table(cells.saturating_mul(std::mem::size_of::<Q>()))?;
         spend(left, (self.rows.len() + 1) * (n + 1))?;
         let linear = |roots: &[(usize, i32)], left: &mut usize| -> Result<Vec<Q>> {
-            let mut r = self.form(roots, n, left)?;
+            let mut r: Vec<_> = self
+                .form(roots, n, left)?
+                .into_iter()
+                .map(Q::from_integer)
+                .collect();
             for (j, &i) in negative.iter().enumerate() {
                 r[split + j] = -&r[i];
             }

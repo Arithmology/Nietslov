@@ -19,6 +19,11 @@ with a reproducible experiment in the same pull request.**
   compilation, discovery and verification separately. Do not supply
   derived answers, proof strategies or benchmark identifiers to search.
 
+- Keep evaluation inputs and rescaled versions out of API examples.
+  For blind trials install with `--no-default-features` so participants
+  receive the same solver and formal schema without the research corpus
+  or worked examples. Record the revision and executable hash.
+
 ## API first
 
 - Implement every capability in the public Rust API first. The engine must

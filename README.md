@@ -466,6 +466,12 @@ The first two sites are independent. The third is the second minus half the
 first, so the new reading reconstructs as `[3, 5, 7/2]`. The returned
 `ports` and `weights` let any caller resume without the original readings.
 
+For a standalone installation without the research corpus or worked API
+examples, use `cargo install --locked --path . --no-default-features`.
+The compiler, schema, discovery and verification are identical. Use
+this installation for blind evaluations. The default installation
+also includes `list` and `run` for reproducing experiments.
+
 ## Where do the questions come from?
 
 ```sh

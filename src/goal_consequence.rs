@@ -1,6 +1,6 @@
 //! One-sided consequences of a factored model. An upper or lower bound
 //! alone never supplies a witness or an exact answer.
-use super::{Domain, Graph, Id, Node};
+use super::{Domain, Graph, Node};
 use crate::{
     goal::{input, Goal},
     Nat, Result,
@@ -274,12 +274,14 @@ impl Graph {
     }
 
     pub(super) fn maximum(&self, row: usize) -> Option<(&[i32], i128)> {
-        let Some(&(a, "=", b)) = self.rows.get(row) else {
-            return None;
-        };
-        let (root, bound) = match (&self.nodes[a], &self.nodes[b]) {
-            (Node::Num(t), _) => (b, *t),
-            (_, Node::Num(t)) => (a, *t),
+        let &(a, op, b) = self.rows.get(row)?;
+        let (root, bound, equality) = match (&self.nodes[a], op, &self.nodes[b]) {
+            (Node::Num(t), "=", _) => (b, *t, true),
+            (_, "=", Node::Num(t)) => (a, *t, true),
+            (Node::Num(t), "<=", _) => (b, *t, false),
+            (_, ">=", Node::Num(t)) => (a, *t, false),
+            (Node::Num(t), "<", _) => (b, t.checked_add(1)?, false),
+            (_, ">", Node::Num(t)) => (a, t.checked_add(1)?, false),
             _ => return None,
         };
         let n = self.domains.len();
@@ -287,6 +289,10 @@ impl Graph {
             return None;
         };
         if !self.domains.iter().all(|v| v == &self.domains[0]) {
+            return None;
+        }
+        // A lower bound pins the maximum only at the top of the domain.
+        if !equality && i128::from(*d.iter().max()?) != bound {
             return None;
         }
         let mut todo = vec![root];
@@ -330,14 +336,16 @@ impl Graph {
         let mut group = BTreeSet::from([(0..n).collect::<Vec<_>>()]);
         let mut source = None;
         for &(i, op, j) in &self.rows {
-            if op != "<=" {
-                continue;
-            }
+            let (i, j) = match op {
+                "<=" => (i, j),
+                ">=" => (j, i),
+                _ => continue,
+            };
             spend(left, n)?;
-            let (Some(a), Some(b)) = (self.digits(i, radix), self.digits(j, radix)) else {
+            let Some((a, b)) = self.orders(i, j, radix) else {
                 continue;
             };
-            if source.get_or_insert(i) != &i {
+            if source.get_or_insert_with(|| a.clone()) != &a {
                 continue;
             }
             let mut p = vec![0; n];
@@ -374,27 +382,5 @@ impl Graph {
             sum += fixed(cycles);
         }
         Ok(Some(sum / group.len()))
-    }
-
-    pub(super) fn digits(&self, mut id: Id, radix: i128) -> Option<Vec<usize>> {
-        let mut ids = vec![];
-        for _ in 0..self.domains.len() {
-            let Node::Binary('+', a, b) = self.nodes[id] else {
-                return None;
-            };
-            let Node::Binary('*', prev, r) = self.nodes[a] else {
-                return None;
-            };
-            let Node::Var(i) = self.nodes[b] else {
-                return None;
-            };
-            if self.nodes[r] != Node::Num(radix) {
-                return None;
-            }
-            ids.push(i);
-            id = prev;
-        }
-        (self.nodes[id] == Node::Num(0) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len())
-            .then_some(ids)
     }
 }

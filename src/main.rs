@@ -134,7 +134,10 @@ fn run() -> Result<ExitCode> {
     if cmd == "--version" {
         println!("nietslov {}", env!("CARGO_PKG_VERSION"));
     } else if help(cmd) {
-        println!("nietslov describe [OPERATION]\nnietslov list\nnietslov run NAME [--output DIR]\nnietslov decode [ROWS] [--model MODEL] [--relations TABLES] [--live VALUES]\nnietslov OPERATION JSON|-\nnietslov agent [--jsonl]");
+        println!("nietslov describe [OPERATION]");
+        #[cfg(feature = "research")]
+        println!("nietslov list\nnietslov run NAME [--output DIR]");
+        println!("nietslov decode [ROWS] [--model MODEL] [--relations TABLES] [--live VALUES]\nnietslov OPERATION JSON|-\nnietslov agent [--jsonl]");
         let spec = api::describe();
         let names = spec["operations"]
             .as_object()

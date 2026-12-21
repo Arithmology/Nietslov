@@ -49,14 +49,12 @@ pub fn study() -> Result<Value> {
         let timing = super::sample(20, || Ok(discover_with_resources(&q, limits)))?;
         cases.push(json!({"result":d,"timing":timing}));
     }
-    // A separate labeled enumeration and a Cayley–Menger determinant
-    // count the vertex orbits without relying on the interval scan.
-    let n = 13i64;
-    let expected = super::integer_simplices::count(n)[1];
-    let problem = crate::api::specification("construct")?["orbit_replay_example"]["problem"]
-        .as_str()
-        .ok_or("missing orbit example")?;
-    let product = (n as usize).pow(6);
+    // Independent enumeration counts the dihedral orbits as arrays.
+    use super::orbit_intervals::bracelet;
+    let n = 13;
+    let expected = bracelet::control(n, 7, 1).0;
+    let problem = &bracelet::question(n, 7, 1);
+    let product = (n as usize).pow(4);
     let mut scans = vec![];
     for work in [limits.work, product - 1, product] {
         let budget = Resources {

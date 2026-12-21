@@ -51,7 +51,29 @@ fn revision() -> Option<String> {
     Some(format!("{hash}{dirty}"))
 }
 
+// Keep the worked examples and study inputs out of standalone binaries.
+// Removing them at runtime would still embed them in the executable.
+fn catalog() {
+    println!("cargo:rerun-if-changed=src/operations.json");
+    let mut source = fs::read("src/operations.json").unwrap();
+    if std::env::var_os("CARGO_FEATURE_RESEARCH").is_none() {
+        let mut operations: serde_json::Value = serde_json::from_slice(&source).unwrap();
+        let map = operations.as_object_mut().unwrap();
+        map.remove("list");
+        map.remove("run");
+        for spec in map.values_mut() {
+            spec.as_object_mut()
+                .unwrap()
+                .retain(|k, _| !k.ends_with("example"));
+        }
+        source = serde_json::to_vec(&operations).unwrap();
+    }
+    let out = std::env::var_os("OUT_DIR").unwrap();
+    fs::write(Path::new(&out).join("operations.json"), source).unwrap();
+}
+
 fn main() {
+    catalog();
     let revision = revision()
         .filter(|s| {
             let hash = s.trim_end_matches("-dirty");

@@ -64,39 +64,148 @@ fn support(p: &Poly, n: usize) -> Vec<usize> {
     (0..n).filter(|&i| p.keys().any(|m| m[i] != 0)).collect()
 }
 
-type Conditions = (Vec<Perm>, [(Id, Id); 2]);
+// Each word is an affine form. After matching offsets and weights, the
+// first differing coordinate decides the comparison if its contribution
+// dominates every possible change of the less significant coordinates.
+type Word = (Vec<crate::Int>, Perm);
+
 impl Graph {
-    // All comparisons must order the same word against a closed action.
-    // The scan needs a transitive group with a regular action of a
-    // point stabilizer on the n-2 middle positions.
+    fn word(&self, id: Id, radix: i128) -> Option<Word> {
+        let n = self.domains.len();
+        let mut weights = if let Ok(row) = self.form(&[(id, 1)], n, &mut self.nodes.len()) {
+            row
+        } else {
+            // A partial bound can have more axes than a full scan.
+            // Only the polynomial fallback uses Expr's u16 variable mask.
+            if n > u16::BITS as usize {
+                return None;
+            }
+            // Powers of constants, collected like terms and cancellations.
+            let mut room = super::super::EXPR_SIZE;
+            let expr = self.expression(id, &mut room)?;
+            let mut row = vec![crate::Int::default(); n + 1];
+            for (m, c) in expr.compile(n).ok()?.0 {
+                if m.iter().sum::<usize>() > 1 {
+                    return None;
+                }
+                row[m.iter().position(|&i| i != 0).unwrap_or(n)] = c;
+            }
+            row
+        };
+        let mut order: Perm = (0..n).collect();
+        order.sort_unstable_by_key(|&i| &weights[i]);
+        let mut tail = crate::Int::default();
+        for &i in &order {
+            if weights[i] <= tail {
+                return None;
+            }
+            tail += &weights[i] * (radix - 1);
+        }
+        weights[..n].sort_unstable();
+        Some((weights, order))
+    }
+
+    pub(super) fn orders(&self, a: Id, b: Id, radix: i128) -> Option<(Perm, Perm)> {
+        let (x, p) = self.word(a, radix)?;
+        let (y, q) = self.word(b, radix)?;
+        (x == y).then_some((p, q))
+    }
+}
+
+// On a strictly positive box, every monomial is positive. Group signed
+// affine forms by absolute coefficients. Pairwise positive sums prove
+// that at most one factor can be nonpositive, including at the boundary.
+// Their product is then positive exactly when all factors are. The
+// unsigned form itself is positive and can complete an even polynomial.
+fn guards(rows: BTreeSet<Poly>) -> Option<BTreeSet<Poly>> {
+    if rows.len() == 2 {
+        return Some(rows);
+    }
+    let mut families = BTreeMap::<Poly, Vec<Poly>>::new();
+    let mut out = BTreeSet::new();
+    for p in rows {
+        if p.values().all(|&c| c > 0) {
+            continue;
+        }
+        if p.keys().any(|m| m.iter().sum::<usize>() > 1) {
+            out.insert(p);
+            continue;
+        }
+        let mut unsigned = p.clone();
+        for c in unsigned.values_mut() {
+            *c = c.checked_abs()?;
+        }
+        families.entry(unsigned).or_default().push(p);
+    }
+    for (unsigned, factors) in families {
+        if factors.len() == 1 {
+            out.extend(factors);
+            continue;
+        }
+        for (i, p) in factors.iter().enumerate() {
+            for q in &factors[..i] {
+                // Magnitudes agree, so common negatives or no common
+                // positive coefficient would leave the sign unproved.
+                if p.values().zip(q.values()).any(|(&x, &y)| x < 0 && y < 0)
+                    || !p.values().zip(q.values()).any(|(&x, &y)| x > 0 && y > 0)
+                {
+                    return None;
+                }
+            }
+        }
+        let mut acc = unsigned;
+        for p in factors {
+            let mut next = Poly::new();
+            product(&acc, &p, 1, &mut next)?;
+            acc = next;
+        }
+        primitive(&mut acc)?;
+        out.insert(acc);
+    }
+    Some(out)
+}
+
+type Conditions = (Vec<Perm>, Poly, Poly);
+impl Graph {
     fn orbit_conditions(&self, row: usize, limit: i128) -> Option<Conditions> {
         let n = self.domains.len();
-        let mut group = BTreeSet::from([(0..n).collect::<Vec<_>>()]);
-        let mut source = None;
-        let mut inequalities = Vec::new();
+        let mut comparisons = Vec::new();
+        let mut inequalities = BTreeSet::new();
         for (i, &(x, op, y)) in self.rows.iter().enumerate() {
             if i == row {
                 continue;
             }
-            match op {
-                "<=" => {
-                    if *source.get_or_insert(x) != x {
-                        return None;
-                    }
-                    let mut p = vec![0; n];
-                    for (a, b) in self
-                        .digits(x, limit)?
-                        .into_iter()
-                        .zip(self.digits(y, limit)?)
-                    {
-                        p[a] = b;
-                    }
-                    group.insert(p);
-                }
-                ">" => inequalities.push((x, y)),
-                "<" => inequalities.push((y, x)),
+            let (a, b) = match op {
+                "<=" | "<" => (x, y),
+                ">=" | ">" => (y, x),
                 _ => return None,
+            };
+            let inclusive = matches!(op, "<=" | ">=");
+            if inclusive {
+                if let Some((p, q)) = self.orders(a, b, limit) {
+                    if p != q {
+                        comparisons.push((p, q));
+                    }
+                    continue;
+                }
             }
+            inequalities.insert(self.positive(b, a, inclusive)?);
+        }
+        // All comparisons select minima of the same word or all select
+        // maxima. The direction is immaterial for a complete group.
+        let (first, last) = comparisons.first()?;
+        let reverse = comparisons.iter().all(|(_, q)| q == last);
+        if !reverse && !comparisons.iter().all(|(p, _)| p == first) {
+            return None;
+        }
+        let mut group = BTreeSet::from([(0..n).collect::<Vec<_>>()]);
+        for (a, b) in comparisons {
+            let (from, to) = if reverse { (b, a) } else { (a, b) };
+            let mut p = vec![0; n];
+            for (x, y) in from.into_iter().zip(to) {
+                p[x] = y;
+            }
+            group.insert(p);
         }
         if group.len() != n * (n - 2)
             || group.iter().map(|p| p[0]).collect::<BTreeSet<_>>().len() != n
@@ -110,7 +219,22 @@ impl Graph {
                 }
             }
         }
-        Some((group.into_iter().collect(), inequalities.try_into().ok()?))
+        // Retain every guard. Extra images can be discarded only once
+        // discover proves that the entire orbit has one sign on F > 0.
+        let mut rows = guards(inequalities)?;
+        let f = rows
+            .iter()
+            .find(|f| group.iter().all(|p| image(f, p) == **f))?
+            .clone();
+        rows.remove(&f);
+        let u = rows.pop_first()?;
+        for p in &group {
+            if rows.is_empty() {
+                break;
+            }
+            rows.remove(&image(&u, p));
+        }
+        rows.is_empty().then(|| (group.into_iter().collect(), f, u))
     }
 
     fn expression(&self, id: Id, room: &mut usize) -> Option<Expr> {
@@ -127,20 +251,48 @@ impl Graph {
             _ => None,
         }
     }
-    fn positive(&self, a: Id, b: Id) -> Option<Poly> {
-        let mut room = super::super::EXPR_SIZE;
-        let e = super::super::binary(
-            '-',
-            self.expression(a, &mut room)?,
-            self.expression(b, &mut room)?,
-        );
-        let mut p: Poly = e
-            .compile(self.domains.len())
+    fn polynomial(&self, id: Id, room: &mut usize) -> Option<Poly> {
+        let n = self.domains.len();
+        if let Node::Det(ids) = &self.nodes[id] {
+            *room = room.checked_sub(1)?;
+            // Share the numerical verifier's cofactor signs. Bound the total
+            // products across *all* minors, including cancelled terms.
+            let mut entries = BTreeMap::new();
+            for &i in ids {
+                if let std::collections::btree_map::Entry::Vacant(e) = entries.entry(i) {
+                    e.insert(self.polynomial(i, room)?);
+                }
+            }
+            let mut left = super::super::EXPANSION_TERMS;
+            return super::minors(
+                ids,
+                Poly::from([(vec![0; n], 1)]),
+                |out, i, minor, positive| {
+                    let entry = &entries[&i];
+                    left = left.checked_sub(entry.len().checked_mul(minor.len())?)?;
+                    product(entry, minor, if positive { 1 } else { -1 }, out)
+                },
+            );
+        }
+        self.expression(id, room)?
+            .compile(n)
             .ok()?
             .0
             .into_iter()
             .map(|(m, c)| Some((m, c.to_i128()?)))
-            .collect::<Option<_>>()?;
+            .collect()
+    }
+    fn positive(&self, a: Id, b: Id, inclusive: bool) -> Option<Poly> {
+        let mut room = super::super::EXPR_SIZE;
+        let mut p = self.polynomial(a, &mut room)?;
+        for (m, c) in self.polynomial(b, &mut room)? {
+            add(&mut p, m, c.checked_neg()?)?;
+        }
+        // The graph uses integer coefficients and integer domains.
+        // Shift before dividing out content, since zero is admitted.
+        if inclusive {
+            add(&mut p, vec![0; self.domains.len()], 1)?;
+        }
         primitive(&mut p)?;
         Some(p)
     }
@@ -177,10 +329,16 @@ impl Plan {
             .enumerate()
             .find_map(|(i, _)| Some((i, g.maximum(i)?)))?;
         let max = usize::try_from(limit).ok()?;
-        // Only use injective radix codes and a shared positive interval.
+        // Enumeration order is immaterial. Multiplicity is not.
         if !(2..=u16::MAX as usize).contains(&max)
             || domain.len() != max
-            || !domain.iter().copied().eq(1..=max as i32)
+            || !(domain.iter().copied().eq(1..=max as i32)
+                || domain
+                    .iter()
+                    .copied()
+                    .collect::<BTreeSet<_>>()
+                    .into_iter()
+                    .eq(1..=max as i32))
         {
             return None;
         }
@@ -194,13 +352,11 @@ impl Plan {
         {
             return None;
         }
-        let (group, [(a, b), (c, d)]) = g.orbit_conditions(row, limit)?;
+        let (group, mut f, mut u) = g.orbit_conditions(row, limit)?;
         let setup = g.nodes.len() + group.len() * group.len() * n;
         if setup.checked_add(block)? > work {
             return None;
         }
-        let mut f = g.positive(a, b)?;
-        let mut u = g.positive(c, d)?;
         let square = f.keys().chain(u.keys()).flatten().all(|e| e % 2 == 0);
         if square {
             for p in [&mut f, &mut u] {
@@ -208,12 +364,6 @@ impl Plan {
                     .into_iter()
                     .map(|(m, c)| (m.into_iter().map(|i| i / 2).collect(), c))
                     .collect();
-            }
-        }
-        if !group.iter().all(|p| image(&f, p) == f) {
-            std::mem::swap(&mut f, &mut u);
-            if !group.iter().all(|p| image(&f, p) == f) {
-                return None;
             }
         }
         // Transitivity lets any variable serve as the final one.

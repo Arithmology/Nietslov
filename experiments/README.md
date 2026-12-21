@@ -2836,9 +2836,21 @@ The two methods agree on 35, 3, 812, 35, 0 and 6 orbits. Among these,
 short requests. The interval scan completes each within 4,096 units
 and replays each result natively.
 
-With one unit less than needed, each count stays open. With no table
-space, five stay open and one still proves zero because every block
+With one unit less than the interval scan uses, five counts stay open.
+A cheaper proof establishes the empty case in 240 units and must replay
+at the reduced allowance. With just one unit all six remain open.
+With no table space, five stay open and one still proves zero because every block
 fails its guard before storage. The experiment needs no external tools.
+
+The same command now pairs each case with an expanded affine ordering
+and reversed comparison. The weights include a common scale, a common
+offset and a leading coefficient that is not a power of the radix.
+One pair also splits a strict guard into three signed factors and
+adds a rotated determinant inequality. Compare `result` and `alternate`
+in every row against the independent array count. At 4,096 units the
+previous build (`d5ee36d`) completed all six original requests and
+one alternate. Both presentations now complete and replay for every
+case. The comparison uses the same work and table limits throughout.
 
 ## Can modular constraints keep a minimum search within a small table?
 
@@ -2973,25 +2985,22 @@ gives the deductions and their verification requirements.
 
 ```sh
 nietslov run execution-plans --output plans
-nietslov describe construct | jq '.orbit_replay_example' | nietslov agent
 ```
 
-The experiment has no external dependencies. The second command uses
-`jq` to run the threshold case alone. Compare the sum of eight disjoint binary
+The experiment has no external dependencies. Compare the sum of eight disjoint binary
 pair products with and without a redundant guard and require an
 attaining assignment. The maximum is eight at all ones. Four equal
-pairs over four positions admit 4⁴ assignments. For diameter 13,
-check three work limits against independent labeled enumeration,
-the Cayley–Menger determinant and vertex relabeling. A block diagonal
+pairs over four positions admit 4⁴ assignments. For four-position bracelets on 13 labels,
+check three work limits against independent enumeration modulo rotations
+and reflections. A block diagonal
 matrix of 32 copies of 2I + J must give identity weights. Every probe
 bisects 64 rows even with 63 fixed factors. The report times the
 public calls separately from these checks.
 
 Compared with `78a843b`, both the unguarded maximum and its witness
 fell from 65,536 work units to 48, matching the guarded value.
-The count of 9,888 orbits uses 6,248 units and 3,276 table bytes
-at default work, 13⁶ − 1 and 13⁶. Previously the last case needed
-38,296,752 bytes and default replay failed. On a tied optimum the
+The current bracelet count of 812 orbits uses 450 units and 442 table
+bytes at default work, 13⁴ − 1 and 13⁴. On a tied optimum the
 frontier preserves the first assignment in the old enumeration order.
 
 Release comparison on an Apple M1 Max, median process CPU time over
