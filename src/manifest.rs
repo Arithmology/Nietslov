@@ -209,7 +209,7 @@ pub enum Goal {
     Expectation(String),
     Probability(String),
     #[serde(untagged)]
-    Character(Box<goal::measure::characters::Request>),
+    Observable(Box<goal::measure::Observable>),
 }
 
 /// One original coordinate and the symbol used for it by the compiler.

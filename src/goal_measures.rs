@@ -14,6 +14,20 @@ pub mod fields;
 #[path = "goal_integrals.rs"]
 pub mod integrals;
 
+/// Additional closed measures whose domain isn't a finite relation.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum Observable {
+    Character { measure: characters::Character },
+}
+impl Observable {
+    pub(crate) fn compile(&self) -> Result<String> {
+        match self {
+            Self::Character { measure } => measure.compile(),
+        }
+    }
+}
+
 const PREFIX: &str = "Cardinality ";
 const INVALID: &str = "unsupported domain, predicate or action";
 

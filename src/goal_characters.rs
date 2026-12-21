@@ -18,12 +18,6 @@ mod transpositions;
 pub(super) const PREFIX: &str = "Character measure ";
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct Request {
-    pub measure: Character,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
 #[serde(untagged, deny_unknown_fields)]
 pub enum Character {
     Dimension {
