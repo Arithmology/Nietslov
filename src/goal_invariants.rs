@@ -4,6 +4,7 @@
 use super::{fact, Int, Meter, Module, One, Result, Zero, INVALID};
 #[path = "goal_weyl.rs"]
 mod roots;
+pub(in crate::goal::measure) use roots::cartan;
 
 pub(super) fn validate(v: &Module) -> Result<()> {
     use Module::*;

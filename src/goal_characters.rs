@@ -8,6 +8,7 @@ use std::collections::{BTreeSet, HashMap};
 
 #[path = "goal_invariants.rs"]
 mod invariants;
+pub(super) use invariants::cartan;
 #[path = "goal_specht.rs"]
 mod specht;
 #[path = "goal_tableaux.rs"]

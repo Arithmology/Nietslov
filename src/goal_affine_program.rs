@@ -12,6 +12,33 @@ struct Dictionary {
     free: Vec<usize>,
 }
 impl Dictionary {
+    fn new(mut rows: Vec<Vec<Q>>, cost: Vec<Q>) -> Self {
+        let (m, n) = (rows.len(), cost.len() - 1);
+        let mut phase = vec![Q::zero(); n + 1];
+        for r in &rows {
+            for (v, a) in phase.iter_mut().zip(r) {
+                *v -= a;
+            }
+        }
+        rows.push(phase);
+        rows.push(cost);
+        Dictionary {
+            rows,
+            basic: (n..n + m).collect(),
+            free: (0..n).collect(),
+        }
+    }
+    fn point(&self) -> Vec<Q> {
+        let n = self.free.len();
+        let mut point = vec![Q::zero(); n];
+        for (i, &id) in self.basic.iter().enumerate() {
+            if id < n {
+                point[id] = self.rows[i][n].clone();
+            }
+        }
+
+        point
+    }
     fn multipliers(&self) -> Vec<(usize, String)> {
         let n = self.free.len();
         let cost = self.rows.last().unwrap();
@@ -115,14 +142,6 @@ impl Program {
         let maximum = goal != Goal::Minimum;
         let (m, n) = (self.rows.len(), self.target.len() - 1);
         spend(left, (m + 2) * (n + 1))?;
-        let mut rows = self.rows.clone();
-        let mut phase = vec![Q::zero(); n + 1];
-        for r in &rows {
-            for (v, a) in phase.iter_mut().zip(r) {
-                *v -= a;
-            }
-        }
-        rows.push(phase);
         let mut cost = self.target.clone();
         if maximum {
             for x in &mut cost[..n] {
@@ -130,21 +149,11 @@ impl Program {
             }
         }
         cost[n] = Q::zero();
-        rows.push(cost);
-        let mut d = Dictionary {
-            rows,
-            basic: (n..n + m).collect(),
-            free: (0..n).collect(),
-        };
+        let mut d = Dictionary::new(self.rows.clone(), cost);
         if !d.optimize(left)? {
             return Ok(None);
         }
-        let mut point = vec![Q::zero(); n];
-        for (i, &id) in d.basic.iter().enumerate() {
-            if id < n {
-                point[id] = d.rows[i][n].clone();
-            }
-        }
+        let mut point = d.point();
         for &idx in self.negative.iter().rev() {
             let v = point.pop().unwrap();
             point[idx] -= v;
@@ -391,4 +400,31 @@ impl Graph {
         self.program(left, usage, false)?
             .check(p.task == Goal::Maximum, &value, weights, left)
     }
+}
+
+// Phase one for an exact system Ax=b, x>=0. Every output is checked
+// in the original rows before use by the calling bound.
+pub(in crate::goal) fn cone(rows: &[Vec<Q>], left: &mut usize) -> Result<Option<Vec<Q>>> {
+    let n = rows
+        .first()
+        .and_then(|row| row.len().checked_sub(1))
+        .ok_or(INVALID)?;
+    if rows.iter().any(|a| a.len() != n + 1 || a[n].is_negative()) {
+        return Err(INVALID.into());
+    }
+    spend(left, (rows.len() + 2) * (n + 1))?;
+    let mut d = Dictionary::new(rows.to_vec(), vec![Q::zero(); n + 1]);
+    if !d.improve(rows.len(), left)? || !d.rows[rows.len()][n].is_zero() {
+        return Ok(None);
+    }
+    let point = d.point();
+    spend(left, rows.len() * (n + 1))?;
+    if point.iter().any(Signed::is_negative)
+        || rows
+            .iter()
+            .any(|r| r.iter().zip(&point).map(|(x, y)| x * y).sum::<Q>() != r[n])
+    {
+        return Err(INVALID.into());
+    }
+    Ok(Some(point))
 }

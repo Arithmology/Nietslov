@@ -27,6 +27,7 @@ pub use composition::{Composition, Plan as CompositionPlan, Reduction, Split as 
 mod finite;
 #[path = "goal_input.rs"]
 mod input;
+pub(crate) const MODEL_AXES: usize = 128;
 pub(crate) use input::{parts, polynomial_terms, series};
 #[path = "goal_operator.rs"]
 mod identities;
