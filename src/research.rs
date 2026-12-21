@@ -213,6 +213,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::factored_search),
     },
     Experiment {
+        name: "cut-states",
+        title: "Does counting across a moving cut preserve every proper coloring?",
+        requires: &[],
+        native: Some(experiments::cut_states),
+    },
+    Experiment {
         name: "joint-integrals",
         title: "Can a joint measure preserve exact normalization and contact events?",
         requires: &[],

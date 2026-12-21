@@ -4520,3 +4520,42 @@ can use the same elimination in the remaining budget. It substitutes the
 dependent coordinates into the polynomial and requires an exact constant
 with an admissible assignment. It never extrapolates from sample values.
 The direct strategy skips this fallback.
+
+### Graph measures
+
+In a closed `goal.measure`, use one of the following domains with the
+listed constraints. See `cut_example` under `describe manifest`.
+
+| Domain | Conditions | Result |
+| --- | --- | --- |
+| `{"edge_sets":G}` | `"acyclic"` | All forests, including isolated vertices |
+| `{"edge_sets":G}` | `{"degree":2}` and `"connected"` | Undirected spanning cycles, counted as edge sets |
+| `{"edge_sets":G}` | `{"degree":2}` and `"acyclic"` | Spanning path families with prescribed external half-edges |
+| `{"paths":G}` | `"simple"` and `{"endpoints":[a,b]}` | Simple paths between distinct sites |
+| `{"colorings":{"graph":G,"colors":q}}` | `"proper"` | Labeled proper colorings |
+| `{"orientations":G}` | `"acyclic"` | Acyclic orientations |
+| `{"vertex_sets":G}` | `"probability":{"connected_sides":["west","east"]}` | Probability of a path between opposite sides under uniform site subsets |
+
+Graphs are simple. Specify `{"vertices":n,"edges":[[i,j],...]}`
+with one-based endpoints, or `{"grid":[rows,cols]}` with one-based
+sites. A list of absolute coordinate differences `absolute_steps`
+can replace unit grid adjacency. Explicit vertex lists use sites
+`[1,i]`. The triangular lattice on triples summing to s is
+`{"compositions":{"parts":3,"total":s},"adjacency":{"l1":2}}`.
+For path families on a grid, `boundary` specifies a starting half-edge
+`"clockwise_from":[[row,col],"side"]` and a nonempty binary pattern
+`repeat` around the perimeter, visiting both half-edges at each corner.
+Use north, east, south or west. Side events use the ordinary unit grid.
+The probability field goes on the measure. No quotient applies here.
+
+Each cut keeps only the component labels, equalities or paired ends
+required by later vertices. The representation needs at most 21 lanes,
+one more than the maximum edge span in the scan order. Proper colorings
+use inclusion-exclusion on incident edges. Acyclic orientations use
+Stanley's identity `(-1)^n P(-1)` for the chromatic polynomial P.
+Finite-width arithmetic is modular with a strict bound on the final
+integer derived from the domain. Larger counts use arbitrary precision.
+For `{"tilings":{"box":[r,c],"tiles":[[1,1],[1,2]],"permutations":true}}`
+the solver joins two half-board transfers on matching edge masks.
+Undeclared predicates, width limits and resource stops yield no proof.
+Native replay repeats the exact count. Lean export is unavailable.

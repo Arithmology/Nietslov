@@ -50,6 +50,7 @@
   "manifest": {
     "required": ["manifest"], "optional": ["budget"],
     "usage": "Submit the same formal declaration as compile_manifest. A human or agent owns the transcription. No statement, solver directives or free text.",
+    "cut_example": {"operation":"manifest","manifest":{"version":1,"goal":{"measure":{"domain":{"edge_sets":{"vertices":5,"edges":[[1,2],[2,4],[4,5],[5,1],[1,3],[3,4]]}},"constraints":["acyclic"]}}}},
     "joint_integral_example": {"operation":"manifest","manifest":{"version":1,"goal":{"integral":{"domain":{"hermitian_gaussian":{"order":2,"diagonal_variance":2,"off_diagonal_component_variance":1}},"expectation":[{"trace":"H^2+I"}]}}}},
     "returns": "Compiled mathematical problem, status, answer, work, diagnostic evidence and, on success, a certificate bound to the declaration. A cofinite image returns kind cofinite with sorted excluded values. Finite optimizer queries return kind empty for a proved infeasible space. Pass the original manifest to verify.",
     "wide_witness_example": {"operation":"manifest","manifest":{"version":1,"unknowns":{"x":"rational","y":"rational"},"constraints":["(10^23)^2*x=7","y*(x+1)=1"],"goal":{"image":"x"}}},
