@@ -57,6 +57,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::image_coefficients),
     },
     Experiment {
+        name: "impossible-manifests",
+        title: "Can the same integer declarations be checked by two independent engines?",
+        requires: &[],
+        native: Some(experiments::impossible_manifests),
+    },
+    Experiment {
         name: "solution-sets",
         title: "Do complete sets agree with enumeration and integer divisibility?",
         requires: &[],

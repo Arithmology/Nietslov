@@ -1,5 +1,40 @@
 # Learning from observations
 
+## Shared integer impossibility declarations
+
+Run `nietslov run impossible-manifests --output results` anywhere with the
+standard installation. The [study](impossible_manifests.rs) submits the
+[100 original declarations](impossible100.json) individually, without their
+case labels. The file is byte-identical to the
+[Adynatos corpus](https://github.com/Arithmology/Adynatos/blob/6647f82d8b85fd59c7a3c8e3d3c314e0b214204a/benchmarks/impossible100.json).
+Its SHA-256 is `8cd16f9366855e5dd47ad1ac2158319ad5f5a3a6c34c64e9448d4a032e902672`.
+Ten declarations exclude the simultaneous zero. No transcription was needed.
+
+Nietslov 84ce7ee rejected all 100 goals. On 3b07afc all 100 compiled
+and reached search. All remained unknown, with no certificates to replay.
+The independent control varies the sum of two integers whose difference
+is one. All five contradictions and six witnesses replayed against their
+declarations. Adynatos independently proved and replayed 65 of the 100,
+leaving 35 unknown. To reproduce that check from a configured Adynatos
+checkout, set `FILE` to the absolute path of this same JSON file and run
+
+```sh
+python3 -BS manifest.py compile_manifest "$FILE" --batch
+python3 -BS manifest.py manifest "$FILE" --batch --out proofs
+python3 -BS manifest.py verify "$FILE" --batch --out proofs
+```
+
+Median release CPU time in milliseconds per batch, using 15 alternating
+JSONL runs of 20 batches each on Apple silicon, was as follows. The
+baseline spent only the time needed to reject the new goal. As a control,
+the 90 single equations with `goal: {find: x}` gave identical compiler and
+discovery responses before and after the change.
+
+| Batch | Compile before | Compile after | Manifest before | Manifest after |
+| --- | ---: | ---: | ---: | ---: |
+| 100 impossibility goals | 1.61 | 2.15 | 1.23 | 20.65 |
+| 90 existing goals | 2.01 | 1.76 | 6.58 | 6.38 |
+
 ## Rational witness width
 
 Run `nietslov run witness-width --output witnesses` outside the checkout

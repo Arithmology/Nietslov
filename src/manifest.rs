@@ -200,6 +200,8 @@ pub enum Goal {
     /// polynomial comparisons (<, <=, >, >=, !=) before mapping its finite roots.
     Image(String),
     Solve(String),
+    /// Ask whether the constraints have no satisfying assignment.
+    Impossible(#[schemars(extend("const" = true))] bool),
     Minimum(String),
     /// An attaining assignment, or empty for a proved infeasible finite space.
     Minimizer(String),
@@ -344,6 +346,19 @@ impl Manifest {
 }
 
 impl Discovery {
+    /// Only a certified empty set or a checked counterexample decides the question.
+    pub fn impossible(&self) -> Option<bool> {
+        if self.manifest.goal != Goal::Impossible(true) {
+            return None;
+        }
+        match &self.result.certificate.as_ref()?.answer {
+            goal::Answer::Empty => Some(true),
+            goal::Answer::Witness { .. } => Some(false),
+            goal::Answer::Count { count } => Some(count == "0"),
+            _ => None,
+        }
+    }
+
     pub fn certificate(&self) -> Option<Certificate> {
         Some(Certificate {
             schema: SCHEMA.into(),

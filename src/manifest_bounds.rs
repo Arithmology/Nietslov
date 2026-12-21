@@ -13,7 +13,8 @@ fn literal(s: &str) -> Option<i64> {
 
 pub(super) fn project(c: &mut Compiler, d: &Declaration, facts: &[String]) -> Option<Vec<String>> {
     match d.goal {
-        Goal::Count(_) if facts.iter().any(|f| f.contains(['<', '>'])) => (),
+        Goal::Count(_) | Goal::Impossible(true) if facts.iter().any(|f| f.contains(['<', '>'])) => {
+        }
         Goal::Expectation(_) | Goal::Probability(_) | Goal::Sum(_) => (),
         _ => return None,
     }

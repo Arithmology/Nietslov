@@ -1010,9 +1010,13 @@ pub(super) fn observation(body: &str) -> Result<(Problem, Goal, Expr)> {
 
 pub(super) fn declared(body: &str) -> Result<Problem> {
     let (m, goal) = statements(body)?;
-    if goal == "observables" {
+    if matches!(goal, "observables" | "impossible") {
         let mut p = m.finish(None)?;
-        p.task = Goal::Observables;
+        p.task = if goal == "impossible" {
+            Goal::Impossible
+        } else {
+            Goal::Observables
+        };
         return Ok(p);
     }
     if let Some(request) = goal.strip_prefix("find ") {

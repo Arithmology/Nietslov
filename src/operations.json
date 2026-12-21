@@ -45,11 +45,13 @@
     "required": ["manifest"], "optional": [],
     "usage": "Compile a version 1 declaration (JSON object or YAML/JSON document) without running search. The caller supplies mathematical objects, domains, constraints and one goal.",
     "returns": "Normalized manifest, compiled problem and coordinates mapping source objects and indices to generated symbols when expanded.",
+    "impossible_example": {"operation":"compile_manifest","manifest":{"version":1,"unknowns":{"x":"integer","y":"integer"},"constraints":["x+y=7","x-y=2"],"goal":{"impossible":true}}},
     "example": {"operation":"compile_manifest","manifest":{"version":1,"given":{"I":"1..3"},"unknowns":{"f":{"type":"function","from":"I","to":"0..1"}},"constraints":["sum(i in I: f(i))=1"],"goal":{"count":"f"}}}
   },
   "manifest": {
     "required": ["manifest"], "optional": ["budget"],
-    "usage": "Submit the same formal declaration as compile_manifest. A human or agent owns the transcription. No statement, solver directives or free text.",
+    "usage": "Submit the same formal declaration as compile_manifest. A human or agent owns the transcription. For goal {impossible:true}, the impossible field is true for certified emptiness, false for certified existence and null for unknown.",
+    "impossible_example": {"operation":"manifest","manifest":{"version":1,"unknowns":{"x":"integer","y":"integer"},"constraints":["x+y=7","x-y=2"],"goal":{"impossible":true}}},
     "spherical_example": {"operation":"manifest","budget":1000000,"manifest":{"version":1,"given":{"J":"1..13"},"unknowns":{"z":{"type":"vectors","count":13,"dimension":12}},"constraints":[{"forall":{"i":"J"},"require":"norm2(z(i))=3"}],"goal":{"maximum":"product(a in J,b in J where b>a: distance2(z(a),z(b)))"}}},
     "volume_example": {"operation":"manifest","manifest":{"version":1,"unknowns":{"x":{"type":"matrix","rows":2,"columns":3,"domain":"nonnegative"}},"constraints":[{"forall":{"k":"1..2"},"require":"sum(j in 1..3: x(k,j))=3"},{"forall":{"i":"1..3"},"require":"x(1,i)+x(2,i)=2"}],"goal":{"volume":"normalized_lattice"}}},
     "cyclic_example": {"operation":"manifest","manifest":{"version":1,"goal":{"measure":{"domain":{"vertex_sets":{"cayley":{"cyclic":9,"differences":[1,-1]}}},"constraints":["independent"],"maximum":"size"}}}},

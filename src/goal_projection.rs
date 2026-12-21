@@ -510,6 +510,29 @@ fn witness(p: &Problem, basis: &[Row], point: &mut [Option<Q>], left: &mut usize
     Ok(false)
 }
 
+/// Reuse specialization on the original equations without an observation.
+/// A missed candidate says nothing about emptiness.
+pub(super) fn model_point(p: &Problem, left: &mut usize) -> Result<Option<Vec<Q>>> {
+    let mut basis = Vec::new();
+    for (terms, _) in &p.rows {
+        spend(left, terms.len() + 1)?;
+        let mut f = Poly::new();
+        for (powers, c) in terms {
+            add(&mut f, powers.clone(), Q::from_integer(c.clone()))?;
+        }
+        basis.push(Row { f, weights: vec![] });
+    }
+    let mut point = vec![None; p.vars.len()];
+    if !witness(p, &basis, &mut point, left)? {
+        return Ok(None);
+    }
+    let values = point
+        .into_iter()
+        .collect::<Option<Vec<_>>>()
+        .ok_or(MISSING)?;
+    Ok(p.satisfies(&values).then_some(values))
+}
+
 // Look for disagreement on small integral slices. The remaining coordinates
 // can be rational. A missed slice is never a proof of an empty fibre.
 pub(super) fn probes(p: &Problem, left: &mut usize) -> Result<Vec<Vec<Q>>> {

@@ -9,7 +9,7 @@ include = [
     "/build.rs", "/AGENTS.md", "docs/api.md", "experiments/*.md",
     "src/*.rs", "src/operations.json", "/README.md", "/Cargo.lock", "tests/*.rs",
     "lean/*.lean", "lean/lean-toolchain",
-    "experiments/*.rs", "experiments/declarations/*.jsonl", "continuation/networks.json", "continuation/controls.json",
+    "experiments/*.rs", "experiments/declarations/*.jsonl", "experiments/impossible100.json", "continuation/networks.json", "continuation/controls.json",
 ]
 
 [features]
