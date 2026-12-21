@@ -1,0 +1,167 @@
+//! Closed measures on finite domains. The domain, constraints and group
+//! action are independent data. No domain is enumerated by the compiler.
+use super::{Answer, Certificate, Discovery, Goal, ResourceUsage, Resources, SCHEMA};
+use crate::{Int, Result};
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+#[path = "goal_cycles.rs"]
+mod cycles;
+
+const PREFIX: &str = "Cardinality ";
+const INVALID: &str = "unsupported domain, predicate or action";
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Measure {
+    pub domain: Domain,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub constraints: Vec<Predicate>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub quotient: Vec<Action>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum Domain {
+    Families(Base),
+    Orientations(Base),
+    Functions { domain: Base, codomain: u8 },
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum Base {
+    Subsets { of: u8, size: u8 },
+    Injections { length: u8, into: u8 },
+    Product(Vec<u8>),
+}
+
+#[derive(
+    Clone, Copy, Debug, Serialize, Deserialize, JsonSchema, PartialEq, Eq, PartialOrd, Ord,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum Predicate {
+    Connected,
+    StronglyConnected,
+    Spanning,
+    EvenDegree,
+    Degree(u8),
+    Outdegree(u8),
+}
+
+#[derive(
+    Clone, Copy, Debug, Serialize, Deserialize, JsonSchema, PartialEq, Eq, PartialOrd, Ord,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum Action {
+    Vertices,
+    Factors,
+    Exchange,
+    Axes,
+    Values,
+}
+
+impl Measure {
+    fn normalized(&self) -> Self {
+        let mut m = self.clone();
+        m.constraints.sort_unstable();
+        m.constraints.dedup();
+        m.quotient.sort_unstable();
+        m.quotient.dedup();
+        m
+    }
+    pub fn compile(&self) -> Result<String> {
+        let m = self.normalized();
+        cycles::Plan::new(&m)?;
+        Ok(format!(
+            "{PREFIX}{}",
+            serde_json::to_string(&m).map_err(|e| e.to_string())?
+        ))
+    }
+}
+
+struct Meter<'a> {
+    usage: &'a mut ResourceUsage,
+    work: usize,
+    live: usize,
+}
+impl Meter<'_> {
+    fn spend(&mut self, n: usize) -> Result<()> {
+        if n > self.usage.limits.work - self.work {
+            return Err("budget exhausted".into());
+        }
+        self.work += n;
+        Ok(())
+    }
+    fn reserve(&mut self, n: usize) -> Result<()> {
+        self.live = self.live.checked_add(n).ok_or("table size overflow")?;
+        self.usage.table(self.live)
+    }
+}
+
+fn evaluate(text: &str, meter: &mut Meter) -> Result<Answer> {
+    if text.len() > 2_097_152 {
+        return Err("measure size limit".into());
+    }
+    let m: Measure = serde_json::from_str(text).map_err(|e| e.to_string())?;
+    let count = cycles::Plan::new(&m)?.count(meter)?;
+    Ok(Answer::Count {
+        count: count.to_string(),
+    })
+}
+
+pub(super) fn discover(problem: &str, usage: &mut ResourceUsage) -> Option<Discovery> {
+    let text = problem.strip_prefix(PREFIX)?;
+    let mut meter = Meter {
+        usage,
+        work: 0,
+        live: 0,
+    };
+    let mut d = Discovery {
+        goal: Some(Goal::Count),
+        ..Default::default()
+    };
+    match evaluate(text, &mut meter) {
+        Ok(answer) => {
+            d.certificate = Some(Certificate {
+                schema: SCHEMA.into(),
+                problem: problem.into(),
+                answer,
+                depth: 0,
+                projection: None,
+                composition: None,
+            })
+        }
+        Err(e) => d.reason = Some(e),
+    }
+    d.work = meter.work;
+    Some(d)
+}
+
+// Rebuild from the complete declaration. The supplied result never
+// participates in generating the terms of a fixed-point sum.
+pub(super) fn replay(c: &Certificate, limits: Resources) -> Option<Result<()>> {
+    let text = c.problem.strip_prefix(PREFIX)?;
+    if c.schema != SCHEMA || c.depth != 0 || c.composition.is_some() || c.projection.is_some() {
+        return Some(Err("invalid cardinality proof".into()));
+    }
+    let mut usage = ResourceUsage::new(limits);
+    Some(
+        evaluate(
+            text,
+            &mut Meter {
+                usage: &mut usage,
+                work: 0,
+                live: 0,
+            },
+        )
+        .and_then(|a| {
+            if a == c.answer {
+                Ok(())
+            } else {
+                Err("different cardinality".into())
+            }
+        }),
+    )
+}

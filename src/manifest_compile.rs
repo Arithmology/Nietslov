@@ -1295,6 +1295,16 @@ pub(super) fn declaration(
     d: &Declaration,
     coordinates: Option<&mut Vec<Coordinate>>,
 ) -> Result<String> {
+    if let Goal::Measure(m) = &d.goal {
+        if !(d.unknowns.is_empty()
+            && d.constraints.is_empty()
+            && d.definitions.is_empty()
+            && d.given.is_empty())
+        {
+            return Err("a closed measure cannot discard outer declarations".into());
+        }
+        return m.compile();
+    }
     let mut c = Compiler::default();
     c.givens(d)?;
     if !d.definitions.is_empty()

@@ -30,6 +30,8 @@ mod input;
 pub(crate) use input::{parts, polynomial_terms, series};
 #[path = "goal_operator.rs"]
 mod identities;
+#[path = "goal_measures.rs"]
+pub mod measure;
 #[path = "goal_projection.rs"]
 mod projection;
 #[path = "goal_square_forms.rs"]
@@ -726,8 +728,12 @@ pub fn discover_with_resources(problem: &str, limits: Resources) -> Discovery {
     result
 }
 
+fn special(problem: &str, usage: &mut ResourceUsage) -> Option<Discovery> {
+    measure::discover(problem, usage).or_else(|| identities::discover(problem, usage.limits.work))
+}
+
 fn automatic(problem: &str, usage: &mut ResourceUsage) -> Discovery {
-    if let Some(result) = identities::discover(problem, usage.limits.work) {
+    if let Some(result) = special(problem, usage) {
         return result;
     }
     let mut result = search_all(problem, usage);
@@ -959,20 +965,16 @@ fn search(
 
 /// Run the original solver without searching for intermediate observations.
 pub fn discover_direct(problem: &str, budget: usize) -> Discovery {
-    if let Some(result) = identities::discover(problem, budget) {
+    let mut usage = ResourceUsage::new(Resources::with_work(budget));
+    if let Some(result) = special(problem, &mut usage) {
         return result;
     }
-    direct_search(
-        problem,
-        &mut input::parse(problem),
-        budget,
-        &mut ResourceUsage::new(Resources::with_work(budget)),
-    )
+    direct_search(problem, &mut input::parse(problem), budget, &mut usage)
 }
 
 pub fn discover_direct_with_resources(problem: &str, limits: Resources) -> Discovery {
     let mut usage = ResourceUsage::new(limits);
-    let mut result = identities::discover(problem, limits.work).unwrap_or_else(|| {
+    let mut result = special(problem, &mut usage).unwrap_or_else(|| {
         direct_search(problem, &mut input::parse(problem), limits.work, &mut usage)
     });
     result.resources = Some(usage);
@@ -1543,6 +1545,9 @@ impl Certificate {
     }
 
     fn replay(&self, limits: Option<Resources>) -> Result<()> {
+        if let Some(result) = measure::replay(self, limits.unwrap_or_default()) {
+            return result;
+        }
         if let Some(c) = self.polynomial_identity()? {
             return c.check_budget(limits.unwrap_or_default().work);
         }

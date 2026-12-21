@@ -195,6 +195,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::factored_search),
     },
     Experiment {
+        name: "cycle-index",
+        title: "Can a finite action replace enumeration without losing stabilizers?",
+        requires: &[],
+        native: Some(experiments::cycle_index),
+    },
+    Experiment {
         name: "orbit-intervals",
         title: "Can a change of orbit order turn a finite count into interval lengths?",
         requires: &[],

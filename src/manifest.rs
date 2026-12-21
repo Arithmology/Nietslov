@@ -188,6 +188,7 @@ pub enum Constraint {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Goal {
+    Measure(Box<goal::measure::Measure>),
     Evaluate(String),
     Find(String),
     /// All attained values. Image equations can reuse closed exact
