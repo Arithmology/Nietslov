@@ -3128,3 +3128,11 @@ relabels the same graph three ways and varies the number of colors.
 Each count is checked against every assignment. It records work and
 proofs, replays each result and rejects a changed answer. No external
 dependencies are required.
+
+### Simultaneous subsequence restrictions
+
+Run `nietslov run character-counts --output shapes`. The
+[study](character_counts.rs) enumerates permutations and their
+subsequences directly, compares twelve exact probabilities with the
+public API, replays the proofs and rejects altered probabilities.
+The installed CLI includes the controls and needs no external data.

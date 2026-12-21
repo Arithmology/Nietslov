@@ -221,6 +221,8 @@ mod binary_selections;
 mod blindspots;
 #[path = "certified_reductions.rs"]
 mod certified_reductions;
+#[path = "character_counts.rs"]
+mod character_counts;
 #[path = "coefficient_bounds.rs"]
 mod coefficient_bounds;
 #[path = "complete_projections.rs"]
@@ -419,6 +421,7 @@ pub use balanced_draws::study as balanced_draws;
 pub use binary_selections::study as binary_selections;
 pub use blindspots::blindspots;
 pub use certified_reductions::study as certified_reductions;
+pub use character_counts::study as character_counts;
 pub use coefficient_bounds::study as coefficient_bounds;
 pub use complete_projections::study as complete_projections;
 pub use complete_roots::study as complete_roots;

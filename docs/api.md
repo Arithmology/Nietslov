@@ -4559,3 +4559,46 @@ For `{"tilings":{"box":[r,c],"tiles":[[1,1],[1,2]],"permutations":true}}`
 the solver joins two half-board transfers on matching edge masks.
 Undeclared predicates, width limits and resource stops yield no proof.
 Native replay repeats the exact count. Lean export is unavailable.
+
+### Character measures
+
+Place the following objects under `goal.measure`. Inspect the complete
+schema and `character_example` under `describe manifest`. Only closed
+declarations are accepted.
+
+* `multiplicity` takes `of` and an array `in_tensor` of complex Specht
+  modules written as `{"specht":[...]}` with nonincreasing positive
+  parts of the same total. Native replay recomputes the character
+  inner product by Murnaghan–Nakayama. The compact bead diagram holds
+  64 positions. Checked intermediate character overflow stops the proof.
+* `dimension.invariants` takes a `tensor_power`, `free_lie` or nested
+  `homogeneous_functions` object with `degree` and `of`. Start from
+  `{"standard":{"sl":r}}` over the complex numbers. Use a single Lie
+  or tensor power or up to two polynomial functors. Alternating the
+  weights projects onto determinant powers. Lie weights use the
+  multigraded Witt formula.
+* Tensor powers also accept `{"irreducible":{"group":G,"dimension":D}}`
+  for a finite simple Dynkin type such as `"B3"`. Dimension must
+  identify a unique highest weight for the simply connected group.
+  The Weyl dimension formula bounds that search. After enumerating
+  its orbit, a remainder of at most the rank must be at weight zero.
+  Every other orbit spans the ambient space and has zero barycenter.
+  Larger unresolved remainders produce no proof. The two tensor
+  halves are decomposed using the Weyl alternant and paired by duality.
+* A domain `{"grassmannian":[r,n]}` accepts a list of independent
+  `{"general_flag":partition}` conditions on complex r-planes in
+  dimension n. Partitions fit in the rectangle with r rows and n−r
+  columns. Require at least the full codimension. Littlewood–Richardson
+  multiplication and complementary partitions give the intersection.
+* For `{"words":{"alphabet":{"transpositions":n},"length":k}}`, specify
+  one `{"product":{"cycles":[...]}}` with disjoint cycles on 1 through n.
+  Omitted letters are fixed. The optional `"transitive"` constraint
+  requires one orbit. Cut and join count ordered products equal to
+  the particular target. Component subtraction keeps cycles labeled.
+* On `{"permutations":n}`, `probability.all` accepts
+  `longest_increasing_at_most` and `longest_decreasing_at_most`.
+  Robinson–Schensted and the hook formula count both restrictions
+  simultaneously under the uniform law.
+
+All counts are exact. Resource exhaustion gives no certificate.
+These routes support native replay only.
