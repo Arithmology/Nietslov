@@ -7,7 +7,7 @@ type Weight = Vec<i64>;
 type Matrix = Vec<Weight>;
 type Sum = BTreeMap<Weight, Int>;
 
-pub(super) fn cartan(group: &str) -> Result<Matrix> {
+pub(in crate::goal::measure) fn cartan(group: &str) -> Result<Matrix> {
     let Some((kind, rank)) = group.split_at_checked(1) else {
         return Err(INVALID.into());
     };

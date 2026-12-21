@@ -12,6 +12,7 @@ use std::collections::HashSet;
 
 #[path = "goal_attainment.rs"]
 mod attainment;
+pub(in crate::goal) use attainment::cone;
 #[path = "goal_consequence.rs"]
 mod consequence;
 pub use consequence::{
@@ -511,7 +512,7 @@ pub(in crate::goal) fn read(s: &str) -> Result<Problem> {
         };
         if let Some((ids, domain)) = declaration {
             for id in ids.split(',') {
-                if names.len() >= if finite { 256 } else { 128 } {
+                if names.len() >= if finite { 256 } else { crate::goal::MODEL_AXES } {
                     return Err(LIMIT.into());
                 }
                 let var = g.nodes.insert_full(Node::Var(names.len())).0;
