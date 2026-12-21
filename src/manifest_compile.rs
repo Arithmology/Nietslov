@@ -1069,6 +1069,26 @@ impl Compiler {
         self.clause(s, 0)
     }
 
+    // Over integers a conjunction of equalities fails exactly when the
+    // sum of the squared differences is nonzero.
+    fn not_equalities(&mut self, body: &str) -> Result<String> {
+        let (inner, tail) = call(body)?;
+        if !tail.trim().is_empty() {
+            return Err("unexpected negation suffix".into());
+        }
+        let mut squares = Vec::new();
+        let inner = inner.split_whitespace().collect::<Vec<_>>().join(" ");
+        for item in inner.split(" and ") {
+            let Some((a, "=", b)) = comparison(item) else {
+                return Err("expected equalities under not".into());
+            };
+            let term = format!("(({})-({}))^2", self.expr(a, 0)?, self.expr(b, 0)?);
+            self.charge(term.len() + 1)?;
+            squares.push(term);
+        }
+        Ok(format!("{}!=0", squares.join("+")))
+    }
+
     fn clause(&mut self, s: &str, depth: usize) -> Result<Vec<String>> {
         if depth > 16 {
             return Err(LIMIT.into());
@@ -1297,6 +1317,17 @@ pub(super) fn declaration(
     d: &Declaration,
     coordinates: Option<&mut Vec<Coordinate>>,
 ) -> Result<String> {
+    if let Goal::Impossible(value) = d.goal {
+        if !value
+            || d.constraints.is_empty()
+            || d.unknowns.is_empty()
+            || d.unknowns
+                .values()
+                .any(|u| !matches!(u, Unknown::Scalar(_)))
+        {
+            return Err("impossible requires true, scalar unknowns and constraints".into());
+        }
+    }
     if matches!(
         d.goal,
         Goal::Measure(_) | Goal::Integral(_) | Goal::Observable(_)
@@ -1356,6 +1387,15 @@ pub(super) fn declaration(
         return c.sequence(d, id, seq);
     }
     let (mut rows, mut finite) = c.declare(d)?;
+    if matches!(d.goal, Goal::Impossible(_))
+        && !finite
+        && !d.unknowns.values().all(|u| {
+            matches!(u, Unknown::Scalar(Domain::Named(s))
+            if matches!(s.as_str(),"integer"|"natural"|"positive_integer"))
+        })
+    {
+        return Err("impossible requires integer domains".into());
+    }
     if let [Constraint::Formula(f)] = d.constraints.as_slice() {
         if let Some(word) = f
             .strip_prefix("compose(")
@@ -1400,6 +1440,20 @@ pub(super) fn declaration(
     }
     for (number, constraint) in d.constraints.iter().enumerate() {
         if let Constraint::Formula(s) = constraint {
+            if matches!(d.goal, Goal::Impossible(_)) {
+                if let Some(body) = s
+                    .trim()
+                    .strip_prefix("not")
+                    .map(str::trim_start)
+                    .filter(|s| s.starts_with('('))
+                {
+                    tests.insert(
+                        c.not_equalities(body)
+                            .map_err(|e| format!("constraints[{number}]: {e}"))?,
+                    );
+                    continue;
+                }
+            }
             if s.trim().starts_with("is_square(") {
                 let (expr, rest) = call(&s.trim()["is_square".len()..])?;
                 if !rest.trim().is_empty()
@@ -1591,6 +1645,8 @@ pub(super) fn declaration(
                 Goal::Probability(s) if finite => {
                     format!("probability {}", c.predicate(s)?.join(" & "))
                 }
+                Goal::Impossible(true) if finite => "count".into(),
+                Goal::Impossible(true) => "impossible".into(),
                 Goal::Count(x) if finite && named(x) => "count".into(),
                 _ => return Err("unsupported goal for these domains".into()),
             };

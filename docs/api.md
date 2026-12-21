@@ -408,6 +408,30 @@ valid problem beyond the current search limits. Check `status` and
   declarations return errors. Search can return `unknown`. Budget follows
   `construct`. There is no strategy, result or proof field in the input.
 
+### Impossibility over integers
+
+Use the same version 1 declaration in Nietslov and Adynatos.
+
+```yaml
+version: 1
+unknowns: {x: integer, y: integer}
+constraints: ["x+y=7", "x-y=2"]
+goal: {impossible: true}
+```
+
+Ask whether **no** assignment satisfies every constraint. Supply at least
+one scalar unknown and one constraint. Nietslov accepts `integer`, `natural`,
+`positive_integer` and finite integer domains under its usual domain rules.
+For polynomial equations, a guard such as `not (x=0 and y=0)` excludes
+the simultaneous zero. It compiles to a nonzero sum of squared differences.
+
+The `manifest` result includes `impossible`. A certified contradiction or
+zero finite count gives `true`. A checked witness or positive finite count
+gives `false`. An inconclusive search gives `null`, status `unknown` and
+no certificate. In Rust, use `Discovery::impossible()`. Replay with
+`verify` against the original declaration. Unbounded model certificates
+use native replay. Each engine runs its own search and verifier.
+
 ### Complete solution sets
 
 Use `goal: {solve: all}` to request every assignment. For a single

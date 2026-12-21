@@ -74,6 +74,7 @@ pub enum Goal {
     Polynomial,
     Solutions,
     IntegerSolutions,
+    Impossible,
     Determine,
     Observables,
     Minimum,
@@ -163,6 +164,10 @@ pub enum Answer {
         terms: Vec<(Vec<usize>, String)>,
     },
     Unique {
+        values: BTreeMap<String, String>,
+    },
+    /// One admissible point refutes an impossibility claim.
+    Witness {
         values: BTreeMap<String, String>,
     },
     /// Each (coefficients, value) is a constant linear observation.
@@ -578,7 +583,7 @@ impl Problem {
             parameters: None,
             index: None,
         });
-        if sparse.is_empty() && self.target.is_none() {
+        if sparse.is_empty() && self.target.is_none() && self.task != Goal::Impossible {
             return Ok(Some(Answer::All));
         }
         let mut rows = vec![vec![Q::zero(); width]; sparse.len()];
@@ -607,6 +612,27 @@ impl Problem {
                 .zip(point.iter().map(ToString::to_string))
                 .collect()
         };
+        if self.task == Goal::Impossible {
+            // A free lifted monomial need not move any original coordinate.
+            // Only a forced point can prove emptiness by failing a guard.
+            let fixed = directions.iter().all(|d| d[..n].iter().all(Zero::is_zero));
+            if self.satisfies(&origin[..n]) && self.admissible(&origin[..n], remaining)? {
+                return Ok(Some(Answer::Witness {
+                    values: assignment(origin),
+                }));
+            }
+            if fixed {
+                return Ok(Some(Answer::Empty));
+            }
+            if depth == 0 {
+                if let Some(point) = projection::model_point(self, remaining)? {
+                    return Ok(Some(Answer::Witness {
+                        values: assignment(&point),
+                    }));
+                }
+            }
+            return Ok(None);
+        }
         // A requested quantity can be forced even when every input varies.
         if let Some((expr, target, den)) = &self.target {
             if !self.satisfies(&origin[..n]) {
@@ -687,7 +713,12 @@ impl Problem {
             }
             return finite::solve(self, domain, left, trace, usage).map(Some);
         }
-        if self.space.is_none() && matches!(self.task, Goal::Solutions | Goal::Determine) {
+        if self.space.is_none()
+            && matches!(
+                self.task,
+                Goal::Solutions | Goal::Determine | Goal::Impossible
+            )
+        {
             return self.trial(depth, left, trace);
         }
         if depth != 0 {
@@ -1733,6 +1764,10 @@ impl Certificate {
                 .map(|(i, k)| format!("v{i} = ({} : K)", values[k]))
                 .collect::<Vec<_>>()
                 .join(" ∧ "),
+            Answer::Witness { .. } => return Err("no Lean export for a model witness".into()),
+            Answer::Empty if p.task == Goal::Impossible => {
+                return Err("no Lean export for model infeasibility".into())
+            }
             Answer::Empty => "False".into(),
             Answer::All => "True".into(),
         };
