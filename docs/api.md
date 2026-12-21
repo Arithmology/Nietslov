@@ -4559,3 +4559,91 @@ For `{"tilings":{"box":[r,c],"tiles":[[1,1],[1,2]],"permutations":true}}`
 the solver joins two half-board transfers on matching edge masks.
 Undeclared predicates, width limits and resource stops yield no proof.
 Native replay repeats the exact count. Lean export is unavailable.
+
+### Character measures
+
+Place the following objects under `goal.measure`. Inspect the complete
+schema and `character_example` under `describe manifest`. Only closed
+declarations are accepted.
+
+* `multiplicity` takes `of` and an array `in_tensor` of complex Specht
+  modules written as `{"specht":[...]}` with nonincreasing positive
+  parts of the same total. Native replay recomputes the character
+  inner product by Murnaghan–Nakayama. The compact bead diagram holds
+  64 positions. Checked intermediate character overflow stops the proof.
+* `dimension.invariants` takes a `tensor_power`, `free_lie` or nested
+  `homogeneous_functions` object with `degree` and `of`. Start from
+  `{"standard":{"sl":r}}` over the complex numbers. Use a single Lie
+  or tensor power or up to two polynomial functors. Alternating the
+  weights projects onto determinant powers. Lie weights use the
+  multigraded Witt formula.
+* Tensor powers also accept `{"irreducible":{"group":G,"dimension":D}}`
+  for a finite simple Dynkin type such as `"B3"`. Dimension must
+  identify a unique highest weight for the simply connected group.
+  The Weyl dimension formula bounds that search. After enumerating
+  its orbit, a remainder of at most the rank must be at weight zero.
+  Every other orbit spans the ambient space and has zero barycenter.
+  Larger unresolved remainders produce no proof. The two tensor
+  halves are decomposed using the Weyl alternant and paired by duality.
+* A domain `{"grassmannian":[r,n]}` accepts a list of independent
+  `{"general_flag":partition}` conditions on complex r-planes in
+  dimension n. Partitions fit in the rectangle with r rows and n−r
+  columns. Require at least the full codimension. Littlewood–Richardson
+  multiplication and complementary partitions give the intersection.
+* For `{"words":{"alphabet":{"transpositions":n},"length":k}}`, specify
+  one `{"product":{"cycles":[...]}}` with disjoint cycles on 1 through n.
+  Omitted letters are fixed. The optional `"transitive"` constraint
+  requires one orbit. Cut and join count ordered products equal to
+  the particular target. Component subtraction keeps cycles labeled.
+* On `{"permutations":n}`, `probability.all` accepts
+  `longest_increasing_at_most` and `longest_decreasing_at_most`.
+  Robinson–Schensted and the hook formula count both restrictions
+  simultaneously under the uniform law.
+
+All counts are exact. Resource exhaustion gives no certificate.
+These routes support native replay only.
+
+### Enumerative measures
+
+These are closed `goal.measure` declarations. See
+`enumeration_example` under `describe manifest`. The following
+theorem-based methods are implemented over exact integers and
+rationals. Native replay reconstructs the calculation. The mathematical
+theorems are assumptions of the methods and have no Lean proof here.
+
+* `domain.ideals.product` is a list of one to three nonnegative
+  chain lengths. The optional constraint `"symmetric"` requires
+  invariance under all coordinate permutations on equal axes.
+  Counting uses MacMahon's box product and
+  [Stembridge's theorem](https://www.sciencedirect.com/science/article/pii/S0001870885710237).
+* `domain.cellular_maps` declares a positive number of `edges`,
+  `genus` and `orientable:true`. Specify `constraints:["connected"]`
+  and `quotient:["orientation_preserving"]`. Loops and parallel
+  edges are allowed. The computation combines the
+  [Carrell–Chapuy recurrence](https://arxiv.org/abs/1402.6300) with
+  [cyclic quotients](https://www.mathnet.ru/PresentFiles/7556/nedela.pdf#page=37).
+  A reversed edge produces a half-edge. Convolution over cyclic
+  residues counts branch assignments satisfying Riemann–Hurwitz.
+  Divisor inversion enforces surjectivity.
+* `domain.curves` specifies `projective_space` of dimension at
+  least two, `degree` and `genus:0`. Require `"irreducible"` with
+  `general_points` or `general_linear_spaces` giving a `codimension`
+  of at least two and a `count`. General complex incidences must
+  give expected dimension zero. Genus-zero reconstruction uses the
+  two splittings of the four-pointed line and the divisor equation.
+  Equal conditions remain labeled throughout the recursion.
+* `dimension.cohomology` with `field:"Q"` and
+  `space.stable_curves` containing `genus:0` and at least three
+  labeled `marked` points requests total Betti number of the compact
+  space. The [stable tree decomposition](https://people.math.harvard.edu/~ctm/papers/home/text/papers/euler/euler.pdf)
+  uses the Euler characteristic of each open stratum and the
+  vanishing of odd cohomology.
+* `coefficients.given.gromov_witten` specifies the dimension of
+  `projective_space`, the degrees of the `hypersurfaces`, `genus:0`
+  and `marks:0`. The intersection must be a smooth Calabi–Yau
+  threefold. `coefficients.divisor_convolution.power` gives p in
+  `N(d) = sum(k | d, k^p a(d/k))`. The result is a at the positive
+  `coefficients.index`. The genus-zero mirror theorem supplies the
+  Yukawa series. The change to flat coordinates is triangular, followed
+  by Möbius inversion. The invariant alone makes no assertion about
+  the number of embedded curves.

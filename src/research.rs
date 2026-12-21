@@ -213,6 +213,18 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::factored_search),
     },
     Experiment {
+        name: "map-orbits",
+        title: "Can a cyclic quotient remove the root without losing edge reversals?",
+        requires: &[],
+        native: Some(experiments::map_orbits),
+    },
+    Experiment {
+        name: "character-counts",
+        title: "Can a shape restriction count two simultaneous subsequence bounds?",
+        requires: &[],
+        native: Some(experiments::character_counts),
+    },
+    Experiment {
         name: "cut-states",
         title: "Does counting across a moving cut preserve every proper coloring?",
         requires: &[],

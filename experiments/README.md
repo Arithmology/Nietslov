@@ -3128,3 +3128,20 @@ relabels the same graph three ways and varies the number of colors.
 Each count is checked against every assignment. It records work and
 proofs, replays each result and rejects a changed answer. No external
 dependencies are required.
+
+### Simultaneous subsequence restrictions
+
+Run `nietslov run character-counts --output shapes`. The
+[study](character_counts.rs) enumerates permutations and their
+subsequences directly, compares twelve exact probabilities with the
+public API, replays the proofs and rejects altered probabilities.
+The installed CLI includes the controls and needs no external data.
+
+### Removing the root from a map
+
+Run `nietslov run map-orbits --output maps`. The
+[study](map_orbits.rs) enumerates rotation systems on paired darts.
+Walking from every possible initial dart gives a canonical description
+of each connected orientable map. The experiment compares those counts
+with the cyclic quotient calculation, replays all answers and checks
+rejection of modified counts. It requires only the installed CLI.

@@ -208,6 +208,8 @@ pub enum Goal {
     Sum(String),
     Expectation(String),
     Probability(String),
+    #[serde(untagged)]
+    Observable(Box<goal::measure::Observable>),
 }
 
 /// One original coordinate and the symbol used for it by the compiler.

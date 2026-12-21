@@ -5,12 +5,32 @@ use crate::{Int, Result};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+#[path = "goal_characters.rs"]
+pub mod characters;
 #[path = "goal_cycles.rs"]
 mod cycles;
+#[path = "goal_enumeration.rs"]
+pub mod enumeration;
 #[path = "goal_graph_fields.rs"]
 pub mod fields;
 #[path = "goal_integrals.rs"]
 pub mod integrals;
+
+/// Additional closed measures whose domain isn't a finite relation.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum Observable {
+    Character { measure: characters::Character },
+    Enumeration { measure: enumeration::Enumeration },
+}
+impl Observable {
+    pub(crate) fn compile(&self) -> Result<String> {
+        match self {
+            Self::Character { measure } => measure.compile(),
+            Self::Enumeration { measure } => measure.compile(),
+        }
+    }
+}
 
 const PREFIX: &str = "Cardinality ";
 const INVALID: &str = "unsupported domain, predicate or action";
@@ -123,6 +143,26 @@ impl Measure {
     }
 }
 
+fn mobius(mut n: usize) -> i32 {
+    let mut sign = 1;
+    let mut p = 2;
+    while p * p <= n {
+        if n % p == 0 {
+            n /= p;
+            if n % p == 0 {
+                return 0;
+            }
+            sign = -sign;
+        }
+        p += 1;
+    }
+    if n == 1 {
+        sign
+    } else {
+        -sign
+    }
+}
+
 struct Meter<'a> {
     usage: &'a mut ResourceUsage,
     work: usize,
@@ -143,13 +183,16 @@ impl Meter<'_> {
 }
 
 fn request(problem: &str) -> Option<(Goal, &str)> {
+    if problem.starts_with(characters::PREFIX) || problem.starts_with(enumeration::PREFIX) {
+        return Some((Goal::Measure, problem));
+    }
     problem
         .strip_prefix(PREFIX)
         .map(|s| (Goal::Count, s))
         .or_else(|| {
             problem
                 .strip_prefix(fields::EVENT)
-                .map(|s| (Goal::Measure, s))
+                .map(|_| (Goal::Measure, problem))
         })
         .or_else(|| {
             problem
@@ -161,6 +204,20 @@ fn evaluate((task, text): (Goal, &str), meter: &mut Meter) -> Result<Answer> {
     if text.len() > 2_097_152 {
         return Err("measure size limit".into());
     }
+    let text = if task == Goal::Measure {
+        if let Some(raw) = text.strip_prefix(characters::PREFIX) {
+            let c: characters::Character = serde_json::from_str(raw).map_err(|e| e.to_string())?;
+            return c.evaluate(meter);
+        }
+        if let Some(raw) = text.strip_prefix(enumeration::PREFIX) {
+            let e: enumeration::Enumeration =
+                serde_json::from_str(raw).map_err(|e| e.to_string())?;
+            return e.evaluate(meter);
+        }
+        text.strip_prefix(fields::EVENT).ok_or(INVALID)?
+    } else {
+        text
+    };
     if task == Goal::Integral {
         let i: integrals::Integral = serde_json::from_str(text).map_err(|e| e.to_string())?;
         let value = i.evaluate(meter)?;
