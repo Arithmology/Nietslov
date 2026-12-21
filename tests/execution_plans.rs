@@ -1,3 +1,5 @@
+#[path = "../experiments/bracelet.rs"]
+mod bracelet;
 use nietslov::{
     goal::{discover, discover_with_resources as solve, Answer, Resources, DEFAULT_BUDGET},
     linear,
@@ -7,14 +9,20 @@ use nietslov::{
 
 #[test]
 fn more_work_cannot_disable_a_proved_orbit_scan() {
-    let problem = nietslov::api::specification("construct").unwrap()["orbit_replay_example"]
-        ["problem"]
-        .as_str()
-        .unwrap();
+    let problem = &bracelet::question(13, 7, 1);
     let c = discover(problem, DEFAULT_BUDGET).certificate.unwrap();
-    assert!(matches!(&c.answer,Answer::Count{count} if count=="9888"));
+    let expected = bracelet::control(13, 7, 1).0.to_string();
+    assert!(matches!(&c.answer,Answer::Count{count} if count==&expected));
+    let alternate = bracelet::alternate(13, 7, 1);
+    assert_eq!(
+        discover(&alternate, DEFAULT_BUDGET)
+            .certificate
+            .unwrap()
+            .answer,
+        c.answer
+    );
     assert!(c.verify());
-    for work in [13usize.pow(6) - 1, 13usize.pow(6)] {
+    for work in [13usize.pow(4) - 1, 13usize.pow(4)] {
         let limits = Resources {
             table_bytes: 4096,
             workers: std::num::NonZeroUsize::new(1),

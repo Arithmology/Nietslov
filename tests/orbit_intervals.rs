@@ -1,8 +1,10 @@
-use nietslov::{api, execute};
+use nietslov::execute;
+#[path = "../experiments/bracelet.rs"]
+mod bracelet;
 use serde_json::{json, Value};
 
 fn request() -> Value {
-    api::specification("construct").unwrap()["orbit_interval_example"].clone()
+    json!({"operation":"construct","problem":bracelet::question(10,7,1),"budget":{"work":4096,"table_bytes":1024}})
 }
 
 #[test]
@@ -29,7 +31,7 @@ fn require_complete_action_and_sign_equivalence() {
     for bad in [
         original.replace("g>0", "g>A"),
         original.replace("+49 &", "+50 &"),
-        original.replacen("*10+", "*9+", 1),
+        original.replacen("h)*10+", "h)*9+", 1),
         format!("{}; count", original.rsplit_once(" & ").unwrap().0),
         original.replace("1..10", "[1,2,3,4,5,6,7,8,10,10]"),
         original.replace("max(h,j,k,l)", "max(h,j,k,k)"),
@@ -64,4 +66,66 @@ fn incomplete_search_and_forged_counts_do_not_verify() {
     proof["budget"] = request()["budget"].clone();
     proof["certificate"]["answer"]["count"] = json!("442");
     assert_eq!(execute(&proof).unwrap()["valid"], false);
+}
+
+#[test]
+fn same_order_and_guard_under_exact_rewrites() {
+    let q = bracelet::alternate(12, 4, 2);
+    let expected = bracelet::control(12, 4, 2).0.to_string();
+    let plain = bracelet::question(12, 4, 2);
+    for case in [
+        q.clone(),
+        q.replace(">=ord", "<=ord").replace("g>0", "1<=g"),
+        q.replace("max(h,j,k,l)=12", "max(l,h,j,k)>11"),
+        q.replace("1..12", "[2,1,3,4,5,6,7,8,9,10,12,11]"),
+        q.replace("h+j>2", "4*h+4*j>8 & 2<h+j"),
+        q.replace("*2198", "*(13^3+1)"),
+        q.replace(
+            "det([[2*B,B+C-4],[B+C-4,2*C]])",
+            "det([[2*B,B+C-4,0],[B+C-4,2*C,0],[B,C,1]])",
+        ),
+        plain.replace("0*12+", ""),
+        plain.replacen("0*12+", "0*9+", 1),
+        plain.replace("*12+", "*15+"),
+        plain.replace("g>0", "g>=1"),
+        plain.replace("8*(A+B)>(A-B)^2+16", "h+j>2 & j+2>h & h+2>j"),
+    ] {
+        let c = nietslov::goal::discover(&case, 4096)
+            .certificate
+            .unwrap_or_else(|| panic!("{case}"));
+        assert!(matches!(&c.answer, nietslov::goal::Answer::Count{count} if count == &expected));
+        assert!(c.verify());
+    }
+}
+
+#[test]
+fn never_infer_equivalence_from_a_partial_match() {
+    let q = bracelet::alternate(12, 4, 2);
+    let r = nietslov::goal::discover(&q, 4096);
+    let mut proof = r.certificate.unwrap();
+    for bad in [
+        q.replacen("3+2*(", "4+2*(", 1),
+        q.replacen("*2198", "*2197", 1),
+        q.replace("*2198", "*1900"),
+        q.replacen(">=ord", "<=ord", 1),
+        q.replace("h+2>j", "h+2>=j"),
+        q.replace("h+2>j", "2>h+j"),
+        q.replace("h+j>2 & ", ""),
+        q.replace("B+C-4", "B+C-3"),
+        q.replace("g>0", "g>0 & h>j"),
+        q.replace("max(h,j,k,l)=12", "max(h,j,k,l)>=11"),
+    ] {
+        assert_ne!(bad, q);
+        proof.problem = bad.clone();
+        assert!(
+            !proof
+                .verify_with_resources(nietslov::goal::Resources::with_work(512))
+                .unwrap_or(false),
+            "{bad}"
+        );
+        assert!(
+            nietslov::goal::discover(&bad, 512).certificate.is_none(),
+            "{bad}"
+        );
+    }
 }

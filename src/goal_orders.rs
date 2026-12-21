@@ -20,7 +20,7 @@ fn linear(g: &Graph, roots: &[(usize, i32)], left: &mut usize) -> Option<(Vec<i1
         .form(roots, g.domains.len(), left)
         .ok()?
         .into_iter()
-        .map(|q| q.is_integer().then(|| q.to_integer().to_i128()).flatten())
+        .map(|q| q.to_i128())
         .collect::<Option<Vec<_>>>()?;
     let constant = row.pop()?;
     Some((row, constant))
