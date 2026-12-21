@@ -9,6 +9,8 @@ use serde::{Deserialize, Serialize};
 pub mod characters;
 #[path = "goal_cycles.rs"]
 mod cycles;
+#[path = "goal_graph_fields.rs"]
+pub mod fields;
 #[path = "goal_integrals.rs"]
 pub mod integrals;
 
@@ -23,22 +25,47 @@ pub struct Measure {
     pub constraints: Vec<Predicate>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub quotient: Vec<Action>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub probability: Option<fields::Event>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Domain {
+    EdgeSets(fields::Graph),
+    VertexSets(fields::Graph),
+    Paths(fields::Graph),
+    Colorings {
+        graph: fields::Graph,
+        colors: u16,
+    },
+    Tilings {
+        r#box: [u16; 2],
+        tiles: Vec<[u16; 2]>,
+        permutations: bool,
+    },
     Families(Base),
     Orientations(Base),
-    Functions { domain: Base, codomain: u8 },
+    Functions {
+        domain: Base,
+        codomain: u8,
+    },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Base {
-    Subsets { of: u8, size: u8 },
-    Injections { length: u8, into: u8 },
+    Subsets {
+        of: u8,
+        size: u8,
+    },
+    Injections {
+        length: u8,
+        into: u8,
+    },
     Product(Vec<u8>),
+    #[serde(untagged)]
+    Graph(fields::Graph),
 }
 
 #[derive(
@@ -52,6 +79,10 @@ pub enum Predicate {
     EvenDegree,
     Degree(u8),
     Outdegree(u8),
+    Acyclic,
+    Proper,
+    Simple,
+    Endpoints([[u16; 2]; 2]),
 }
 
 #[derive(
@@ -77,9 +108,18 @@ impl Measure {
     }
     pub fn compile(&self) -> Result<String> {
         let m = self.normalized();
-        cycles::Plan::new(&m)?;
+        let prefix = if let Some(plan) = fields::Plan::new(&m)? {
+            if plan.probability() {
+                fields::EVENT
+            } else {
+                PREFIX
+            }
+        } else {
+            cycles::Plan::new(&m)?;
+            PREFIX
+        };
         Ok(format!(
-            "{PREFIX}{}",
+            "{prefix}{}",
             serde_json::to_string(&m).map_err(|e| e.to_string())?
         ))
     }
@@ -113,6 +153,11 @@ fn request(problem: &str) -> Option<(Goal, &str)> {
         .map(|s| (Goal::Count, s))
         .or_else(|| {
             problem
+                .strip_prefix(fields::EVENT)
+                .map(|s| (Goal::Measure, s))
+        })
+        .or_else(|| {
+            problem
                 .strip_prefix(integrals::PREFIX)
                 .map(|s| (Goal::Integral, s))
         })
@@ -135,6 +180,12 @@ fn evaluate((task, text): (Goal, &str), meter: &mut Meter) -> Result<Answer> {
         });
     }
     let m: Measure = serde_json::from_str(text).map_err(|e| e.to_string())?;
+    if (task == Goal::Measure) != m.probability.is_some() {
+        return Err(INVALID.into());
+    }
+    if let Some(plan) = fields::Plan::new(&m)? {
+        return plan.evaluate(meter);
+    }
     let count = cycles::Plan::new(&m)?.count(meter)?;
     Ok(Answer::Count {
         count: count.to_string(),

@@ -483,9 +483,34 @@ goal: {find: "trace(A^2)"}
 
 For a fixed table use `given: {W: {entries: [[1,2],[3,4]]}}` and refer
 to `W(i,j)`. For an image of rational scalars, declare the coordinates
-as `rational`. The available image method requires completeness over the
+as `rational`. A finite image requires completeness over the
 reals and a rational witness for each value. It can therefore stop without
 a result even if the rational image is finite.
+
+An image of a single coordinate can also be cofinite. The answer
+`{"kind":"cofinite","excluded":["-3"]}` denotes the declared field
+minus −3. An empty exclusion list denotes the whole field. Native replay
+checks independent equations A(t)u + B(t) = 0, each with a separate
+auxiliary u. It verifies a complete rational split of A and excludes
+exactly its roots where B is nonzero. A common root leaves u free.
+Repeated exclusions occur only once, in increasing order. Unresolved
+factors or shared auxiliary coordinates do not establish this result.
+This certificate has no Lean export.
+
+```sh
+nietslov describe manifest | jq '.cofinite_image_example' | nietslov agent
+```
+
+For unguarded polynomial images, the engine can use wider rational
+witnesses at low degree. Above 128 bits, the component width times
+the largest monomial degree must fit 8,192 bits, with the usual 1,024-bit
+ceiling per numerator and denominator. Discovery checks the elimination
+basis. Replay checks the original generators. Both charge additional work
+for wider arithmetic and require exact substitution.
+
+```sh
+nietslov describe manifest | jq '.wide_witness_example' | nietslov agent
+```
 
 When an image exceeds the ordinary expression limit, the reader can
 evaluate parenthesized groups containing no unknowns as exact rational
@@ -762,6 +787,16 @@ attaining prefix per live row. Its storage counts against the table
 limit and the final example is checked on the original expressions.
 Other finite objectives can require full enumeration.
 
+For a finite `minimizer` or `maximizer` with no feasible assignment,
+a complete search returns `{"kind":"empty"}`. Native replay checks the
+same constraints and objective. A budget stop remains inconclusive.
+A value-only minimum, maximum, expectation or conditional probability
+on an empty space remains undefined.
+
+```sh
+nietslov describe manifest | jq '.empty_optimizer_example' | nietslov agent
+```
+
 ## Asking for a mathematical result
 
 ```sh
@@ -785,7 +820,7 @@ comparison with composition disabled.
 | Factor | A scalar and primitive linear factors with multiplicities |
 | Sum *expression* for i=A..B | A polynomial in the upper endpoint, the empty-range result and a value when B is numeric |
 | Determine *expression* given *equations* | One value shared by all solutions and an example establishing existence |
-| Image *expression* given *equations* | Every possible value and one assignment per value |
+| Image *expression* given *equations* | Every value with a witness, or the finite complement of a coordinate image |
 
 Use single Latin letters, decimal or integer literals, parentheses, `+`,
 `-`, `*`, division by nonzero scalars and integer powers of magnitude 1–32.
@@ -4485,3 +4520,42 @@ can use the same elimination in the remaining budget. It substitutes the
 dependent coordinates into the polynomial and requires an exact constant
 with an admissible assignment. It never extrapolates from sample values.
 The direct strategy skips this fallback.
+
+### Graph measures
+
+In a closed `goal.measure`, use one of the following domains with the
+listed constraints. See `cut_example` under `describe manifest`.
+
+| Domain | Conditions | Result |
+| --- | --- | --- |
+| `{"edge_sets":G}` | `"acyclic"` | All forests, including isolated vertices |
+| `{"edge_sets":G}` | `{"degree":2}` and `"connected"` | Undirected spanning cycles, counted as edge sets |
+| `{"edge_sets":G}` | `{"degree":2}` and `"acyclic"` | Spanning path families with prescribed external half-edges |
+| `{"paths":G}` | `"simple"` and `{"endpoints":[a,b]}` | Simple paths between distinct sites |
+| `{"colorings":{"graph":G,"colors":q}}` | `"proper"` | Labeled proper colorings |
+| `{"orientations":G}` | `"acyclic"` | Acyclic orientations |
+| `{"vertex_sets":G}` | `"probability":{"connected_sides":["west","east"]}` | Probability of a path between opposite sides under uniform site subsets |
+
+Graphs are simple. Specify `{"vertices":n,"edges":[[i,j],...]}`
+with one-based endpoints, or `{"grid":[rows,cols]}` with one-based
+sites. A list of absolute coordinate differences `absolute_steps`
+can replace unit grid adjacency. Explicit vertex lists use sites
+`[1,i]`. The triangular lattice on triples summing to s is
+`{"compositions":{"parts":3,"total":s},"adjacency":{"l1":2}}`.
+For path families on a grid, `boundary` specifies a starting half-edge
+`"clockwise_from":[[row,col],"side"]` and a nonempty binary pattern
+`repeat` around the perimeter, visiting both half-edges at each corner.
+Use north, east, south or west. Side events use the ordinary unit grid.
+The probability field goes on the measure. No quotient applies here.
+
+Each cut keeps only the component labels, equalities or paired ends
+required by later vertices. The representation needs at most 21 lanes,
+one more than the maximum edge span in the scan order. Proper colorings
+use inclusion-exclusion on incident edges. Acyclic orientations use
+Stanley's identity `(-1)^n P(-1)` for the chromatic polynomial P.
+Finite-width arithmetic is modular with a strict bound on the final
+integer derived from the domain. Larger counts use arbitrary precision.
+For `{"tilings":{"box":[r,c],"tiles":[[1,1],[1,2]],"permutations":true}}`
+the solver joins two half-board transfers on matching edge masks.
+Undeclared predicates, width limits and resource stops yield no proof.
+Native replay repeats the exact count. Lean export is unavailable.

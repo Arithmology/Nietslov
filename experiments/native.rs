@@ -243,6 +243,8 @@ mod constructions;
 mod convex_faces;
 #[path = "cubic_moments.rs"]
 mod cubic_moments;
+#[path = "cut_states.rs"]
+mod cut_states;
 #[path = "cycle_index.rs"]
 mod cycle_index;
 #[path = "cyclic_words.rs"]
@@ -428,6 +430,7 @@ pub use conditioned_spaces::study as conditioned_spaces;
 pub use constructions::study as constructions;
 pub use convex_faces::study as convex_faces;
 pub use cubic_moments::study as cubic_moments;
+pub use cut_states::study as cut_states;
 pub use cycle_index::study as cycle_index;
 pub use cyclic_words::study as cyclic_words;
 pub use definition_closure::study as definition_closure;
@@ -529,6 +532,18 @@ pub use formal_families::study as formal_families;
 #[path = "solution_sets.rs"]
 mod solution_sets;
 pub use solution_sets::study as solution_sets;
+
+#[path = "witness_width.rs"]
+mod witness_width;
+pub use witness_width::study as witness_width;
+
+#[path = "cofinite_images.rs"]
+mod cofinite_images;
+pub use cofinite_images::study as cofinite_images;
+
+#[path = "empty_optimizers.rs"]
+mod empty_optimizers;
+pub use empty_optimizers::study as empty_optimizers;
 
 #[path = "image_coefficients.rs"]
 mod image_coefficients;
