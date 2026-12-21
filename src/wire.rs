@@ -938,6 +938,9 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
                 m.discover(limits.work)?
             };
             let mut answer = json!(d.result);
+            if matches!(m.goal, crate::manifest::Goal::Impossible(true)) {
+                answer["impossible"] = json!(d.impossible());
+            }
             answer["compiled"] = V::String(d.compiled);
             answer["answer"] = answer["certificate"]["answer"].clone();
             answer["status"] = json!(if d.result.certificate.is_some() {
