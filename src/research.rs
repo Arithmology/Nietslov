@@ -219,6 +219,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::spherical_designs),
     },
     Experiment {
+        name: "rank-gaps",
+        title: "Can ordered gaps preserve forbidden subsequence counts?",
+        requires: &[],
+        native: Some(experiments::rank_gaps),
+    },
+    Experiment {
         name: "edge-partitions",
         title: "Can isomorphic residual graphs share counts without losing labels?",
         requires: &[],

@@ -4853,3 +4853,37 @@ only select candidates for an exact isomorphism check. Only a complete
 adjacency-preserving bijection permits reuse. The implementation uses
 16-bit vertex sets and checked 128-bit counts. Native replay repeats
 the decomposition, with no Lean export.
+
+### Forbidden subsequences
+
+For `domain.permutations` from zero through 63, a constraint of the
+form `{"avoids":[8,1,6]}` excludes every subsequence whose entries
+have the indicated relative order. The ranks are distinct integers
+and need not be consecutive. All exclusions apply simultaneously.
+
+Monotone exclusions constrain the two extremal dimensions of a
+tableau. Other exclusions can be checked on each appended element.
+For a rise followed by an inversion above the rise and then a new
+maximum, reversal and order duality give equivalent counts. This
+family has a smaller representation based on
+[Conway, Guttmann and Zinn-Justin](https://arxiv.org/abs/1709.01248).
+
+Maintain the chosen values in consecutive blocks below the largest
+unchosen value. Track the earliest block ending a rise of each
+required length. Appending a value improves only the first minimum
+ending at or above its gap. The other minima move with their blocks.
+If the value is above a completed rise, the gaps between that minimum
+and this value become unavailable until all larger values are used.
+Choosing there earlier would force the forbidden subsequence. These
+intervals nest because the minimum can only decrease.
+
+One link ends at each block. At an exposed gap the two sides of an
+insertion can either join an adjacent block or leave a gap. A left
+join removes the adjacent link. A right join moves the neighboring
+openings to the threshold, because all these gaps must wait until
+the intervening larger values are gone. At the high end a right join
+discards the new maximum. Each completed sequence of joins determines
+all gap lengths uniquely in reverse. Rank the balanced words by ballot
+numbers and the ordered minima by binomial coefficients. Sum exact
+multiplicities between consecutive layers. Unsupported widths,
+overflow and resource stops return no certificate. Replay is native.

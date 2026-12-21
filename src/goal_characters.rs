@@ -248,3 +248,10 @@ impl Character {
         })
     }
 }
+
+pub(super) fn bounded_orders(n: u16, limits: &[Restriction], m: &mut Meter) -> Result<Int> {
+    m.spend(n as usize + 1)?;
+    let population = fact(n.into());
+    let mass = tableaux::shapes(n, limits, m)?;
+    Ok(mass.numer() * population / mass.denom())
+}

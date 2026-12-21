@@ -3208,3 +3208,10 @@ Run `nietslov run edge-partitions --output partitions`. The
 [study](edge_partitions.rs) lists all subsets of each edge set, tests
 which are legal parts, and compares an exhaustive cover count to the
 public measure. Replay checks every certificate and rejects altered totals.
+
+### Forbidden relative orders
+
+Run `nietslov run rank-gaps --output orders`. The [study](rank_gaps.rs)
+compares the public declaration against direct tests of relative ranks
+on every subsequence of every permutation at three sizes. It replays
+the certificates and rejects altered totals.

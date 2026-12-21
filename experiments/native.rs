@@ -393,6 +393,8 @@ mod quarter;
 mod questions;
 #[path = "rank_approximation.rs"]
 mod rank_approximation;
+#[path = "rank_gaps.rs"]
+mod rank_gaps;
 #[path = "ratio_sums.rs"]
 mod ratio_sums;
 #[path = "reductions.rs"]
@@ -524,6 +526,7 @@ pub use quadratic_witnesses::study as quadratic_witnesses;
 pub use quarter::quarter;
 pub use questions::study as questions;
 pub use rank_approximation::study as rank_approximation;
+pub use rank_gaps::study as rank_gaps;
 pub use ratio_sums::study as ratio_sums;
 pub use reductions::study as reductions;
 pub use relational_models::study as relational_models;

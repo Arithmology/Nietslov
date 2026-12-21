@@ -1,6 +1,6 @@
 //! Count a finite class by forgetting every detail of a prefix that
 //! cannot affect its completions. All transitions carry exact multiplicities.
-use super::{fields, Base, Int, Meter, Result, INVALID};
+use super::{characters, fields, Base, Int, Meter, Result, INVALID};
 use num_traits::{One, Zero};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -8,6 +8,8 @@ use std::collections::{BTreeMap, HashMap};
 
 #[path = "goal_matching_cut.rs"]
 mod arcs;
+#[path = "goal_rank_gaps.rs"]
+mod gaps;
 #[path = "goal_ideal_layers.rs"]
 mod ideals;
 #[path = "goal_order_filter.rs"]
@@ -31,6 +33,10 @@ pub enum Transfer {
     Ideals {
         domain: IdealDomain,
         constraints: [Cardinality; 1],
+    },
+    Subsequences {
+        domain: Orders,
+        constraints: Vec<Subsequence>,
     },
     Order {
         domain: Orders,
@@ -80,6 +86,11 @@ pub struct Codegree {
 #[serde(deny_unknown_fields)]
 pub struct Orders {
     pub permutations: u16,
+}
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Subsequence {
+    pub avoids: Vec<i64>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -148,6 +159,7 @@ pub enum Chain {
     Natural,
 }
 pub(super) enum Plan {
+    Subsequences(gaps::Plan),
     Partition(partitions::Plan),
     Ideals(usize, usize),
     Order(usize, Vec<orders::Rule>),
@@ -205,6 +217,13 @@ impl Transfer {
                 domain.ideals.product.len(),
                 constraints[0].size.into(),
             )),
+            Self::Subsequences {
+                domain,
+                constraints,
+            } => Ok(Plan::Subsequences(gaps::Plan::new(
+                domain.permutations,
+                constraints,
+            )?)),
             Self::Order {
                 domain,
                 constraints,
@@ -259,6 +278,7 @@ impl Transfer {
 impl Plan {
     pub(super) fn count(&self, m: &mut Meter) -> Result<Int> {
         match *self {
+            Self::Subsequences(ref p) => p.count(m),
             Self::Partition(ref p) => Ok(Int::from(p.count(m)?)),
             Self::Ideals(d, n) => Ok(Int::from(ideals::count(d, n, m)?)),
             Self::Order(n, ref rules) => orders::count(n, rules, m),
