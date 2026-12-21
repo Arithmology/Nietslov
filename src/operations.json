@@ -51,6 +51,7 @@
     "required": ["manifest"], "optional": ["budget"],
     "usage": "Submit the same formal declaration as compile_manifest. A human or agent owns the transcription. No statement, solver directives or free text.",
     "returns": "Compiled mathematical problem, status, answer, work, diagnostic evidence and, on success, a certificate bound to the declaration. Pass the original manifest to verify.",
+    "image_coefficients_example": {"operation":"manifest","manifest":{"version":1,"given":{"n":4},"unknowns":{"z":"rational"},"definitions":{"A":{"value":"sum(j in 1..n: 2*j-1)"},"R":{"value":"(A+n)/(3*(n+1))"}},"constraints":["(z-R)*(z+R)=0"],"goal":{"image":"z"}}},
     "integer_solutions_example": {"operation":"manifest","manifest":{"version":1,"unknowns":{"x":"integer"},"constraints":["x^2=9"],"goal":{"solve":"all"}}},
     "finite_solutions_example": {"operation":"manifest","manifest":{"version":1,"unknowns":{"x":"0..2","y":"0..2"},"constraints":["x+y=2"],"goal":{"solve":"all"}}},
     "subsets_example": {"operation":"manifest","manifest":{"version":1,"given":{"V":"1..4"},"unknowns":{"color":{"type":"function","from":"subsets(V,2)","to":[0,1]}},"constraints":[{"forall":{"T":"subsets(V,3)"},"require":"not all_equal(e in subsets(T,2): color(e))"}],"goal":{"count":"color"}}},

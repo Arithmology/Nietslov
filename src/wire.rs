@@ -1048,7 +1048,7 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
                 // Bound the tree before allocating a typed copy. Even a
                 // maximal 9 x 512 multipliers with nine exponents per
                 // term fits in this envelope, including all witnesses.
-                fn admit(v: &V, left: &mut usize, depth: usize) -> Result<()> {
+                fn admit(v: &V, left: &mut usize, depth: usize, problem: bool) -> Result<()> {
                     if depth > 12 {
                         return Err("projection depth limit".into());
                     }
@@ -1059,15 +1059,17 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
                                 if k.len() > 64 {
                                     return Err("projection key limit".into());
                                 }
-                                admit(val, left, depth + 1)?;
+                                admit(val, left, depth + 1, depth == 0 && k == "problem")?;
                             }
                         }
                         V::Array(xs) => {
                             for val in xs {
-                                admit(val, left, depth + 1)?;
+                                admit(val, left, depth + 1, false)?;
                             }
                         }
-                        V::String(s) if s.len() > 1024 => {
+                        V::String(s)
+                            if s.len() > 1024 && !(problem && crate::goal::image_input(s)) =>
+                        {
                             return Err("projection string limit".into())
                         }
                         _ => {}
@@ -1077,7 +1079,7 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
                 // Compositions contain several bounded identities. Replay also
                 // charges all multiplier terms to one shared work budget.
                 let mut left = if composed { 262144 } else { 65536 };
-                admit(raw, &mut left, 0)?;
+                admit(raw, &mut left, 0, false)?;
             }
             let (c, bound) = if wrapped {
                 let outer: crate::manifest::Certificate =

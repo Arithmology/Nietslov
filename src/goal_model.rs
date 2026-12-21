@@ -149,7 +149,6 @@ pub(super) fn read_expr(
         text,
         names: &mut vec![],
         definitions: &[],
-        mode,
         symbols: Some(symbols),
         checks,
         left: if mode == super::ReadMode::Shared {
@@ -157,6 +156,7 @@ pub(super) fn read_expr(
         } else {
             48
         },
+        mode,
     };
     let e = r.sum()?;
     if r.checks.len() > 256 {

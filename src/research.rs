@@ -27,6 +27,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::formal_families),
     },
     Experiment {
+        name: "image-coefficients",
+        title: "Can exact images reuse a repeated rational coefficient?",
+        requires: &[],
+        native: Some(experiments::image_coefficients),
+    },
+    Experiment {
         name: "solution-sets",
         title: "Do complete sets agree with enumeration and integer divisibility?",
         requires: &[],

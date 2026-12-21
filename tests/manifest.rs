@@ -359,3 +359,49 @@ fn interaction_grouping_follows_bound_coordinates() {
         direct.matches("; let ").count()
     );
 }
+
+#[test]
+fn image_coefficients_replay_against_the_expanded_problem() {
+    let example = &api::specification("manifest").unwrap()["image_coefficients_example"];
+    let result = execute(example).unwrap();
+    assert_eq!(result["answer"]["values"], json!(["-4/3", "4/3"]));
+    let mut m = example["manifest"].clone();
+    m["given"]["n"] = json!(32);
+    m["constraints"][0] = json!("(z-R)*(z+R)*(z-R)*(z+R)=0");
+    let result = run(m.clone());
+    let problem = result["compiled"].as_str().unwrap();
+    assert!(problem.len() > 1024);
+    assert_eq!(result["answer"]["values"], json!(["-32/3", "32/3"]));
+    let mut request = json!({"operation":"verify","manifest":m,
+        "certificate":result["certificate"],"verifier":"native"});
+    let verified = execute(&request).unwrap();
+    assert_eq!(verified["valid"], true);
+    assert_eq!(verified["binding"], "against_input");
+    request["manifest"]["given"]["n"] = json!(31);
+    assert_eq!(execute(&request).unwrap()["valid"], false);
+    request["manifest"] = m;
+    request["certificate"]["proof"]["answer"]["values"][0] = json!("1");
+    assert_eq!(execute(&request).unwrap()["valid"], false);
+    request["certificate"]["proof"]["answer"]["values"][0] = json!(problem);
+    assert_eq!(execute(&request).unwrap_err(), "projection string limit");
+}
+
+#[test]
+fn closed_groups_cannot_hide_undefined_operands_or_unbounded_symbolic_work() {
+    let example = &api::specification("manifest").unwrap()["image_coefficients_example"];
+    for term in ["0*(1/(A-A))", "0*sqrt(-1)", "0*(1/z)", "0*(1/(z-z))"] {
+        let mut m = example["manifest"].clone();
+        m["constraints"][0] = json!(format!("(z-R)*(z+R)+{term}=0"));
+        let d = run(m);
+        assert_eq!(d["status"], "unknown", "{term}");
+        assert!(d["answer"].is_null() && d["certificate"].is_null());
+    }
+    for body in [
+        "z+".repeat(50) + "z",
+        "(".repeat(50) + "1" + &")".repeat(50),
+    ] {
+        let d = goal::discover(&format!("Image z given z={body}"), DEFAULT_BUDGET);
+        assert_eq!(d.reason.as_deref(), Some("expression limit"));
+        assert!(d.certificate.is_none());
+    }
+}

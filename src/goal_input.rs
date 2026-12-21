@@ -292,8 +292,15 @@ pub(super) struct Definition {
     body: Expr,
 }
 
-#[derive(Clone, Copy, PartialEq)]
-enum ReadMode {
+#[derive(Default, PartialEq)]
+struct Coefficients<'a> {
+    groups: std::collections::BTreeMap<&'a str, Q>,
+    saved: usize,
+}
+
+#[derive(PartialEq)]
+enum ReadMode<'a> {
+    Coefficients(Coefficients<'a>),
     Eager,
     RealEquation,
     Deferred,
@@ -307,7 +314,7 @@ struct Reader<'a> {
     definitions: &'a [Definition],
     checks: &'a mut Vec<Check>,
     symbols: Option<&'a model::Symbols>,
-    mode: ReadMode,
+    mode: ReadMode<'a>,
     left: u32,
 }
 
@@ -329,12 +336,52 @@ impl Reader<'_> {
         }
         Ok(v)
     }
+
+    fn parentheses(&mut self) -> Result<Expr> {
+        let ReadMode::Coefficients(cache) = &mut self.mode else {
+            return self.group(')');
+        };
+        // Keys include the matching ')'. No key can prefix another, so
+        // only the immediate predecessor can be a prefix of this suffix.
+        let start = self.text;
+        if let Some((&key, q)) = cache.groups.range(..=start).next_back() {
+            if let Some(rest) = start.strip_prefix(key) {
+                self.text = rest;
+                cache.saved += key.len();
+                return Ok(Expr::Number(q.clone()));
+            }
+        }
+
+        // Keep the opening atom charged during recursion. Only a defined,
+        // variable-free group can reclaim its interior. Count nested bytes once.
+        let saved = cache.saved;
+        let left = self.left;
+        let e = self.group(')')?;
+        if e.depends_on_variables() {
+            return Ok(e);
+        }
+        let q = scalar::closed(&e)?;
+        if !matches!(e, Expr::Number(_)) {
+            self.checks.push(Check::evaluation(e, q.clone()));
+        }
+        if let ReadMode::Coefficients(cache) = &mut self.mode {
+            if cache.groups.len() >= 256 || self.checks.len() > 256 {
+                return Err(LIMIT.into());
+            }
+            let key = &start[..start.len() - self.text.len()];
+            cache.groups.insert(key, q.clone());
+            cache.saved = saved + key.len();
+        }
+        self.left = left;
+        Ok(Expr::Number(q))
+    }
+
     fn atom(&mut self) -> Result<Expr> {
         self.left = self.left.checked_sub(1).ok_or(LIMIT)?;
         self.text = self.text.trim_start();
         let c = self.peek().ok_or(SYNTAX)?;
         if self.eat('(') {
-            return self.group(')');
+            return self.parentheses();
         }
         if self.eat('{') {
             return self.group('}');
@@ -656,6 +703,10 @@ pub(super) fn prepare(text: &str, deferred: &mut Deferred) -> Result<Problem> {
         if let Ok(p) = factored::read(text.trim()) {
             return Ok(p);
         }
+        if super::image_input(text) {
+            check_commas(text)?;
+            return direct(text, true);
+        }
     }
     result
 }
@@ -712,7 +763,7 @@ fn standard(text: &str, deferred: &mut Deferred) -> Result<Problem> {
         return theory::read(body, &mut deferred.text);
     }
     check_commas(text)?;
-    direct(text)
+    direct(text, false)
 }
 
 // A real model with variable denominators can use the existing quotient
@@ -747,7 +798,7 @@ fn rational_model(body: &str) -> Option<Problem> {
         "Determine {target} given {} over the reals",
         rows.join("; ")
     );
-    let mut p = direct(&text).ok()?;
+    let mut p = direct(&text, false).ok()?;
     if p.task != Goal::Determine
         || !p.real_coordinates
         || p.vars.len() != names.len()
@@ -759,7 +810,7 @@ fn rational_model(body: &str) -> Option<Problem> {
     Some(p)
 }
 
-fn direct(text: &str) -> Result<Problem> {
+fn direct(text: &str, fold: bool) -> Result<Problem> {
     let s = text.trim();
     let mut s = s.strip_suffix(['.', '?']).unwrap_or(s);
     let mut defs = Vec::new();
@@ -904,6 +955,7 @@ fn direct(text: &str) -> Result<Problem> {
         (None, normalized)
     };
     let conditions = conditions.replace(", and ", ";").replace(" and ", ";");
+    let mut saved = 0;
     let mut query = None;
     for (is_target, fragment) in target
         .into_iter()
@@ -918,7 +970,9 @@ fn direct(text: &str) -> Result<Problem> {
             names: &mut vars,
             definitions: &defs,
             checks: &mut checks,
-            mode: if real_equation {
+            mode: if fold {
+                ReadMode::Coefficients(Default::default())
+            } else if real_equation {
                 ReadMode::RealEquation
             } else {
                 ReadMode::Eager
@@ -942,11 +996,17 @@ fn direct(text: &str) -> Result<Problem> {
         if p.peek().is_some() {
             return Err(SYNTAX.into());
         }
+        if let ReadMode::Coefficients(cache) = p.mode {
+            saved += cache.saved;
+        }
         if is_target {
             query = Some(expr)
         } else {
             original.push(expr);
         }
+    }
+    if fold && (text.len() > 1024 + saved || checks.len() > 256) {
+        return Err(LIMIT.into());
     }
     if matches!(
         task,
@@ -1081,7 +1141,7 @@ pub(super) fn observation(text: &str) -> Result<(Problem, Goal, Expr)> {
         _ => return Err(SYNTAX.into()),
     };
     let (expr, givens) = body.split_once(" given ").ok_or(SYNTAX)?;
-    let mut p = direct(&format!("Solve {givens}"))?;
+    let mut p = direct(&format!("Solve {givens}"), false)?;
     if p.task != Goal::Solutions
         || p.vars.is_empty()
         || givens.contains(" over ") && p.finite.is_none()

@@ -1,5 +1,20 @@
 # Learning from observations
 
+## Exact image coefficients
+
+From outside the checkout run `nietslov run image-coefficients --output images`.
+The [study](image_coefficients.rs) uses only the installed engine. For nine
+values of n from 2 through 32 it declares A as the sum of the first n odd
+numbers, R = (A + n) / (3(n + 1)), and (z − R)²(z + R)² = 0 over the
+rationals with each factor written twice. The independent identity A = n²
+gives the two expected values −n/3 and n/3. Only the grader uses this identity.
+
+On d5ee36d all nine declarations compiled and discovery stopped at
+`expression limit` before search. With closed coefficients all nine compile,
+return both distinct values and replay against their original declarations
+at the default budget. A zero budget still yields no certificate. Each case
+records the input, expanded problem, proof, work and independent values.
+
 ## Complete solution sets
 
 Run `nietslov run solution-sets --output sets` from outside the checkout.

@@ -190,6 +190,8 @@ pub enum Constraint {
 pub enum Goal {
     Evaluate(String),
     Find(String),
+    /// All attained values. Image equations can reuse closed exact
+    /// expressions, including named definitions with no unknowns.
     Image(String),
     Solve(String),
     Minimum(String),
