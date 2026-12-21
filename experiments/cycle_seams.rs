@@ -22,18 +22,26 @@ fn walk(adj: &[u32], at: usize, free: u32) -> usize {
 }
 pub fn study() -> Result<Value> {
     let mut cases = vec![];
-    for h in 11..=14 {
+    for h in 13..=15 {
         let n = 2 * h;
-        for chords in [false, true] {
+        for chord in [2, 3] {
             let mut adj = vec![0u32; n];
             for i in 0..h {
-                for j in 1..=if chords && i == h - 4 { 2 } else { 1 } {
+                for j in [1, chord] {
+                    if j == chord && i >= h - 11 {
+                        continue;
+                    }
                     let v = (i + j) % h;
                     adj[i] |= 1 << v;
                     adj[n - 1 - i] |= 1 << (n - 1 - v);
                 }
-                if i >= h - 6 {
-                    adj[i] |= 1 << (n - i - 1);
+                if i >= h - 11 {
+                    adj[i] |= 1 << (i + 11);
+                }
+            }
+            for r in 0..4 {
+                for i in [h - 11 + r, h - 2 - r] {
+                    adj[i] |= 1 << (i + 12);
                 }
             }
             for i in 0..n {

@@ -7,7 +7,7 @@ use std::num::NonZeroUsize;
 
 fn graph(edges: Vec<[usize; 2]>) -> Manifest {
     Manifest::from_value(&json!({"version":1,"goal":{"measure":{
-        "domain":{"edge_sets":{"vertices":22,"edges":edges}},
+        "domain":{"edge_sets":{"vertices":28,"edges":edges}},
         "constraints":["connected",{"degree":2}]
     }}}))
     .unwrap()
@@ -15,15 +15,34 @@ fn graph(edges: Vec<[usize; 2]>) -> Manifest {
 
 fn ladder() -> Vec<[usize; 2]> {
     let mut edges = vec![];
-    let order = [2, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-    for pair in order.windows(2) {
-        let (a, b) = (pair[0], pair[1]);
-        edges.extend([[a, b], [23 - a, 23 - b]]);
+    for i in 0..14 {
+        for j in 1..=if i < 3 { 2 } else { 1 } {
+            let a = i + 1;
+            let b = (i + j) % 14 + 1;
+            edges.extend([[a, b], [29 - a, 29 - b]]);
+        }
     }
-    for i in [2, 3, 8, 11] {
-        edges.push([i, 23 - i]);
+    for i in 4..=14 {
+        edges.push([i, i + 11]);
+    }
+    for r in 0..4 {
+        for i in [4 + r, 13 - r] {
+            edges.push([i, i + 12]);
+        }
     }
     edges
+}
+
+#[test]
+fn sparse_crossings_retain_the_sweep() {
+    let mut edges = ladder();
+    edges.truncate(45);
+    let r = Resources::with_work(4275);
+    let d = graph(edges).discover_with_resources(r).unwrap();
+    assert_eq!(
+        d.certificate().unwrap().proof.answer,
+        Answer::Count { count: "87".into() }
+    );
 }
 #[test]
 fn exact_budget_and_binding_survive_parallel_join() {
@@ -35,7 +54,12 @@ fn exact_budget_and_binding_survive_parallel_join() {
         r.workers = NonZeroUsize::new(workers);
         let d = m.discover_with_resources(r).unwrap();
         let mut proof = d.certificate().unwrap();
-        assert_eq!(proof.proof.answer, Answer::Count { count: "1".into() });
+        assert_eq!(
+            proof.proof.answer,
+            Answer::Count {
+                count: "773".into()
+            }
+        );
         let work = d.result.work;
         assert_eq!(*prior.get_or_insert(work), work);
         r.work = work;
@@ -70,8 +94,8 @@ fn exhausted_table_is_not_a_proof_of_disconnection() {
 #[test]
 fn cycles_on_both_sides_cannot_close_early() {
     let mut edges = ladder();
-    edges.truncate(20);
-    edges.extend([[2, 11], [21, 12], [2, 21]]);
+    edges.truncate(34);
+    edges.push([4, 15]);
     let m = graph(edges);
     let mut r = Resources::with_work(1_000_000);
     let d = m.discover_with_resources(r).unwrap();

@@ -53,9 +53,7 @@ impl Split {
         let g = &p.edges;
         let n = g.len();
         let h = n / 2;
-        // Preserve the single-word sweep for graphs that fit entirely
-        // in one cut. Splitting would add two tables to a small proof.
-        if n <= super::cut::SLOTS || n % 2 != 0 || h > SIDE || !preserves(g, |i| n - 1 - i) {
+        if n % 2 != 0 || h > SIDE || n <= super::cut::SLOTS || !preserves(g, |i| n - 1 - i) {
             return None;
         }
         let boundary = |i: usize| g[i].iter().any(|&j| j >= h);
@@ -63,8 +61,9 @@ impl Split {
         order.sort_by_key(|&i| boundary(i));
         let first = order.partition_point(|&i| !boundary(i));
         let b = h - first;
-        // Keep the existing sweep when its edge span is already smaller.
-        if b == 0 || first == 0 || b > WIDTH || b >= p.width {
+        // Keep the sweep when both sides of the separator together fit
+        // in one packed cut or the split would not shorten the span.
+        if 2 * b <= super::cut::SLOTS || first == 0 || b > WIDTH || b >= p.width {
             return None;
         }
         let mut idx = [0; SIDE];
@@ -83,6 +82,12 @@ impl Split {
                     later[i] |= 1 << idx[u];
                 }
             }
+        }
+        // The dense index has one entry per ternary degree vector.
+        // Do not build it when simply choosing crossing edges has
+        // fewer possibilities, even before imposing constraints.
+        if cross.len() <= 3usize.pow(b as u32).ilog2() as usize {
+            return None;
         }
         let mut mirror = (0..b).collect();
         for block in (2..=h).filter(|r| h % r == 0) {
