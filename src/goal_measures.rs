@@ -9,6 +9,8 @@ use serde::{Deserialize, Serialize};
 pub mod characters;
 #[path = "goal_cycles.rs"]
 mod cycles;
+#[path = "goal_enumeration.rs"]
+pub mod enumeration;
 #[path = "goal_graph_fields.rs"]
 pub mod fields;
 #[path = "goal_integrals.rs"]
@@ -19,11 +21,13 @@ pub mod integrals;
 #[serde(untagged, deny_unknown_fields)]
 pub enum Observable {
     Character { measure: characters::Character },
+    Enumeration { measure: enumeration::Enumeration },
 }
 impl Observable {
     pub(crate) fn compile(&self) -> Result<String> {
         match self {
             Self::Character { measure } => measure.compile(),
+            Self::Enumeration { measure } => measure.compile(),
         }
     }
 }
@@ -139,6 +143,26 @@ impl Measure {
     }
 }
 
+fn mobius(mut n: usize) -> i32 {
+    let mut sign = 1;
+    let mut p = 2;
+    while p * p <= n {
+        if n % p == 0 {
+            n /= p;
+            if n % p == 0 {
+                return 0;
+            }
+            sign = -sign;
+        }
+        p += 1;
+    }
+    if n == 1 {
+        sign
+    } else {
+        -sign
+    }
+}
+
 struct Meter<'a> {
     usage: &'a mut ResourceUsage,
     work: usize,
@@ -159,7 +183,7 @@ impl Meter<'_> {
 }
 
 fn request(problem: &str) -> Option<(Goal, &str)> {
-    if problem.starts_with(characters::PREFIX) {
+    if problem.starts_with(characters::PREFIX) || problem.starts_with(enumeration::PREFIX) {
         return Some((Goal::Measure, problem));
     }
     problem
@@ -184,6 +208,11 @@ fn evaluate((task, text): (Goal, &str), meter: &mut Meter) -> Result<Answer> {
         if let Some(raw) = text.strip_prefix(characters::PREFIX) {
             let c: characters::Character = serde_json::from_str(raw).map_err(|e| e.to_string())?;
             return c.evaluate(meter);
+        }
+        if let Some(raw) = text.strip_prefix(enumeration::PREFIX) {
+            let e: enumeration::Enumeration =
+                serde_json::from_str(raw).map_err(|e| e.to_string())?;
+            return e.evaluate(meter);
         }
         text.strip_prefix(fields::EVENT).ok_or(INVALID)?
     } else {

@@ -65,25 +65,6 @@ fn alternant(
     }
     Ok(total)
 }
-fn mobius(mut n: usize) -> i32 {
-    let mut sign = 1;
-    let mut p = 2;
-    while p * p <= n {
-        if n % p == 0 {
-            n /= p;
-            if n % p == 0 {
-                return 0;
-            }
-            sign = -sign;
-        }
-        p += 1;
-    }
-    if n == 1 {
-        sign
-    } else {
-        -sign
-    }
-}
 fn tensor(rank: usize, degree: usize, lie: bool, m: &mut Meter) -> Result<Int> {
     if degree == 0 {
         return Ok(Int::from(u8::from(!lie)));
@@ -97,7 +78,7 @@ fn tensor(rank: usize, degree: usize, lie: bool, m: &mut Meter) -> Result<Int> {
                 continue;
             }
             m.spend(2 * degree / d)?;
-            let sign = mobius(d);
+            let sign = super::super::mobius(d);
             if sign != 0 {
                 let denominator = weight.iter().map(|a| fact(a / d)).product::<Int>();
                 total += sign * (fact(degree / d) / denominator);
