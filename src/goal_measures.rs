@@ -17,17 +17,21 @@ pub mod enumeration;
 pub mod fields;
 #[path = "goal_integrals.rs"]
 pub mod integrals;
+#[path = "goal_transfers.rs"]
+pub mod transfers;
 
 /// Additional closed measures whose domain isn't a finite relation.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
 #[serde(untagged, deny_unknown_fields)]
 pub enum Observable {
+    Transfer { measure: transfers::Transfer },
     Character { measure: characters::Character },
     Enumeration { measure: enumeration::Enumeration },
 }
 impl Observable {
     pub(crate) fn compile(&self) -> Result<String> {
         match self {
+            Self::Transfer { measure } => measure.compile(),
             Self::Character { measure } => measure.compile(),
             Self::Enumeration { measure } => measure.compile(),
         }
@@ -191,7 +195,10 @@ fn request(problem: &str) -> Option<(Goal, &str)> {
     if let Some(p) = problem.strip_prefix(design::MAX) {
         return Some((Goal::Maximum, p));
     }
-    if problem.starts_with(characters::PREFIX) || problem.starts_with(enumeration::PREFIX) {
+    if problem.starts_with(transfers::PREFIX)
+        || problem.starts_with(characters::PREFIX)
+        || problem.starts_with(enumeration::PREFIX)
+    {
         return Some((Goal::Measure, problem));
     }
     problem
@@ -217,6 +224,12 @@ fn evaluate((task, text): (Goal, &str), meter: &mut Meter) -> Result<Answer> {
         return s.evaluate(task, meter);
     }
     let text = if task == Goal::Measure {
+        if let Some(raw) = text.strip_prefix(transfers::PREFIX) {
+            let t: transfers::Transfer = serde_json::from_str(raw).map_err(|e| e.to_string())?;
+            return Ok(Answer::Count {
+                count: t.plan()?.count(meter)?.to_string(),
+            });
+        }
         if let Some(raw) = text.strip_prefix(characters::PREFIX) {
             let c: characters::Character = serde_json::from_str(raw).map_err(|e| e.to_string())?;
             return c.evaluate(meter);
