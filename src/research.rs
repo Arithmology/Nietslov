@@ -219,6 +219,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::spherical_designs),
     },
     Experiment {
+        name: "selection-bounds",
+        title: "Can interval restrictions and cyclic orbits certify maximum selections?",
+        requires: &[],
+        native: Some(experiments::selection_bounds),
+    },
+    Experiment {
         name: "order-intersections",
         title: "Can interval restrictions be joined without losing a valid order?",
         requires: &[],

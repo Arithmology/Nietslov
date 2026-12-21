@@ -4712,3 +4712,25 @@ The native verifier rebuilds each transition from the bound input.
   endpoints are linked. The connected case forbids any early loop.
   The current representation supports 1 through 62 sites and uses
   at most four choices per site with exact 128-bit multiplicities.
+
+### Maximum selections
+
+For a binary family with a sum objective and forbidden triples,
+Nietslov can derive a bound on each translated subinterval. This
+requires equality of the restrictions obtained by removing either
+endpoint and shifting the labels. Adding a label increases the optimum
+by at most one. Every improvement uses both endpoints. Prior optima
+give minimum spans for every smaller number of chosen points. Search
+enforces those spans and excludes each completion of a forbidden pair.
+It checks the attaining assignment against every original row.
+
+For a cyclic group use `goal.measure` with
+`domain.vertex_sets.cayley`, a positive `cyclic` order, and
+`differences` given by a list of residues or `"nonzero_squares"`.
+The relation must be symmetric and loop-free. Request `maximum:"size"`
+with `constraints:["clique"]` or `constraints:["independent"]`.
+Translation fixes the first vertex. Unit multipliers must preserve the
+complete difference set before they can identify second vertices. On
+each remaining common neighborhood, independent color classes bound
+every prefix of the branching order. Native replay reconstructs the
+bound and checks attainment. See `cyclic_example` in the research build.

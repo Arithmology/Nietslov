@@ -4,6 +4,8 @@ use crate::goal::bits;
 
 #[path = "goal_affine_caps.rs"]
 mod caps;
+#[path = "goal_interval_selection.rs"]
+mod interval;
 type Set = u128;
 
 fn spend(left: &mut usize, n: usize) -> Result<()> {
@@ -112,13 +114,18 @@ pub(super) fn maximize(
             return None;
         }
     }
+    let mut intervals = None;
     let geometry = if triples.is_empty() {
         None
     } else {
         if triples.len() != forms.len() {
             return None;
         }
-        Some(caps::Geometry::read(n, &triples)?)
+        let space = caps::Geometry::read(n, &triples);
+        if space.is_none() {
+            intervals = Some(interval::Family::read(n, &triples)?)
+        }
+        space
     };
     if graph.requirements.len() > 128 {
         return None;
@@ -145,6 +152,8 @@ pub(super) fn maximize(
         let selected = if let Some(space) = geometry {
             usage.table(n * n * size_of::<usize>())?;
             space.maximum(left, usage)?
+        } else if let Some(family) = intervals {
+            family.maximum(left, usage)?
         } else if costs.rows == 0 {
             let need = (0..graph.requirements.len()).fold(0, |s, i| s | 1 << i);
             graph.search(all, 0, need, left)?;

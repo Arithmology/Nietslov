@@ -393,6 +393,8 @@ mod relational_models;
 mod renewal;
 #[path = "resource_budgets.rs"]
 mod resource_budgets;
+#[path = "selection_bounds.rs"]
+mod selection_bounds;
 #[path = "sharp_bounds.rs"]
 mod sharp_bounds;
 #[path = "simplex_bounds.rs"]
@@ -512,6 +514,7 @@ pub use reductions::study as reductions;
 pub use relational_models::study as relational_models;
 pub use renewal::renewal;
 pub use resource_budgets::study as resource_budgets;
+pub use selection_bounds::study as selection_bounds;
 pub use sharp_bounds::study as sharp_bounds;
 pub use simplex_bounds::study as simplex_bounds;
 pub use spectrum::study as spectrum;
