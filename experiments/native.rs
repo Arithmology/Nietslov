@@ -551,6 +551,10 @@ pub use formal_families::study as formal_families;
 mod solution_sets;
 pub use solution_sets::study as solution_sets;
 
+#[path = "impossible_manifests.rs"]
+mod impossible_manifests;
+pub use impossible_manifests::study as impossible_manifests;
+
 #[path = "witness_width.rs"]
 mod witness_width;
 pub use witness_width::study as witness_width;
