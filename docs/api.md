@@ -1687,11 +1687,26 @@ is available through `describe construct`.
 ### Counting by symmetry and interval length
 
 For larger products, a finite count can use a different order of
-representatives. The axes must share the domain `1..m`, have maximum
-`m`, and be ordered by a common base-`m` word compared with its images
-under a complete transitive permutation group. The solver checks closure
-and the action on the remaining axes. Exactly two strict polynomial
-inequalities must remain.
+representatives. The axes must share the domain `1..m` with maximum
+`m`. Each comparison orders a word against a permutation of its
+coordinates. The offsets and sorted coefficients must match on the two
+sides. For weights in increasing order each weight must exceed
+`(m−1)` times the sum of all smaller weights. Thus one step at the
+first differing coordinate outweighs every possible change after it.
+This proves the same lexicographic order for expanded sums and nested
+products, including different scales or bases across comparisons.
+One common coordinate order must select minima throughout or maxima
+throughout. The solver checks group closure, transitivity and the
+action on the remaining axes.
+
+Integer inequalities are made strict before removing positive common
+factors. Bounded polynomial expansion includes determinant guards.
+On positive axes, affine factors with the same unsigned coefficients
+can be multiplied when each pair sums to a polynomial with nonnegative
+coefficients and at least one positive coefficient. At most one factor
+can then be nonpositive, including zero. The product has positive sign
+exactly when every factor is positive. Multiplying by the unsigned form
+preserves the sign and can expose a polynomial in squares.
 
 The solver looks for an invariant inequality `F = -K Z² + L Z + M > 0`,
 where `Z` is a label or its square and `K` is a positive multiple of
@@ -1699,7 +1714,8 @@ another coordinate in the same representation. It verifies that
 `L² + 4 K M` is a positive multiple of two images of the other guard.
 On `F > 0` their signs agree. A connected graph of these identities
 proves that changing the orbit representative preserves the entire
-predicate. The coefficients must also separate into two interchangeable
+predicate. Every additional guard must be a proved positive expression,
+a duplicate or a member of this same orbit. The coefficients must also separate into two interchangeable
 blocks with at most one product interaction.
 
 Placing a maximum first leaves one interval of possible final labels
@@ -1718,7 +1734,6 @@ still applies. A stopped scan supplies no count. An independently
 verified bound may still be available.
 
 ```sh
-nietslov describe construct | jq '.orbit_interval_example' | nietslov agent
 nietslov run orbit-intervals --output bracelets
 ```
 

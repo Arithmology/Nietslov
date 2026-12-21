@@ -12,6 +12,10 @@ include = [
     "experiments/*.rs", "experiments/declarations/*.jsonl", "continuation/networks.json", "continuation/controls.json",
 ]
 
+[features]
+default = ["research"]
+research = []
+
 [dependencies]
 num-bigint = "0.4"
 num-integer = "0.1"

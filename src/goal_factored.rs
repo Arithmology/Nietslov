@@ -670,31 +670,47 @@ impl Node {
     }
 }
 
-// Laplace expansion indexed by the remaining columns.
 fn determinant(ids: &[Id], values: &[i128]) -> Result<i128> {
+    minors(ids, 1i128, |value, id, minor, positive| {
+        let term = values[id].checked_mul(*minor)?;
+        *value = if positive {
+            value.checked_add(term)?
+        } else {
+            value.checked_sub(term)?
+        };
+        Some(())
+    })
+    .ok_or_else(|| OVERFLOW.into())
+}
+
+// The same signed cofactor recurrence applies to scalars and polynomials.
+fn minors<T: Default>(
+    ids: &[Id],
+    one: T,
+    mut accumulate: impl FnMut(&mut T, Id, &T, bool) -> Option<()>,
+) -> Option<T> {
     let n = ids.len().isqrt();
-    let mut minors = vec![0i128; 1 << n];
-    minors[0] = 1;
-    for mask in 1..minors.len() {
+    let mut minors = Vec::with_capacity(1 << n);
+    minors.push(one);
+    for mask in 1usize..1 << n {
         let row = n - mask.count_ones() as usize;
         let mut cols = mask;
         let mut positive = true;
+        let mut value = T::default();
         while cols != 0 {
             let j = cols.trailing_zeros() as usize;
-            let product = values[ids[row * n + j]]
-                .checked_mul(minors[mask ^ (1 << j)])
-                .ok_or(OVERFLOW)?;
-            minors[mask] = if positive {
-                minors[mask].checked_add(product)
-            } else {
-                minors[mask].checked_sub(product)
-            }
-            .ok_or(OVERFLOW)?;
+            accumulate(
+                &mut value,
+                ids[row * n + j],
+                &minors[mask ^ (1 << j)],
+                positive,
+            )?;
             cols &= cols - 1;
             positive = !positive;
         }
+        minors.push(value);
     }
-    Ok(*minors.last().unwrap())
+    minors.pop()
 }
 
 fn extremum(p: &Problem, value: i128, x: &[i128]) -> Answer {

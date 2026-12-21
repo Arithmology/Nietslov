@@ -1,8 +1,8 @@
 //! Shared request API for any transport. Typed applications can call the
 //! closure, linear, relation, finite, history, sweep, polynomial, grid and research modules directly.
-use crate::{closure::Explorer, grid::Graph, relation::Decoder, research, wire, Result};
+use crate::{closure::Explorer, grid::Graph, relation::Decoder, wire, Result};
 use serde_json::{json, Value};
-use std::{path::Path, sync::LazyLock};
+use std::sync::LazyLock;
 
 #[path = "request.rs"]
 mod request;
@@ -10,7 +10,8 @@ pub use request::parse_request;
 
 static OPERATIONS: LazyLock<Value> = LazyLock::new(|| {
     let mut catalog: Value =
-        serde_json::from_str(include_str!("operations.json")).expect("invalid operation catalog");
+        serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/operations.json")))
+            .expect("invalid operation catalog");
     catalog["manifest"]["schema"] = crate::manifest::schema();
     catalog["compile_manifest"]["schema"] = catalog["manifest"]["schema"].clone();
     catalog["construct"]["types"] = json!(crate::goal::THEORY_TYPES);
@@ -88,17 +89,35 @@ impl Session {
             "describe" => {
                 specification(args["name"].as_str().ok_or("expected an operation name")?).cloned()
             }
-            "list" => Ok(json!(research::CATALOG)),
+            #[cfg(feature = "research")]
+            "list" => Ok(json!(crate::research::CATALOG)),
+            #[cfg(feature = "research")]
             "run" => {
                 let name = args["name"].as_str().ok_or("expected an experiment name")?;
                 let output = match &args["output"] {
                     Value::Null => None,
-                    Value::String(s) if !s.is_empty() => Some(Path::new(s)),
+                    Value::String(s) if !s.is_empty() => Some(std::path::Path::new(s)),
                     _ => return Err("expected a nonempty output path".into()),
                 };
-                research::run(name, output)
+                crate::research::run(name, output)
             }
             _ => wire::solve(self, name, args),
         }
+    }
+}
+
+#[test]
+#[cfg(not(feature = "research"))]
+fn standalone_keeps_the_schema_and_excludes_all_studies() {
+    assert!(specification("manifest").unwrap()["schema"].is_object());
+    for name in ["list", "run"] {
+        assert!(execute(&json!({"operation":name})).is_err());
+    }
+    for spec in OPERATIONS.as_object().unwrap().values() {
+        assert!(spec
+            .as_object()
+            .unwrap()
+            .keys()
+            .all(|k| !k.ends_with("example")));
     }
 }
