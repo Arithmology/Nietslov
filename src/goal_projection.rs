@@ -8,6 +8,8 @@ use num_traits::{One, Zero};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
 
+#[path = "goal_cofinite.rs"]
+pub(super) mod cofinite;
 #[path = "goal_correlation.rs"]
 mod correlation;
 #[path = "goal_quadratic.rs"]

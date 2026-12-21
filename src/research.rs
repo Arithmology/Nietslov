@@ -27,6 +27,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::formal_families),
     },
     Experiment {
+        name: "cofinite-images",
+        title: "Which values are missing from an infinite coordinate image?",
+        requires: &[],
+        native: Some(experiments::cofinite_images),
+    },
+    Experiment {
         name: "empty-optimizers",
         title: "Can a finite witness search prove that no optimizer exists?",
         requires: &[],

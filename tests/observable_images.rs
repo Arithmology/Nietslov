@@ -64,14 +64,14 @@ fn no_spurious_or_missing_values() {
 #[test]
 fn never_claim_completeness_from_samples() {
     for q in [
-        "Image x given x*y=1",
+        "Image x given x*y^2=1",
         "Image x given x^2=2",
         "Image x given (x-8)*(x^2-3)=0",
         "Image x given x^2=4 over 4..0",
         "Determine x given x^2=4",
         "Determine x^2 given x^2=2",
         "Determine x given x=1; x=9",
-        "Image y given x=y",
+        "Image y given x^2=y",
         "Image 1/x given x=0",
         "Image x given x^2=4 assuming x is positive",
         "Image x given x=2; x^2=4 over nonnegative reals",
@@ -160,4 +160,50 @@ fn lean_proves_both_inclusions() {
     ] {
         assert!(lean::verify_goal(&solved(q)).unwrap(), "{q}");
     }
+}
+
+#[test]
+fn every_exception_needs_a_vanishing_coefficient_and_nonzero_residual() {
+    for (q, xs) in [
+        ("Image x given x*y=1", vec!["0"]),
+        ("Image y given x=y", vec![]),
+        ("Image x given (x-4)^2*y=x-4", vec![]),
+        (
+            "Image x given (2*x+1)*(x-3)*y=x-3; (x+5)*z=2",
+            vec!["-5", "-1/2"],
+        ),
+    ] {
+        let d = discover(q, DEFAULT_BUDGET);
+        let mut c = d
+            .certificate
+            .unwrap_or_else(|| panic!("{q} {:?}", d.reason));
+        assert_eq!(json!(c.answer), json!({"kind":"cofinite","excluded":xs}));
+        assert!(c.verify());
+        assert!(discover(q, d.work - 1).certificate.is_none());
+        c.answer = Answer::Cofinite {
+            excluded: vec!["9".into()],
+        };
+        assert!(!c.verify());
+    }
+}
+
+#[test]
+fn no_cofinite_claim_for_coupled_fibres_or_unsplit_coefficients() {
+    for q in [
+        "Image x given (x^2-2)*y=1",
+        "Image x given x*y=1; y=x",
+        "Image x given x*y*z=1",
+        "Image x given x^2=x",
+    ] {
+        let d = discover(q, DEFAULT_BUDGET);
+        assert!(!matches!(
+            d.certificate.map(|c| c.answer),
+            Some(Answer::Cofinite { .. })
+        ));
+    }
+    let mut c = discover("Image x given (x+3)*y=1", DEFAULT_BUDGET)
+        .certificate
+        .unwrap();
+    c.answer = Answer::Cofinite { excluded: vec![] };
+    assert!(!c.verify());
 }

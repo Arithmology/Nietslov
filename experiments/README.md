@@ -1,5 +1,15 @@
 # Learning from observations
 
+## Cofinite coordinate images
+
+Run `nietslov run cofinite-images --output images` outside the checkout
+with the standard installation. The [study](cofinite_images.rs) varies
+two independent linear equations in hidden variables. The first coefficient
+has a repeated root. A vanishing residual restores that point unless the
+second equation rules it out. The grader computes the exclusions directly.
+Previously all six images were unresolved. All six now replay natively
+at default work, while a zero allowance yields no proof.
+
 ## Empty finite optimizers
 
 Run `nietslov run empty-optimizers --output optima` outside the checkout

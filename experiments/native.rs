@@ -524,6 +524,10 @@ pub use formal_families::study as formal_families;
 mod solution_sets;
 pub use solution_sets::study as solution_sets;
 
+#[path = "cofinite_images.rs"]
+mod cofinite_images;
+pub use cofinite_images::study as cofinite_images;
+
 #[path = "empty_optimizers.rs"]
 mod empty_optimizers;
 pub use empty_optimizers::study as empty_optimizers;
