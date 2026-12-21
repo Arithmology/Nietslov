@@ -43,10 +43,7 @@ fn square(s: &str) -> Option<&str> {
     let (base, e) = group(s).rsplit_once('^')?;
     (group(e) == "2").then(|| group(base))
 }
-fn oriented<'a>(
-    s: &'a str,
-    number: impl Fn(&str) -> Option<Q>,
-) -> Option<(&'a str, &'static str, Q)> {
+fn oriented(s: &str, number: impl Fn(&str) -> Option<Q>) -> Option<(&str, &'static str, Q)> {
     let (x, op, y) = comparison(group(s))?;
     if let Some(c) = number(group(y)) {
         return Some((group(x), op, c));

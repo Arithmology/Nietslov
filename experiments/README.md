@@ -3145,3 +3145,11 @@ Walking from every possible initial dart gives a canonical description
 of each connected orientable map. The experiment compares those counts
 with the cyclic quotient calculation, replays all answers and checks
 rejection of modified counts. It requires only the installed CLI.
+
+### Sharp bounds on uniform vector families
+
+Run `nietslov run spherical-designs --output designs`. The
+[study](spherical_designs.rs) varies dimensions, radii and powers.
+A centroid inequality and Jensen's inequality give independent lower
+bounds. The study checks all normalized Gram entries, replays the
+answers and rejects changed entries. No extra data is required.

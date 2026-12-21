@@ -2,7 +2,7 @@
 //! certifies attainment, and a separate bound certifies optimality.
 use super::{Answer, Goal, Int, Meter, Result, INVALID};
 use crate::Rational as Q;
-use num_traits::{One, Signed, Zero};
+use num_traits::{Signed, Zero};
 use serde::{Deserialize, Serialize};
 #[path = "goal_design_bounds.rs"]
 mod bounds;

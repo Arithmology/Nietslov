@@ -213,6 +213,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::factored_search),
     },
     Experiment {
+        name: "spherical-designs",
+        title: "Can a sharp pair bound and an exact Gram matrix agree with Jensen?",
+        requires: &[],
+        native: Some(experiments::spherical_designs),
+    },
+    Experiment {
         name: "map-orbits",
         title: "Can a cyclic quotient remove the root without losing edge reversals?",
         requires: &[],

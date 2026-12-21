@@ -4647,3 +4647,36 @@ theorems are assumptions of the methods and have no Lean proof here.
   Yukawa series. The change to flat coordinates is triangular, followed
   by Möbius inversion. The invariant alone makes no assertion about
   the number of embedded curves.
+
+### Large uniform spherical families
+
+For real vector families exceeding the coordinate model's width the
+compiler can preserve the pair law directly. Inspect
+`spherical_example` under `describe manifest`. Declare one family
+with a common positive squared norm, one equation per vector, and a
+complete unordered pair binder. Reversing the index inequality or the
+arguments of a symmetric form preserves its meaning. An upper bound
+on inner products and a lower bound on squared distances describe the
+same restriction after normalization. Strict endpoints are preserved.
+
+Supported objectives are minimum sums of reciprocal positive integer
+powers of squared distances, maximum products of squared distances,
+minimum maximum squared inner product and maximum frequency of a
+specified inner product. The search generates finite reflection
+orbits and signed incidence constructions. Unsuccessful search proves
+nothing. The exact `gram_extremum` witness gives normalized inner
+products in declared order. Entries can involve `sqrt(5)`.
+
+For coherence, the trace inequality on the Gram matrix gives the lower
+bound. For a distribution, a sign-certified zonal polynomial forces
+discrete support and the vanishing moments determine multiplicities.
+For potentials, the solver checks the [sharp configuration
+theorem](https://arxiv.org/abs/math/0607446) or solves an exact
+nonnegative system for a polynomial minorant. The latter factors
+the gap into endpoint and double interior roots times a nonnegative
+Bernstein polynomial. Its remaining zonal coefficients must be
+nonnegative and carried by vanishing moments. The affine optimizer
+and this search share the same rational phase-one dictionary.
+The addition theorem and the sharp configuration theorem are
+mathematical assumptions. Native verification regenerates the bound
+and matrix. There is no Lean export for these proofs.
