@@ -154,7 +154,7 @@ fn request(problem: &str) -> Option<(Goal, &str)> {
         .or_else(|| {
             problem
                 .strip_prefix(fields::EVENT)
-                .map(|s| (Goal::Measure, s))
+                .map(|_| (Goal::Measure, problem))
         })
         .or_else(|| {
             problem
@@ -166,12 +166,15 @@ fn evaluate((task, text): (Goal, &str), meter: &mut Meter) -> Result<Answer> {
     if text.len() > 2_097_152 {
         return Err("measure size limit".into());
     }
-    if task == Goal::Measure {
-        let c: characters::Character =
-            serde_json::from_str(text.strip_prefix(characters::PREFIX).ok_or(INVALID)?)
-                .map_err(|e| e.to_string())?;
-        return c.evaluate(meter);
-    }
+    let text = if task == Goal::Measure {
+        if let Some(raw) = text.strip_prefix(characters::PREFIX) {
+            let c: characters::Character = serde_json::from_str(raw).map_err(|e| e.to_string())?;
+            return c.evaluate(meter);
+        }
+        text.strip_prefix(fields::EVENT).ok_or(INVALID)?
+    } else {
+        text
+    };
     if task == Goal::Integral {
         let i: integrals::Integral = serde_json::from_str(text).map_err(|e| e.to_string())?;
         let value = i.evaluate(meter)?;
