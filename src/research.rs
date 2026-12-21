@@ -225,6 +225,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::spherical_designs),
     },
     Experiment {
+        name: "order-intersections",
+        title: "Can interval restrictions be joined without losing a valid order?",
+        requires: &[],
+        native: Some(experiments::order_intersections),
+    },
+    Experiment {
         name: "map-orbits",
         title: "Can a cyclic quotient remove the root without losing edge reversals?",
         requires: &[],

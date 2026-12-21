@@ -3165,3 +3165,12 @@ Run `nietslov run spherical-designs --output designs`. The
 A centroid inequality and Jensen's inequality give independent lower
 bounds. The study checks all normalized Gram entries, replays the
 answers and rejects changed entries. No extra data is required.
+
+### Intersecting orders
+
+Run `nietslov run order-intersections --output orders` after installing
+the package. The [study](order_intersections.rs) checks two simultaneous
+affine exclusions by trying all permutations of two to eight labels.
+It compares the direct counts to compiled declarations, replays the
+certificates and rejects a changed count in every case. The controls
+need no external dependencies.
