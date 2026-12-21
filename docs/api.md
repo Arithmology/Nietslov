@@ -4680,3 +4680,35 @@ and this search share the same rational phase-one dictionary.
 The addition theorem and the sharp configuration theorem are
 mathematical assumptions. Native verification regenerates the bound
 and matrix. There is no Lean export for these proofs.
+
+### Finite transfers
+
+The `measure` goal can count a set by keeping only information needed to
+extend a partial object. These declarations describe the entire object.
+The native verifier rebuilds each transition from the bound input.
+
+* `domain.permutations` orders labels 1 through n, for n up to 128
+  (one bit per label). Each constraint binds three increasing positions
+  with `forall`, for example `"s<t<u"`. Its `require` is an affine
+  disequality in `p(s)`, `p(t)` and `p(u)`. Clearing denominators
+  must leave signed 64-bit coefficients. Multiple constraints intersect.
+  Deleting either endpoint of a label interval preserves validity.
+  Intersect both projected graphs of possible prefixes and check
+  every triple containing both omitted labels at the middle insertion.
+  Any remaining path from empty to full satisfies every condition.
+  Intervals share one graph when all equations are translation invariant.
+* `domain.tilings` also accepts three integral box dimensions, a single
+  unit-cross-section bar and `permutations: true`. For nonunit bars
+  the median side must be the bar length. In a layer, transverse bars in
+  orthogonal directions intersect. A blocked row excludes the crossing
+  direction until the layer is clear. Group equal residual lengths,
+  choose the horizontal rows with binomial multiplicities and accept only
+  a clear final boundary.
+* A `domain.product` of two identical
+  `{"perfect_matchings":{"subsets":{"of":n,"size":2}}}` factors on
+  1 through n admits `"noncrossing_each"` and optionally
+  `"connected_union"` in `constraints`. Each factor is drawn on its
+  own side of the line. A balanced bracket word records which exposed
+  endpoints are linked. The connected case forbids any early loop.
+  The current representation supports 1 through 62 sites and uses
+  at most four choices per site with exact 128-bit multiplicities.
