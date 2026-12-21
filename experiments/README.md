@@ -3090,3 +3090,11 @@ that sum to a product. Differentiating the resulting determinant at
 zero recovers the joint moments without a large-dimension limit.
 Projection occurs only after applying every factor so excursions beyond
 the first n basis functions can contribute on return.
+
+### Colorings across a cut
+
+Run `nietslov run cut-states --output cuts`. The [experiment](cut_states.rs)
+relabels the same graph three ways and varies the number of colors.
+Each count is checked against every assignment. It records work and
+proofs, replays each result and rejects a changed answer. No external
+dependencies are required.
