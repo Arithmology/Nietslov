@@ -27,6 +27,24 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::formal_families),
     },
     Experiment {
+        name: "witness-width",
+        title: "Can low-degree images certify wider rational witnesses?",
+        requires: &[],
+        native: Some(experiments::witness_width),
+    },
+    Experiment {
+        name: "cofinite-images",
+        title: "Which values are missing from an infinite coordinate image?",
+        requires: &[],
+        native: Some(experiments::cofinite_images),
+    },
+    Experiment {
+        name: "empty-optimizers",
+        title: "Can a finite witness search prove that no optimizer exists?",
+        requires: &[],
+        native: Some(experiments::empty_optimizers),
+    },
+    Experiment {
         name: "image-coefficients",
         title: "Can exact images reuse a repeated rational coefficient?",
         requires: &[],

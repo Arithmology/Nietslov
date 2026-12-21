@@ -548,6 +548,9 @@ pub(super) fn solve(
                 count: count.to_string(),
             });
         }
+        if g.witness && count == 0 {
+            return Ok(Answer::Empty);
+        }
         if count == 0 && !matches!(g.measure, Some(Measure::Sum)) {
             return Err("empty conditioning space".into());
         }

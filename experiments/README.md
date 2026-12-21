@@ -1,5 +1,35 @@
 # Learning from observations
 
+## Rational witness width
+
+Run `nietslov run witness-width --output witnesses` outside the checkout
+with the standard installation. The [study](witness_width.rs) declares
+two equations for x and its shifted reciprocal. It grades the witnesses
+against 7/A and A/(A+7) for A = 100^e. At e = 10 and 19 both versions
+replay. At e = 20, 23 and 31 the previous search failed to recover the
+witness. All five now replay within the same default work budget.
+Each case records the independent coordinates and certificate.
+
+## Cofinite coordinate images
+
+Run `nietslov run cofinite-images --output images` outside the checkout
+with the standard installation. The [study](cofinite_images.rs) varies
+two independent linear equations in hidden variables. The first coefficient
+has a repeated root. A vanishing residual restores that point unless the
+second equation rules it out. The grader computes the exclusions directly.
+Previously all six images were unresolved. All six now replay natively
+at default work, while a zero allowance yields no proof.
+
+## Empty finite optimizers
+
+Run `nietslov run empty-optimizers --output optima` outside the checkout
+with the standard installation. The [study](empty_optimizers.rs) varies
+the parity of a linear constraint over a 5 by 5 grid. A separate nested
+loop grades the minimum and maximum of the coordinate difference.
+On a78230c the two feasible cases replayed and the other two stopped at
+`empty conditioning space`. All four now replay, including the two
+empty sets. A zero work allowance returns no certificate.
+
 ## Exact image coefficients
 
 From outside the checkout run `nietslov run image-coefficients --output images`.
