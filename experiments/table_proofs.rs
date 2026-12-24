@@ -64,17 +64,17 @@ fn cases() -> Vec<(&'static str, f64, Value, Value)> {
             best[room] = best[room].max(best[room - *size as usize] + gain);
         }
     }
-    let sevenths = totals(&numbers[..10], &[0, 1, 2]);
+    let sevenths = totals(&numbers[..8], &[0, 1, 2, 3, 4]);
     let rest = totals(&[1; 7], &DICE);
     let chosen = |z: usize| DICE.map(|v| (v, rest.get(z - v as usize).copied().unwrap_or(0)));
     let (all, squares) = chosen(28)
         .iter()
         .fold((0, 0), |(n, s), (v, ways)| (n + ways, s + v * v * ways));
     let largest = (1..6i64).map(|k| k.pow(12)).sum::<i64>();
-    let nested = names(11)
-        .iter()
-        .rev()
-        .fold("x11".to_string(), |rest, x| format!("max({x},{rest})"));
+    let nested = names(12)
+        .into_iter()
+        .reduce(|largest, x| format!("max({largest},{x})"))
+        .unwrap();
     vec![
         (
             "closed walks on a triangle",
@@ -96,11 +96,11 @@ fn cases() -> Vec<(&'static str, f64, Value, Value)> {
         ),
         (
             "a total with remainder 3 modulo 7",
-            3f64.powi(10),
+            5f64.powi(8),
             space(
-                10,
-                "0..2",
-                &format!("({})%7=3", weighted(&numbers[..10])),
+                8,
+                "0..4",
+                &format!("mod({},7)=3", weighted(&numbers[..8])),
                 "count",
             ),
             count(sevenths.iter().skip(3).step_by(7).sum()),

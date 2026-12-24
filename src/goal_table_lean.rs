@@ -444,7 +444,7 @@ impl Question<'_> {
 
     // Visit every partial result once. Give up beyond `limit` units.
     fn run(&self, program: &Program, limit: usize) -> Option<(usize, Option<Total>)> {
-        let mut spent = Some(program.width.checked_mul(32)?).filter(|&n| n <= limit)?;
+        let mut spent = program.width.checked_mul(32).filter(|&n| n <= limit)?;
         let one = Total {
             count: Int::from(1),
             sum: Int::ZERO,

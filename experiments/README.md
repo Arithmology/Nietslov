@@ -2636,8 +2636,9 @@ of the remaining expressions and the available positions. Partial
 assignments with the same state share the rest of the computation.
 The experiment compares the result from 189 states and 888 attempted
 transitions against visiting all 1,679,616 tuples. The independent count
-is 135,954, giving 7553/93312. This larger check uses native replay and
-explicit enumeration. It exceeds the Lean export limit.
+is 135,954, giving 7553/93312. The study uses native replay and explicit
+enumeration here. Lean can check this answer
+[from a table](#can-lean-check-a-count-or-an-optimum-that-comes-from-a-table).
 
 Seven timed samples of each method measure the median per question.
 The solver timing includes parsing and preparation. The direct loop
@@ -2917,7 +2918,9 @@ No control supplies a bound to the engine.
 
 The first two controls cover every smaller possible minimum because
 the target bounds the inputs. A one-unit budget must leave the first
-question open. The graph has no Lean exporter.
+question open. Lean can check the count of distinct sums
+[from a table](#can-lean-check-a-count-or-an-optimum-that-comes-from-a-table).
+The other three have no Lean export.
 
 The same study checks explicit budgets from 10 million through 100 billion
 in powers of ten that fit the host. A product of `k` ten-value axes and
@@ -3026,8 +3029,8 @@ match an independent value and pass native and Lean verification.
 Assignments agreeing on every still-needed subtotal have identical
 continuations. A cache entry depends only on the subtotals read by its
 block. Counts include unused choices and duplicated domain entries.
-Lean checks a separate sum over individual positions without reading
-the solver’s transition table. Replay with
+Lean checks [a table](#can-lean-check-a-count-or-an-optimum-that-comes-from-a-table)
+of the original question without reading the solver’s transitions. Replay with
 `nietslov verify --verifier lean - < totals/certificate0.json`.
 
 ## Which observations are fixed before naming a target?
@@ -3306,10 +3309,56 @@ nietslov run lean-exports --output exports
 No external dependencies. Lean is not needed either. [The study](lean_exports.rs)
 solves every worked example of `construct` and `manifest`, replays each
 certificate natively and asks for its Lean source. A refusal must contain
-`no Lean export`, and `verify` with the `lean` verifier must repeat it.
+`no Lean export` or be `Lean table limit`, and `verify` with the `lean`
+verifier must repeat it.
 
-The 138 examples give 136 certificates. Lean source exists for 83 and
-53 have native replay only. On e32467b nine closed measures were refused
-as an `unsupported request` or `unsupported expression`. Without the
-pinned Lean, `verify` asked for its installation in all 53 cases, which
-could not have helped.
+The 138 examples give 136 certificates. Lean source exists for 95, up
+from 83 before [tables had proofs](#can-lean-check-a-count-or-an-optimum-that-comes-from-a-table).
+One table exceeds the limit and 40 certificates have native replay only.
+On e32467b nine closed measures were refused as an `unsupported request`
+or `unsupported expression`. Without the pinned Lean, `verify` asked for
+its installation in every refused case, which could not have helped.
+
+## Can Lean check a count or an optimum that comes from a table?
+
+```sh
+nietslov run table-proofs --output tables
+```
+
+Requires Lean 4.37.1 on PATH. No research package.
+[The study](table_proofs.rs) asks nine questions with 262,144 to 3.5
+billion choices, more than Lean could list. The solver finds the answers
+by merging partial choices. Each answer must equal an independent
+calculation, replay natively and pass Lean. The Lean statement must be
+about [the list of all choices](../docs/reference.md#checking-a-table-in-lean),
+and an altered answer must be refused.
+
+| Question | Choices | Independent calculation | Answer |
+| --- | ---: | --- | ---: |
+| Closed walks of 20 steps on a triangle | 3²⁰ | 2²⁰ + 2 | 1,048,578 |
+| Half of 24 positions | 2²⁴ | Binomial coefficient | 2,704,156 |
+| Subsets of 1 to 20 adding up to 105 | 2²⁰ | Count by total | 15,272 |
+| Remainder 3 modulo 7 of x₁ + 2x₂ + … + 8x₈, digits 0 to 4 | 5⁸ | Count by total | 55,805 |
+| Greatest gain from 18 objects in a bag of size 60 | 2¹⁸ | Best gain for each capacity | 86 |
+| Most separate positions on a ring of 25 | 2²⁵ | Half of 24 | 12 |
+| Mean of the largest of 12 dice | 6¹² | 6 − ∑ₖ₌₁⁵ (k/6)¹² | 12799240637/2176782336 |
+| Probability that ten dice add up to 35 | 6¹⁰ | Count by total | 7631/104976 |
+| Mean square of a die when eight add up to 28 | 6⁸ | Count by total | 291887/19422 |
+
+All nine pass. On an Apple M1 Max Lean took 2.4 to 3.0 s and up
+to 392 MB for eight of them and 5.9 s for the mean of the largest die.
+About 2.3 s of each check goes into the general theorem, which every file
+proves anew.
+
+On d4f338c none of the nine could be checked. Seven had no export. The
+other two were exported as lists of choices, on which Lean gave no answer
+in 100 s of CPU time and more than 8 GB. That version did have proofs for
+[overlapping sums](#can-overlapping-sums-share-counts-of-continuations),
+but about its own program, such as `ways0 = 792`. The proof now says
+`output.length = 792` about the list of choices. This costs time. The
+seven checks of that study went from 0.1–0.5 s to 2.4–2.9 s.
+
+The study also asks for the 34 positive solutions of a² + b² + c² = 3abc
+up to 96. The native search finds them by descent. A table would have to
+try 884,736 values for the last variable, so the exporter must refuse it
+with `Lean table limit`.

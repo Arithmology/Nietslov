@@ -211,7 +211,7 @@
   "lean_source": {
     "required": ["certificate"], "optional": ["budget","manifest"],
     "usage": "Export a certificate from manifest, certify, construct, reduce or questions to a self-contained Lean 4.37.1 file without running Lean. For goal and manifest certificates, budget accepts work or the resource object from construct for native replay. Lean kernel limits are separate.",
-    "returns": "Lean source proving the certified claim if the witness is accepted. An error containing no Lean export means only native replay can check the certificate.",
+    "returns": "Lean source proving the certified claim if the witness is accepted. An error containing no Lean export means only native replay can check the certificate. The error Lean table limit means that Lean would take too long to check this answer.",
     "example": {"operation":"lean_source","certificate":{"schema":"nietslov/affine-limit/v1","problem":{"seeds":["1"],"updates":[["1/2","0"]],"target":"0"},"witness":{"interval":["0","1"],"points":["0"],"cycle":[0],"suffix":[]}}}
   },
   "decode": {

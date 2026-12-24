@@ -101,7 +101,8 @@ fn reuse_a_state_only_when_continuations_agree() {
     assert_eq!(index["count"], "1679616");
     assert_eq!(index["states"], 189);
     assert_eq!(result["work"], 888);
-    assert_eq!(c.lean_source().unwrap_err(), "Lean enumeration limit");
+    // Too many choices to list, so the proof shares the same states.
+    assert!(c.lean_source().unwrap().contains("Nietslov.Table"));
     solved("Space a,b,c,d,e,f,g,h in 1..64; count", "281474976710656");
 }
 
@@ -120,6 +121,10 @@ fn lean_checks_ordinary_position_enumeration() {
         ),
         ("Space pick x,y from [1]; count", "0"),
         ("Space x in 1..3; y in 1..2; maximum (x+y)/3", "5/3"),
+        (
+            "Space a,b,c,d,e,f,g,h in 1..6; probability a+b+c+d+e+f+g+h=28",
+            "7553/93312",
+        ),
     ] {
         assert!(lean::verify_goal(&solved(q, v)).unwrap());
     }
