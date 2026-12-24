@@ -1,4 +1,8 @@
-# API reference
+# Nietslov reference
+
+The declaration format, every operation, certificates and limits.
+
+[README](../README.md) · [Documentation](README.md) · [Guide](guide.md) · [Reference](reference.md)
 
 The [Rust library](../src/lib.rs) exposes typed operations for embedding.
 Use `relation::Decoder` for streams, `closure::Explorer` for probes and
@@ -21,10 +25,9 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
   or when the check ran out of budget and `valid` is null. This applies to
   `verify` and to replays with `exclusion`, `induce`, `transfer`,
   `blindspots` and `necessity`. Errors also exit with status 1. They leave
-  stdout empty and write to stderr. In those five replays a null `proof`,
-  `model`, `link` or `audit` counts as absent. The command then runs a new
-  search and gives no verdict, so check that a search returned evidence
-  before replaying it.
+  stdout empty and write to stderr. Null evidence is an error and never
+  starts a search. Omit `proof`, `model`, `link` or `audit` to search. In
+  Python, `None` counts as omitted.
 - `nietslov agent` reads one JSON object with an `operation` field and the
   named arguments. It writes one JSON object with `ok` and `result`, or
   `ok: false` and a string `error` with a nonzero exit status.
@@ -630,7 +633,6 @@ The compiler retains all three comparisons. It uses only conditions shared
 by all assignments. A probability event never bounds its own sample space.
 Every coordinate needs both bounds within signed 32-bit range. An interval
 can still exceed the solver's resources.
-
 
 ### Named mathematical expressions
 
@@ -1392,7 +1394,6 @@ and indexed implications. Work includes construction and all triggered
 rule scans. Incomplete searches give no count. Native replay reconstructs
 the implications. There is no Lean export. See `conditional_choices_example`
 in `nietslov describe construct` and the [study](../experiments/conditional_choices.rs).
-
 
 #### Exact covers
 
@@ -3361,7 +3362,7 @@ metadata report `unknown`. Save the exact build in either case. Certificates
 keep their existing schema. An older checker may reject newer evidence.
 
 For the archived research, install the
-[research package](../README.md#reproduce-an-experiment). The native CLI
+[research package](guide.md#reproduce-an-experiment). The native CLI
 looks for the Python interpreter next to it, then `python3` on PATH.
 Set `NIETSLOV_PYTHON` to the research environment's interpreter to select
 it explicitly. Before starting an archived study the runner checks
