@@ -322,7 +322,9 @@ fn sums(study: &mut Study) -> Result<()> {
     Ok(())
 }
 
-// Questions without an answer must say why.
+// An open question must say why. The last two are open although the answer is
+// known. The least y in x^2 - 61*y^2 = 1 is 226153980. The curve y^2 = x^3 - 5
+// has no integer point, since no prime 4*k + 3 divides y^2 + 4 = x^3 - 1.
 fn refusals() -> Result<Vec<Value>> {
     let one = |set: &str, constraints: &[&str], goal: Value| {
         let constraints = constraints.iter().map(|s| s.to_string());
@@ -353,6 +355,18 @@ fn refusals() -> Result<Vec<Value>> {
         (
             declaration(&pair, &["x+y=3".into()], json!({"count":"all"})),
             "no certified finite bound",
+        ),
+        (
+            declaration(
+                &pair,
+                &["x^2-61*y^2=1".into(), "y>0".into()],
+                json!({"impossible":true}),
+            ),
+            "budget exhausted",
+        ),
+        (
+            declaration(&pair, &["y^2=x^3-5".into()], json!({"impossible":true})),
+            "budget exhausted",
         ),
     ];
     let mut rows = vec![];
