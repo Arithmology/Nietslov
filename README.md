@@ -97,7 +97,7 @@ Contributions are welcome. Every change to the engine comes with an experiment t
 
 ## License
 
-No license has been granted yet. You can read the source here. To reuse or redistribute it, [ask the maintainer](https://mikkokotila.com/contact/).
+[MIT License](LICENSE) © 2026 Mikko Kotila.
 
 ## Citation
 
@@ -108,6 +108,7 @@ Kotila, M. (2026). Nietslov (Version 0.2.6) [Computer software]. https://github.
 ```bibtex
 @software{Kotila_Nietslov_2026,
   author = {Kotila, Mikko},
+  license = {MIT},
   month = dec,
   title = {{Nietslov}},
   url = {https://github.com/Porismo/Nietslov},
