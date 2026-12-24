@@ -13,6 +13,7 @@ What changed, newest first. Dates are those of the merge.
 - The README, the documentation and this changelog follow the structure shared by every Porismo project.
 - **Breaking.** A command that checks supplied evidence exits with status 1 when the evidence is rejected or the check runs out of budget. [CI](.github/workflows/check.yml) runs every check on each push and pull request ([#161](https://github.com/Porismo/Nietslov/pull/161)).
 - **Breaking.** `exclusion`, `induce`, `transfer`, `blindspots` and `necessity` refuse null evidence, as `verify` does. They used to ignore it and start a new search. Omit the field to search ([#165](https://github.com/Porismo/Nietslov/pull/165)).
+- A certificate that only native replay can check is refused with `no Lean export`, whether or not Lean is installed ([#162](https://github.com/Porismo/Nietslov/pull/162)).
 
 ### 2026-12-21
 
