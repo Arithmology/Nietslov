@@ -120,7 +120,7 @@ impl System {
             None
         };
         // For symmetric slots the sum of positive excesses of squared
-        // spectral differences above one is at most one (see docs/api.md).
+        // spectral differences above one is at most one (see docs/reference.md).
         let upper = if symmetric {
             let total: Q = self.rows.iter().map(|(_, r)| integer(*r)).sum();
             let all = &total * &total / integer(2);

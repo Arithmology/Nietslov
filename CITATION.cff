@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use Nietslov in your research, please cite it."
+type: software
+title: Nietslov
+authors:
+  - family-names: Kotila
+    given-names: Mikko
+version: "0.2.6"
+date-released: 2026-12-19
+repository-code: "https://github.com/Porismo/Nietslov"

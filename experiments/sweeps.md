@@ -142,5 +142,5 @@ nietslov run sweep-histories
 nietslov run sweep-scale --output scale-evidence
 ```
 
-See the [API and examples](../docs/api.md#counting-possible-answers) to
+See the [API and examples](../docs/reference.md#counting-possible-answers) to
 prepare your own hypothesis family and continue after each answer.

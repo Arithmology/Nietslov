@@ -1,6 +1,6 @@
 //! Certify an energy dual on the zero-sum unit sphere. Rays span the
 //! ordered chamber. Every accepted cone has either a strict Taylor bound
-//! or the local inequality at a two-level contact. See docs/api.md.
+//! or the local inequality at a two-level contact. See docs/reference.md.
 #[path = "goal_dyadic.rs"]
 mod interval;
 pub(super) fn prove(n: usize, left: &mut usize) -> bool {
