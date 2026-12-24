@@ -30,6 +30,9 @@ const CLASSES: usize = 8;
 /// Longer ends of a range are treated as absent, which only widens it.
 const BITS: u64 = 1 << 14;
 
+#[path = "goal_integer_lean.rs"]
+mod lean;
+
 /// Conditions on integer coordinates, with integer coefficients.
 struct System {
     n: usize,
@@ -156,7 +159,18 @@ fn minus(p: &Terms) -> Terms {
 
 // The least value of a quadratic over all real values of the other
 // coordinates, as a polynomial in one.
-fn shadow(mut q: Sparse, axis: usize, left: &mut usize) -> Result<Option<[Q; 3]>> {
+fn shadow(q: Sparse, axis: usize, left: &mut usize) -> Result<Option<[Q; 3]>> {
+    completed(q, axis, left, |_, _, _| {})
+}
+
+// The same, reporting each completed square c*(y + l/(2c))^2 by the
+// coordinate y, its coefficient c and the polynomial l.
+fn completed(
+    mut q: Sparse,
+    axis: usize,
+    left: &mut usize,
+    mut record: impl FnMut(usize, &Q, &Sparse),
+) -> Result<Option<[Q; 3]>> {
     if q.keys().any(|m| m.iter().sum::<usize>() > 2) {
         return Ok(None);
     }
@@ -175,6 +189,7 @@ fn shadow(mut q: Sparse, axis: usize, left: &mut usize) -> Result<Option<[Q; 3]>
             return Ok(None);
         };
         // c*y^2 + l*y = c*(y + l/(2c))^2 - l^2/(4c).
+        record(i, &c, &line);
         let mut rest = sparse::times(&line, &line, left)?;
         for x in rest.values_mut() {
             *x /= &c * Int::from(-4);
@@ -332,12 +347,30 @@ fn propagate(p: &Terms, axis: usize, ranges: &[Range], left: &mut usize) -> Resu
 
 type Points = (usize, usize, Vec<(Int, Int)>);
 
-// Every integer point of a quadratic curve that splits into two lines and
-// a nonzero constant. Each divisor of the constant gives one.
-fn factors(p: &Terms, left: &mut usize) -> Result<Option<Points>> {
+// A quadratic curve in the coordinates i and j on which the product of the
+// forms u and v in [x, y, 1] is total / scale. Each form is reduced by its
+// content, and scale is the product of the contents.
+struct Split {
+    i: usize,
+    j: usize,
+    u: [Int; 3],
+    v: [Int; 3],
+    scale: Int,
+    total: Int,
+}
+
+impl Split {
+    // The product of the forms, unless the curve has no integer point.
+    fn n(&self) -> Option<Int> {
+        let (q, r) = self.total.div_rem(&self.scale);
+        r.is_zero().then_some(q)
+    }
+}
+
+fn split(p: &Terms) -> Option<Split> {
     let mask = mask(p);
     if degree(p) != 2 || mask.count_ones() != 2 {
-        return Ok(None);
+        return None;
     }
     let i = mask.trailing_zeros() as usize;
     let j = (mask & (mask - 1)).trailing_zeros() as usize;
@@ -350,11 +383,11 @@ fn factors(p: &Terms, left: &mut usize) -> Result<Option<Points>> {
     let four = Int::from(4);
     let square = &b * &b - &four * &a * &c;
     if !square.is_positive() {
-        return Ok(None);
+        return None;
     }
     let s = Roots::sqrt(&square);
     if &s * &s != square {
-        return Ok(None);
+        return None;
     }
     // Two forms [x, y, 1] whose product is n on the curve.
     let split = |a: &Int, d: &Int, e: &Int| {
@@ -366,7 +399,7 @@ fn factors(p: &Terms, left: &mut usize) -> Result<Option<Points>> {
             &square * (d * d - &four * a * &f) - &shift * &shift,
         )
     };
-    let (mut u, mut v, mut n) = if !a.is_zero() {
+    let (mut u, mut v, n) = if !a.is_zero() {
         split(&a, &d, &e)
     } else if !c.is_zero() {
         let (mut u, mut v, n) = split(&c, &e, &d);
@@ -381,19 +414,37 @@ fn factors(p: &Terms, left: &mut usize) -> Result<Option<Points>> {
         )
     };
     if n.is_zero() {
-        return Ok(None);
+        return None;
     }
+    let mut scale = Int::one();
     for line in [&mut u, &mut v] {
         let g = line.iter().fold(Int::zero(), |a, b| a.gcd(b));
         for x in line.iter_mut() {
             *x /= &g;
         }
-        let (q, r) = n.div_rem(&g);
-        if !r.is_zero() {
-            return Ok(Some((i, j, vec![])));
-        }
-        n = q;
+        scale *= g;
     }
+    let total = n;
+    Some(Split {
+        i,
+        j,
+        u,
+        v,
+        scale,
+        total,
+    })
+}
+
+// Every integer point of a quadratic curve that splits into two lines and
+// a nonzero constant. Each divisor of the constant gives one.
+fn factors(p: &Terms, left: &mut usize) -> Result<Option<Points>> {
+    let Some(split) = split(p) else {
+        return Ok(None);
+    };
+    let Some(n) = split.n() else {
+        return Ok(Some((split.i, split.j, vec![])));
+    };
+    let Split { i, j, u, v, .. } = split;
     // Trial division stops at the square root of the unfactored part. Each
     // divisor is charged before it is formed.
     charge(left, 2)?;

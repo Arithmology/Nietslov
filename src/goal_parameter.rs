@@ -16,6 +16,9 @@ use crate::{
 use num_integer::Integer;
 use num_traits::{One, Zero};
 
+#[path = "goal_critical_lean.rs"]
+mod lean;
+
 const INVALID: &str = "invalid turning point";
 const WIDE: &str = "a rational coordinate is a fraction of higher degree in the free one";
 const DEGREE: usize = 64;
@@ -27,6 +30,16 @@ pub(in crate::goal) struct Parameter {
     axis: usize,
     objective: Quotient,
     coordinates: Vec<Quotient>,
+    steps: Vec<Step>,
+}
+
+/// One elimination: the equation a*x + b = 0 of the given original row
+/// gives the coordinate x as -b/a in the coordinates that remain.
+struct Step {
+    axis: usize,
+    a: Sparse,
+    b: Sparse,
+    origin: usize,
 }
 
 /// A quotient of polynomials. No divisor may vanish on the domain, whether
@@ -36,6 +49,7 @@ pub(in crate::goal) struct Objective {
     num: Sparse,
     den: Sparse,
     divisors: Vec<Sparse>,
+    expr: Expr,
 }
 
 impl Objective {
@@ -50,12 +64,15 @@ impl Objective {
             num: compile(&num)?,
             den: compile(&den)?,
             divisors: divisors.iter().map(compile).collect::<Result<_>>()?,
+            expr: e.clone(),
         })
     }
 }
 
 struct Elimination {
     rows: Vec<Sparse>,
+    origins: Vec<usize>,
+    steps: Vec<Step>,
     rules: Vec<(Sparse, Rule)>,
     objective: Objective,
     coordinates: Vec<(Sparse, Sparse)>,
@@ -167,6 +184,13 @@ impl Elimination {
         left: &mut usize,
     ) -> Result<Option<()>> {
         self.rows.remove(row);
+        let origin = self.origins.remove(row);
+        self.steps.push(Step {
+            axis,
+            a: a.clone(),
+            b: b.clone(),
+            origin,
+        });
         let variable = sparse::occurs(a.keys()) != 0;
         for p in self.rows.iter_mut().chain(&mut self.objective.divisors) {
             let Some((q, _)) = sparse::replace(p, axis, &a, &b, left)? else {
@@ -174,6 +198,13 @@ impl Elimination {
             };
             *p = q;
         }
+        let mut kept = self
+            .rows
+            .iter()
+            .map(|p| !p.is_empty())
+            .collect::<Vec<_>>()
+            .into_iter();
+        self.origins.retain(|_| kept.next() == Some(true));
         self.rows.retain(|p| !p.is_empty());
         for (p, _) in &mut self.rules {
             let Some((q, k)) = sparse::replace(p, axis, &a, &b, left)? else {
@@ -232,11 +263,14 @@ impl Parameter {
             };
             rules.push((sparse::read(&g.terms), rule));
         }
-        let rows = p.rows.iter().map(|(p, _)| sparse::read(p));
+        let rows = p.rows.iter().map(|(p, _)| sparse::read(p)).enumerate();
+        let (origins, rows) = rows.filter(|(_, p)| !p.is_empty()).unzip();
         let axis = |i: usize| Sparse::from([(crate::goal::coordinate(n, i), Q::one())]);
         let one = || sparse::constant(n, Q::one());
         let mut e = Elimination {
-            rows: rows.filter(|p| !p.is_empty()).collect(),
+            rows,
+            origins,
+            steps: vec![],
             rules,
             objective,
             coordinates: (0..n).map(|i| (axis(i), one())).collect(),
@@ -294,6 +328,7 @@ impl Parameter {
             axis,
             objective: f,
             coordinates: e.coordinates.iter().map(|f| quotient(f, axis)).collect(),
+            steps: e.steps,
         }))
     }
 
@@ -374,10 +409,11 @@ impl Problem {
     pub(super) fn parameter(&self, left: &mut usize) -> Result<Option<Parameter>> {
         let objective = match (&self.objective, &self.target) {
             (Some(objective), _) => objective.as_ref().clone(),
-            (None, Some((_, terms, den))) => Objective {
+            (None, Some((expr, terms, den))) => Objective {
                 num: sparse::fraction(terms, den),
                 den: sparse::constant(self.vars.len(), Q::one()),
                 divisors: vec![],
+                expr: expr.clone(),
             },
             (None, None) => return Ok(None),
         };
