@@ -474,9 +474,9 @@ Without a finite range, a count is 0 if some modulus excludes every
 assignment. Otherwise it stays open with the reason
 `no certified finite bound`.
 
-Arithmetic on numbers of more than a few hundred digits costs work in
-proportion to their length, so the budget also bounds time and memory. The
-work is charged before such a number is formed. A range end longer than
+Arithmetic on long numbers costs work that grows with their length, so the
+budget also bounds time and memory. The work is charged before such a
+number is formed. A range end longer than
 16,384 bits counts as absent, and a substitution that grows past 4,096 terms
 is dropped. Both only widen the ranges.
 
@@ -729,8 +729,9 @@ too long for the expression reader, there are two other forms.
   compiles the declaration again and thereby repeats the addition. A Lean
   export covers the compiled problem, which here is only the total. The
   limits on expansion still apply. All terms of one request share 262,144
-  units of work. Totals are formed in pairs, and a partial total of more
-  than 65,536 bits ends the attempt with `expression limit`.
+  units of work, and totals are formed in pairs. If the work runs out or a
+  partial total has more than 65,536 bits, the sum is written out term by
+  term instead. A long one then ends with `expression limit`.
 
 ### Subsets and scoped predicates
 
