@@ -869,6 +869,11 @@ fn turning_point(problem: &str, result: &mut Discovery, budget: usize) {
                 composition: None,
             });
         }
+        // An interrupted attempt does not hide the limit that stopped an
+        // earlier one.
+        Err(e)
+            if e == "budget exhausted"
+                && (result.reason.as_ref()).is_some_and(|r| r.ends_with(&e)) => {}
         Err(e) => result.reason = Some(e),
     }
     result.work = budget - left;
