@@ -103,17 +103,21 @@ pub(crate) fn verify_draw_reduction(source: &str) -> Result<bool> {
     verify_generated(source, "draw reduction")
 }
 
+/// Build the proof before looking for Lean. A certificate without an export
+/// then gives the same error whether or not Lean is installed.
 pub fn verify_goal(c: &crate::goal::Certificate) -> Result<bool> {
+    let source = c.lean_source()?;
     require_toolchain()?;
-    verify_generated(&c.lean_source()?, "goal")
+    verify_generated(&source, "goal")
 }
 
 pub fn verify_goal_with_resources(
     c: &crate::goal::Certificate,
     limits: crate::goal::Resources,
 ) -> Result<bool> {
+    let source = c.lean_source_with_resources(limits)?;
     require_toolchain()?;
-    verify_generated(&c.lean_source_with_resources(limits)?, "goal")
+    verify_generated(&source, "goal")
 }
 
 pub fn verify_reduction(c: &crate::reduction::Certificate) -> Result<bool> {

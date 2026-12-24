@@ -471,6 +471,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(|| experiments::declarations::compare(include_str!("../experiments/declarations/cyclic-positions.jsonl"))),
     },
     Experiment {
+        name: "lean-exports",
+        title: "Which certificates can Lean check?",
+        requires: &[],
+        native: Some(experiments::lean_exports),
+    },
+    Experiment {
         name: "manifest-spacing",
         title: "Do YAML line breaks preserve mathematical inputs?",
         requires: &[],

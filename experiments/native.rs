@@ -327,6 +327,8 @@ mod joint_integrals;
 mod joints;
 #[path = "latin_rectangles.rs"]
 mod latin_rectangles;
+#[path = "lean_exports.rs"]
+mod lean_exports;
 #[path = "line_covers.rs"]
 mod line_covers;
 #[path = "manifest_spacing.rs"]
@@ -495,6 +497,7 @@ pub use inverse_images::study as inverse_images;
 pub use joint_integrals::study as joint_integrals;
 pub use joints::joints;
 pub use latin_rectangles::study as latin_rectangles;
+pub use lean_exports::study as lean_exports;
 pub use line_covers::study as line_covers;
 pub use manifest_spacing::study as manifest_spacing;
 pub use map_orbits::study as map_orbits;

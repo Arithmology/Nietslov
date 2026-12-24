@@ -897,6 +897,12 @@ existence directly. The translation from text to mathematics is outside the
 Lean proof. Inspect it using `lean_source`. An external proof that fails
 to compile is a verification error.
 
+Some kinds of certificate have no Lean proof to export. `lean_source`,
+and `verify` with the `lean` verifier, refuse them with an error containing
+`no Lean export`, whether or not Lean is installed. A partial bound or a
+proof beyond a Lean size limit is refused with its own message. Replay
+all of these natively.
+
 ### Search resources
 
 ```sh
