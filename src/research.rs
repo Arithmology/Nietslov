@@ -57,6 +57,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::image_coefficients),
     },
     Experiment {
+        name: "evidence-status",
+        title: "Does a command fail when the evidence it checks does?",
+        requires: &[],
+        native: Some(experiments::evidence_status),
+    },
+    Experiment {
         name: "impossible-manifests",
         title: "Can the same integer declarations be checked by two independent engines?",
         requires: &[],

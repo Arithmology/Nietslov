@@ -197,7 +197,14 @@ fn run() -> Result<ExitCode> {
                     println!("{}  {v}", key.replace('_', " "));
                 }
             }
-            _ => println!("{result}"),
+            _ => {
+                println!("{result}");
+                // A verdict on supplied evidence. False rejects it and null
+                // leaves it unchecked, so only true succeeds.
+                if result.get("valid").is_some_and(|v| *v != true) {
+                    return Ok(ExitCode::FAILURE);
+                }
+            }
         }
     }
     Ok(ExitCode::SUCCESS)

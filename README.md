@@ -677,4 +677,6 @@ or model calls.
 Run `cargo test --locked --release` for the library and CLI. Add `-- --include-ignored`
 to run the external proof checks with Lean 4.37.1. After installing the
 research package, run `python -m unittest discover -s tests` for the
-installed interfaces. Follow [AGENTS.md](AGENTS.md) when changing the engine.
+installed interfaces. [Verification](.github/workflows/check.yml) runs all
+of these on every push and pull request. Follow [AGENTS.md](AGENTS.md)
+when changing the engine.

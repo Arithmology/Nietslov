@@ -594,3 +594,7 @@ pub use empty_optimizers::study as empty_optimizers;
 #[path = "image_coefficients.rs"]
 mod image_coefficients;
 pub use image_coefficients::study as image_coefficients;
+
+#[path = "evidence_status.rs"]
+mod evidence_status;
+pub use evidence_status::study as evidence_status;
