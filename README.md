@@ -41,7 +41,7 @@ There are **18**. The figure draws them all.
 
 - **Version.** 0.2.6. The latest [tagged release](https://github.com/Porismo/Nietslov/releases) is 0.2.4.
 - **Maturity.** Pre-1.0 research engine, actively developed. The declaration format is version 1.
-- **Platforms.** Tested on macOS (Apple silicon) with Rust 1.100.0. Lean 4.37.1 is needed only for proofs checked in Lean.
+- **Platforms.** macOS on Apple silicon and Linux, with Rust 1.100.0. [CI](.github/workflows/check.yml) runs on Ubuntu 24.04. Lean 4.37.1 is needed only for proofs checked in Lean.
 - **Maintainer.** [Mikko Kotila](https://github.com/mikkokotila), as part of [Porismo](https://github.com/Porismo).
 - **Changes.** See the [changelog](CHANGELOG.md).
 

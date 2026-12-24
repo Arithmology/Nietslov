@@ -29,3 +29,5 @@ The tests expect Lean 4.37.1 to be the first `lean` on your `PATH`. Add `-- --in
 python -m pip install '.[research]'
 python -m unittest discover -s tests
 ```
+
+[CI](.github/workflows/check.yml) runs all of these on every push and pull request, with `cargo fmt` and `cargo clippy`.
