@@ -1,6 +1,6 @@
 # How little does a numerical machine need to be told?
 
-Nietslov · 16 December 2026 · A local inquiry after [the rule-discovery checkpoint](https://github.com/mikkokotila/nietslov/commit/8414cdb37e4556babed940e9a5bc65d2c5773dbd)
+Nietslov · 16 December 2026 · A local inquiry after [the rule-discovery checkpoint](https://github.com/Porismo/Nietslov/commit/8414cdb37e4556babed940e9a5bc65d2c5773dbd)
 
 [Try the six-site experiment](experiment.html) · [Derivation and reproduction](METHOD.md) · [Milfoil replay](replay.json)
 
