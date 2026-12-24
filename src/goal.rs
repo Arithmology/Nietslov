@@ -28,7 +28,7 @@ mod finite;
 #[path = "goal_input.rs"]
 mod input;
 pub(crate) const MODEL_AXES: usize = 128;
-pub(crate) use input::{parts, polynomial_terms, series};
+pub(crate) use input::{parts, polynomial_terms, series, LIMIT};
 #[path = "goal_operator.rs"]
 mod identities;
 #[path = "goal_measures.rs"]
@@ -60,9 +60,9 @@ pub(crate) fn image_input(text: &str) -> bool {
     text.len() <= 2_097_152 && text.trim_start().starts_with("Image ")
 }
 
-/// Whether the request is within the size limits of its reader.
-pub(crate) fn fits(text: &str) -> bool {
-    !matches!(input::parse(text), Err(e) if e == input::LIMIT)
+/// Read a request without searching.
+pub(crate) fn readable(text: &str) -> Result<()> {
+    input::parse(text).map(drop)
 }
 
 pub const SCHEMA: &str = "nietslov/goal/v1";
@@ -842,8 +842,38 @@ fn automatic(problem: &str, usage: &mut ResourceUsage) -> Discovery {
             }
         }
     }
+    let extremum = matches!(result.goal, Some(Goal::Minimum | Goal::Maximum));
+    if extremum && result.certificate.is_none() && result.work < usage.limits.work {
+        turning_point(problem, &mut result, usage.limits.work);
+    }
     result
 }
+
+// Every other method of proof comes first.
+fn turning_point(problem: &str, result: &mut Discovery, budget: usize) {
+    let Ok(p) = input::parse(problem) else { return };
+    if p.space.is_some() || p.objective.is_some() {
+        return;
+    }
+    let mut left = budget - result.work;
+    match p.turning_point(&mut left) {
+        Ok(None) => {}
+        Ok(Some(answer)) => {
+            result.reason = None;
+            result.certificate = Some(Certificate {
+                schema: SCHEMA.into(),
+                problem: problem.into(),
+                depth: 0,
+                answer,
+                projection: None,
+                composition: None,
+            });
+        }
+        Err(e) => result.reason = Some(e),
+    }
+    result.work = budget - left;
+}
+
 fn search_all(problem: &str, usage: &mut ResourceUsage) -> Discovery {
     let budget = usage.limits.work;
     let mut deferred = input::Deferred::default();
@@ -867,7 +897,7 @@ fn search_all(problem: &str, usage: &mut ResourceUsage) -> Discovery {
         let alternative = parsed
             .as_ref()
             .ok()
-            .filter(|p| p.space.is_none())
+            .filter(|p| p.space.is_none() && p.objective.is_none())
             .and_then(|p| match p.task {
                 Goal::Minimum => input::sublevel(problem).ok(),
                 Goal::Maximum if p.real_coordinates && problem.contains("det(") => {
@@ -905,7 +935,10 @@ fn search_all(problem: &str, usage: &mut ResourceUsage) -> Discovery {
     // Constancy plus an example proves both extrema. Only this stronger
     // conclusion transfers. Two differing values never rule out a bound.
     let extremum = parsed.as_ref().is_ok_and(|p| {
-        matches!(p.task, Goal::Minimum | Goal::Maximum) && p.space.is_none() && !p.guards.is_empty()
+        matches!(p.task, Goal::Minimum | Goal::Maximum)
+            && p.space.is_none()
+            && p.objective.is_none()
+            && !p.guards.is_empty()
     });
     if result.certificate.is_some()
         || result.work >= budget

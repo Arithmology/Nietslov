@@ -33,12 +33,13 @@ fn reciprocal_sections_recover_multiplicity_and_follow_resources() {
         assert_eq!(direct.resources.unwrap().peak_table_bytes, 0);
         assert_eq!(direct.certificate.unwrap().answer, c.answer);
     }
-    for p in [
-        "Count 1/x+1/x+1/y+1/z=1 over positive integers",
-        "Count 1/x+1/y+1/z+1/w=1; x=1 over positive integers",
-    ] {
-        assert!(discover(p, 2000).certificate.is_none());
-    }
+    let repeated = "Count 1/x+1/x+1/y+1/z=1 over positive integers";
+    assert!(discover(repeated, 2000).certificate.is_none());
+    // The last three terms would have to add up to zero.
+    let fixed = "Count 1/x+1/y+1/z+1/w=1; x=1 over positive integers";
+    let c = discover(fixed, 2000).certificate.unwrap();
+    assert!(matches!(&c.answer,Answer::Count{count} if count=="0"));
+    assert!(c.verify());
 }
 
 #[test]
@@ -57,7 +58,13 @@ fn broader_observations_and_failed_constant_proofs() {
         let mut bad = c.clone();
         bad.problem = text.replace("x>0", "x!=0");
         assert!(!bad.verify());
-        assert!(discover(&bad.problem, 200_000).certificate.is_none());
+        // With both signs allowed the value is no longer constant.
+        let c = discover(&bad.problem, 200_000).certificate.unwrap();
+        let expected = ["189", "-189"][usize::from(mode == "minimum")];
+        assert!(
+            matches!(&c.answer,Answer::Extremum{identity:Some(BoundIdentity::Critical),value,..} if value==expected)
+        );
+        assert!(c.verify());
     }
 }
 

@@ -370,26 +370,22 @@ impl Problem {
         guards.join(" ∧ ")
     }
 
-    // Keep every earlier proof. A turning point settles what remains in one
-    // free coordinate, or says why no value is attained.
+    /// The exact extremum if the equations leave one coordinate free. An
+    /// error says why no value is attained.
+    pub(in crate::goal) fn turning_point(&self, left: &mut usize) -> Result<Option<Answer>> {
+        let parameter = self.parameter(left)?;
+        parameter.map(|p| p.answer(self, left)).transpose()
+    }
+
     pub(in crate::goal) fn extremum(
         &self,
         left: &mut usize,
         trace: &mut Vec<Trial>,
     ) -> Result<Answer> {
-        let established = match &self.objective {
-            None => self.polynomial_extremum(left, trace),
-            Some(_) => Err("a quotient needs a single free coordinate".into()),
-        };
-        match established {
-            Err(e) if e != "budget exhausted" => {
-                (self.parameter(left)?.ok_or(e)?).answer(self, left)
-            }
-            result => result,
+        if self.objective.is_some() {
+            let answer = self.turning_point(left)?;
+            return answer.ok_or_else(|| "a quotient needs a single free coordinate".into());
         }
-    }
-
-    fn polynomial_extremum(&self, left: &mut usize, trace: &mut Vec<Trial>) -> Result<Answer> {
         if let Some(bound) = simplex::derive(self, left)? {
             return Ok(bound.answer(self));
         }

@@ -57,7 +57,7 @@ pub(super) fn binary(op: char, a: Expr, b: Expr) -> Expr {
     Expr::Apply(op, Box::new(a), Box::new(b))
 }
 
-pub(super) const LIMIT: &str = "expression limit";
+pub(crate) const LIMIT: &str = "expression limit";
 pub(in crate::goal) const EXPR_SIZE: usize = 512;
 const EXPANSION_TERMS: usize = 4096;
 const SYNTAX: &str = "unsupported expression";

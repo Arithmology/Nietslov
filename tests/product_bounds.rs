@@ -46,13 +46,16 @@ fn a_factor_cannot_hide_a_free_coordinate_or_an_extra_term() {
         "x*y+x=0",
         "x*y=7; z=z",
         "x*y-x*z=1",
-        "x*y+x^2=9",
         "x*y*z=6",
-        "x*y=4294967296",
         "x=1; y*z+2*w=3",
     ] {
         let q = format!("Count {s} over nonnegative integers");
         assert!(discover(&q, DEFAULT_BUDGET).certificate.is_none(), "{q}");
+    }
+    // Here every divisor of the right side is tried in place of a bound.
+    for (s, n) in [("x*y+x^2=9", "2"), ("x*y=4294967296", "33")] {
+        let c = solved(&format!("Count {s} over nonnegative integers"));
+        assert_eq!(json!(c.answer)["count"], n, "{s}");
     }
     let mut c = solved("Count x*y=6; y*z=4 over nonnegative integers");
     assert_eq!(json!(c.answer)["count"], "2");

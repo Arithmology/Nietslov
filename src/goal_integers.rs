@@ -22,6 +22,10 @@ use num_traits::{One, Signed, ToPrimitive, Zero};
 const EXHAUSTED: &str = "budget exhausted";
 const INVALID: &str = "invalid integer proof";
 const MODULI: u64 = 1 << 14;
+/// The work of the first attempt at each way to decide a system.
+const SHARE: usize = 1 << 10;
+/// Residue classes to try in a round, relative to its share of work.
+const CLASSES: usize = 8;
 
 /// Conditions on integer coordinates, with integer coefficients.
 struct System {
@@ -431,6 +435,8 @@ struct Search<'a> {
     complete: bool,
     // Some coordinate was free without a finite range.
     open: bool,
+    // More work can still find the factors of a curve.
+    cut: bool,
 }
 
 impl System {
@@ -585,7 +591,8 @@ impl System {
         Ok(ranges)
     }
 
-    fn search(&self, left: &mut usize) -> Result<Search<'_>> {
+    // Factoring a curve can take as much work as the limit.
+    fn search(&self, limit: usize, left: &mut usize) -> Result<Search<'_>> {
         let (curves, facts) = self.facts();
         let ranges = self.ranges(&facts, left)?;
         let mut search = Search {
@@ -596,6 +603,7 @@ impl System {
             checks: vec![],
             shell: 0,
             open: false,
+            cut: false,
         };
         if search.complete {
             return Ok(search);
@@ -604,7 +612,16 @@ impl System {
         // The shortest list of points on a factored curve.
         let mut points: Option<Points> = None;
         for p in &curves {
-            if let Some((i, j, mut xs)) = attempt(left, 4, |left| factors(p, left))? {
+            // In a short range it is cheaper to try every value.
+            let mask = mask(p);
+            let axes = (0..self.n).filter(|i| mask >> i & 1 == 1);
+            let size = axes.filter_map(|i| ranges[i].size()).min();
+            let size = size.map_or(usize::MAX, |n| n.to_usize().unwrap_or(usize::MAX));
+            let Some(found) = attempt(left, limit.min(size), |left| factors(p, left))? else {
+                search.cut |= limit < size;
+                continue;
+            };
+            if let Some((i, j, mut xs)) = found {
                 xs.retain(|(x, y)| ranges[i].contains(x) && ranges[j].contains(y));
                 if points.as_ref().is_none_or(|(.., ys)| xs.len() < ys.len()) {
                     points = Some((i, j, xs));
@@ -657,9 +674,9 @@ impl System {
         Ok(search)
     }
 
-    /// The least modulus for which the equations and congruences have no
-    /// solution at all.
-    fn modulus(&self, left: &mut usize) -> Result<Option<u64>> {
+    /// A modulus for which the equations and congruences have no solution
+    /// at all. The number of residue classes lies above low and up to high.
+    fn modulus(&self, low: usize, high: usize, left: &mut usize) -> Result<Option<u64>> {
         let mut large = vec![];
         for (_, c) in self.zero.iter().flatten() {
             let mut c = c.abs();
@@ -676,18 +693,16 @@ impl System {
         large.sort_unstable();
         large.dedup();
         for m in (2..=37).chain(large).filter(|&m| prime_power(m)) {
-            match self.excluded(m, left) {
-                Ok(true) => return Ok(Some(m)),
-                // Another modulus can leave fewer coordinates.
-                Err(e) if e != EXHAUSTED => return Err(e),
-                _ => {}
+            if self.excluded(m, low, high, left)? {
+                return Ok(Some(m));
             }
         }
         Ok(None)
     }
 
-    // Whether no residues satisfy the equations and congruences.
-    fn excluded(&self, m: u64, left: &mut usize) -> Result<bool> {
+    // Whether no residues satisfy the equations and congruences. Without a
+    // number of classes between the limits, there is no answer.
+    fn excluded(&self, m: u64, low: usize, high: usize, left: &mut usize) -> Result<bool> {
         let reduce = |p: &Terms, m: &Int| -> Vec<(Vec<usize>, i64)> {
             p.iter()
                 .map(|(k, c)| (k.clone(), c.mod_floor(m).to_i64().unwrap()))
@@ -706,10 +721,10 @@ impl System {
         let used = sparse::occurs(rows.iter().flat_map(|(p, _)| p.iter().map(|(k, _)| k)));
         let axes = (0..self.n).filter(|i| used >> i & 1 == 1);
         let axes = axes.collect::<Vec<_>>();
-        let total = axes
-            .iter()
-            .try_fold(1usize, |n, _| n.checked_mul(m as usize));
-        let total = total.filter(|&n| n <= *left).ok_or(EXHAUSTED)?;
+        let total = (axes.iter()).try_fold(1usize, |n, _| n.checked_mul(m as usize));
+        let Some(total) = total.filter(|n| (low + 1..=high).contains(n)) else {
+            return Ok(false);
+        };
         let mut x = vec![0i64; self.n];
         for index in 0..total {
             charge(left, 1)?;
@@ -734,7 +749,7 @@ impl System {
     }
 
     fn count(&self, left: &mut usize) -> Result<Int> {
-        let mut search = self.search(left)?;
+        let mut search = self.search(usize::MAX, left)?;
         let mut n = Int::zero();
         while !search.complete && !search.open {
             search.next(left, &mut |_| {
@@ -742,44 +757,58 @@ impl System {
                 false
             })?;
         }
-        if search.open && !(n.is_zero() && self.modulus(left)?.is_some()) {
+        if search.open && !(n.is_zero() && self.modulus(0, CLASSES * SHARE, left)?.is_some()) {
             return Err(NO_BOUND.into());
         }
         Ok(n)
     }
 
     // Look at the nearest points, then for a modulus, then further out.
-    fn decide(&self, left: &mut usize) -> Result<Option<Verdict>> {
-        let mut search = self.search(left)?;
-        if let Some(x) = attempt(left, 16, |left| search.point(left))? {
-            return Ok(Some(Verdict::Point(x)));
-        }
-        if !search.complete || search.open {
-            if let Some(m) = attempt(left, 2, |left| self.modulus(left))? {
-                return Ok(Some(Verdict::Modulus(m)));
+    // The steps do not depend on the budget, so that the work of an answer
+    // is also enough to repeat it.
+    fn decide(&self, residues: bool, left: &mut usize) -> Result<Option<Verdict>> {
+        let mut search = self.search(SHARE, left)?;
+        let (mut share, mut tried) = (SHARE, 0);
+        loop {
+            if let Some(Some(x)) = attempt(left, share, |left| search.point(left))? {
+                return Ok(Some(Verdict::Point(x)));
+            }
+            if search.complete && !search.open {
+                return Ok(Some(Verdict::Bounded));
+            }
+            if residues {
+                let classes = CLASSES * share;
+                if let Some(m) = self.modulus(tried, classes, left)? {
+                    return Ok(Some(Verdict::Modulus(m)));
+                }
+                tried = classes;
+            }
+            share *= 2;
+            if search.cut {
+                search = self.search(share, left)?;
+            } else if search.complete {
+                return Ok(None);
             }
         }
-        Ok(match search.point(left)? {
-            Some(x) => Some(Verdict::Point(x)),
-            None if search.open => None,
-            None => Some(Verdict::Bounded),
-        })
     }
 }
 
-// Spend one part of the budget. Running out of it decides nothing.
+// Take a step with a limit on its work, or None if that is not enough. Such
+// a step costs as much as the limit.
 fn attempt<T>(
     left: &mut usize,
-    parts: usize,
-    f: impl FnOnce(&mut usize) -> Result<Option<T>>,
+    limit: usize,
+    step: impl FnOnce(&mut usize) -> Result<T>,
 ) -> Result<Option<T>> {
-    let mut share = *left / parts;
+    let enough = limit <= *left;
+    let mut share = limit.min(*left);
     *left -= share;
-    let found = f(&mut share);
-    *left += share;
-    match found {
-        Err(e) if e == EXHAUSTED => Ok(None),
-        found => found,
+    match step(&mut share) {
+        Err(e) if e == EXHAUSTED && enough => Ok(None),
+        found => {
+            *left += share;
+            found.map(Some)
+        }
     }
 }
 
@@ -958,7 +987,7 @@ impl Problem {
         let Some(system) = System::new(self) else {
             return Ok(None);
         };
-        Ok(system.decide(left)?.map(|verdict| match verdict {
+        Ok(system.decide(true, left)?.map(|verdict| match verdict {
             Verdict::Point(x) => {
                 let texts = x.iter().map(ToString::to_string);
                 let values = self.vars.iter().cloned().zip(texts).collect();
@@ -980,11 +1009,10 @@ impl Problem {
         let system = system.ok_or(INVALID)?;
         let empty = match plan {
             CompositionPlan::Residues { modulus } => {
-                (2..MODULI).contains(&modulus) && system.excluded(modulus, left)?
+                (2..MODULI).contains(&modulus) && system.excluded(modulus, 0, usize::MAX, left)?
             }
             CompositionPlan::IntegerRange => {
-                let mut search = system.search(left)?;
-                search.point(left)?.is_none() && !search.open
+                matches!(system.decide(false, left)?, Some(Verdict::Bounded))
             }
             _ => false,
         };

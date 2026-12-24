@@ -90,26 +90,31 @@ impl Compiler {
     // The expression reader holds few atoms. A longer sum keeps its index,
     // so that its closed formula can be proved. Otherwise fold the terms.
     pub(super) fn evaluation(&mut self, s: &str) -> Result<String> {
-        let indexed = self.indexed(s);
+        let (indices, sets) = (self.indices.len(), self.sets.len());
         let spent = (self.visits, self.bytes);
         let read = |c: &mut Self| c.expr(s, 0).map(|e| format!("Evaluate {e}"));
         let expanded = read(self);
-        match &expanded {
-            Ok(text) if self.fits(text) => return expanded,
-            Err(e) if e != LIMIT => return expanded,
-            _ => {}
+        let long = match &expanded {
+            Ok(text) => self.readable(text).is_err_and(|e| e == goal::LIMIT),
+            Err(e) => e == LIMIT,
+        };
+        if !long {
+            return expanded;
         }
-        if let Some(text) = indexed {
+        // A failed expansion leaves its bindings behind.
+        self.indices.truncate(indices);
+        self.sets.truncate(sets);
+        (self.visits, self.bytes) = spent;
+        if let Some(text) = self.indexed(s) {
             return Ok(text);
         }
-        (self.visits, self.bytes) = spent;
         self.fold = true;
-        let folded = read(self).ok().filter(|text| self.fits(text));
+        let folded = read(self).ok().filter(|text| self.readable(text).is_ok());
         folded.map_or(expanded, Ok)
     }
 
-    fn fits(&self, request: &str) -> bool {
-        goal::fits(&self.mapped(request.into()))
+    fn readable(&self, request: &str) -> Result<()> {
+        goal::readable(&self.mapped(request.into()))
     }
 
     fn indexed(&mut self, s: &str) -> Option<String> {
@@ -140,7 +145,8 @@ impl Compiler {
         let (terms, _) = goal::polynomial_terms(&term, &[index.into()]).ok()?;
         let (a, b) = (a - shift, b.checked_sub(shift)?);
         let text = format!("Sum {term} for {index}={a}..{b}");
-        (terms.iter().all(|(m, _)| m[0] <= 12) && goal::fits(&text)).then_some(text)
+        let short = terms.iter().all(|(m, _)| m[0] <= 12);
+        (short && goal::readable(&text).is_ok()).then_some(text)
     }
 
     // Exact arithmetic on the terms of a long closed sum or product.

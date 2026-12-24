@@ -166,7 +166,7 @@ fn reject_ambiguous_documents_and_unsafe_expansion() {
         "version: 1\nstatement: ' '",
         "version: 1\ngoal: {evaluate: '3', find: '5'}",
         "version: 1\ngoal: {evaluate: '1; find 3'}",
-        "version: 1\ngoal: {evaluate: 'sum(i in 1..1000000: i)'}",
+        "version: 1\ngoal: {evaluate: 'sum(i in 1..1000000: 1/i)'}",
         "version: 1\ngoal: {evaluate: 'sum(i in 1..2: sum(i in 1..2: i))'}",
         "version: 1\nunknowns: {x: real}\ngoal: {find: 'x+z'}",
     ] {
@@ -234,7 +234,10 @@ fn no_coordinate_is_lost_when_a_coefficient_vanishes() {
     assert!(Manifest::from_value(&m).unwrap().compile().is_err());
     let mut unbounded = json!({"version":1,"given":{"J":{"entries":[["x","y"]]}},
         "unknowns":{"x":"natural","y":"natural"},"constraints":["x=1"],"goal":{"count":"all"}});
-    assert!(Manifest::from_value(&unbounded).unwrap().compile().is_err());
+    // Nothing bounds y, so that there is no count.
+    let found = run(unbounded.clone());
+    assert_eq!(found["reason"], "no certified finite bound");
+    assert!(found["certificate"].is_null());
     unbounded["constraints"] = json!(["x=1", "J(1,2)=3"]);
     assert_eq!(run(unbounded)["answer"]["count"], "1");
 }

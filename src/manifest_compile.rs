@@ -1623,7 +1623,7 @@ pub(super) fn declaration(
             if !finite
                 && named(x)
                 && (all("positive_integer") || all("natural"))
-                && equations(&c).is_ok() =>
+                && (!integral || equations(&c).is_ok()) =>
         {
             let domain = if all("positive_integer") {
                 "positive"
