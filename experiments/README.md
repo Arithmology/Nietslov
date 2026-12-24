@@ -184,10 +184,12 @@ nietslov run polynomial-curves --output curves
 The [shared runner](declarations.rs) sends only the declaration to
 discovery at the specified or default budget. It compares an answer to
 the independent expected value afterwards, replays the proof against the
-same input and checks the zero-budget stop. Twelve controls in indexed
-sums and polynomial curves allow an unknown result. A wrong answer fails
-even on those controls. Integer simplices and finite moments keep their
-additional independent checks.
+same input and checks the zero-budget stop. Six controls in indexed sums
+allow an unknown result. A wrong answer fails even on those controls. Six
+others, on polynomial curves, stayed open until the search compared
+[turning points](#can-ordinary-questions-be-settled-without-a-special-method).
+Integer simplices and finite moments keep their additional independent
+checks.
 
 These fixtures retain the mathematics and controls from the
 [earlier experiments](https://github.com/Porismo/Nietslov/tree/78a843bcba9e8cf79a52507853cb0e1bdc10d530/experiments).

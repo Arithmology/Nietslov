@@ -483,6 +483,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::lean_exports),
     },
     Experiment {
+        name: "elementary-questions",
+        title: "Can the engine settle ordinary questions about one unknown, whole numbers and long sums?",
+        requires: &[],
+        native: Some(experiments::elementary_questions),
+    },
+    Experiment {
         name: "table-proofs",
         title: "Can Lean check a count or an optimum that comes from a table?",
         requires: LEAN,

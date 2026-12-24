@@ -408,13 +408,13 @@ valid problem beyond the current search limits. Check `status` and
   signed 64-bit arithmetic with exact division, positive modulus `%` and
   nonnegative integer powers of a single bound index.
   Unknown-dependent indices, shadowing and entirely empty filters fail.
-- Use `evaluate` for a closed expression, `find` for a determined value,
-  `minimum` or `maximum` for optimization. Finite spaces also accept
-  `minimizer`, `maximizer`, `sum`,
+- Use `evaluate` for a closed expression such as a [long sum](#long-sums),
+  `find` for a determined value, `minimum` or `maximum` for optimization.
+  Finite spaces also accept `minimizer`, `maximizer`, `sum`,
   `expectation`, `probability` and `count`. Count `all` or name the only
-  unknown. Some unbounded positive or nonnegative integer equations admit
-  counts. Real equations on single-letter variables accept `image` of
-  an expression and `solve` for the sole variable or `all`.
+  unknown. Integer unknowns admit a count if the constraints
+  [bound them](#integer-points). Real equations on single-letter variables
+  accept `image` of an expression and `solve` for the sole variable or `all`.
 - Version 1 rejects mixed finite and unbounded domains. Up to eight
   indices per binder, 4,096 coordinates and 2 MiB of compiled text are
   allowed, subject to expansion and native solver limits. Invalid
@@ -444,6 +444,53 @@ gives `false`. An inconclusive search gives `null`, status `unknown` and
 no certificate. In Rust, use `Discovery::impossible()`. Replay with
 `verify` against the original declaration. Unbounded model certificates
 use native replay. Each engine runs its own search and verifier.
+
+### Integer points
+
+```sh
+nietslov describe manifest | jq '.integer_points_example' | nietslov agent
+nietslov construct '{"problem":"Model integer x,y,z; x^3+y^3+z^3=4; impossible"}'
+nietslov construct '{"problem":"Model natural x,y; x^2+y^2<=10; x<y; count"}'
+```
+
+```yaml
+version: 1
+unknowns: {x: integer, y: integer}
+constraints: ["x^2+x*y+3*y^2=59"]
+goal: {count: all}
+```
+
+Four pairs satisfy this equation. The unknowns can be `integer`, `natural`
+or `positive_integer`. Constraints are equations, comparisons and
+exclusions between polynomials with integer or rational coefficients.
+
+A count needs a finite range for every unknown whose value is not already
+fixed by the others. The solver removes unknowns through affine equations and
+takes ranges from completed squares and from the least values of the other
+terms. An equation with two unknowns that splits into two linear factors
+gives one candidate for every divisor of its constant. The solver then runs
+through the ranges and solves the equations for the remaining unknowns.
+Without a finite range, a count is 0 if some modulus excludes every
+assignment. Otherwise it stays open with the reason
+`no certified finite bound`.
+
+The goal `impossible` uses the same search. It looks at the points nearest
+to zero, then for a modulus, then further out. A found point is the
+certificate. If there is none, `composition.plan` names the proof:
+
+| Plan | Native replay |
+|---|---|
+| `integer_range` | Derives the ranges again and visits every candidate. |
+| `{"residues":{"modulus":9}}` | Substitutes every residue class into the equations. |
+
+The second command above gives the modulus 9. An equation without a finite
+range, without such a modulus and without a point near zero stays open. For
+example, x² − 61y² = 1 has its first solution with y > 0 at y = 226153980.
+
+The order of the steps does not depend on the budget, so the reported `work`
+is enough to repeat an answer. These counts and exclusions have no Lean
+exporter. `Count EQUATIONS over nonnegative integers` keeps its
+[finite index and its Lean proof](#integer-domains) where that index applies.
 
 ### Complete solution sets
 
@@ -657,6 +704,25 @@ introduce no independent choices. Each expression is expanded in its own
 scope with parentheses. They apply to ordinary models and finite spaces.
 Sequence, permutation-word and formal identity compilers have their own
 binding rules and reject extra definitions.
+
+### Long sums
+
+```yaml
+version: 1
+goal: {evaluate: "sum(i in 1..1000000: i^2)"}
+```
+
+An `evaluate` goal normally writes out every term of a sum. If the result is
+too long for the expression reader, there are two other forms.
+
+- A polynomial of degree at most 12 in consecutive indices becomes a
+  [polynomial sum](#polynomial-sums). Its closed formula is proved for every
+  upper end, so a million terms take no more work than ten.
+- Other sums and products are added up exactly while compiling. For example,
+  `sum(i in 1..100: 1/(i*(i+1)))` compiles to `Evaluate (100/101)`. Replay
+  compiles the declaration again and thereby repeats the addition. A Lean
+  export covers the compiled problem, which here is only the total. The
+  limits on expansion still apply.
 
 ### Subsets and scoped predicates
 
@@ -1652,7 +1718,8 @@ to the original wording, including units, object identity and domain.
 | `rel link(a,b,t)=a+2*b=t&a>0` | Local relation defined by simultaneous comparisons separated by `&`. Uppercase initial parameters are points, lowercase are scalars. Only formal parameters are in scope. Each definition must be used. |
 
 Use `=`, `!=`, `<`, `<=`, `>` or `>=` for one comparison. Write
-multiplication explicitly. Division requires a nonzero constant divisor.
+multiplication explicitly. Division requires a nonzero constant divisor,
+except in an objective with [one free coordinate](#one-free-coordinate).
 Use powers from 1 to 32. Model, Theory and Space share the same scalar
 operations as Evaluate. Variance, dot products, determinants and traces
 accept polynomial entries. Order statistics, rounding, absolute value,
@@ -2119,6 +2186,56 @@ objectives and exhausted resources can all give `unknown`. At most 128
 monomial coordinates and 256 bound pairs per elimination step are used
 within the shared budget. The solver spends work on coefficient entries,
 specializations, root searches and verification.
+
+#### One free coordinate
+
+```sh
+nietslov construct '{"problem":"Model real x; maximum (2*x-1)/(x^2+2)"}'
+nietslov construct '{"problem":"Model real x,h; x^2*h=32; x>0; minimum x^2+4*x*h"}'
+nietslov construct '{"problem":"Model positive x; minimum 2*x+3/x"}'
+```
+
+If no other method proves a bound, the solver tries to write the objective
+with a single coordinate. An equation that is linear in a coordinate gives it
+as a quotient of polynomials in another one. The first maximum is 1/2 at
+x = 2. The minimum of the second objective is 48 at (4, 2).
+
+The real roots of the derivative, of each divisor and of each condition cut
+the line into intervals. The objective is monotone on every interval. Its
+values at the cuts and its limits at open ends therefore decide. For integer
+coordinates the first and last integer of every interval take the place of
+the cuts.
+
+A rational optimum has kind `extremum`, the identity `critical` and no
+`weights`. Replay does not repeat the search. It evaluates the objective at
+the example and proves that the difference from the value keeps one sign
+under the conditions. Any other optimum has kind `algebraic_extremum`. The
+last minimum is 2√6 at x = √6/2. Its `value` and every entry of `example`
+are exact numbers:
+
+| Field | Contents |
+|---|---|
+| `closed` | A formula with a square root, or null. |
+| `polynomial` | Integer coefficients in ascending order. |
+| `lower`, `upper` | Rational ends. Exactly one root of the polynomial lies between them. Equal ends are the number itself. |
+
+Replay derives an algebraic optimum again. Neither kind has a Lean exporter.
+
+Only this method accepts an objective that divides by an unknown expression.
+No divisor may vanish under the conditions, even if it cancels. The other
+coordinates must follow from the equations, with up to 16 coordinates in
+all, at most 512 terms and degree 64 after each step and 128 conditions.
+
+An open question states the `reason`. The first five are final:
+
+| Reason | Example |
+|---|---|
+| `the objective is unbounded` | `Model real x; x!=0; minimum x+1/x` |
+| `the bound is approached but not attained` | `Model positive x; minimum 1/x` |
+| `a divisor vanishes on the domain` | `Model real x; minimum 1/x` |
+| `inconsistent conditions` | `Model real x; x>2; x<1; minimum x+1/x` |
+| `no rational point attains the bound` | `Model rational x; x>0; minimum 2*x+3/x` |
+| `a quotient needs a single free coordinate` | `Model real x,y; minimum x/y+y/x` |
 
 ### Possible values
 
