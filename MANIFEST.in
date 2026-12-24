@@ -1,4 +1,4 @@
-include build.rs AGENTS.md CHANGELOG.md CONTRIBUTING.md CITATION.cff
+include build.rs AGENTS.md CHANGELOG.md CONTRIBUTING.md CITATION.cff LICENSE
 recursive-include docs *.md
 include Cargo.toml Cargo.lock rust-toolchain.toml
 include src/*.rs src/operations.json bindings/Cargo.toml bindings/build.rs bindings/src/*.rs
