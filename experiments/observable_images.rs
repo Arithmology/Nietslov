@@ -75,12 +75,15 @@ pub fn study() -> Result<Value> {
     let mut cases = Vec::new();
     for problem in inputs {
         let d = discover(problem, DEFAULT_BUDGET);
+        // An image with a finite complement has no Lean export.
+        let native_only =
+            matches!(&d.certificate, Some(c) if matches!(c.answer, Answer::Cofinite { .. }));
         if let Some(c) = &d.certificate {
-            if c.problem != problem || !c.verify() || !lean::verify_goal(c)? {
+            if c.problem != problem || !c.verify() || !(native_only || lean::verify_goal(c)?) {
                 return Err(format!("unverified projection for {problem}"));
             }
         }
-        cases.push(json!({"problem":problem,"certificate":d.certificate,"work":d.work,"trials":d.trials,"reason":d.reason}));
+        cases.push(json!({"problem":problem,"certificate":d.certificate,"native_only":native_only,"work":d.work,"trials":d.trials,"reason":d.reason}));
     }
 
     // Subtracting these equations gives u+v=a+b, then uv=ab.

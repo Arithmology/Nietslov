@@ -1184,17 +1184,22 @@ fn archived(name: &str, output: Option<&Path>) -> Result<Value> {
     serde_json::from_slice(&reply.stdout).map_err(|e| format!("invalid {name} report ({e})"))
 }
 
-fn export(dir: &Path, suffix: &str, certificate: &Value) -> Result<()> {
-    let source =
-        crate::execute(&serde_json::json!({"operation":"lean_source","certificate":certificate}))?;
+/// A study has to say which of its answers have no Lean export. An export
+/// that fails unannounced is an error.
+fn export(dir: &Path, suffix: &str, certificate: &Value, native_only: bool) -> Result<()> {
+    if !native_only {
+        let source = crate::execute(
+            &serde_json::json!({"operation":"lean_source","certificate":certificate}),
+        )?;
+        fs::write(
+            dir.join(format!("Proof{suffix}.lean")),
+            source.as_str().ok_or("expected Lean source")?,
+        )
+        .map_err(|e| e.to_string())?;
+    }
     fs::write(
         dir.join(format!("certificate{suffix}.json")),
         format!("{certificate}\n"),
-    )
-    .map_err(|e| e.to_string())?;
-    fs::write(
-        dir.join(format!("Proof{suffix}.lean")),
-        source.as_str().ok_or("expected Lean source")?,
     )
     .map_err(|e| e.to_string())
 }
@@ -1202,12 +1207,12 @@ fn export(dir: &Path, suffix: &str, certificate: &Value) -> Result<()> {
 fn proofs(dir: &Path, result: &Value) -> Result<()> {
     fs::write(dir.join("lean-toolchain"), crate::lean::TOOLCHAIN).map_err(|e| e.to_string())?;
     if let Some(cert) = result.get("certificate") {
-        return export(dir, "", cert);
+        return export(dir, "", cert, false);
     }
     let cases = result["cases"].as_array().ok_or("missing proof cases")?;
     for (i, case) in cases.iter().enumerate() {
         if let Some(cert) = case.get("certificate").filter(|c| !c.is_null()) {
-            export(dir, &i.to_string(), cert)?;
+            export(dir, &i.to_string(), cert, case["native_only"] == true)?;
         } else if let Some(reduction) = case.get("reduction") {
             let source = reduction["source"]
                 .as_str()

@@ -1438,8 +1438,10 @@ unattained infimum, a negative discriminant and inconsistent matrix
 layouts. A separate control generates 40 power traces from four
 diagonal matrices, gives only the three invariants to the engine and
 checks the results against direct sums of powers. These generated
-checks use native verification. Timing in `result.json` covers discovery
-on the 21 requests and excludes verification.
+checks use native verification and twice the default budget. With three
+equal eigenvalues the third and the fourth power need up to 24,545 units
+of work. Timing in `result.json` covers discovery on the 21 requests and
+excludes verification.
 
 ## When does the domain determine the answer?
 
@@ -1546,11 +1548,14 @@ all solutions and the count by independent enumeration.
 
 At f18a1b5 the engine answered two of 17 fixed requests. Product bounds
 raised this to 12. Version 0.2.5 proves an additional empty count because
-(u + 1)(v + 1) cannot vanish for nonnegative integers. Four requests
-remain open, including uv = 0 with a free axis. All 13 certificates pass
-native replay and Lean. The study also checks 150 generated cases against
-independent enumeration of signed divisors. Both signs matter because
-nonnegative coordinates can yield negative shifted factors.
+(u + 1)(v + 1) cannot vanish for nonnegative integers. All 13 certificates
+pass native replay and Lean. The later
+[integer search](#can-ordinary-questions-be-settled-without-a-special-method)
+also counts x² + xy = 11, with native replay only. Three requests remain
+open, including uv = 0 with a free axis. The study also checks 150
+generated cases against independent enumeration of signed divisors. Both
+signs matter because nonnegative coordinates can yield negative shifted
+factors.
 
 The release agent took 464 µs before and 2,272 µs after per 17 requests,
 including ten new index constructions. Six unchanged controls gave
@@ -1687,7 +1692,9 @@ assignment per distinct root establish the exact image.
 At 10d9d819 none of the 40 requests returned a result. The first 16
 already used the published determination language. The next 16 introduce
 a new request. The updated engine answers all 32 with native and Lean
-checks. The eight controls return unknown. Check a single stored proof
+checks. The eight controls returned unknown at first. Later versions
+answer two of them. If xy = 12, x takes every value but zero, which has
+native replay only. If x² = 4, 1/x is ±1/2. Check a single stored proof
 with `nietslov verify --verifier lean - < images/certificate16.json`.
 
 A separate population mixes the sum and product of two hidden numbers
