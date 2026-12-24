@@ -1,4 +1,8 @@
-# API reference
+# Nietslov reference
+
+The declaration format, every operation, certificates and limits.
+
+[README](../README.md) · [Documentation](README.md) · [Guide](guide.md) · [Reference](reference.md)
 
 The [Rust library](../src/lib.rs) exposes typed operations for embedding.
 Use `relation::Decoder` for streams, `closure::Explorer` for probes and
@@ -630,7 +634,6 @@ The compiler retains all three comparisons. It uses only conditions shared
 by all assignments. A probability event never bounds its own sample space.
 Every coordinate needs both bounds within signed 32-bit range. An interval
 can still exceed the solver's resources.
-
 
 ### Named mathematical expressions
 
@@ -1386,7 +1389,6 @@ and indexed implications. Work includes construction and all triggered
 rule scans. Incomplete searches give no count. Native replay reconstructs
 the implications. There is no Lean export. See `conditional_choices_example`
 in `nietslov describe construct` and the [study](../experiments/conditional_choices.rs).
-
 
 #### Exact covers
 
@@ -3355,7 +3357,7 @@ metadata report `unknown`. Save the exact build in either case. Certificates
 keep their existing schema. An older checker may reject newer evidence.
 
 For the archived research, install the
-[research package](../README.md#reproduce-an-experiment). The native CLI
+[research package](guide.md#reproduce-an-experiment). The native CLI
 looks for the Python interpreter next to it, then `python3` on PATH.
 Set `NIETSLOV_PYTHON` to the research environment's interpreter to select
 it explicitly. Before starting an archived study the runner checks

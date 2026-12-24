@@ -25,7 +25,7 @@ include-package-data = false
     "arrow/**/*", "compression/**/*", "continuation/**/*", "contradiction/**/*",
     "experiments/**/*", "discovery/**/*", "emergence/**/*", "evidence/**/*", "interaction/**/*",
     "interpretation/**/*", "law/**/*", "readiness/**/*", "recognition/**/*",
-    "rule-discovery/**/*", "substrate/**/*", "time/**/*", "numerical-representations.md",
+    "rule-discovery/**/*", "substrate/**/*", "time/**/*", "docs/numerical-representations.md",
 ]
 
 [tool.setuptools.exclude-package-data]

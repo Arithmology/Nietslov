@@ -6,7 +6,7 @@ Run `nietslov run impossible-manifests --output results` anywhere with the
 standard installation. The [study](impossible_manifests.rs) submits the
 [100 original declarations](impossible100.json) individually, without their
 case labels. The file is byte-identical to the
-[Adynatos corpus](https://github.com/Arithmology/Adynatos/blob/6647f82d8b85fd59c7a3c8e3d3c314e0b214204a/benchmarks/impossible100.json).
+[Adynatos corpus](https://github.com/Porismo/Adynatos/blob/6647f82d8b85fd59c7a3c8e3d3c314e0b214204a/benchmarks/impossible100.json).
 Its SHA-256 is `8cd16f9366855e5dd47ad1ac2158319ad5f5a3a6c34c64e9448d4a032e902672`.
 Ten declarations exclude the simultaneous zero. No transcription was needed.
 
@@ -161,7 +161,7 @@ yield no certificate.
 [Problem manifests](problem_manifests.rs) compares 12 declarations of
 binary functions with explicit coordinates and an independent count.
 [Manifest spacing](manifest_spacing.rs) compares 18 folded YAML documents
-against their JSON controls. See the [declaration contract](../docs/api.md#problem-manifests)
+against their JSON controls. See the [declaration contract](../docs/reference.md#problem-manifests)
 for scope, expansion limits and verification.
 
 ## Declaration controls
@@ -185,7 +185,7 @@ even on those controls. Integer simplices and finite moments keep their
 additional independent checks.
 
 These fixtures retain the mathematics and controls from the
-[earlier experiments](https://github.com/Arithmology/Nietslov/tree/78a843bcba9e8cf79a52507853cb0e1bdc10d530/experiments).
+[earlier experiments](https://github.com/Porismo/Nietslov/tree/78a843bcba9e8cf79a52507853cb0e1bdc10d530/experiments).
 Use that revision to reproduce the former wording studies. The caller
 now supplies every declaration. Only compilation, mathematical discovery
 and replay are measured here.
@@ -349,7 +349,7 @@ choices. Direct subset search supplies the comparison through dimension
 three. For dimension four the control is Pellegrino's published maximum,
 as reported in [Partitions of AG(4,3) into maximal caps](https://www.sciencedirect.com/science/article/pii/S0012365X14003069).
 Only the experiment uses this value. The engine reconstructs the lines,
-finds a selection and rules out larger ones. See the [proof and limits](../docs/api.md#affine-caps).
+finds a selection and rules out larger ones. See the [proof and limits](../docs/reference.md#affine-caps).
 
 Single paired release batches against `8319e71` including startup.
 Additional controls permute variables, comparisons and summands,
@@ -448,7 +448,7 @@ The engine must independently check two positive witnesses in the
 larger coordinate before taking exact preimages. The other 48
 controls exercise exclusions by signs or by fourth powers. All
 answers require attainment and all interrupted searches abstain.
-See [the named mathematical inputs](../docs/api.md#which-coordinates-can-be-positive)
+See [the named mathematical inputs](../docs/reference.md#which-coordinates-can-be-positive)
 for the scope of native replay.
 
 Release comparison against `222d741` with default limits. Timings
@@ -659,7 +659,7 @@ unit from each discovery left all 60 without a certificate.
 | Same 60 requests, default work | Answered | Total work | Median elapsed |
 | --- | ---: | ---: | ---: |
 | `e3472b5` | 6 | 73,728 | 12.0 ms |
-| [Finite frontier](../docs/api.md#finding-a-finite-frontier) | 60 | 81,458 | 16.2 ms |
+| [Finite frontier](../docs/reference.md#finding-a-finite-frontier) | 60 | 81,458 | 16.2 ms |
 
 Nine release batches per revision included process startup. The extra
 work and time cover 54 additional answers. The six old certificates
@@ -696,7 +696,7 @@ coefficients and scaled simultaneous squares. Its five families use
 12 parameters each. All 60 results matched the independent objectives
 and replayed within 256 work units. One unit below each discovery cost
 every search stopped without a certificate. See the [projection rules
-and theorem assumptions](../docs/api.md#proving-an-integer-projection-is-complete).
+and theorem assumptions](../docs/reference.md#proving-an-integer-projection-is-complete).
 
 After warmup, five alternating release batches compared the same
 default-budget requests against `57e9c5a`. Times include startup while
@@ -739,7 +739,7 @@ machine. The rejected cycles require extra work to check the graph.
 
 A separate set of 68 shuffled, rescaled and disconnected cases gained
 68 exact answers. All 26 negative controls stayed open. See
-[proof obligations and the trusted theorem](../docs/api.md#eliminating-positive-ratios).
+[proof obligations and the trusted theorem](../docs/reference.md#eliminating-positive-ratios).
 
 ## Can a sign matrix realize a candidate Gram determinant?
 
@@ -766,7 +766,7 @@ The earlier release rejected these products before enumeration. The
 additional work includes proving that large candidate Gram matrices
 cannot be realized. A separate exact elimination checked the determinants
 of all 16 witnesses. All 1,870 historical replies were unchanged. See
-[the method and limits](../docs/api.md#certifying-determinant-extrema).
+[the method and limits](../docs/reference.md#certifying-determinant-extrema).
 
 ## Can a tangent on a face prove a global quadratic bound?
 
@@ -780,7 +780,7 @@ contacts and an affine equality. The earlier solver proved one of
 six by simplex squares. That proof remains in use. The other five
 now have tangent certificates. Each witness must attain the reference
 value, replay within the discovery budget, pass Lean and fail with an
-extra negative multiplier. See [the proof and limits](../docs/api.md#quadratic-bounds-on-affine-faces).
+extra negative multiplier. See [the proof and limits](../docs/reference.md#quadratic-bounds-on-affine-faces).
 
 ## Can Lean check dense rational tangent bounds?
 
@@ -793,7 +793,7 @@ an independent control.
 
 Both releases found the same six native certificates. Lean previously
 verified five and reached its recursion limit on the largest. With
-[shared denominators and separate sign proofs](../docs/api.md#verifying-rational-tangent-bounds-in-lean)
+[shared denominators and separate sign proofs](../docs/reference.md#verifying-rational-tangent-bounds-in-lean)
 it verifies all six under the same limits.
 
 ## Can a bound on a subspace prove a quadratic extremum?
@@ -808,7 +808,7 @@ At the default work limit the previous release proved one of 13 cases.
 The new release proves nine, preserving the earlier ordered proof.
 The four abstentions cover an irrational endpoint, two unbounded
 objectives and inconsistent equations. The engine makes no claim of
-infeasibility on abstention. See the [derivation and witness format](../docs/api.md#certifying-quadratic-extrema-on-linear-subspaces).
+infeasibility on abstention. See the [derivation and witness format](../docs/reference.md#certifying-quadratic-extrema-on-linear-subspaces).
 
 ## Can a few touching constraints prove a global bound?
 
@@ -821,7 +821,7 @@ weights give independent bounds for the triangle and tetrahedron.
 The previous release answered none of the eight queries. The five
 rational optima now pass native replay and Lean verification. A missing
 lower branch restriction, strict tangency and an irrational optimum
-leave the three remaining queries open. See the [proof](../docs/api.md#proving-bounds-from-touching-quadratic-constraints).
+leave the three remaining queries open. See the [proof](../docs/reference.md#proving-bounds-from-touching-quadratic-constraints).
 
 ## Can a few constraints certify sharp moment bounds?
 
@@ -836,7 +836,7 @@ minimum and the chord joining the two endpoints for the maximum.
 At the default allowance the previous release proved six observations
 and no extrema. All 36 requests now have matching answers and native
 replays. The original six retain their dense proofs. See the
-[dual checks and limitations](../docs/api.md#proving-affine-bounds-by-duality).
+[dual checks and limitations](../docs/reference.md#proving-affine-bounds-by-duality).
 
 ## Can a finite distribution attain the next moment bound?
 
@@ -850,7 +850,7 @@ engine receives the interval, lower moments and objective. It must
 prove the bound and provide an attaining distribution using no more
 than the declared slots. Each result must replay within its discovery
 budget and fail after removal of the leading node coefficient.
-See the [certificate and proof](../docs/api.md#certifying-bounds-on-the-next-moment).
+See the [certificate and proof](../docs/reference.md#certifying-bounds-on-the-next-moment).
 
 ## Can a projection certify a least-squares matrix fit?
 
@@ -864,7 +864,7 @@ inner dimension. Dropping the shortest columns gives an independent
 attainable loss. The solver receives only scalar products in a real
 model and must prove optimality. Each certificate must replay within
 the discovery budget and reject the feasible zero product at its true
-loss. See the [projection argument](../docs/api.md#certifying-a-least-squares-matrix-fit).
+loss. See the [projection argument](../docs/reference.md#certifying-a-least-squares-matrix-fit).
 
 ## Can symmetry reduce cubic extrema to multiplicities?
 
@@ -877,7 +877,7 @@ matrix and the support of a nonnegative vector. Each of the nine
 questions goes to the public engine as an ordinary real model.
 Independent examples give attainable values. The engine must prove
 matching bounds, replay within the discovery budget and reject each
-altered value. The [derivation](../docs/api.md#certifying-symmetric-cubic-extrema)
+altered value. The [derivation](../docs/reference.md#certifying-symmetric-cubic-extrema)
 describes the two ways a cubic can reduce to multiplicities.
 
 ## Can a convolution prove a sharp coefficient bound?
@@ -892,7 +892,7 @@ linear factors independently gives an attainable value. The engine
 receives only the coefficient equations and objective, recovers
 the structure and must prove a matching upper bound. Each proof
 must replay within the discovery budget. Removing the multipliers
-must invalidate it. See the [derivation](../docs/api.md#certifying-bounds-on-polynomial-coefficients).
+must invalidate it. See the [derivation](../docs/reference.md#certifying-bounds-on-polynomial-coefficients).
 
 ## Can one rank identity certify three different geometric bounds?
 
@@ -905,7 +905,7 @@ of points and objective. Independent controls use repeated simplex
 vertices for a diameter bound, equal nonzero eigenvalues for a frame,
 and oriented edges of a simplex for signed correlations. Each result
 must pass native replay within the work used for discovery. See the
-[proof and representation](../docs/api.md#certifying-bounds-by-gram-projections).
+[proof and representation](../docs/reference.md#certifying-bounds-by-gram-projections).
 
 ## Can a Gram matrix certify the largest attainable volume?
 
@@ -918,7 +918,7 @@ dimension from two through four. It uses mutually orthogonal points,
 a fixed squared length of their sum, and a simplex on the sphere.
 Direct evaluation of the three attaining matrices gives independent
 controls. Each answer must include a witness and pass native replay.
-See the [bounds and input requirements](../docs/api.md#certifying-volume-bounds-on-a-sphere).
+See the [bounds and input requirements](../docs/reference.md#certifying-volume-bounds-on-a-sphere).
 
 ## Can a Gram matrix prove an inverse-power energy minimum on a sphere?
 
@@ -930,7 +930,7 @@ five. Two reciprocal-distance cases require a global inequality on the
 zero-sum unit sphere. Their controls use the lengths within orthogonal
 regular simplices and between them. The solver receives only the
 coordinate equations and the requested sum. All certificates must
-replay within their reported work. See the [proof and limits](../docs/api.md#certifying-inverse-power-energy-on-a-sphere).
+replay within their reported work. See the [proof and limits](../docs/reference.md#certifying-inverse-power-energy-on-a-sphere).
 
 ## Can distances determine a configuration without choosing coordinates?
 
@@ -954,7 +954,7 @@ five alternating release JSONL runs after warmup. A separate set of
 88 variations of dimension, radius, term order and malformed comparisons
 went from zero to 52 verified answers. Work rose from 0 to 50,136 units
 and median time from 18.3 to 21.5 ms. All 1,870 historical replies were
-unchanged. See the [proof and representation](../docs/api.md#certifying-optimal-separation-on-a-sphere).
+unchanged. See the [proof and representation](../docs/reference.md#certifying-optimal-separation-on-a-sphere).
 
 ## Can a target lead back to a useful question?
 
@@ -1180,7 +1180,7 @@ exclusions. The 446 open readings really are settled in these systems,
 but the singleton evidence also fits systems with additional joint
 requirements. After just the first two probes, six systems already have
 two unseen two-site readings for which the engine proves opposite verdicts.
-The [API example](../docs/api.md#learning-from-probes) shows how.
+The [API example](../docs/reference.md#learning-from-probes) shows how.
 
 For an observed pair A → B, every settled superset of A must include B,
 and B itself must be settled. Repeatedly applying those implications
@@ -1802,7 +1802,7 @@ Run `nietslov run polynomial-operators --output operators` with Lean
 4.37.1 on PATH. Replay the first proof with
 `(cd operators && lean Proof0.lean)`. The [study](polynomial_operators.rs)
 gives the identity, point constraints and requested observation. The
-[solver](../docs/api.md#unknown-polynomial-functions) infers the degree
+[solver](../docs/reference.md#unknown-polynomial-functions) infers the degree
 bound from the first nonzero operator weight. It factors the identity
 and constraint rows together with coordinate rows. Extra independent
 coordinates can vary freely. An answer must be independent of all of them.
@@ -1913,7 +1913,7 @@ kept separate from this study.
 ## Can the solver discover a construction from the question alone?
 
 Run `nietslov run constructions --output families` with Lean 4.37.1 on PATH.
-The [experiment](constructions.rs) gives [the engine](../docs/api.md#discovering-infinite-families)
+The [experiment](constructions.rs) gives [the engine](../docs/reference.md#discovering-infinite-families)
 each question independently. No examples, reduced equation, residue,
 formula or recurrence enter the search.
 
@@ -2001,7 +2001,7 @@ Run `(cd evidence && lean Proof0.lean)` to check the first independently.
 
 Run `nietslov run quarter --output quarter` with Lean 4.37.1 on PATH.
 The [experiment](quarter.rs) compares the original exclusion proof with a
-fresh [portable certificate](../docs/api.md#portable-certificates) after a
+fresh [portable certificate](../docs/reference.md#portable-certificates) after a
 JSON round trip. Both start at zero and allow x → x/3 or x → (x+2)/3.
 
 The reachable values stay in [0, 1]. Within this interval the only
@@ -3076,7 +3076,7 @@ minimum, and checks rectangular selections and partial matrix objectives
 against explicit attaining values. One-sided deductions have separate
 replay and tamper checks. The remaining controls exercise variation and
 objectives with extra terms. A partial bound never counts as an answer.
-The [API guide](../docs/api.md#composing-exact-searches-and-one-sided-deductions)
+The [API guide](../docs/reference.md#composing-exact-searches-and-one-sided-deductions)
 gives the deductions and their verification requirements.
 
 ## Can discovery and replay reuse independent work?

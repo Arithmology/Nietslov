@@ -1,4 +1,5 @@
-include build.rs AGENTS.md docs/api.md
+include build.rs AGENTS.md CHANGELOG.md CONTRIBUTING.md CITATION.cff
+recursive-include docs *.md
 include Cargo.toml Cargo.lock rust-toolchain.toml
 include src/*.rs src/operations.json bindings/Cargo.toml bindings/build.rs bindings/src/*.rs
 include lean/*.lean lean/lean-toolchain
