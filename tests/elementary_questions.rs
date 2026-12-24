@@ -582,3 +582,16 @@ fn the_new_answers_name_their_missing_lean_export() {
     };
     assert_eq!(identity, Some(BoundIdentity::Critical));
 }
+
+#[test]
+fn the_study_answers_every_question() {
+    let report = nietslov::research::run("elementary-questions", None).unwrap();
+    let mut asked = 0;
+    for family in report["families"].as_array().unwrap() {
+        assert_eq!(family["questions"], family["answered"], "{family}");
+        asked += family["questions"].as_u64().unwrap();
+    }
+    assert_eq!(asked, 1129);
+    assert_eq!(report["cases"].as_array().unwrap().len(), 1129);
+    assert_eq!(report["refusals"].as_array().unwrap().len(), 8);
+}

@@ -35,6 +35,12 @@ discovery responses before and after the change.
 | 100 impossibility goals | 1.61 | 2.15 | 1.23 | 20.65 |
 | 90 existing goals | 2.01 | 1.76 | 6.58 | 6.38 |
 
+The later search for [integer points](#can-ordinary-questions-be-settled-without-a-special-method)
+tries finite ranges, moduli and nearby points. It settles none of these 100
+either. All of them end with `budget exhausted`. Because the search now uses
+its whole budget, a batch takes 1.56 s of CPU time, up from 0.03 s in the
+same session.
+
 ## Rational witness width
 
 Run `nietslov run witness-width --output witnesses` outside the checkout
@@ -3314,9 +3320,12 @@ certificate natively and asks for its Lean source. A refusal must contain
 `no Lean export` or be `Lean table limit`, and `verify` with the `lean`
 verifier must repeat it.
 
-The 138 examples give 136 certificates. Lean source exists for 95, up
-from 83 before [tables had proofs](#can-lean-check-a-count-or-an-optimum-that-comes-from-a-table).
-One table exceeds the limit and 40 certificates have native replay only.
+The 145 examples give 143 certificates. Lean source exists for 96. One table
+exceeds the limit and 46 certificates have native replay only. Before
+[tables had proofs](#can-lean-check-a-count-or-an-optimum-that-comes-from-a-table)
+there were 138 examples and 83 with Lean source. Of the seven examples added
+since then for [ordinary questions](#can-ordinary-questions-be-settled-without-a-special-method),
+only the long sum has it.
 On e32467b nine closed measures were refused as an `unsupported request`
 or `unsupported expression`. Without the pinned Lean, `verify` asked for
 its installation in every refused case, which could not have helped.
@@ -3364,3 +3373,67 @@ The study also asks for the 34 positive solutions of a² + b² + c² = 3abc
 up to 96. The native search finds them by descent. A table would have to
 try 884,736 values for the last variable, so the exporter must refuse it
 with `Lean table limit`.
+
+## Can ordinary questions be settled without a special method?
+
+```sh
+nietslov run elementary-questions --output questions
+```
+
+No external dependencies. [The study](elementary_questions.rs) asks 1,129
+questions of the kind found in a first course. Each answer must equal an
+independent calculation and replay, an altered answer must fail, and a
+search without any budget must find nothing.
+
+| Question | Number | Independent calculation | On d4f338c |
+| --- | ---: | --- | ---: |
+| Least ax + b/x for x > 0 | 81 | Its square is 4ab | 0 |
+| Least x + y for positive x and y with xy = n | 40 | Its square is 4n | 0 |
+| Least material for an open box of volume 4k³ | 20 | 12k² | 0 |
+| Least and greatest x³ − 3k²x from −2k to 3k | 40 | −2k³ and 18k³ | 0 |
+| Least (x − a)²(x − b)² + c | 45 | c | 0 |
+| Integer points on ax² + bxy + cy² = n | 297 | List of pairs | 0 |
+| Integer points on a circle and a line | 100 | List of pairs | 0 |
+| Integer points with x² + y² ≤ n and x < y | 12 | List of pairs | 0 |
+| Integer points on xy + x − 2y = n | 59 | Divisors of n − 2 | 0 |
+| Can ax² + by² equal c for integers x and y? | 399 | Substitution, all residues or a list of pairs | 128 |
+| Sum of iᵏ up to n = 3,000 | 16 | Addition | 0 |
+| Sum of 1/(i(i + 1)) | 10 | n/(n + 1) | 0 |
+| Sum of 1 + 2 + … + i | 10 | n(n + 1)(n + 2)/6 | 0 |
+
+All 1,129 are answered now, by four methods. The
+[turning points](../docs/reference.md#one-free-coordinate) of a function
+decide its least and greatest values. An equation can
+[bound its own solutions](../docs/reference.md#integer-points). A modulus
+can exclude them all. A [long sum](../docs/reference.md#long-sums) keeps its
+index, so that one formula covers every length, or is added up exactly. Of
+the 399 decisions, 166 are solutions, 113 rest on finite ranges and 120 on
+the moduli 3, 4, 5, 7, 8 and 9.
+
+Eight more questions must stay open and say why. Five of them have no
+answer, such as the least value of 1/x for x > 0. The number of integer
+points on a line is infinite. The last two show the limits of the search.
+The least y > 0 in x² − 61y² = 1 is 226,153,980. The curve y² = x³ − 5 has
+no integer points, since no prime 4k + 3 divides y² + 4 = x³ − 1. No modulus
+shows this.
+
+The earlier methods still run first. All 1,167 earlier answers to the worked
+examples and the [declaration controls](#declaration-controls) keep their
+certificate and their work, and the replies are identical byte for byte. Six
+polynomial curves that had stayed open are solved. The median CPU time of
+seven alternating runs, one process for each batch, on a busy Apple M1 Max:
+
+| Batch | Before | After |
+| --- | ---: | ---: |
+| 138 worked examples | 0.17 s | 0.17 s |
+| 1,043 declaration controls | 5.12 s | 5.04 s |
+| [100 impossibility declarations](#shared-integer-impossibility-declarations) | 0.03 s | 1.56 s |
+
+The last row is a regression. None of these declarations has an answer yet,
+and the search now spends the whole budget on each. Coming last also costs
+the turning points. A question about a rectangle takes about 7,900 of the
+16,384 units of work in the default budget, most of them in methods that
+fail.
+
+Lean checks the sums of powers. Of a sum that is added up while compiling it
+sees only the total. All other new answers have native replay only.

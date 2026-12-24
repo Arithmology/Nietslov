@@ -36,6 +36,8 @@ This leaves out the published experiments and the worked examples of the interfa
 | Count integer solutions without a given bound | [Can the equation itself limit the search?](#can-the-equation-itself-limit-the-search) |
 | Solve congruences over long ranges | [How much of a billion integers must we examine?](#how-much-of-a-billion-integers-must-we-examine) |
 | Certify an attained minimum or maximum | [How far can the observation go?](#how-far-can-the-observation-go) |
+| Minimize a function of one unknown | [Where does a function turn?](#where-does-a-function-turn) |
+| Prove that an equation has no whole solution | [Which remainder rules out every solution?](#which-remainder-rules-out-every-solution) |
 | Settle an answer despite several cases | [Can several possible values force one answer?](#can-several-possible-values-force-one-answer) |
 | Describe a null space or a determinant | [What can a matrix tell us about all solutions?](#what-can-a-matrix-tell-us-about-all-solutions) |
 | Differentiate and integrate polynomials | [How can the same representation give a slope and an integral?](#how-can-the-same-representation-give-a-slope-and-an-integral) |
@@ -380,6 +382,38 @@ scores at least 205. Change `<=` to `<` and the value can be approached
 but never reached. The solver withholds an answer.
 The [experiment](../experiments/README.md#which-bounds-on-the-observation-can-be-attained)
 also uses inequalities to select among possible roots.
+
+## Where does a function turn?
+
+```sh
+nietslov construct '{"problem":"Model real x,h; x^2*h=32; x>0; minimum x^2+4*x*h"}'
+nietslov construct '{"problem":"Model positive x; minimum 2*x+3/x"}'
+nietslov run elementary-questions --output questions
+```
+
+An open box with a square base holds 32 units. It needs at least **48**
+units of material, with side 4 and height 2. The volume gives h = 32/x²,
+so one unknown is left. Nietslov finds every point where the material
+stops falling or rising and [compares the values there](reference.md#one-free-coordinate)
+with those at the ends of the domain.
+
+The second minimum is **2√6**. An irrational value comes with its
+polynomial and two rational numbers around it. The
+[experiment](../experiments/README.md#can-ordinary-questions-be-settled-without-a-special-method)
+compares 1,129 questions of this and the next kind with independent answers.
+
+## Which remainder rules out every solution?
+
+```sh
+nietslov construct '{"problem":"Model integer x,y,z; x^3+y^3+z^3=4; impossible"}'
+nietslov construct '{"problem":"Model integer x,y; x^2-7*y^2=2; y>0; impossible"}'
+```
+
+No three cubes add up to 4. Nietslov finds the reason, the modulus **9**.
+A cube leaves the remainder 0, 1 or 8, and three of these never add up to
+4. The second equation has solutions, and the answer is one of them, x = −3
+and y = 1. The [search](reference.md#integer-points) alternates between
+points and moduli, since it cannot know which of the two exists.
 
 ## Can several possible values force one answer?
 
