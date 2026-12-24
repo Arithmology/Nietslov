@@ -474,6 +474,12 @@ Without a finite range, a count is 0 if some modulus excludes every
 assignment. Otherwise it stays open with the reason
 `no certified finite bound`.
 
+Arithmetic on numbers of more than a few hundred digits costs work in
+proportion to their length, so the budget also bounds time and memory. The
+work is charged before such a number is formed. A range end longer than
+16,384 bits counts as absent, and a substitution that grows past 4,096 terms
+is dropped. Both only widen the ranges.
+
 The goal `impossible` uses the same search. It looks at the points nearest
 to zero, then for a modulus, then further out. A found point is the
 certificate. If there is none, `composition.plan` names the proof:
@@ -722,7 +728,9 @@ too long for the expression reader, there are two other forms.
   `sum(i in 1..100: 1/(i*(i+1)))` compiles to `Evaluate (100/101)`. Replay
   compiles the declaration again and thereby repeats the addition. A Lean
   export covers the compiled problem, which here is only the total. The
-  limits on expansion still apply.
+  limits on expansion still apply. All terms of one request share 262,144
+  units of work. Totals are formed in pairs, and a partial total of more
+  than 65,536 bits ends the attempt with `expression limit`.
 
 ### Subsets and scoped predicates
 
@@ -2204,7 +2212,10 @@ The real roots of the derivative, of each divisor and of each condition cut
 the line into intervals. The objective is monotone on every interval. Its
 values at the cuts and its limits at open ends therefore decide. For integer
 coordinates the first and last integer of every interval take the place of
-the cuts.
+the cuts. The free coordinate is rational if it is declared `rational`, or if
+a rational coordinate is a fraction of degree one in it. An irrational cut
+then counts only as a limit. `Model rational x; (x^2-2)^2*(x-5)>=0; minimum
+x^2` has the minimum 25 at x = 5, because x = √2 is excluded.
 
 A rational optimum has kind `extremum`, the identity `critical` and no
 `weights`. Replay does not repeat the search. It evaluates the objective at
@@ -2224,7 +2235,8 @@ Replay derives an algebraic optimum again. Neither kind has a Lean exporter.
 Only this method accepts an objective that divides by an unknown expression.
 No divisor may vanish under the conditions, even if it cancels. The other
 coordinates must follow from the equations, with up to 16 coordinates in
-all, at most 512 terms and degree 64 after each step and 128 conditions.
+all, at most 512 terms and degree 64 after each step and 128 conditions. The
+work grows with the degree and with the length of the coefficients.
 
 An open question states the `reason`. The first five are final:
 
@@ -2236,6 +2248,10 @@ An open question states the `reason`. The first five are final:
 | `inconsistent conditions` | `Model real x; x>2; x<1; minimum x+1/x` |
 | `no rational point attains the bound` | `Model rational x; x>0; minimum 2*x+3/x` |
 | `a quotient needs a single free coordinate` | `Model real x,y; minimum x/y+y/x` |
+| `a rational coordinate is a fraction of higher degree in the free one` | `Model rational x; real y; x=y^2; y>0; minimum 2*y+3/y` |
+
+A divisor that is zero everywhere vanishes on the domain unless the
+conditions leave no point, as in `Model real x; x^2<0; minimum 1/(x-x)`.
 
 ### Possible values
 

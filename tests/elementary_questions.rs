@@ -158,6 +158,40 @@ fn a_question_without_an_optimum_says_why() {
             "no rational point attains the bound",
         ),
         (
+            "Model rational x; real y; x=2*y+1; y>0; minimum 2*y+3/y",
+            "no rational point attains the bound",
+        ),
+        // No rational point is left. An end that is not attained stays open.
+        (
+            "Model rational x; x^2=2; minimum x",
+            "inconsistent conditions",
+        ),
+        (
+            "Model rational x; x>1; minimum x",
+            "the bound is approached but not attained",
+        ),
+        // A divisor that is zero everywhere has no value, unless no point is left.
+        (
+            "Model real x; x^2<0; minimum 1/(x-x)",
+            "inconsistent conditions",
+        ),
+        (
+            "Model integer x; 1<2*x; 2*x<3; x>1; minimum 1/(x-x)",
+            "inconsistent conditions",
+        ),
+        (
+            "Model real x; minimum x/(x-x)",
+            "a divisor vanishes on the domain",
+        ),
+        (
+            "Model real x,y; x=0; minimum (y+1)/x",
+            "a divisor vanishes on the domain",
+        ),
+        (
+            "Model rational x; real y; x=y^2; y>0; minimum 2*y+3/y",
+            "a rational coordinate is a fraction of higher degree in the free one",
+        ),
+        (
             "Model real x,y; minimum x/y+y/x",
             "a quotient needs a single free coordinate",
         ),
@@ -166,6 +200,33 @@ fn a_question_without_an_optimum_says_why() {
         assert_eq!(found["reason"], reason, "{problem}");
         assert!(found["certificate"].is_null(), "{problem}");
     }
+}
+
+#[test]
+fn a_rational_coordinate_skips_irrational_points() {
+    // For a real x the least value is 2, at x = -sqrt(2).
+    let real = ask("Model real x; (x^2-2)^2*(x-5)>=0; minimum x^2");
+    assert_eq!(real["answer"]["kind"], "algebraic_extremum");
+    assert_eq!(real["answer"]["value"]["closed"], "2");
+    assert!(replays(&real["certificate"]));
+    for (problem, value) in [
+        ("Model rational x; (x^2-2)^2*(x-5)>=0; minimum x^2", "25"),
+        // The divisor vanishes only at irrational points.
+        ("Model rational x; minimum (x^2-2)^2/(x^2-2)^2", "1"),
+    ] {
+        let found = ask(problem);
+        assert_eq!(found["answer"]["value"], value, "{problem}");
+        assert_eq!(found["answer"]["identity"], "critical", "{problem}");
+        assert!(replays(&found["certificate"]), "{problem}");
+    }
+    assert_eq!(
+        ask("Model rational x; (x^2-2)^2*(x-5)>=0; minimum x^2")["answer"]["example"]["x"],
+        "5"
+    );
+    // A fixed rational coordinate leaves the free one real.
+    let found = ask("Model rational x; real y; x=1; y>0; minimum 2*y+3/y");
+    assert_eq!(found["answer"]["value"]["closed"], "2*sqrt(6)");
+    assert!(replays(&found["certificate"]));
 }
 
 #[test]
@@ -216,6 +277,67 @@ fn an_altered_optimum_does_not_replay() {
             _ => drop(example.remove("x")),
         }
         assert!(!c.verify(), "change {change}");
+    }
+}
+
+#[test]
+fn a_quotient_is_proved_only_by_its_turning_points() {
+    use BoundIdentity::*;
+    let solved = discover("Model positive x; minimum 4*x+9/x", DEFAULT_BUDGET);
+    let certificate = solved.certificate.unwrap();
+    let identities = [
+        None,
+        Some(Hankel),
+        Some(RankFit { transpose: false }),
+        Some(Linear),
+        Some(Contacts),
+        Some(Tangent),
+        Some(Discriminant),
+        Some(SymmetricVertex),
+        Some(CubicSupport),
+        Some(CenteredTrace),
+        Some(SphericalSelection),
+        Some(KissingBound { dimension: 1 }),
+        Some(SumOfSquares),
+        Some(SimplexSquares),
+        Some(Separation),
+        Some(BalancedProduct),
+        Some(FiniteImage),
+        Some(Mediants),
+        Some(Support {
+            fourth_powers: false,
+        }),
+        Some(Sublevel),
+        Some(Determinant),
+        Some(OrderedGaps),
+        Some(PrincipalMinors),
+        Some(Critical),
+        Some(Constant),
+        Some(Capacity { first: 0 }),
+        Some(RatioSum { shapiro: false }),
+        Some(Spectral { width: 1 }),
+    ];
+    // The least value 12 at x = 3/2, and the value 13 at x = 1.
+    for (bound, x) in [("12", "3/2"), ("13", "1")] {
+        for identity in identities {
+            let mut c = certificate.clone();
+            let Answer::Extremum {
+                value,
+                example,
+                identity: claimed,
+                ..
+            } = &mut c.answer
+            else {
+                panic!()
+            };
+            *value = bound.into();
+            example.insert("x".into(), x.into());
+            *claimed = identity;
+            let honest = bound == "12" && identity == Some(Critical);
+            assert_eq!(c.verify(), honest, "{bound} by {identity:?}");
+            let lean = json!({"operation":"lean_source","certificate":c});
+            assert!(execute(&lean).is_err(), "{bound} by {identity:?}");
+        }
     }
 }
 
@@ -410,6 +532,82 @@ fn a_search_ends_once_no_choice_is_left() {
 }
 
 #[test]
+fn a_condition_without_coordinates_holds_everywhere_or_nowhere() {
+    for (problem, count) in [
+        ("Model integer x; 1>0; x^2=4; count", "2"),
+        ("Model integer x; x-x+1>0; x^2=4; count", "2"),
+        ("Model integer x,y; x^2+y^2<=10; x-x<1; count", "37"),
+        ("Model integer x,y; x^2+y^2<=10; x-x>1; count", "0"),
+        ("Model integer x; 0>1; x^2=4; count", "0"),
+    ] {
+        let found = ask(problem);
+        assert_eq!(found["answer"]["count"], count, "{problem}");
+        assert!(replays(&found["certificate"]), "{problem}");
+    }
+    let found = ask("Model integer x,y; 1>0; x^2+y^2=3; impossible");
+    assert_eq!(found["answer"]["kind"], "empty");
+    assert!(replays(&found["certificate"]));
+    let m = json!({"version":1,"unknowns":{"x":"integer"},"constraints":["1<2","x^2=4"],
+        "goal":{"count":"all"}});
+    assert_eq!(declared(&m)["answer"]["count"], "2");
+}
+
+fn within(problem: &str, budget: u64) -> Value {
+    execute(&json!({"operation":"construct","problem":problem,"budget":budget})).unwrap()
+}
+
+#[test]
+fn long_numbers_cost_work_before_they_are_formed() {
+    // Every step of the tower makes the numbers 32 times longer.
+    let tower = |n: usize| {
+        let names: Vec<char> = ('a'..='h').take(n).collect();
+        let list = names.iter().map(char::to_string).collect::<Vec<_>>();
+        let steps = names.windows(2).map(|w| format!("{}={}^32", w[1], w[0]));
+        let steps = steps.collect::<Vec<_>>().join("; ");
+        format!(
+            "Model integer {}; a>=0; a<=2; {steps}; count",
+            list.join(",")
+        )
+    };
+    assert_eq!(ask(&tower(4))["answer"]["count"], "3");
+    assert_eq!(ask(&tower(8))["reason"], "budget exhausted");
+    // The product of the first k primes has 2^k divisors, each with two signs.
+    let primes = [
+        2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89,
+        97, 101, 103, 107, 109, 113,
+    ];
+    let product = |k: usize| primes[..k].iter().map(|p| Int::from(*p)).product::<Int>();
+    let divisors = |k: usize| format!("Model integer x,y; x*y={}; count", product(k));
+    assert_eq!(ask(&divisors(11))["answer"]["count"], "4096");
+    assert_eq!(within(&divisors(22), 100)["reason"], "budget exhausted");
+    for k in [22, 30] {
+        assert_eq!(ask(&divisors(k))["reason"], "budget exhausted", "{k}");
+    }
+    let vars = "a,b,c,d,e,f,g,h";
+    let powers = |k: u32| {
+        let terms = vars.split(',').map(|v| format!("{v}^{k}"));
+        terms.collect::<Vec<_>>().join("+")
+    };
+    let count = |k: u32| {
+        format!(
+            "Model integer {vars}; a+b+c+d+e+f+g+h=1; {}=3; count",
+            powers(k)
+        )
+    };
+    for k in [16, 32] {
+        assert_eq!(ask(&count(k))["answer"]["count"], "168", "{k}");
+    }
+    assert_eq!(within(&count(16), 1000)["reason"], "budget exhausted");
+    // The same equation with a longer coefficient.
+    let work = |c: &str| {
+        let found = ask(&format!("Model integer x; x^32*x^32+{c}*x=1; count"));
+        assert_eq!(found["answer"]["count"], "0", "{c}");
+        found["work"].as_u64().unwrap()
+    };
+    assert!(work("9999999999") < work(&"9".repeat(47)));
+}
+
+#[test]
 fn the_reported_work_repeats_an_answer() {
     for problem in [
         "Model positive x; minimum 4*x+9/x",
@@ -417,6 +615,8 @@ fn the_reported_work_repeats_an_answer() {
         "Model integer x,y; x*y=12; count",
         "Model integer x,y; x^2+3*y^2=28; count",
         "Count x*y=4294967296 over nonnegative integers",
+        "Model integer x,y; x*y=200560490130; count",
+        "Model integer a,b,c,d; a>=0; a<=2; b=a^32; c=b^32; d=c^32; count",
         // Few points, a modulus, a long factorization and a distant point.
         "Model integer x,y; x^2+y^2=3; impossible",
         "Model integer x,y,z; x^3+y^3+z^3=4; impossible",
@@ -514,6 +714,11 @@ fn long_sums_agree_with_adding_the_terms() {
             sum(1, 60, &|i| ratio(i * i * (i + 1) / 2, 1)),
             "Evaluate (1711355)",
         ),
+        (
+            "product(i in 1..4096: i/(i+1))",
+            ratio(1, 4097),
+            "Evaluate (1/4097)",
+        ),
         // A short sum keeps the text it always had.
         (
             "sum(i in 1..3: i^2)",
@@ -534,9 +739,16 @@ fn long_sums_agree_with_adding_the_terms() {
         let error = execute(&m).unwrap_err();
         assert!(error.contains(reason), "{goal}: {error}");
     }
-    // The product has 82 digits, more than a literal may have.
-    let found = declared(&json!({"version":1,"goal":{"evaluate":"product(i in 1..60: i)"}}));
-    assert_eq!(found["reason"], "expression limit");
+    // The product has 82 digits, more than a literal may have. The other
+    // totals have tens of thousands.
+    for goal in [
+        "product(i in 1..60: i)",
+        "sum(i in 1..4096: 1/(i^2+1))",
+        "product(i in 1..4096: (i^2+7)/(i+2))",
+    ] {
+        let found = declared(&json!({"version":1,"goal":{"evaluate":goal}}));
+        assert_eq!(found["reason"], "expression limit", "{goal}");
+    }
 }
 
 #[test]
@@ -591,7 +803,7 @@ fn the_study_answers_every_question() {
         assert_eq!(family["questions"], family["answered"], "{family}");
         asked += family["questions"].as_u64().unwrap();
     }
-    assert_eq!(asked, 1129);
-    assert_eq!(report["cases"].as_array().unwrap().len(), 1129);
-    assert_eq!(report["refusals"].as_array().unwrap().len(), 8);
+    assert_eq!(asked, 1153);
+    assert_eq!(report["cases"].as_array().unwrap().len(), 1153);
+    assert_eq!(report["refusals"].as_array().unwrap().len(), 13);
 }

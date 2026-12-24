@@ -1,15 +1,15 @@
 //! Exact real algebraic numbers. Sturm's theorem counts the roots of a
-//! polynomial between two rationals, so no comparison ever rounds.
+//! polynomial between two rationals, so no comparison ever rounds. The work
+//! grows with the length of the numbers.
 use super::{feasible::charge, Int, Q};
 use crate::{
-    questions::{common, divide, primitive, Poly},
+    questions::{divide, primitive, Poly},
     Result,
 };
 use num_integer::{Integer, Roots};
 use num_traits::{One, Signed, Zero};
 use std::cmp::Ordering;
 
-const EXHAUSTED: &str = "budget exhausted";
 const INEXACT: &str = "inexact polynomial division";
 
 pub(super) fn trim(mut p: Poly) -> Poly {
@@ -46,22 +46,91 @@ pub(super) fn difference(x: &Int, a: &[Int], y: &Int, b: &[Int]) -> Poly {
     trim(out)
 }
 
+pub(super) fn words(x: &Int) -> usize {
+    1 + x.bits() as usize / 64
+}
+
+pub(super) fn longest(p: &[Int]) -> usize {
+    p.iter().map(words).max().unwrap_or(1)
+}
+
+/// The work of evaluating a polynomial, one unit for short numbers.
+pub(super) fn effort(p: &[Int], x: &Q) -> usize {
+    let point = words(x.numer()).max(words(x.denom()));
+    let steps = p.len().saturating_mul(point);
+    1 + steps.saturating_mul(p.len() * (point + longest(p))) / 32768
+}
+
+// The value at a/b times the power of b that clears its denominator.
+fn scaled(p: &[Int], x: &Q) -> Int {
+    let mut power = Int::one();
+    p.iter().rev().fold(Int::zero(), |v, c| {
+        let v = v * x.numer() + c * &power;
+        power *= x.denom();
+        v
+    })
+}
+
+fn clearing(p: &[Int], den: &Int) -> Int {
+    den.pow(p.len().saturating_sub(1) as u32)
+}
+
 pub(super) fn at(p: &[Int], x: &Q) -> Q {
-    p.iter().rev().fold(Q::zero(), |v, c| v * x + c)
+    Q::new(scaled(p, x), clearing(p, x.denom()))
 }
 
-pub(super) fn sign(x: &Q) -> i8 {
-    match x.cmp(&Q::zero()) {
-        Ordering::Less => -1,
-        Ordering::Equal => 0,
-        Ordering::Greater => 1,
+pub(super) fn sign(p: &[Int], x: &Q) -> i8 {
+    scaled(p, x).cmp(&Int::zero()) as i8
+}
+
+// The remainder of a by b times a positive number, without content. The
+// work of a step grows with the lengths of all coefficients.
+fn remainder(a: &[Int], b: &[Int], left: &mut usize) -> Result<Poly> {
+    let (mut r, top) = (a.to_vec(), b.last().unwrap());
+    let size = |p: &[Int]| p.iter().map(words).sum::<usize>();
+    while r.len() >= b.len() {
+        let long = longest(&r).max(longest(b));
+        charge(left, r.len() + (size(&r) + size(b)) * long / 2048)?;
+        let shift = r.len() - b.len();
+        let lead = r.last().unwrap() * top.signum();
+        for x in &mut r {
+            *x *= top.abs();
+        }
+        for (x, y) in r[shift..].iter_mut().zip(b) {
+            *x -= &lead * y;
+        }
+        r = trim(r);
+        // Reduce first, because most common divisors are short.
+        let mut c = Int::zero();
+        for x in &r {
+            c = if c.is_zero() {
+                x.abs()
+            } else {
+                c.gcd(&(x % &c))
+            };
+        }
+        if !c.is_one() {
+            for x in &mut r {
+                *x /= &c;
+            }
+        }
     }
+    Ok(r)
 }
 
+/// The greatest common divisor, primitive with a positive leading coefficient.
 pub(super) fn shared(a: &[Int], b: &[Int], left: &mut usize) -> Result<Poly> {
-    common(a, b, left)
-        .map(primitive)
-        .ok_or_else(|| EXHAUSTED.into())
+    charge(left, a.len() + b.len())?;
+    let (mut a, mut b) = (a.to_vec(), b.to_vec());
+    while b.len() > 1 {
+        let r = remainder(&a, &b, left)?;
+        (a, b) = (b, r);
+    }
+    Ok(if b.is_empty() {
+        primitive(a)
+    } else {
+        vec![Int::one()]
+    })
 }
 
 /// Drop every factor that the second polynomial has too.
@@ -73,8 +142,8 @@ pub(super) fn without(p: Poly, q: &[Int], left: &mut usize) -> Result<Poly> {
     divide(&p, &g).ok_or_else(|| INEXACT.into())
 }
 
-// Sturm's chain of a squarefree polynomial. Each remainder is scaled by a
-// positive number only, so that the signs keep their meaning.
+// Sturm's chain of a squarefree polynomial. Positive factors of the
+// remainders do not change the signs.
 struct Chain(Vec<Poly>);
 
 impl Chain {
@@ -84,31 +153,15 @@ impl Chain {
             if b.len() < 2 {
                 break;
             }
-            let (mut r, top) = (a.clone(), b.last().unwrap());
-            while r.len() >= b.len() {
-                charge(left, r.len())?;
-                let shift = r.len() - b.len();
-                let lead = r.last().unwrap() * top.signum();
-                for x in &mut r {
-                    *x *= top.abs();
-                }
-                for (x, y) in r[shift..].iter_mut().zip(b) {
-                    *x -= &lead * y;
-                }
-                r = trim(r);
-                let c = r.iter().fold(Int::zero(), |a, b| a.gcd(b));
-                for x in &mut r {
-                    *x /= &c;
-                }
-            }
+            let r = remainder(a, b, left)?;
             chain.push(r.into_iter().map(|x| -x).collect());
         }
         Ok(Self(chain))
     }
 
     fn changes(&self, x: &Q, left: &mut usize) -> Result<usize> {
-        charge(left, self.0.len())?;
-        let signs = self.0.iter().map(|p| sign(&at(p, x)));
+        charge(left, self.0.iter().map(|p| effort(p, x)).sum())?;
+        let signs = self.0.iter().map(|p| sign(p, x));
         let signs = signs.filter(|s| *s != 0).collect::<Vec<_>>();
         Ok(signs.windows(2).filter(|w| w[0] != w[1]).count())
     }
@@ -117,7 +170,7 @@ impl Chain {
 // Whether a squarefree polynomial has a root strictly between two numbers.
 fn contains(p: &Poly, lo: &Q, hi: &Q, left: &mut usize) -> Result<bool> {
     let chain = Chain::new(p, left)?;
-    let end = usize::from(at(p, hi).is_zero());
+    let end = usize::from(sign(p, hi) == 0);
     Ok(chain.changes(lo, left)? > chain.changes(hi, left)? + end)
 }
 
@@ -149,14 +202,14 @@ impl Real {
         if self.exact().is_some() {
             return Ok(());
         }
-        charge(left, 1)?;
         let mid = (&self.lower + &self.upper) / Int::from(2);
+        charge(left, effort(&self.poly, &mid))?;
         // The sign just above the lower end, which can be another root.
-        let first = match sign(&at(&self.poly, &self.lower)) {
-            0 => sign(&at(&derivative(&self.poly), &self.lower)),
+        let first = match sign(&self.poly, &self.lower) {
+            0 => sign(&derivative(&self.poly), &self.lower),
             s => s,
         };
-        match sign(&at(&self.poly, &mid)) {
+        match sign(&self.poly, &mid) {
             0 => *self = mid.into(),
             s if s == first => self.lower = mid,
             _ => self.upper = mid,
@@ -197,7 +250,7 @@ impl Real {
     /// Whether the number is a root of the polynomial.
     pub fn root_of(&self, p: &[Int], left: &mut usize) -> Result<bool> {
         if let Some(x) = self.exact() {
-            return Ok(at(p, x).is_zero());
+            return Ok(sign(p, x) == 0);
         }
         let g = shared(&self.poly, p, left)?;
         Ok(g.len() > 1 && contains(&g, &self.lower, &self.upper, left)?)
@@ -334,7 +387,7 @@ pub(super) fn roots(p: &[Int], left: &mut usize) -> Result<Vec<Real>> {
     )];
     while let Some((a, b, (lo, hi))) = pending.pop() {
         // a - b roots lie in (lo, hi], and a root at hi is already known.
-        let n = a - b - usize::from(at(&p, &hi).is_zero());
+        let n = a - b - usize::from(sign(&p, &hi) == 0);
         if n == 0 {
             continue;
         }
@@ -350,7 +403,7 @@ pub(super) fn roots(p: &[Int], left: &mut usize) -> Result<Vec<Real>> {
             }
             if x.exact().is_none() {
                 let k = Q::new((&x.lower * &top).floor().to_integer() + 1, top.clone());
-                if k < x.upper && at(&p, &k).is_zero() {
+                if k < x.upper && sign(&p, &k) == 0 {
                     x = k.into();
                 }
             }
@@ -359,7 +412,7 @@ pub(super) fn roots(p: &[Int], left: &mut usize) -> Result<Vec<Real>> {
         }
         let mid = (&lo + &hi) / Int::from(2);
         let m = chain.changes(&mid, left)?;
-        if at(&p, &mid).is_zero() {
+        if sign(&p, &mid) == 0 {
             out.push(mid.clone().into());
         }
         pending.push((a, m, (lo, mid.clone())));
@@ -421,13 +474,20 @@ fn conjugates(xs: &mut [Real], mut p: Poly, left: &mut usize) -> Result<()> {
     Ok(())
 }
 
-/// The values of a polynomial on an interval lie between these two.
+/// The values of a polynomial on an interval lie between these two. Over
+/// a common denominator d the steps stay in integers: after k steps the
+/// ends are the value times d^(k-1).
 pub(super) fn range(p: &[Int], lo: &Q, hi: &Q) -> (Q, Q) {
-    p.iter().rev().fold((Q::zero(), Q::zero()), |(a, b), c| {
-        let ends = [&a * lo, &a * hi, &b * lo, &b * hi];
-        (
-            ends.iter().min().unwrap() + c,
-            ends.iter().max().unwrap() + c,
-        )
-    })
+    let d = lo.denom().lcm(hi.denom());
+    let [l, h] = [lo, hi].map(|x| x.numer() * (&d / x.denom()));
+    let (mut a, mut b, mut power) = (Int::zero(), Int::zero(), Int::one());
+    for c in p.iter().rev() {
+        let ends = [&a * &l, &a * &h, &b * &l, &b * &h];
+        let shift = c * &power;
+        a = ends.iter().min().unwrap() + &shift;
+        b = ends.iter().max().unwrap() + &shift;
+        power *= &d;
+    }
+    let scale = clearing(p, &d);
+    (Q::new(a, scale.clone()), Q::new(b, scale))
 }

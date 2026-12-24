@@ -286,7 +286,7 @@ impl Matrix {
             unit: None,
             space: None,
             real_coordinates: false,
-            rational: false,
+            rational: 0,
             periodic: None,
             task: Goal::Matrix,
             checks,

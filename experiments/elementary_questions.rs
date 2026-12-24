@@ -236,6 +236,21 @@ fn counts(study: &mut Study) -> Result<()> {
             &count(points),
         )?;
     }
+    for n in 1..=12 {
+        // A condition without unknowns holds for all points or for none.
+        for (condition, holds) in [("x-x<1", true), ("x-x>1", false)] {
+            let points = listed(4, &|x, y| x * x + y * y <= n && holds);
+            study.expect(
+                "a condition without unknowns",
+                declaration(
+                    &integers,
+                    &[format!("x^2+y^2<={n}"), condition.into()],
+                    json!({"count":"all"}),
+                ),
+                &count(points),
+            )?;
+        }
+    }
     for n in (1..=60i64).filter(|n| *n != 2) {
         // Each divisor of n - 2 = (x - 2)*(y + 1) and its negative.
         let rest = (n - 2).abs();
@@ -322,15 +337,26 @@ fn sums(study: &mut Study) -> Result<()> {
     Ok(())
 }
 
-// An open question must say why. The last two are open although the answer is
-// known. The least y in x^2 - 61*y^2 = 1 is 226153980. The curve y^2 = x^3 - 5
-// has no integer point, since no prime 4*k + 3 divides y^2 + 4 = x^3 - 1.
+// An open question must say why. The last five are open although the answer
+// is known. The least y in x^2 - 61*y^2 = 1 is 226153980. The curve
+// y^2 = x^3 - 5 has no integer point, since no prime 4*k + 3 divides
+// y^2 + 4 = x^3 - 1. The tower has three points with numbers of up to 2^21
+// digits. The product of the first 30 primes has 2^31 integer factorizations.
+// The total of the sum has a denominator of tens of thousands of digits.
 fn refusals() -> Result<Vec<Value>> {
     let one = |set: &str, constraints: &[&str], goal: Value| {
         let constraints = constraints.iter().map(|s| s.to_string());
         declaration(&[("x", set)], &constraints.collect::<Vec<_>>(), goal)
     };
     let pair = [("x", "integer"), ("y", "integer")];
+    let names = ["a", "b", "c", "d", "e", "f", "g", "h"];
+    let mut tower = vec!["a>=0".to_string(), "a<=2".into()];
+    tower.extend(names.windows(2).map(|w| format!("{}={}^32", w[1], w[0])));
+    let primes = [
+        2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89,
+        97, 101, 103, 107, 109, 113,
+    ];
+    let product = primes.iter().map(|p| Int::from(*p)).product::<Int>();
     let cases = [
         (
             one("positive", &[], json!({"minimum":"1/x"})),
@@ -353,6 +379,14 @@ fn refusals() -> Result<Vec<Value>> {
             "inconsistent conditions",
         ),
         (
+            one("real", &["x^2<0"], json!({"minimum":"1/(x-x)"})),
+            "inconsistent conditions",
+        ),
+        (
+            one("real", &[], json!({"minimum":"x/(x-x)"})),
+            "a divisor vanishes on the domain",
+        ),
+        (
             declaration(&pair, &["x+y=3".into()], json!({"count":"all"})),
             "no certified finite bound",
         ),
@@ -367,6 +401,22 @@ fn refusals() -> Result<Vec<Value>> {
         (
             declaration(&pair, &["y^2=x^3-5".into()], json!({"impossible":true})),
             "budget exhausted",
+        ),
+        (
+            declaration(
+                &names.map(|x| (x, "integer")),
+                &tower,
+                json!({"count":"all"}),
+            ),
+            "budget exhausted",
+        ),
+        (
+            declaration(&pair, &[format!("x*y={product}")], json!({"count":"all"})),
+            "budget exhausted",
+        ),
+        (
+            json!({"version":1,"goal":{"evaluate":"sum(i in 1..4096: 1/(i^2+1))"}}),
+            "expression limit",
         ),
     ];
     let mut rows = vec![];

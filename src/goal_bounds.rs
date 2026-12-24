@@ -570,9 +570,6 @@ impl Problem {
     }
 
     pub(in crate::goal) fn check_bound(&self, a: &Answer, left: &mut usize) -> Result<()> {
-        if matches!(a, Answer::NormalizedExtremum { .. }) {
-            return sections::check(self, a, left);
-        }
         if let Answer::AlgebraicExtremum { .. }
         | Answer::Extremum {
             identity: Some(BoundIdentity::Critical),
@@ -580,6 +577,13 @@ impl Problem {
         } = a
         {
             return self.parameter(left)?.ok_or(INVALID)?.check(self, a, left);
+        }
+        // A quotient has no other proof.
+        if self.objective.is_some() {
+            return Err(INVALID.into());
+        }
+        if matches!(a, Answer::NormalizedExtremum { .. }) {
+            return sections::check(self, a, left);
         }
         let Answer::Extremum {
             identity: Some(id),
@@ -773,6 +777,9 @@ impl Problem {
         let Answer::Extremum { identity, .. } = a else {
             return Err(INVALID.into());
         };
+        if self.objective.is_some() {
+            return Err(INVALID.into());
+        }
         if matches!(
             identity,
             Some(BoundIdentity::OrderedGaps | BoundIdentity::PrincipalMinors)

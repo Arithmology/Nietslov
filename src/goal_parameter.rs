@@ -2,9 +2,9 @@
 //! in a coordinate gives that coordinate as a quotient of polynomials in
 //! the others. The extremum over the last one is then found exactly.
 use super::{
-    critical::{Optimum, Quotient, Rule},
+    critical::{Kind, Optimum, Quotient, Rule},
     feasible::charge,
-    real::{shared, Real},
+    real::{shared, without, Real},
     sparse::{self, Sparse},
     Answer, Expr, Goal, Int, Problem, Test, Q,
 };
@@ -17,6 +17,7 @@ use num_integer::Integer;
 use num_traits::{One, Zero};
 
 const INVALID: &str = "invalid turning point";
+const WIDE: &str = "a rational coordinate is a fraction of higher degree in the free one";
 const DEGREE: usize = 64;
 const TERMS: usize = 512;
 
@@ -61,15 +62,27 @@ struct Elimination {
     integer: bool,
 }
 
-// Put -b/a for a coordinate in a quotient.
-fn exchange(f: &mut (Sparse, Sparse), axis: usize, a: &Sparse, b: &Sparse) {
-    let (num, i) = sparse::replace(&f.0, axis, a, b);
-    let (den, j) = sparse::replace(&f.1, axis, a, b);
-    let raise = |p: Sparse, k: usize| (0..k).fold(p, |p, _| sparse::times(&p, a));
-    *f = (
-        raise(num, j.saturating_sub(i)),
-        raise(den, i.saturating_sub(j)),
-    );
+// Put -b/a for a coordinate in a quotient. None if it grows too long.
+fn exchange(
+    f: &mut (Sparse, Sparse),
+    axis: usize,
+    a: &Sparse,
+    b: &Sparse,
+    left: &mut usize,
+) -> Result<Option<()>> {
+    let num = sparse::replace(&f.0, axis, a, b, left)?;
+    let den = sparse::replace(&f.1, axis, a, b, left)?;
+    let (Some((mut num, i)), Some((mut den, j))) = (num, den) else {
+        return Ok(None);
+    };
+    for _ in i..j {
+        num = sparse::times(&num, a, left)?;
+    }
+    for _ in j..i {
+        den = sparse::times(&den, a, left)?;
+    }
+    *f = (num, den);
+    Ok(Some(()))
 }
 
 // Coefficients in one coordinate, with a positive common denominator.
@@ -148,18 +161,27 @@ impl Elimination {
         Ok(found)
     }
 
-    fn eliminate(&mut self, (row, axis, a, b): (usize, usize, Sparse, Sparse)) -> Option<()> {
+    fn eliminate(
+        &mut self,
+        (row, axis, a, b): (usize, usize, Sparse, Sparse),
+        left: &mut usize,
+    ) -> Result<Option<()>> {
         self.rows.remove(row);
         let variable = sparse::occurs(a.keys()) != 0;
         for p in self.rows.iter_mut().chain(&mut self.objective.divisors) {
-            *p = sparse::replace(p, axis, &a, &b).0;
+            let Some((q, _)) = sparse::replace(p, axis, &a, &b, left)? else {
+                return Ok(None);
+            };
+            *p = q;
         }
         self.rows.retain(|p| !p.is_empty());
         for (p, _) in &mut self.rules {
-            let (q, k) = sparse::replace(p, axis, &a, &b);
+            let Some((q, k)) = sparse::replace(p, axis, &a, &b, left)? else {
+                return Ok(None);
+            };
             // Multiply by an even power of a to keep the sign.
             *p = if variable && k % 2 == 1 {
-                sparse::times(&q, &a)
+                sparse::times(&q, &a, left)?
             } else {
                 q
             };
@@ -169,20 +191,25 @@ impl Elimination {
         }
         let Objective { num, den, .. } = &mut self.objective;
         let mut f = (std::mem::take(num), std::mem::take(den));
-        exchange(&mut f, axis, &a, &b);
+        let done = exchange(&mut f, axis, &a, &b, left)?;
         (*num, *den) = f;
+        if done.is_none() {
+            return Ok(None);
+        }
         for f in &mut self.coordinates {
-            exchange(f, axis, &a, &b);
+            if exchange(f, axis, &a, &b, left)?.is_none() {
+                return Ok(None);
+            }
         }
         let small =
             |p: &Sparse| p.len() <= TERMS && p.keys().all(|m| m.iter().sum::<usize>() <= DEGREE);
-        ((self.rows.iter())
+        Ok(((self.rows.iter())
             .chain(self.rules.iter().map(|(p, _)| p))
             .chain(&self.objective.divisors)
             .chain([&self.objective.num, &self.objective.den])
             .chain(self.coordinates.iter().flat_map(|(p, q)| [p, q]))
             .all(small))
-        .then_some(())
+        .then_some(()))
     }
 }
 
@@ -219,7 +246,7 @@ impl Parameter {
             let Some(next) = e.choose(left)? else {
                 return Ok(None);
             };
-            if e.eliminate(next).is_none() {
+            if e.eliminate(next, left)?.is_none() {
                 return Ok(None);
             }
         }
@@ -233,8 +260,29 @@ impl Parameter {
                 p.retain(|m, _| m.iter().enumerate().all(|(i, k)| i == axis || *k == 0));
             }
         }
+        // A rational parameter makes every coordinate rational, and a
+        // fraction of degree one is rational exactly at rational numbers.
+        // Other fractions of higher degree leave sets this cannot handle.
+        let mut kind = if integer { Kind::Integer } else { Kind::Real };
+        let mut wide = false;
+        for (i, f) in e.coordinates.iter().enumerate() {
+            if integer || p.rational >> i & 1 == 0 {
+                continue;
+            }
+            let Quotient { num, den, .. } = quotient(f, axis);
+            let g = shared(&num, &den, left)?;
+            let (num, den) = (without(num, &g, left)?, without(den, &g, left)?);
+            match num.len().max(den.len()) {
+                0 | 1 => {}
+                2 => kind = Kind::Rational,
+                _ => wide = true,
+            }
+        }
+        if wide && kind != Kind::Rational {
+            return Err(WIDE.into());
+        }
         let mut f = quotient(&(e.objective.num, e.objective.den), axis);
-        f.integer = integer;
+        f.kind = kind;
         f.divisors = (e.objective.divisors.iter())
             .map(|p| dense(p, axis).0)
             .collect();
@@ -275,9 +323,6 @@ impl Parameter {
             };
             self.check(p, &a, left)?;
             return Ok(a);
-        }
-        if p.rational {
-            return Err("no rational point attains the bound".into());
         }
         let mut number = |x: Real| -> Result<AlgebraicNumber> {
             let x = x.narrow(left)?;

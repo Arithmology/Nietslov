@@ -421,8 +421,8 @@ pub struct Discovery {
 
 struct Problem {
     real_coordinates: bool,
-    // Some coordinate must be rational, so no irrational point may answer.
-    rational: bool,
+    // The coordinates that must be rational, as a set of bits.
+    rational: u64,
     space: Option<input::Space>,
     periodic: Option<input::Periodic>,
     clauses: Vec<Clause>,
@@ -466,7 +466,7 @@ impl Problem {
             task,
             vars,
             real_coordinates: false,
-            rational: false,
+            rational: 0,
             periodic: None,
             space: None,
             clauses: vec![],

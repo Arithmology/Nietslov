@@ -327,7 +327,7 @@ impl Block {
             quotient: None,
             space: None,
             real_coordinates: false,
-            rational: false,
+            rational: 0,
             periodic: None,
             clauses: vec![],
             unit: None,

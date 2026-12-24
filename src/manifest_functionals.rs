@@ -4,6 +4,11 @@ use super::*;
 use crate::Rational as Q;
 use num_traits::{One, Zero};
 
+/// The work that all folded terms of a request share.
+const FOLDING: usize = 1 << 18;
+/// A partial total with more bits is too long to become readable.
+const TOTAL_BITS: u64 = 1 << 16;
+
 pub(super) fn needed(d: &Declaration) -> bool {
     let uses = |s: &str| {
         s.match_indices('(').any(|(i, _)| {
@@ -109,6 +114,7 @@ impl Compiler {
             return Ok(text);
         }
         self.fold = true;
+        self.folding = FOLDING;
         let folded = read(self).ok().filter(|text| self.readable(text).is_ok());
         folded.map_or(expanded, Ok)
     }
@@ -149,28 +155,44 @@ impl Compiler {
         (short && goal::readable(&text).is_ok()).then_some(text)
     }
 
-    // Exact arithmetic on the terms of a long closed sum or product.
-    pub(super) fn folded(&self, id: &str, terms: &[String]) -> Option<String> {
+    // Exact arithmetic on the terms of a long closed sum or product. All
+    // terms of a request share their work. Pairs combine in a balanced tree,
+    // which keeps the totals as short as they can be, and a total too long
+    // to be read ends the attempt.
+    pub(super) fn folded(&mut self, id: &str, terms: &[String]) -> Option<String> {
         if !self.fold {
             return None;
         }
-        let values = terms.iter().map(|t| {
+        let mut values = vec![];
+        for t in terms {
+            self.charge(t.len()).ok()?;
             let text = self.mapped(format!("Evaluate {t}"));
-            match goal::discover(&text, goal::DEFAULT_BUDGET)
-                .certificate?
-                .answer
-            {
-                goal::Answer::Value { value } => value.parse::<Q>().ok(),
-                _ => None,
+            let found = goal::discover(&text, self.folding.min(goal::DEFAULT_BUDGET));
+            self.folding = self.folding.checked_sub(found.work)?;
+            match found.certificate?.answer {
+                goal::Answer::Value { value } => values.push(value.parse::<Q>().ok()?),
+                _ => return None,
             }
-        });
-        let values = values.collect::<Option<Vec<_>>>()?;
-        let total = if id == "sum" {
-            values.into_iter().sum::<Q>()
-        } else {
-            values.into_iter().product()
-        };
-        Some(format!("({total})"))
+        }
+        while values.len() > 1 {
+            let mut next = Vec::with_capacity(values.len().div_ceil(2));
+            for pair in values.chunks(2) {
+                let total = match pair {
+                    [a, b] if id == "sum" => a + b,
+                    [a, b] => a * b,
+                    [a] => a.clone(),
+                    _ => return None,
+                };
+                if total.numer().bits() + total.denom().bits() > TOTAL_BITS {
+                    return None;
+                }
+                self.charge(1).ok()?;
+                next.push(total);
+            }
+            values = next;
+        }
+        let empty = if id == "sum" { Q::zero() } else { Q::one() };
+        Some(format!("({})", values.pop().unwrap_or(empty)))
     }
 
     pub(super) fn functional(&mut self, id: &str, args: &[&str], depth: usize) -> Result<String> {

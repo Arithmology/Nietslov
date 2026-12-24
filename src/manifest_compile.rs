@@ -47,6 +47,8 @@ struct Compiler {
     positive: IndexSet<String>,
     interactions: bool,
     fold: bool,
+    // The work that folded terms may still use.
+    folding: usize,
     bits: IndexSet<String>,
     finite: bool,
     matrix_image: bool,

@@ -1,7 +1,8 @@
 //! Decide or count the integer points of a polynomial system. Completed
 //! squares, sums and factors bound the coordinates where they can. Without
 //! a finite range, a modulus can still exclude every point, and a search in
-//! growing shells can still find one.
+//! growing shells can still find one. Arithmetic on numbers of more than a
+//! few hundred digits is charged by their length.
 use super::{
     feasible::charge,
     real::roots,
@@ -26,6 +27,8 @@ const MODULI: u64 = 1 << 14;
 const SHARE: usize = 1 << 10;
 /// Residue classes to try in a round, relative to its share of work.
 const CLASSES: usize = 8;
+/// Longer ends of a range are treated as absent, which only widens it.
+const BITS: u64 = 1 << 14;
 
 /// Conditions on integer coordinates, with integer coefficients.
 struct System {
@@ -88,7 +91,9 @@ impl Range {
 
     // The least and greatest value of the power.
     fn power(&self, k: usize) -> Span {
-        let [a, b] = [&self.0, &self.1].map(|x| x.as_ref().map(|x| x.pow(k as u32)));
+        let short = |x: &&Int| x.bits().saturating_mul(k as u64) <= BITS;
+        let raise = |x: &Option<Int>| x.as_ref().filter(short).map(|x| x.pow(k as u32));
+        let [a, b] = [&self.0, &self.1].map(raise);
         if k % 2 == 1 {
             return (a, b);
         }
@@ -96,20 +101,45 @@ impl Range {
         let low = if self.contains(&Int::zero()) {
             Int::zero()
         } else {
-            // Both ends present lie on one side of zero.
-            [a, b].into_iter().flatten().min().unwrap()
+            // The end nearer to zero is present, unless it is too long.
+            let low = [a, b].into_iter().flatten().min();
+            low.unwrap_or_else(Int::zero)
         };
         (Some(low), high)
     }
 }
 
-fn evaluate(p: &Terms, x: &[Int]) -> Int {
-    p.iter()
-        .map(|(m, c)| {
-            let factors = m.iter().zip(x).filter(|(k, _)| **k != 0);
-            factors.fold(c.clone(), |v, (k, x)| v * x.pow(*k as u32))
-        })
-        .sum()
+// The work of a product of this many bits, nothing below 512 words.
+fn long(bits: u64) -> usize {
+    let words = (bits / 64) as usize;
+    words.saturating_mul(words) >> 18
+}
+
+// A monomial at a point, except for one coordinate. The work is charged
+// before the powers are formed.
+fn monomial_at(
+    (m, c): (&Vec<usize>, &Int),
+    x: &[Int],
+    skip: Option<usize>,
+    left: &mut usize,
+) -> Result<Int> {
+    let factors = || {
+        let all = m.iter().zip(x).enumerate();
+        all.filter(|(j, (k, _))| **k != 0 && Some(*j) != skip)
+    };
+    let bits = factors().fold(c.bits(), |b, (_, (k, x))| {
+        b.saturating_add((*k as u64).saturating_mul(x.bits()))
+    });
+    charge(left, long(bits))?;
+    Ok(factors().fold(c.clone(), |v, (_, (k, x))| v * x.pow(*k as u32)))
+}
+
+fn evaluate(p: &Terms, x: &[Int], left: &mut usize) -> Result<Int> {
+    let mut sum = Int::zero();
+    for (m, c) in p {
+        sum += monomial_at((m, c), x, None, left)?;
+    }
+    Ok(sum)
 }
 
 fn mask(p: &Terms) -> u64 {
@@ -126,9 +156,9 @@ fn minus(p: &Terms) -> Terms {
 
 // The least value of a quadratic over all real values of the other
 // coordinates, as a polynomial in one.
-fn shadow(mut q: Sparse, axis: usize) -> Option<[Q; 3]> {
+fn shadow(mut q: Sparse, axis: usize, left: &mut usize) -> Result<Option<[Q; 3]>> {
     if q.keys().any(|m| m.iter().sum::<usize>() > 2) {
-        return None;
+        return Ok(None);
     }
     let others = sparse::occurs(q.keys()) & !(1 << axis);
     for i in (0..64).filter(|i| others >> i & 1 == 1) {
@@ -139,14 +169,13 @@ fn shadow(mut q: Sparse, axis: usize) -> Option<[Q; 3]> {
             if line.is_empty() {
                 continue;
             }
-            return None;
+            return Ok(None);
         };
-        let c = square.into_values().next()?;
-        if !c.is_positive() {
-            return None;
-        }
+        let Some(c) = square.into_values().next().filter(Q::is_positive) else {
+            return Ok(None);
+        };
         // c*y^2 + l*y = c*(y + l/(2c))^2 - l^2/(4c).
-        let mut rest = sparse::times(&line, &line);
+        let mut rest = sparse::times(&line, &line, left)?;
         for x in rest.values_mut() {
             *x /= &c * Int::from(-4);
         }
@@ -156,7 +185,7 @@ fn shadow(mut q: Sparse, axis: usize) -> Option<[Q; 3]> {
     for (m, c) in q {
         out[m[axis]] = c;
     }
-    Some(out)
+    Ok(Some(out))
 }
 
 // Integers with a*x^2 + b*x + c <= 0, or None without a restriction.
@@ -188,9 +217,24 @@ fn quadratic([c, b, a]: [Q; 3]) -> Option<Range> {
 
 // The greatest integer that a polynomial with positive leading coefficient
 // does not exclude from p <= 0. Beyond it, p and all its derivatives are
-// nonnegative and p is positive.
-fn last(p: &[Int]) -> Int {
-    let clear = |x: &Int| {
+// nonnegative and p is positive, and that holds for every greater number
+// once it holds for one. The steps double from the root of the last
+// derivative, so the work grows with the answer.
+fn last(p: &[Int], left: &mut usize) -> Result<Int> {
+    let n = p.len() - 1;
+    let top = &p[n];
+    if n == 1 {
+        return Ok((-&p[0]).div_floor(top));
+    }
+    let words = |x: &Int| 1 + x.bits() as usize / 64;
+    let longest = p.iter().map(words).max().unwrap_or(1);
+    let clear = |x: &Int, left: &mut usize| -> Result<bool> {
+        // A Taylor shift of n*n/2 products.
+        let size = longest.saturating_add(n.saturating_mul(words(x)));
+        charge(
+            left,
+            (n * n).saturating_mul(size).saturating_mul(words(x)) >> 16,
+        )?;
         let mut q = p.to_vec();
         for i in 0..q.len() {
             for j in (i..q.len() - 1).rev() {
@@ -198,22 +242,28 @@ fn last(p: &[Int]) -> Int {
                 q[j] += next;
             }
         }
-        q[0].is_positive() && q.iter().all(|c| !c.is_negative())
+        Ok(q[0].is_positive() && q.iter().all(|c| !c.is_negative()))
     };
-    let mut high = Int::from(2) + p.iter().map(Signed::abs).max().unwrap() / p.last().unwrap();
-    let mut low = -&high;
-    if clear(&low) {
-        return low - 1;
-    }
+    // Below that root the coefficient of the last derivative is negative.
+    let mut low = (-&p[n - 1]).div_ceil(&(Int::from(n) * top)) - 1;
+    let mut step = Int::one();
+    let mut high = loop {
+        let next = &low + &step;
+        if clear(&next, left)? {
+            break next;
+        }
+        low = next;
+        step *= 2;
+    };
     while &high - &low > Int::one() {
         let mid: Int = (&high + &low).div_floor(&Int::from(2));
-        if clear(&mid) {
+        if clear(&mid, left)? {
             high = mid;
         } else {
             low = mid;
         }
     }
-    low
+    Ok(low)
 }
 
 fn product((a, b): &Span, (c, d): &Span) -> Span {
@@ -238,14 +288,16 @@ fn product((a, b): &Span, (c, d): &Span) -> Span {
 }
 
 fn monomial((m, c): &(Vec<usize>, Int), ranges: &[Range]) -> Span {
+    let short = |x: Option<Int>| x.filter(|x| x.bits() <= BITS);
     let factors = m.iter().zip(ranges).filter(|(k, _)| **k != 0);
     factors.fold((Some(c.clone()), Some(c.clone())), |s, (k, r)| {
-        product(&s, &r.power(*k))
+        let (a, b) = product(&s, &r.power(*k));
+        (short(a), short(b))
     })
 }
 
 // Bounds on x from p(x) + rest <= 0, given the least value of the rest.
-fn propagate(p: &Terms, axis: usize, ranges: &[Range]) -> Option<Range> {
+fn propagate(p: &Terms, axis: usize, ranges: &[Range], left: &mut usize) -> Result<Option<Range>> {
     let mut own = vec![Int::zero()];
     for term @ (m, c) in p {
         let k = m[axis];
@@ -255,24 +307,27 @@ fn propagate(p: &Terms, axis: usize, ranges: &[Range]) -> Option<Range> {
             }
             own[k] += c;
         } else {
-            own[0] += monomial(term, ranges).0?;
+            let Some(low) = monomial(term, ranges).0 else {
+                return Ok(None);
+            };
+            own[0] += low;
         }
     }
     let k = own.len() - 1;
     if k == 0 {
-        return own[0].is_positive().then(Range::none);
+        return Ok(own[0].is_positive().then(Range::none));
     }
     let mut out = Range::default();
     if own[k].is_positive() {
-        out.1 = Some(last(&own));
+        out.1 = Some(last(&own, left)?);
     }
     for c in own.iter_mut().skip(1).step_by(2) {
         *c = -&*c;
     }
     if own[k].is_positive() {
-        out.0 = Some(-last(&own));
+        out.0 = Some(-last(&own, left)?);
     }
-    (out != Range::default()).then_some(out)
+    Ok((out != Range::default()).then_some(out))
 }
 
 type Points = (usize, usize, Vec<(Int, Int)>);
@@ -339,7 +394,9 @@ fn factors(p: &Terms, left: &mut usize) -> Result<Option<Points>> {
         }
         n = q;
     }
-    // Trial division stops at the square root of the unfactored part.
+    // Trial division stops at the square root of the unfactored part. Each
+    // divisor is charged before it is formed.
+    charge(left, 2)?;
     let mut divisors = vec![Int::one()];
     let mut rest = n.abs();
     let mut q = Int::from(2);
@@ -353,13 +410,13 @@ fn factors(p: &Terms, left: &mut usize) -> Result<Option<Points>> {
         while rest.is_multiple_of(&q) {
             rest /= &q;
             power *= &q;
+            charge(left, 2 * known)?;
             for k in 0..known {
                 divisors.push(&divisors[k] * &power);
             }
         }
         q += if q == Int::from(2) { 1 } else { 2 };
     }
-    charge(left, 2 * divisors.len())?;
     let det = &u[0] * &v[1] - &u[1] * &v[0];
     let mut points = vec![];
     for x in divisors {
@@ -384,6 +441,8 @@ fn integer_roots(p: &[Int], left: &mut usize) -> Result<Vec<Int>> {
     if low > 0 {
         out.push(Int::zero());
     }
+    let bits = p.iter().map(Int::bits).max().unwrap_or(0);
+    charge(left, long(2 * bits))?;
     match &p[low..=top] {
         [_] => {}
         [b, a] => {
@@ -470,6 +529,8 @@ impl System {
                         Some((_, c)) => *c -= 1,
                         None => terms.push((origin, -Int::one())),
                     }
+                    // A constant condition can leave nothing.
+                    terms.retain(|(_, c)| !c.is_zero());
                     out.least.push(terms);
                 }
                 Test::Nonnegative => out.least.push(terms),
@@ -490,67 +551,85 @@ impl System {
     }
 
     // The conditions are numbered in the order above.
-    fn holds(&self, k: usize, x: &[Int]) -> bool {
+    fn holds(&self, k: usize, x: &[Int], left: &mut usize) -> Result<bool> {
         let (a, b, c) = (self.zero.len(), self.least.len(), self.nonzero.len());
-        if k < a {
-            evaluate(&self.zero[k], x).is_zero()
+        Ok(if k < a {
+            evaluate(&self.zero[k], x, left)?.is_zero()
         } else if k < a + b {
-            !evaluate(&self.least[k - a], x).is_negative()
+            !evaluate(&self.least[k - a], x, left)?.is_negative()
         } else if k < a + b + c {
-            !evaluate(&self.nonzero[k - a - b], x).is_zero()
+            !evaluate(&self.nonzero[k - a - b], x, left)?.is_zero()
         } else {
             let (p, m) = &self.multiple[k - a - b - c];
-            evaluate(p, x).is_multiple_of(m)
-        }
+            evaluate(p, x, left)?.is_multiple_of(m)
+        })
     }
 
     // The equations and bounds with their consequences after eliminating
-    // coordinates through affine equations. Each bound means p <= 0.
-    fn facts(&self) -> (Vec<Terms>, Vec<Terms>) {
-        let mut rows = self.zero.iter().map(sparse::read).collect::<Vec<_>>();
-        let least = self.least.iter().map(|p| sparse::read(&minus(p)));
+    // coordinates through affine equations. Each bound means p <= 0. A
+    // consequence that grows too long is dropped, which only loses facts.
+    fn facts(&self, left: &mut usize) -> Result<(Vec<Terms>, Vec<Terms>)> {
+        let read = |p: &Terms| Some(sparse::read(p));
+        let mut rows = self.zero.iter().map(read).collect::<Vec<_>>();
+        let least = self.least.iter().map(|p| read(&minus(p)));
         let mut bounds = least.collect::<Vec<_>>();
         let mut curves = self.zero.clone();
-        let mut out = bounds.iter().map(sparse::integral).collect::<Vec<_>>();
+        let mut out = (bounds.iter().flatten())
+            .map(sparse::integral)
+            .collect::<Vec<_>>();
         let one = sparse::constant(self.n, Q::one());
         let mut used = vec![false; rows.len()];
-        let affine = |p: &Sparse| p.keys().all(|m| m.iter().sum::<usize>() <= 1);
+        let affine = |p: &Option<Sparse>| {
+            p.as_ref()
+                .is_some_and(|p| p.keys().all(|m| m.iter().sum::<usize>() <= 1))
+        };
+        fn short(p: &Option<Sparse>) -> Option<&Sparse> {
+            p.as_ref().filter(|p| p.len() <= 256 && !p.is_empty())
+        }
         while let Some(i) = (0..rows.len()).find(|&i| !used[i] && affine(&rows[i])) {
             used[i] = true;
+            let Some(row) = rows[i].clone() else {
+                continue;
+            };
             // Prefer a unit coefficient, which keeps the others integral.
             let unit =
                 |(m, c): (&Vec<usize>, &Q)| Some((m.iter().position(|&k| k == 1)?, c.clone()));
-            let axis = rows[i].iter().filter_map(unit).min_by_key(|(_, c)| c.abs());
+            let axis = row.iter().filter_map(unit).min_by_key(|(_, c)| c.abs());
             let Some((axis, c)) = axis else {
                 continue;
             };
-            let mut line = rows[i].clone();
+            let mut line = row;
             line.retain(|m, _| m[axis] == 0);
             for x in line.values_mut() {
                 *x /= &c;
             }
-            for (j, p) in rows.iter_mut().enumerate().filter(|(j, _)| *j != i) {
-                if p.keys().any(|m| m[axis] != 0) {
-                    *p = sparse::replace(p, axis, &one, &line).0;
-                    if p.len() <= 256 && !p.is_empty() {
-                        curves.push(sparse::integral(p));
-                    }
+            let contains = |p: &&Sparse| p.keys().any(|m| m[axis] != 0);
+            for (j, slot) in rows.iter_mut().enumerate().filter(|(j, _)| *j != i) {
+                let Some(p) = slot.as_ref().filter(contains) else {
+                    continue;
+                };
+                let next = sparse::replace(p, axis, &one, &line, left)?.map(|(p, _)| p);
+                if let Some(p) = short(&next) {
+                    curves.push(sparse::integral(p));
                 }
-                used[j] |= p.is_empty();
+                used[j] |= next.as_ref().is_none_or(Sparse::is_empty);
+                *slot = next;
             }
-            for p in &mut bounds {
-                if p.keys().any(|m| m[axis] != 0) {
-                    *p = sparse::replace(p, axis, &one, &line).0;
-                    if p.len() <= 256 && !p.is_empty() {
-                        out.push(sparse::integral(p));
-                    }
+            for slot in &mut bounds {
+                let Some(p) = slot.as_ref().filter(contains) else {
+                    continue;
+                };
+                let next = sparse::replace(p, axis, &one, &line, left)?.map(|(p, _)| p);
+                if let Some(p) = short(&next) {
+                    out.push(sparse::integral(p));
                 }
+                *slot = next;
             }
         }
         for p in &curves {
             out.extend([p.clone(), minus(p)]);
         }
-        (curves, out)
+        Ok((curves, out))
     }
 
     fn ranges(&self, facts: &[Terms], left: &mut usize) -> Result<Vec<Range>> {
@@ -574,8 +653,8 @@ impl System {
                         *q.entry(m).or_default() += Q::from_integer(c);
                     }
                     q.retain(|_, c| !c.is_zero());
-                    let square = shadow(q, i).and_then(quadratic);
-                    let found = [square, propagate(p, i, &ranges)];
+                    let square = shadow(q, i, left)?.and_then(quadratic);
+                    let found = [square, propagate(p, i, &ranges, left)?];
                     for r in found.into_iter().flatten() {
                         changed |= ranges[i].meet(r);
                     }
@@ -593,7 +672,7 @@ impl System {
 
     // Factoring a curve can take as much work as the limit.
     fn search(&self, limit: usize, left: &mut usize) -> Result<Search<'_>> {
-        let (curves, facts) = self.facts();
+        let (curves, facts) = self.facts(left)?;
         let ranges = self.ranges(&facts, left)?;
         let mut search = Search {
             system: self,
@@ -871,7 +950,12 @@ impl Walk<'_> {
     fn go(&mut self, k: usize, hit: bool) -> Result<bool> {
         charge(self.left, 1)?;
         let Search { system, checks, .. } = self.search;
-        Ok(checks[k].iter().all(|&c| system.holds(c, &self.x)) && self.fill(k + 1, hit)?)
+        for &c in &checks[k] {
+            if !system.holds(c, &self.x, self.left)? {
+                return Ok(false);
+            }
+        }
+        self.fill(k + 1, hit)
     }
 
     // Some distance must equal the shell. If no earlier one does, the last
@@ -958,9 +1042,7 @@ impl Walk<'_> {
                 if own.len() <= m[i] {
                     own.resize(m[i] + 1, Int::zero());
                 }
-                let powers = m.iter().zip(&self.x).enumerate();
-                let others = powers.filter(|(j, (k, _))| *j != i && **k != 0);
-                own[m[i]] += others.fold(c.clone(), |v, (_, (k, x))| v * x.pow(*k as u32));
+                own[m[i]] += monomial_at((m, c), &self.x, Some(i), self.left)?;
             }
             if own.iter().any(|c| !c.is_zero()) {
                 return integer_roots(&own, self.left).map(Some);

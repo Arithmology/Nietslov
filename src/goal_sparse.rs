@@ -1,8 +1,13 @@
 //! Sparse polynomials over the rationals, for eliminating coordinates.
-use super::{Int, Terms, Q};
+//! A product costs one unit for every 64 pairs of terms.
+use super::{feasible::charge, Int, Terms, Q};
+use crate::Result;
 use num_integer::Integer;
 use num_traits::{One, Zero};
 use std::collections::BTreeMap;
+
+/// A substitution stops once a partial result has more terms.
+const LONG: usize = 4096;
 
 pub(super) type Sparse = BTreeMap<Vec<usize>, Q>;
 
@@ -27,12 +32,14 @@ pub(super) fn integral(p: &Sparse) -> Terms {
     let den = p.values().fold(Int::one(), |a, c| a.lcm(c.denom()));
     let whole = |c: &Q| (c * &den).to_integer();
     let common = p.values().fold(Int::zero(), |a, c| a.gcd(&whole(c)));
-    p.iter()
+    let terms = p.iter().filter(|(_, c)| !c.is_zero());
+    terms
         .map(|(m, c)| (m.clone(), whole(c) / &common))
         .collect()
 }
 
-pub(super) fn times(a: &Sparse, b: &Sparse) -> Sparse {
+pub(super) fn times(a: &Sparse, b: &Sparse, left: &mut usize) -> Result<Sparse> {
+    charge(left, a.len() * b.len() / 64)?;
     let mut out = Sparse::new();
     for (m, c) in a {
         for (n, d) in b {
@@ -41,7 +48,7 @@ pub(super) fn times(a: &Sparse, b: &Sparse) -> Sparse {
         }
     }
     out.retain(|_, c| !c.is_zero());
-    out
+    Ok(out)
 }
 
 pub(super) fn add(a: &mut Sparse, b: Sparse) {
@@ -63,24 +70,39 @@ pub(super) fn powers(p: &Sparse, axis: usize) -> BTreeMap<usize, Sparse> {
 }
 
 /// Put -b/a for a coordinate and multiply by the k-th power of a, where
-/// k is the degree in that coordinate.
-pub(super) fn replace(p: &Sparse, axis: usize, a: &Sparse, b: &Sparse) -> (Sparse, usize) {
+/// k is the degree in that coordinate. None if the result grows too long.
+pub(super) fn replace(
+    p: &Sparse,
+    axis: usize,
+    a: &Sparse,
+    b: &Sparse,
+    left: &mut usize,
+) -> Result<Option<(Sparse, usize)>> {
     let parts = powers(p, axis);
     let k = parts.keys().last().copied().unwrap_or(0);
     let minus = b.iter().map(|(m, c)| (m.clone(), -c)).collect();
     let mut out = Sparse::new();
     let mut scale: Option<Sparse> = None;
     for j in (0..=k).rev() {
-        out = times(&out, &minus);
+        out = times(&out, &minus, left)?;
         if let Some(c) = parts.get(&j) {
-            add(
-                &mut out,
-                scale.as_ref().map_or_else(|| c.clone(), |s| times(c, s)),
-            );
+            let term = match &scale {
+                Some(s) => times(c, s, left)?,
+                None => c.clone(),
+            };
+            add(&mut out, term);
         }
-        scale = Some(scale.map_or_else(|| a.clone(), |s| times(&s, a)));
+        if j > 0 {
+            scale = Some(match scale {
+                Some(s) => times(&s, a, left)?,
+                None => a.clone(),
+            });
+        }
+        if out.len() > LONG || scale.as_ref().is_some_and(|s| s.len() > LONG) {
+            return Ok(None);
+        }
     }
-    (out, k)
+    Ok(Some((out, k)))
 }
 
 /// The coordinates that occur, as a set of bits.

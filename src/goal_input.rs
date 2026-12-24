@@ -1148,7 +1148,7 @@ fn direct(text: &str, fold: bool) -> Result<Problem> {
         unit: None,
         space: None,
         real_coordinates,
-        rational: false,
+        rational: 0,
         periodic: None,
         checks,
         task,

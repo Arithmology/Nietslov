@@ -593,7 +593,7 @@ fn call(s: &str) -> Result<(&str, &str)> {
 struct Model<'a> {
     wide_projection: bool,
     reals: usize,
-    rational: bool,
+    rational: u64,
     names: Vec<String>,
     symbols: Symbols,
     definitions: BTreeMap<&'a str, (&'a str, &'a str, bool)>,
@@ -793,7 +793,6 @@ impl<'a> Model<'a> {
         let rational = s
             .strip_prefix("rational ")
             .or_else(|| s.strip_prefix("inferred real "));
-        self.rational |= rational.is_some();
         let (head, rest) = match rational {
             Some(names) => ("real", names),
             None => s.split_once(' ').unwrap_or((s, "")),
@@ -831,6 +830,9 @@ impl<'a> Model<'a> {
             "real" | "integer" | "positive" | "nonnegative" | "natural" => {
                 for key in rest.split(',') {
                     let k = name(key)?;
+                    if rational.is_some() {
+                        self.rational |= 1 << self.names.len();
+                    }
                     let x = self.variable(k.to_owned())?;
                     // Rational slots require a rational witness.
                     self.domain(head, &x)?;
@@ -983,7 +985,7 @@ pub(super) fn quadratic(body: &str) -> Result<Problem> {
 pub(super) fn read(body: &str) -> Result<Problem> {
     let mut p = declared(body)?;
     p.real_coordinates = false;
-    p.rational = true;
+    p.rational = !0;
     Ok(p)
 }
 
