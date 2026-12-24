@@ -70,7 +70,9 @@ def _dump(value):
 
 
 def _call(op, **kwargs):
-    return json.loads(_native.invoke(op, _dump(kwargs)))
+    # None is an argument the caller left out.
+    given = {k: v for k, v in kwargs.items() if v is not None}
+    return json.loads(_native.invoke(op, _dump(given)))
 
 
 def _row(values):

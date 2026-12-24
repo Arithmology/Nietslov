@@ -302,6 +302,16 @@ fn index(session: &mut Session, args: &V) -> Result<V> {
 fn optional<T>(v: &V, k: &str, f: impl FnOnce(&V) -> Result<T>) -> Result<Option<T>> {
     v.get(k).filter(|x| !x.is_null()).map(f).transpose()
 }
+
+/// Evidence to check, if the caller supplied any. A search without a result
+/// returns null, so a null here is an error and never starts a new search.
+fn evidence<'a>(args: &'a V, key: &str) -> Result<Option<&'a V>> {
+    match args.get(key) {
+        Some(V::Null) => Err(format!("cannot check a null {key}, omit it to search")),
+        found => Ok(found),
+    }
+}
+
 fn parse<T: serde::de::DeserializeOwned>(v: &V) -> Result<T> {
     serde_json::from_value(v.clone()).map_err(|e| e.to_string())
 }
@@ -318,7 +328,7 @@ fn updates<T>(v: &V, value: fn(&V) -> Result<T>) -> Result<Vec<(T, T)>> {
 fn induce(args: &V) -> Result<V> {
     use crate::induction::{extremes, forks, Model, Space};
     let readings = array(&args["readings"])?;
-    if !args["model"].is_null() {
+    if evidence(args, "model")?.is_some() {
         if !args["budget"].is_null() || !args["queries"].is_null() {
             return Err("model checking takes only readings and model".into());
         }
@@ -362,7 +372,7 @@ fn exclusion(args: &V) -> Result<V> {
     let actions = updates(&args["updates"], rational)?;
     let system = System::new(&seeds, &actions)?;
     let budget = optional(args, "budget", size)?;
-    let p = &args["proof"];
+    let p = evidence(args, "proof")?.unwrap_or(&V::Null);
     if !p.is_null() && budget.is_some() {
         return Err("verification takes no search budget".into());
     }
@@ -1212,7 +1222,7 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
         "necessity" => {
             let table = parse::<crate::transfer::System>(&args["system"])?;
             let budget = optional(args, "budget", size)?.unwrap_or(1_048_576);
-            if args["proof"].is_null() {
+            if evidence(args, "proof")?.is_none() {
                 let proof = crate::transfer::necessity(&table, budget)?;
                 json!({"finished":proof.is_some(),"proof":proof})
             } else {
@@ -1222,7 +1232,7 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
         "blindspots" => {
             let systems = parse::<Vec<crate::transfer::System>>(&args["systems"])?;
             let budget = optional(args, "budget", size)?.unwrap_or(1_048_576);
-            if args["audit"].is_null() {
+            if evidence(args, "audit")?.is_none() {
                 json!(crate::transfer::audit(&systems, budget)?)
             } else {
                 json!({"valid":parse::<crate::transfer::Audit>(&args["audit"])?.check(&systems,budget)?})
@@ -1230,7 +1240,7 @@ pub(crate) fn solve(session: &mut Session, op: &str, args: &V) -> Result<V> {
         }
         "transfer" => {
             let systems = parse::<Vec<crate::transfer::System>>(&args["systems"])?;
-            if args["link"].is_null() {
+            if evidence(args, "link")?.is_none() {
                 let budget = optional(args, "budget", size)?.unwrap_or(1_048_576);
                 json!(crate::transfer::discover(&systems, budget)?)
             } else {
