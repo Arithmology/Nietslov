@@ -25,7 +25,9 @@ jobs:
       - name: Test the library and CLI, including the Lean proofs
         run: cargo test --locked --release -- --include-ignored
       - name: Test the standalone build
-        run: cargo test --locked --release --no-default-features --lib
+        run: |
+          cargo test --locked --release --no-default-features --lib
+          cargo build --locked --release --no-default-features
   python:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

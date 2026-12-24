@@ -21,7 +21,10 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
   or when the check ran out of budget and `valid` is null. This applies to
   `verify` and to replays with `exclusion`, `induce`, `transfer`,
   `blindspots` and `necessity`. Errors also exit with status 1. They leave
-  stdout empty and write to stderr.
+  stdout empty and write to stderr. In those five replays a null `proof`,
+  `model`, `link` or `audit` counts as absent. The command then runs a new
+  search and gives no verdict, so check that a search returned evidence
+  before replaying it.
 - `nietslov agent` reads one JSON object with an `operation` field and the
   named arguments. It writes one JSON object with `ok` and `result`, or
   `ok: false` and a string `error` with a nonzero exit status.
@@ -51,10 +54,10 @@ For discovery requests, check the operation's own completion signal.
 | `certify` | The error `search inconclusive` reports an unfinished search. |
 
 In the agent response, `ok` describes request execution. Check the result
-even when it is true. The agent's exit status follows `ok`, so checking a
-rejected certificate still exits with zero there. Handle other errors
-separately. An unsupported `construct` reading can also return `unknown`.
-Inspect its `reason` before increasing a budget.
+even when it is true. For a single request the agent's exit status follows
+`ok`, so checking a rejected certificate still exits with zero there. Handle
+other errors separately. An unsupported `construct` reading can also return
+`unknown`. Inspect its `reason` before increasing a budget.
 
 ## Operations
 

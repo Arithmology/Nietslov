@@ -29,7 +29,7 @@ fn a_command_succeeds_only_on_confirmed_evidence() {
         let out = run(&[operation, "-"], &case["arguments"]);
         let status = i32::from(case["evidence"] != "intact");
         assert_eq!(out.status.code(), Some(status), "{case}");
-        assert_eq!(case["exit"], status);
+        assert_eq!(case["expected_exit"], status);
         assert!(out.stderr.is_empty());
         let verdict: Value = serde_json::from_slice(&out.stdout).unwrap();
         assert_eq!(verdict["valid"], case["valid"]);

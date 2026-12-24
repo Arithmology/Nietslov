@@ -103,7 +103,7 @@ pub fn study() -> Result<Value> {
             }
             cases.push(json!({
                 "operation":operation,"evidence":evidence,"arguments":arguments,
-                "valid":valid,"exit":u8::from(evidence != "intact")
+                "valid":valid,"expected_exit":u8::from(evidence != "intact")
             }));
         }
     }

@@ -102,7 +102,7 @@ replays without enough budget. Submit the 16 recorded requests through
 the CLI and compare its exit status with the verdict:
 
 ```sh
-jq -r '.cases[] | [.evidence, .exit, .operation, (.arguments | tojson)] | @tsv' status/result.json |
+jq -r '.cases[] | [.evidence, .expected_exit, .operation, (.arguments | tojson)] | @tsv' status/result.json |
   while IFS="$(printf '\t')" read -r evidence expected operation arguments; do
     nietslov "$operation" "$arguments" > /dev/null
     echo "$operation $evidence: expected $expected, got $?"
