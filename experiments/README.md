@@ -38,7 +38,7 @@ discovery responses before and after the change.
 The later search for [integer points](#can-ordinary-questions-be-settled-without-a-special-method)
 tries finite ranges, moduli and nearby points. It settles none of these 100
 either. All of them end with `budget exhausted`. Because the search now uses
-its whole budget, a batch takes 1.56 s of CPU time, up from 0.03 s in the
+its whole budget, a batch takes 0.48 s of CPU time, up from 0.03 s in the
 same session.
 
 ## Rational witness width
@@ -3387,7 +3387,7 @@ with `Lean table limit`.
 nietslov run elementary-questions --output questions
 ```
 
-No external dependencies. [The study](elementary_questions.rs) asks 1,129
+No external dependencies. [The study](elementary_questions.rs) asks 1,153
 questions of the kind found in a first course. Each answer must equal an
 independent calculation and replay, an altered answer must fail, and a
 search without any budget must find nothing.
@@ -3402,13 +3402,14 @@ search without any budget must find nothing.
 | Integer points on ax² + bxy + cy² = n | 297 | List of pairs | 0 |
 | Integer points on a circle and a line | 100 | List of pairs | 0 |
 | Integer points with x² + y² ≤ n and x < y | 12 | List of pairs | 0 |
+| The same with x − x < 1 or x − x > 1 instead of x < y | 24 | List of pairs | 0 |
 | Integer points on xy + x − 2y = n | 59 | Divisors of n − 2 | 0 |
 | Can ax² + by² equal c for integers x and y? | 399 | Substitution, all residues or a list of pairs | 128 |
 | Sum of iᵏ up to n = 3,000 | 16 | Addition | 0 |
 | Sum of 1/(i(i + 1)) | 10 | n/(n + 1) | 0 |
 | Sum of 1 + 2 + … + i | 10 | n(n + 1)(n + 2)/6 | 0 |
 
-All 1,129 are answered now, by four methods. The
+All 1,153 are answered now, by four methods. The
 [turning points](../docs/reference.md#one-free-coordinate) of a function
 decide its least and greatest values. An equation can
 [bound its own solutions](../docs/reference.md#integer-points). A modulus
@@ -3417,12 +3418,27 @@ index, so that one formula covers every length, or is added up exactly. Of
 the 399 decisions, 166 are solutions, 113 rest on finite ranges and 120 on
 the moduli 3, 4, 5, 7, 8 and 9.
 
-Eight more questions must stay open and say why. Five of them have no
-answer, such as the least value of 1/x for x > 0. The number of integer
-points on a line is infinite. The last two show the limits of the search.
-The least y > 0 in x² − 61y² = 1 is 226,153,980. The curve y² = x³ − 5 has
-no integer points, since no prime 4k + 3 divides y² + 4 = x³ − 1. No modulus
-shows this.
+Thirteen more questions must stay open and say why. Seven of them have no
+answer, such as the least value of 1/x for x > 0 or of x/(x − x). The number
+of integer points on a line is infinite. The last five show the limits of
+the search. The least y > 0 in x² − 61y² = 1 is 226,153,980. The curve
+y² = x³ − 5 has no integer points, since no prime 4k + 3 divides
+y² + 4 = x³ − 1. No modulus shows this. The other three need numbers that
+are too long for the default budget: a tower b = a³², c = b³², … of eight
+unknowns, the 2³¹ factorizations of the product of the first 30 primes,
+and the exact total of 1/(i² + 1) up to i = 4,096.
+
+An independent review of the first version found nine defects, which are
+fixed. A condition without unknowns, as in the 24 new questions, crashed
+the integer search. Long numbers cost no work, so the budget bounded
+neither time nor memory: counting the factorizations above used 29 GB
+before it was stopped.
+Now the work grows with the length of the numbers and is charged before
+they are formed. A forged certificate could claim a bound on a quotient
+with an identity that ignores the divisor, and a rational unknown could
+take an irrational optimum. Both are refused now. The answers of the study
+are the same as before the review. Of the 1,129 earlier questions, 98 with
+an irrational optimum take four or six more units of work.
 
 The earlier methods still run first. All 1,167 earlier answers to the worked
 examples and the [declaration controls](#declaration-controls) keep their
@@ -3432,9 +3448,9 @@ seven alternating runs, one process for each batch, on a busy Apple M1 Max:
 
 | Batch | Before | After |
 | --- | ---: | ---: |
-| 138 worked examples | 0.17 s | 0.17 s |
-| 1,043 declaration controls | 5.12 s | 5.04 s |
-| [100 impossibility declarations](#shared-integer-impossibility-declarations) | 0.03 s | 1.56 s |
+| 138 worked examples | 0.16 s | 0.16 s |
+| 1,043 declaration controls | 5.24 s | 4.92 s |
+| [100 impossibility declarations](#shared-integer-impossibility-declarations) | 0.03 s | 0.48 s |
 
 The last row is a regression. None of these declarations has an answer yet,
 and the search now spends the whole budget on each. Coming last also costs
