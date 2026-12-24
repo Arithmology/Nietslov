@@ -23,7 +23,7 @@ Merging needs an approval from someone other than the last person to push.
 cargo test --locked --release
 ```
 
-Add `-- --include-ignored` to run the external proof checks, which need Lean 4.37.1. To check the installed Python interfaces, install the research package in a Python 3.13 virtual environment first.
+The tests expect Lean 4.37.1 to be the first `lean` on your `PATH`. Add `-- --include-ignored` to run the external proof checks too. To check the installed Python interfaces, install the research package in a Python 3.13 virtual environment first.
 
 ```sh
 python -m pip install '.[research]'
