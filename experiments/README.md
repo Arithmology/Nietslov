@@ -92,6 +92,27 @@ return both distinct values and replay against their original declarations
 at the default budget. A zero budget still yields no certificate. Each case
 records the input, expanded problem, proof, work and independent values.
 
+## Exit status of checked evidence
+
+Run `nietslov run evidence-status --output status` outside the checkout
+with the standard installation. The [study](evidence_status.rs) finds
+evidence for seven inputs, covering the six operations that check it. It
+replays each for its own input and for a different one, and repeats two
+replays without enough budget. Submit the 16 recorded requests through
+the CLI and compare its exit status with the verdict:
+
+```sh
+jq -r '.cases[] | [.evidence, .expected_exit, .operation, (.arguments | tojson)] | @tsv' status/result.json |
+  while IFS="$(printf '\t')" read -r evidence expected operation arguments; do
+    nietslov "$operation" "$arguments" > /dev/null
+    echo "$operation $evidence: expected $expected, got $?"
+  done
+```
+
+On e32467b all 16 commands exited with status 0, including seven with
+rejected evidence and two without a verdict. Now only the seven intact
+replays do. The printed verdicts and the agent replies are identical.
+
 ## Complete solution sets
 
 Run `nietslov run solution-sets --output sets` from outside the checkout.
