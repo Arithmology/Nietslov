@@ -1,13 +1,13 @@
-//! Submit intact, misapplied and unfinished evidence to every check.
+//! Submit intact, misapplied, unfinished and null evidence to every check.
 use crate::{execute, Result};
 use serde_json::{json, Value};
 
 /// Find evidence for the first input, then attach it to both.
 fn replays(
     [search, check]: [&'static str; 2],
-    [path, field]: [&str; 2],
+    [path, field]: [&'static str; 2],
     inputs: [Value; 2],
-) -> Result<(&'static str, [Value; 2])> {
+) -> Result<(&'static str, &'static str, [Value; 2])> {
     let mut request = inputs[0].clone();
     request["operation"] = json!(search);
     let found = execute(&request)?;
@@ -16,7 +16,7 @@ fn replays(
         input[field] = evidence.clone();
         input
     };
-    Ok((check, inputs.map(attach)))
+    Ok((check, field, inputs.map(attach)))
 }
 
 pub fn study() -> Result<Value> {
@@ -33,7 +33,11 @@ pub fn study() -> Result<Value> {
         }})
     };
     let checks = [
-        ("verify", [limit, moved].map(|c| json!({"certificate":c}))),
+        (
+            "verify",
+            "certificate",
+            [limit, moved].map(|c| json!({"certificate":c})),
+        ),
         replays(
             ["manifest", "verify"],
             ["/certificate", "certificate"],
@@ -81,7 +85,19 @@ pub fn study() -> Result<Value> {
         )?,
     ];
     let mut cases = vec![];
-    for (operation, [intact, misapplied]) in checks {
+    for (operation, field, [intact, misapplied]) in checks {
+        // Taking evidence from an empty result gives a caller null.
+        let mut arguments = intact.clone();
+        arguments[field] = Value::Null;
+        let mut request = arguments.clone();
+        request["operation"] = json!(operation);
+        let Err(error) = execute(&request) else {
+            return Err(format!("{operation} accepted null evidence"));
+        };
+        cases.push(json!({
+            "operation":operation,"evidence":"null","arguments":arguments,
+            "error":error,"expected_exit":1
+        }));
         let mut trials = vec![
             ("intact", intact.clone(), json!(true)),
             ("misapplied", misapplied, json!(false)),

@@ -25,10 +25,9 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
   or when the check ran out of budget and `valid` is null. This applies to
   `verify` and to replays with `exclusion`, `induce`, `transfer`,
   `blindspots` and `necessity`. Errors also exit with status 1. They leave
-  stdout empty and write to stderr. In those five replays a null `proof`,
-  `model`, `link` or `audit` counts as absent. The command then runs a new
-  search and gives no verdict, so check that a search returned evidence
-  before replaying it.
+  stdout empty and write to stderr. Null evidence is an error and never
+  starts a search. Omit `proof`, `model`, `link` or `audit` to search. In
+  Python, `None` counts as omitted.
 - `nietslov agent` reads one JSON object with an `operation` field and the
   named arguments. It writes one JSON object with `ok` and `result`, or
   `ok: false` and a string `error` with a nonzero exit status.

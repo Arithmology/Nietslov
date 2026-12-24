@@ -97,21 +97,26 @@ records the input, expanded problem, proof, work and independent values.
 Run `nietslov run evidence-status --output status` outside the checkout
 with the standard installation. The [study](evidence_status.rs) finds
 evidence for seven inputs, covering the six operations that check it. It
-replays each for its own input and for a different one, and repeats two
-replays without enough budget. Submit the 16 recorded requests through
-the CLI and compare its exit status with the verdict:
+replays each for its own input and for a different one, repeats two
+replays without enough budget and submits null in place of all seven.
+Submit the 23 recorded requests through the CLI and compare its exit
+status with the expected one:
 
 ```sh
 jq -r '.cases[] | [.evidence, .expected_exit, .operation, (.arguments | tojson)] | @tsv' status/result.json |
   while IFS="$(printf '\t')" read -r evidence expected operation arguments; do
-    nietslov "$operation" "$arguments" > /dev/null
+    nietslov "$operation" "$arguments" > /dev/null 2>&1
     echo "$operation $evidence: expected $expected, got $?"
   done
 ```
 
-On e32467b all 16 commands exited with status 0, including seven with
-rejected evidence and two without a verdict. Now only the seven intact
-replays do. The printed verdicts and the agent replies are identical.
+On e32467b all 16 commands with evidence exited with status 0, including
+seven with rejected evidence and two without a verdict. Now only the seven
+intact replays do. The printed verdicts and the agent replies are identical.
+
+On 916c99a five of the seven commands with null started a new search and
+exited with status 0. Only the two `verify` commands failed. Now all seven
+are errors, for the CLI and the agent alike.
 
 ## Complete solution sets
 
