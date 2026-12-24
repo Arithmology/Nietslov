@@ -55,6 +55,10 @@ pub enum Plan {
     Observables,
     /// Reuse proven intermediate equalities in a final projection.
     Reductions,
+    /// A finite range that holds every integer point has none.
+    IntegerRange,
+    /// No residues for this modulus satisfy the integer equations.
+    Residues { modulus: u64 },
 }
 
 /// Entries are ordered by component, field and preceding values. The verifier
@@ -317,11 +321,13 @@ impl Block {
             rows,
             original,
             target: None,
+            objective: None,
             finite: None,
             positive_rows: None,
             quotient: None,
             space: None,
             real_coordinates: false,
+            rational: false,
             periodic: None,
             clauses: vec![],
             unit: None,

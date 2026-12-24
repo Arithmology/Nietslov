@@ -87,6 +87,86 @@ impl Compiler {
         Ok(Some(format!("Integrate {expr} d{x} from {a} to {b}")))
     }
 
+    // The expression reader holds few atoms. A longer sum keeps its index,
+    // so that its closed formula can be proved. Otherwise fold the terms.
+    pub(super) fn evaluation(&mut self, s: &str) -> Result<String> {
+        let indexed = self.indexed(s);
+        let spent = (self.visits, self.bytes);
+        let read = |c: &mut Self| c.expr(s, 0).map(|e| format!("Evaluate {e}"));
+        let expanded = read(self);
+        match &expanded {
+            Ok(text) if self.fits(text) => return expanded,
+            Err(e) if e != LIMIT => return expanded,
+            _ => {}
+        }
+        if let Some(text) = indexed {
+            return Ok(text);
+        }
+        (self.visits, self.bytes) = spent;
+        self.fold = true;
+        let folded = read(self).ok().filter(|text| self.fits(text));
+        folded.map_or(expanded, Ok)
+    }
+
+    fn fits(&self, request: &str) -> bool {
+        goal::fits(&self.mapped(request.into()))
+    }
+
+    fn indexed(&mut self, s: &str) -> Option<String> {
+        if !self.maps.is_empty() {
+            return None;
+        }
+        let (body, "") = call(s.trim().strip_prefix("sum")?.trim_start()).ok()? else {
+            return None;
+        };
+        let (head, term) = body.split_once(':')?;
+        let (x, domain) = head.split_once(" in ")?;
+        let (x, domain) = (x.trim(), self.domain(domain.trim()).ok()?);
+        let (a, b) = domain.split_once("..")?;
+        let (a, b) = (a.parse::<i64>().ok()?, b.parse::<i64>().ok()?);
+        self.bind(x).ok()?;
+        let index = if x.len() == 1 { x } else { "i" };
+        // The endpoints are natural numbers. A shift removes a sign.
+        let shift = a.min(0);
+        let value = if shift == 0 {
+            index.into()
+        } else {
+            format!("{index}{shift}")
+        };
+        self.numbers.insert(x.into(), value);
+        let term = self.expr(term, 1);
+        self.numbers.shift_remove(x);
+        let term = term.ok()?;
+        let (terms, _) = goal::polynomial_terms(&term, &[index.into()]).ok()?;
+        let (a, b) = (a - shift, b.checked_sub(shift)?);
+        let text = format!("Sum {term} for {index}={a}..{b}");
+        (terms.iter().all(|(m, _)| m[0] <= 12) && goal::fits(&text)).then_some(text)
+    }
+
+    // Exact arithmetic on the terms of a long closed sum or product.
+    pub(super) fn folded(&self, id: &str, terms: &[String]) -> Option<String> {
+        if !self.fold {
+            return None;
+        }
+        let values = terms.iter().map(|t| {
+            let text = self.mapped(format!("Evaluate {t}"));
+            match goal::discover(&text, goal::DEFAULT_BUDGET)
+                .certificate?
+                .answer
+            {
+                goal::Answer::Value { value } => value.parse::<Q>().ok(),
+                _ => None,
+            }
+        });
+        let values = values.collect::<Option<Vec<_>>>()?;
+        let total = if id == "sum" {
+            values.into_iter().sum::<Q>()
+        } else {
+            values.into_iter().product()
+        };
+        Some(format!("({total})"))
+    }
+
     pub(super) fn functional(&mut self, id: &str, args: &[&str], depth: usize) -> Result<String> {
         let bound = |s: &str| {
             let value = self.numbers.get(s.trim()).map_or(s.trim(), String::as_str);

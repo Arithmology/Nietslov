@@ -370,11 +370,26 @@ impl Problem {
         guards.join(" ∧ ")
     }
 
+    // Keep every earlier proof. A turning point settles what remains in one
+    // free coordinate, or says why no value is attained.
     pub(in crate::goal) fn extremum(
         &self,
         left: &mut usize,
         trace: &mut Vec<Trial>,
     ) -> Result<Answer> {
+        let established = match &self.objective {
+            None => self.polynomial_extremum(left, trace),
+            Some(_) => Err("a quotient needs a single free coordinate".into()),
+        };
+        match established {
+            Err(e) if e != "budget exhausted" => {
+                (self.parameter(left)?.ok_or(e)?).answer(self, left)
+            }
+            result => result,
+        }
+    }
+
+    fn polynomial_extremum(&self, left: &mut usize, trace: &mut Vec<Trial>) -> Result<Answer> {
         if let Some(bound) = simplex::derive(self, left)? {
             return Ok(bound.answer(self));
         }
@@ -562,6 +577,14 @@ impl Problem {
         if matches!(a, Answer::NormalizedExtremum { .. }) {
             return sections::check(self, a, left);
         }
+        if let Answer::AlgebraicExtremum { .. }
+        | Answer::Extremum {
+            identity: Some(BoundIdentity::Critical),
+            ..
+        } = a
+        {
+            return self.parameter(left)?.ok_or(INVALID)?.check(self, a, left);
+        }
         let Answer::Extremum {
             identity: Some(id),
             weights,
@@ -573,6 +596,7 @@ impl Problem {
         let expected = match id {
             BoundIdentity::Contacts => return contacts::check(self, a, left).map(drop),
             BoundIdentity::Constant
+            | BoundIdentity::Critical
             | BoundIdentity::Hankel
             | BoundIdentity::RankFit { .. }
             | BoundIdentity::CenteredTrace
@@ -741,6 +765,14 @@ impl Problem {
     pub(in crate::goal) fn bound_lean(&self, a: &Answer, mut left: usize) -> Result<String> {
         if matches!(a, Answer::NormalizedExtremum { .. }) {
             return Err("normalized extremum has no Lean export".into());
+        }
+        if let Answer::AlgebraicExtremum { .. }
+        | Answer::Extremum {
+            identity: Some(BoundIdentity::Critical),
+            ..
+        } = a
+        {
+            return Err("turning point has no Lean export".into());
         }
         let Answer::Extremum { identity, .. } = a else {
             return Err(INVALID.into());

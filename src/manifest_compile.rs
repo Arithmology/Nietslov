@@ -46,6 +46,7 @@ struct Compiler {
     share_entries: bool,
     positive: IndexSet<String>,
     interactions: bool,
+    fold: bool,
     bits: IndexSet<String>,
     finite: bool,
     matrix_image: bool,
@@ -625,6 +626,15 @@ pub(super) fn call(s: &str) -> Result<(&str, &str)> {
 }
 
 impl Compiler {
+    // Put the supplied unary functions before a request.
+    fn mapped(&self, request: String) -> String {
+        if self.maps.is_empty() {
+            return request;
+        }
+        let maps = self.maps.values().cloned().collect::<Vec<_>>();
+        format!("Let {}. {request}", maps.join("; "))
+    }
+
     pub(super) fn fresh_name(&mut self) -> Result<String> {
         for i in self.names.len()..=AXES * 3 {
             let name = format!("aux{i}");
@@ -851,6 +861,9 @@ impl Compiler {
         }
         if matches!(id, "sum" | "product") {
             if let Some(terms) = self.aggregate(body, depth)? {
+                if let Some(total) = self.folded(id, &terms) {
+                    return Ok(total);
+                }
                 if id == "sum" {
                     return self.indexed_sum(terms);
                 }
@@ -1387,13 +1400,11 @@ pub(super) fn declaration(
         return c.sequence(d, id, seq);
     }
     let (mut rows, mut finite) = c.declare(d)?;
-    if matches!(d.goal, Goal::Impossible(_))
-        && !finite
-        && !d.unknowns.values().all(|u| {
-            matches!(u, Unknown::Scalar(Domain::Named(s))
+    let integral = d.unknowns.values().all(|u| {
+        matches!(u, Unknown::Scalar(Domain::Named(s))
             if matches!(s.as_str(),"integer"|"natural"|"positive_integer"))
-        })
-    {
+    });
+    if matches!(d.goal, Goal::Impossible(_)) && !finite && !integral {
         return Err("impossible requires integer domains".into());
     }
     if let [Constraint::Formula(f)] = d.constraints.as_slice() {
@@ -1602,12 +1613,18 @@ pub(super) fn declaration(
         }
         return Ok(request);
     }
+    let maps = c.mapped(String::new());
     let request = match &d.goal {
         Goal::Evaluate(s) if rows.is_empty() && facts.is_empty() => match c.definite(s)? {
             Some(request) => request,
-            None => format!("Evaluate {}", c.expr(s, 0)?),
+            None => c.evaluation(s)?,
         },
-        Goal::Count(x) if !finite && named(x) && (all("positive_integer") || all("natural")) => {
+        Goal::Count(x)
+            if !finite
+                && named(x)
+                && (all("positive_integer") || all("natural"))
+                && equations(&c).is_ok() =>
+        {
             let domain = if all("positive_integer") {
                 "positive"
             } else {
@@ -1653,7 +1670,7 @@ pub(super) fn declaration(
                 }
                 Goal::Impossible(true) if finite => "count".into(),
                 Goal::Impossible(true) => "impossible".into(),
-                Goal::Count(x) if finite && named(x) => "count".into(),
+                Goal::Count(x) if (finite || integral) && named(x) => "count".into(),
                 _ => return Err("unsupported goal for these domains".into()),
             };
             let kind = if finite {
@@ -1685,17 +1702,10 @@ pub(super) fn declaration(
         }
         _ => return Err("expected unknowns or a closed evaluation".into()),
     };
-    let request = if c.maps.is_empty() {
-        request
-    } else {
-        if !matches!(d.goal, Goal::Solve(_) | Goal::Evaluate(_)) {
-            return Err("defined maps require solve or evaluate".into());
-        }
-        format!(
-            "Let {}. {request}",
-            c.maps.into_values().collect::<Vec<_>>().join("; ")
-        )
-    };
+    if !maps.is_empty() && !matches!(d.goal, Goal::Solve(_) | Goal::Evaluate(_)) {
+        return Err("defined maps require solve or evaluate".into());
+    }
+    let request = maps + &request;
     if request.len() > MAX_BYTES {
         return Err(LIMIT.into());
     }

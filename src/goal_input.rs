@@ -33,6 +33,7 @@ mod scalar;
 #[path = "goal_space.rs"]
 mod space;
 pub(super) use list::{Order, SORT};
+pub(super) use model::Objective;
 pub(super) use scalar::{scalar_value, Check};
 pub(crate) use space::parts;
 pub(super) use space::Plan as Space;
@@ -56,7 +57,7 @@ pub(super) fn binary(op: char, a: Expr, b: Expr) -> Expr {
     Expr::Apply(op, Box::new(a), Box::new(b))
 }
 
-const LIMIT: &str = "expression limit";
+pub(super) const LIMIT: &str = "expression limit";
 pub(in crate::goal) const EXPR_SIZE: usize = 512;
 const EXPANSION_TERMS: usize = 4096;
 const SYNTAX: &str = "unsupported expression";
@@ -762,8 +763,9 @@ fn standard(text: &str, deferred: &mut Deferred) -> Result<Problem> {
     if let Some(body) = text.trim().strip_prefix("Model ") {
         return model::declared(body).or_else(|err| {
             // Preserve the established quotient path for unguarded models.
-            if err == "nonconstant divisor" && body.contains("!=") {
-                rational_model(body).ok_or(err)
+            if err == "nonconstant divisor" {
+                let guarded = || body.contains("!=").then(|| rational_model(body))?;
+                model::quotient(body).or_else(guarded).ok_or(err)
             } else if body.contains("trace(") {
                 matrix::trace_model(body).map_err(|_| err)
             } else {
@@ -1146,6 +1148,7 @@ fn direct(text: &str, fold: bool) -> Result<Problem> {
         unit: None,
         space: None,
         real_coordinates,
+        rational: false,
         periodic: None,
         checks,
         task,
@@ -1156,6 +1159,7 @@ fn direct(text: &str, fold: bool) -> Result<Problem> {
         positive_rows,
         quotient,
         target,
+        objective: None,
         vars,
         original,
         rows,
