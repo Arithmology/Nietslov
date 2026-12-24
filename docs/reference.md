@@ -1,4 +1,8 @@
-# API reference
+# Nietslov reference
+
+The declaration format, every operation, certificates and limits.
+
+[README](../README.md) · [Documentation](README.md) · [Guide](guide.md) · [Reference](reference.md)
 
 The [Rust library](../src/lib.rs) exposes typed operations for embedding.
 Use `relation::Decoder` for streams, `closure::Explorer` for probes and
@@ -16,6 +20,14 @@ stateful caller. Each returns `Result<serde_json::Value, String>`.
 - Pass a JSON argument object to `nietslov NAME` or use `-` for stdin.
   The human shortcuts are `list`, `run NAME [--output DIR]`, and
   `decode [ROWS] [--model MODEL] [--relations TABLES] [--live VALUES]`.
+- A command that checks supplied evidence prints its verdict and succeeds
+  only when `valid` is true. It exits with status 1 when `valid` is false
+  or when the check ran out of budget and `valid` is null. This applies to
+  `verify` and to replays with `exclusion`, `induce`, `transfer`,
+  `blindspots` and `necessity`. Errors also exit with status 1. They leave
+  stdout empty and write to stderr. Null evidence is an error and never
+  starts a search. Omit `proof`, `model`, `link` or `audit` to search. In
+  Python, `None` counts as omitted.
 - `nietslov agent` reads one JSON object with an `operation` field and the
   named arguments. It writes one JSON object with `ok` and `result`, or
   `ok: false` and a string `error` with a nonzero exit status.
@@ -45,9 +57,10 @@ For discovery requests, check the operation's own completion signal.
 | `certify` | The error `search inconclusive` reports an unfinished search. |
 
 In the agent response, `ok` describes request execution. Check the result
-even when it is true. Handle other errors separately. An unsupported
-`construct` reading can also return `unknown`. Inspect its `reason` before
-increasing a budget.
+even when it is true. For a single request the agent's exit status follows
+`ok`, so checking a rejected certificate still exits with zero there. Handle
+other errors separately. An unsupported `construct` reading can also return
+`unknown`. Inspect its `reason` before increasing a budget.
 
 ## Operations
 
@@ -620,7 +633,6 @@ The compiler retains all three comparisons. It uses only conditions shared
 by all assignments. A probability event never bounds its own sample space.
 Every coordinate needs both bounds within signed 32-bit range. An interval
 can still exceed the solver's resources.
-
 
 ### Named mathematical expressions
 
@@ -1382,7 +1394,6 @@ and indexed implications. Work includes construction and all triggered
 rule scans. Incomplete searches give no count. Native replay reconstructs
 the implications. There is no Lean export. See `conditional_choices_example`
 in `nietslov describe construct` and the [study](../experiments/conditional_choices.rs).
-
 
 #### Exact covers
 
@@ -3351,7 +3362,7 @@ metadata report `unknown`. Save the exact build in either case. Certificates
 keep their existing schema. An older checker may reject newer evidence.
 
 For the archived research, install the
-[research package](../README.md#reproduce-an-experiment). The native CLI
+[research package](guide.md#reproduce-an-experiment). The native CLI
 looks for the Python interpreter next to it, then `python3` on PATH.
 Set `NIETSLOV_PYTHON` to the research environment's interpreter to select
 it explicitly. Before starting an archived study the runner checks

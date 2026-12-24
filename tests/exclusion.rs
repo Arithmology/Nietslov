@@ -122,6 +122,8 @@ fn exhaustion_and_tampering_never_become_proofs() {
     for target in ["1/4", "1/2", "2/9"] {
         r["target"] = json!(target);
         r["proof"] = json!(null);
+        assert!(execute(&r).is_err());
+        r.as_object_mut().unwrap().remove("proof");
         r["proof"] = execute(&r).unwrap();
         assert_eq!(execute(&r).unwrap(), json!({"valid":true}));
         r["target"] = json!(0);
@@ -247,7 +249,7 @@ fn no_target_or_modulus_is_needed_to_exclude_whole_progressions() {
     assert_eq!(execute(&r).unwrap(), json!({"valid":true}));
     r["updates"] = json!([[3, 0], [3, 1], [0, 2]]);
     assert_eq!(execute(&r).unwrap(), json!({"valid":false}));
-    r["proof"] = json!(null);
+    r.as_object_mut().unwrap().remove("proof");
     r["target"] = json!(64);
     assert_eq!(execute(&r).unwrap()["word"], json!([2, 1, 0, 1]));
     r["target"] = json!(null);
