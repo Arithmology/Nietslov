@@ -86,7 +86,7 @@ pub fn study() -> Result<Value> {
     ];
     let mut cases = vec![];
     for (operation, field, [intact, misapplied]) in checks {
-        // A search without a result returns null, so a caller may submit it.
+        // Taking evidence from an empty result gives a caller null.
         let mut arguments = intact.clone();
         arguments[field] = Value::Null;
         let mut request = arguments.clone();

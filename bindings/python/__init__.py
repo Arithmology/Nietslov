@@ -131,18 +131,18 @@ def questions(polynomials=None, *, budget=None, certificate=None, answers=None):
         polynomials = [_row(p) for p in polynomials]
     if answers is not None:
         answers = [_row(a) for a in answers]
-    return _call("questions", **{k: v for k, v in locals().items() if v is not None})
+    return _call("questions", **locals())
 
 
 def reduce(branches=None, through=None, depth=None, *, extra=None, budget=None,
            certificate=None, starts=None):
     """Discover reductions, or apply a certificate to a list of starts."""
-    return _call("reduce", **{k: v for k, v in locals().items() if v is not None})
+    return _call("reduce", **locals())
 
 
 def construct(problem, *, budget=None, strategy=None):
     """Solve an explicit mathematical request or discover a power-sum family."""
-    return _call("construct", **{k: v for k, v in locals().items() if v is not None})
+    return _call("construct", **locals())
 
 
 def compile_manifest(manifest):
@@ -152,17 +152,17 @@ def compile_manifest(manifest):
 
 def manifest(manifest, *, budget=None):
     """Compile and solve one formal mathematical declaration."""
-    return _call("manifest", **{k: v for k, v in locals().items() if v is not None})
+    return _call("manifest", **locals())
 
 
 def verify(certificate, *, verifier="native", manifest=None, budget=None):
     """Check a proof, optionally binding it to a submitted declaration."""
-    return _call("verify", **{k: v for k, v in locals().items() if v is not None})
+    return _call("verify", **locals())
 
 
 def lean_source(certificate, *, manifest=None, budget=None):
     """Return a self-contained Lean proof file."""
-    return _call("lean_source", **{k: v for k, v in locals().items() if v is not None})
+    return _call("lean_source", **locals())
 
 
 def factor(rows, *, queries=(), modulus=None):

@@ -303,8 +303,8 @@ fn optional<T>(v: &V, k: &str, f: impl FnOnce(&V) -> Result<T>) -> Result<Option
     v.get(k).filter(|x| !x.is_null()).map(f).transpose()
 }
 
-/// Evidence to check, if the caller supplied any. A search without a result
-/// returns null, so a null here is an error and never starts a new search.
+/// Evidence to check, if the caller supplied any. Null is an error, so a
+/// missing result passed back for checking never starts a new search.
 fn evidence<'a>(args: &'a V, key: &str) -> Result<Option<&'a V>> {
     match args.get(key) {
         Some(V::Null) => Err(format!("cannot check a null {key}, omit it to search")),

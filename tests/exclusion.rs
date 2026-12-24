@@ -121,6 +121,8 @@ fn exhaustion_and_tampering_never_become_proofs() {
     r["budget"] = json!(null);
     for target in ["1/4", "1/2", "2/9"] {
         r["target"] = json!(target);
+        r["proof"] = json!(null);
+        assert!(execute(&r).is_err());
         r.as_object_mut().unwrap().remove("proof");
         r["proof"] = execute(&r).unwrap();
         assert_eq!(execute(&r).unwrap(), json!({"valid":true}));
