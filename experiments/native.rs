@@ -425,6 +425,8 @@ mod spherical_distances;
 mod spherical_energy;
 #[path = "sum_streams.rs"]
 mod sum_streams;
+#[path = "table_proofs.rs"]
+mod table_proofs;
 #[path = "tangent_arithmetic.rs"]
 mod tangent_arithmetic;
 #[path = "target_reductions.rs"]
@@ -546,6 +548,7 @@ pub use spherical_designs::study as spherical_designs;
 pub use spherical_distances::study as spherical_distances;
 pub use spherical_energy::study as spherical_energy;
 pub use sum_streams::study as sum_streams;
+pub use table_proofs::study as table_proofs;
 pub use tangent_arithmetic::study as tangent_arithmetic;
 pub use target_reductions::study as target_reductions;
 pub use transfer::transfer;

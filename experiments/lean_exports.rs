@@ -1,6 +1,6 @@
 //! Which certificates can Lean check? Ask for a proof of every worked
-//! example. A refusal must say that no export exists, and the verifier
-//! must repeat it whether or not Lean is installed.
+//! example. A refusal must say that no export exists or that the table is
+//! too large for Lean. The verifier must repeat it with or without Lean.
 use crate::{api, execute, Result};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -34,7 +34,8 @@ pub fn study() -> Result<Value> {
             let refusal = ask(json!({"operation":"lean_source"})).err();
             if let Some(reason) = &refusal {
                 let verdict = ask(json!({"operation":"verify","verifier":"lean"}));
-                if !reason.contains("no Lean export") || verdict.as_ref() != Err(reason) {
+                let known = reason.contains("no Lean export") || reason == "Lean table limit";
+                if !known || verdict.as_ref() != Err(reason) {
                     return Err(format!(
                         "{operation} {name} gives {reason:?} and then {verdict:?}"
                     ));

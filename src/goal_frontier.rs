@@ -24,7 +24,7 @@ pub(super) enum Measure {
 
 const PLAN_LIMIT: usize = 262_144;
 type Term = (Id, i128);
-type Row = (Id, &'static str, Id);
+pub(super) type Row = (Id, &'static str, Id);
 
 fn inputs(node: &Node) -> impl DoubleEndedIterator<Item = Id> {
     let ids = match *node {
@@ -299,6 +299,37 @@ fn adjacent(g: &Graph, rows: &[Row]) -> Vec<usize> {
     order
 }
 
+// Orders in which to choose the values. Try the declared one first.
+pub(super) fn orders(g: &Graph, rows: &[Row], valued: bool) -> [Vec<usize>; 3] {
+    // An expression may accumulate a sum in a different order than
+    // either the declarations or the comparisons suggest.
+    let mut walk = Vec::new();
+    let mut seen = vec![false; g.nodes.len()];
+    let mut stack = rows
+        .iter()
+        .flat_map(|&(a, _, b)| [a, b])
+        .collect::<Vec<_>>();
+    if valued {
+        stack.push(g.target);
+    }
+    while let Some(id) = stack.pop() {
+        if std::mem::replace(&mut seen[id], true) {
+            continue;
+        }
+        if let Node::Var(j) = g.nodes[id] {
+            walk.push(j);
+        }
+        stack.extend(inputs(&g.nodes[id]).rev());
+    }
+    let declared = (0..g.domains.len()).collect::<Vec<_>>();
+    for &j in &declared {
+        if !walk.contains(&j) {
+            walk.push(j)
+        }
+    }
+    [declared, walk, adjacent(g, rows)]
+}
+
 #[derive(Clone, Copy, Default)]
 struct Total {
     count: i128,
@@ -501,33 +532,7 @@ pub(super) fn solve(
     if goal == Goal::Count && streams::independent(g, &plan) {
         return Some(streams::count(g, &plan, left, usage));
     }
-    // An expression may accumulate a sum in a different order than
-    // either the declarations or the comparisons suggest.
-    let mut walk = Vec::new();
-    let mut seen = vec![false; g.nodes.len()];
-    let mut stack = g
-        .rows
-        .iter()
-        .flat_map(|&(a, _, b)| [a, b])
-        .collect::<Vec<_>>();
-    if goal != Goal::Count {
-        stack.push(g.target);
-    }
-    while let Some(id) = stack.pop() {
-        if std::mem::replace(&mut seen[id], true) {
-            continue;
-        }
-        if let Node::Var(j) = g.nodes[id] {
-            walk.push(j);
-        }
-        stack.extend(inputs(&g.nodes[id]).rev());
-    }
-    for j in 0..g.domains.len() {
-        if !walk.contains(&j) {
-            walk.push(j)
-        }
-    }
-    for order in [walk, adjacent(g, &g.rows)] {
+    for order in orders(g, &g.rows, goal != Goal::Count) {
         if order != plan.order {
             let candidate = schedule(g, &forms, &objective, order);
             if candidate.width() < plan.width() {
