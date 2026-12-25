@@ -3509,10 +3509,10 @@ every ordered field of characteristic zero, 128 of them at a rational
 example and 98 at an irrational one. An
 [integer answer](../docs/reference.md#integer-points) is proved over `Int`.
 The kernel visits a box whose ranges Lean derives again, every class of a
-modulus, or one point. Tests change eight such files: the value, an end of
-its interval, a condition, the example, the count, a range of the box, the
-modulus and the point. Lean rejects all 17 changes. An altered answer gets
-no Lean file at all.
+modulus, or one point. Tests change nine such files, in the value, an end
+of its interval, a condition, the example, the objective, the count, a range
+of the box, the modulus and the point. Lean rejects all 18 changes. An
+altered answer gets no Lean file at all.
 
 The times are those of each `verify`, ten at a time on a busy Apple M1 Max:
 244 s for the study and 1,028 s of CPU. Every check starts a new `lean` that
