@@ -30,4 +30,11 @@ python -m pip install '.[research]'
 python -m unittest discover -s tests
 ```
 
+To repeat the published studies, install the CLI and run [the study script](.github/studies.sh). It runs every study that needs neither Python packages nor a C++ compiler, each as `nietslov run NAME --output DIR` in a new folder outside the checkout, and fails if any of them fails. The studies marked `[Lean 4.37.1]` need that Lean first on your `PATH`. Name `base`, `lean` or single studies to run fewer. The script needs `jq`.
+
+```sh
+cargo install --locked --path .
+.github/studies.sh
+```
+
 [CI](.github/workflows/check.yml) runs all of these on every push and pull request, with `cargo fmt` and `cargo clippy`.

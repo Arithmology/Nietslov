@@ -1,0 +1,13 @@
+name: Install pinned Lean
+description: Put the Lean release that lean/lean-toolchain pins first on PATH.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        version=$(sed "s/^.*:v//" lean/lean-toolchain)
+        curl -fsSL --retry 4 -o "$RUNNER_TEMP/lean.tar.zst" "https://github.com/leanprover/lean4/releases/download/v$version/lean-$version-linux.tar.zst"
+        echo "dd354d8f12414de3ca9c53290c70c38f4272bd6d6c9b659da24fd3438873bea1  $RUNNER_TEMP/lean.tar.zst" | sha256sum -c -
+        mkdir "$RUNNER_TEMP/lean"
+        tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" --strip-components=1 -C "$RUNNER_TEMP/lean"
+        echo "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"

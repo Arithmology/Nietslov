@@ -83,7 +83,12 @@ with a reproducible experiment in the same pull request.**
 
 - Every experiment must be fully reproducible through the installed
   `nietslov` CLI. Bundle its inputs, declare its dependencies, document
-  the command and verify it from outside the checkout.
+  the command and verify it from outside the checkout. CI runs every
+  study that needs neither Python packages nor a C++ compiler this way
+  with [`.github/studies.sh`](.github/studies.sh), so a study fails the
+  check once a change overtakes its expectations. Update the study and
+  its section in [experiments/README.md](experiments/README.md) in the
+  same pull request. Verify the research studies yourself.
 - Run the experiment through the public API. Compare against a baseline and
   report what changed, including negative results. An experiment can stand
   on its own when a proposed change fails. Tests alone cannot replace it.

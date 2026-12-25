@@ -6,6 +6,10 @@ What changed, newest first. Dates are those of the merge.
 
 ## Unreleased
 
+### 2026-12-25
+
+- [CI](.github/workflows/check.yml) runs every published study that needs neither Python packages nor a C++ compiler, so a study whose expectations a change overtakes fails the check ([#169](https://github.com/Porismo/Nietslov/pull/169)).
+
 ### 2026-12-24
 
 - The project is available under the [MIT License](LICENSE).
