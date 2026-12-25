@@ -1,6 +1,6 @@
 # One engine across the original 17 experiments
 
-We ran the installed package at [269a598](https://github.com/mikkokotila/nietslov/commit/269a598447640af058dfa69b6577c58f2846a57c)
+We ran the installed package at [269a598](https://github.com/Porismo/Nietslov/commit/269a598447640af058dfa69b6577c58f2846a57c)
 and a staged migration on the same inputs outside both checkouts. We compared
 the results before switching the experiments. The candidate regenerated the
 outputs in an empty workspace containing only the study's inputs and code.
