@@ -16,6 +16,7 @@ What changed, newest first. Dates are those of the merge.
 - A certificate that only native replay can check is refused with `no Lean export`, whether or not Lean is installed ([#162](https://github.com/Porismo/Nietslov/pull/162)).
 - Lean checks counts, sums, means, probabilities and optima that the solver finds by merging partial results. They used to have no Lean proof, a proof that listed every choice, or one about the solver's own program ([#166](https://github.com/Porismo/Nietslov/pull/166)).
 - The least and greatest value of a function of one unknown is exact, including irrational values, which have the new answer kind `algebraic_extremum`. Integer equations can be counted or proved to have no solution without a given range, and long sums can be evaluated. Lean checks the polynomial sums. The other new answers have native replay only ([#167](https://github.com/Porismo/Nietslov/pull/167)).
+- Lean checks those other answers too: rational and irrational turning points, integer counts and exclusions from finite ranges or moduli, and points found by substitution. All 1,153 answers of the `elementary-questions` study have a Lean proof, which the new `elementary-lean` study checks. A turning point where the difference from the value vanishes to a higher order keeps native replay only ([#170](https://github.com/Porismo/Nietslov/pull/170)).
 
 ### 2026-12-21
 

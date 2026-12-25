@@ -3327,12 +3327,16 @@ certificate natively and asks for its Lean source. A refusal must contain
 `no Lean export` or be `Lean table limit`, and `verify` with the `lean`
 verifier must repeat it.
 
-The 145 examples give 143 certificates. Lean source exists for 96. One table
-exceeds the limit and 46 certificates have native replay only. Before
+The 145 examples give 143 certificates. Lean source exists for 103. One
+table exceeds the limit and 39 certificates have native replay only. Before
 [tables had proofs](#can-lean-check-a-count-or-an-optimum-that-comes-from-a-table)
-there were 138 examples and 83 with Lean source. Of the seven examples added
-since then for [ordinary questions](#can-ordinary-questions-be-settled-without-a-special-method),
-only the long sum has it.
+there were 138 examples and 83 with Lean source. All seven examples added
+since then for [ordinary questions](#can-ordinary-questions-be-settled-without-a-special-method)
+have it, and so does `impossible_example` of `manifest`. On d3467e4 only
+the long sum had it. The other seven were refused with
+`turning point has no Lean export` (3),
+`no Lean export for an integer count` (2) and
+`no Lean export for model infeasibility` (2).
 On e32467b nine closed measures were refused as an `unsupported request`
 or `unsupported expression`. Without the pinned Lean, `verify` asked for
 its installation in every refused case, which could not have helped.
@@ -3458,5 +3462,89 @@ the turning points. A question about a rectangle takes about 7,900 of the
 16,384 units of work in the default budget, most of them in methods that
 fail.
 
-Lean checks the sums of powers. Of a sum that is added up while compiling it
-sees only the total. All other new answers have native replay only.
+Every answer has a Lean source, which
+[the next study](#can-lean-check-the-answers-to-ordinary-questions) checks.
+On d3467e4 only the 36 sums had one. Of a sum that is added up while
+compiling, Lean sees only the total. The study also requires that an
+altered answer has no Lean source, and it reports why an answer has none.
+
+## Can Lean check the answers to ordinary questions?
+
+```sh
+nietslov run elementary-lean --output lean
+```
+
+Requires Lean 4.37.1 on PATH. No research package.
+[The study](elementary_questions.rs) asks the 1,153 questions of
+[the previous study](#can-ordinary-questions-be-settled-without-a-special-method)
+with the same checks. Then it runs `verify` with the Lean verifier on every
+answer that has a Lean source, one check per core. The output holds each
+certificate and its Lean file.
+
+| Question | Answers | Lean source on d3467e4 | Lean accepts | Mean | Longest |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Least ax + b/x for x > 0 | 81 | 0 | 81 | 4.6 s | 6.8 s |
+| Least x + y for positive x and y with xy = n | 40 | 0 | 40 | 5.8 s | 9.0 s |
+| Least material for an open box of volume 4k³ | 20 | 0 | 20 | 3.9 s | 6.3 s |
+| Least and greatest x³ − 3k²x from −2k to 3k | 40 | 0 | 40 | 3.2 s | 4.9 s |
+| Least (x − a)²(x − b)² + c | 45 | 0 | 45 | 3.4 s | 5.2 s |
+| Integer points on ax² + bxy + cy² = n | 297 | 0 | 297 | 2.1 s | 4.3 s |
+| Integer points on a circle and a line | 100 | 0 | 100 | 1.5 s | 2.0 s |
+| Integer points with x² + y² ≤ n and x < y | 12 | 0 | 12 | 2.0 s | 2.7 s |
+| The same with x − x < 1 or x − x > 1 instead of x < y | 24 | 0 | 24 | 1.7 s | 2.5 s |
+| Integer points on xy + x − 2y = n | 59 | 0 | 59 | 1.5 s | 2.3 s |
+| Can ax² + by² equal c for integers x and y? | 399 | 0 | 399 | 1.3 s | 2.1 s |
+| Sum of iᵏ up to n = 3,000 | 16 | 16 | 16 | 1.4 s | 1.8 s |
+| Sum of 1/(i(i + 1)) | 10 | 10 | 10 | 1.0 s | 1.3 s |
+| Sum of 1 + 2 + … + i | 10 | 10 | 10 | 1.2 s | 1.4 s |
+
+Lean accepts all 1,153 answers. On d3467e4 the other 1,117 were refused
+with `turning point has no Lean export` (226),
+`no Lean export for an integer count` (492),
+`no Lean export for model infeasibility` (233) and
+`no Lean export for a model witness` (166).
+
+A [turning point](../docs/reference.md#one-free-coordinate) is proved in
+every ordered field of characteristic zero, 128 of them at a rational
+example and 98 at an irrational one. An
+[integer answer](../docs/reference.md#integer-points) is proved over `Int`.
+The kernel visits a box whose ranges Lean derives again, every class of a
+modulus, or one point. Tests change nine such files, in the value, an end
+of its interval, a condition, the example, the objective, the count, a range
+of the box, the modulus and the point. Lean rejects all 18 changes. An
+altered answer gets no Lean file at all.
+
+The times are those of each `verify`, ten at a time on a busy Apple M1 Max:
+244 s for the study and 1,028 s of CPU. Every check starts a new `lean` that
+imports `Std`.
+
+Some answers outside the study still have native replay only. A turning
+point where the difference from the value vanishes faster than (x − t)², as
+for (x² − 2)² at √2, is refused with `turning point has no Lean export`.
+Six of the 1,043 [declaration controls](#declaration-controls) ask for the
+largest (a − b)² with b = a² − k, a = b² − k and a ≠ b. The equation left
+for a has two irrational roots that only a ≠ b excludes, so the proof
+divides the equation by a − b first. For k = 1 and 3 Lean now checks the
+answer. For k = 2, 4, 5 and 6 only two irrational points remain, and the
+refusal stays. A box of more than 16,384 candidates, as for
+x² + y² = 20,000, gives `Lean table limit`.
+
+The exports change no reply and no earlier Lean file. Against d3467e4, the
+replies to the 1,043 declaration controls, the
+[100 impossibility declarations](#shared-integer-impossibility-declarations),
+the 154 examples of `src/operations.json` and the 92 commands in the
+documentation are identical byte for byte, and so are all 1,071 Lean files
+they had. Of the 1,032 certificates among the declaration controls, 922 now
+have a Lean file instead of 920. The median CPU time of seven alternating
+runs, one process for each batch, on a busy Apple M1 Max:
+
+| Batch | Before | After |
+| --- | ---: | ---: |
+| `lean_source` for the 1,153 answers of the study | 0.43 s | 0.59 s |
+| 1,043 declaration controls | 0.56 s | 0.54 s |
+| `elementary-questions` | 2.19 s | 3.09 s |
+| `lean-exports` | 0.32 s | 0.32 s |
+
+Before, 1,117 of the 1,153 calls of `lean_source` ended at once with a
+refusal. The study takes 0.9 s longer because it now also asks for the
+Lean file of every answer and of an altered answer.

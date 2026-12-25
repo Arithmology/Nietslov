@@ -494,9 +494,25 @@ range, without such a modulus and without a point near zero stays open. For
 example, x² − 61y² = 1 has its first solution with y > 0 at y = 226153980.
 
 The order of the steps does not depend on the budget, so the reported `work`
-is enough to repeat an answer. These counts and exclusions have no Lean
-exporter. `Count EQUATIONS over nonnegative integers` keeps its
-[finite index and its Lean proof](#integer-domains) where that index applies.
+is enough to repeat an answer. `Count EQUATIONS over nonnegative integers`
+keeps its [finite index and its Lean proof](#integer-domains) where that
+index applies.
+
+`lean_source` exports the other counts, exclusions and points when every
+unknown is an integer and every equation and condition has integer
+coefficients. The theorem states the declared conditions over `Int`, with
+0 ≤ x for an unknown that is counted from zero. A count names a list of
+points without repeats, of the claimed length, that holds exactly the
+solutions. An exclusion states that no integer point meets the conditions.
+Lean proves every range again from the completed squares, the least values
+of the other terms, the linear conditions and the divisors of a factored
+equation. An unknown that an equation determines is solved, and the kernel
+visits every candidate for the others. A residue proof writes each unknown
+as r + m·q and checks every class of r. A point is checked by substitution,
+over the rationals if some unknown is not an integer. More than 16,384
+candidates or classes, or more than 1,024 points, give `Lean table limit`.
+A condition that an expression other than an unknown is an integer has no
+Lean export.
 
 ### Complete solution sets
 
@@ -2231,7 +2247,27 @@ are exact numbers:
 | `polynomial` | Integer coefficients in ascending order. |
 | `lower`, `upper` | Rational ends. Exactly one root of the polynomial lies between them. Equal ends are the number itself. |
 
-Replay derives an algebraic optimum again. Neither kind has a Lean exporter.
+Replay derives an algebraic optimum again.
+
+`lean_source` exports both kinds. The theorem holds in every ordered field
+of characteristic zero. It solves the equations in the order of the
+elimination, so every condition, divisor and difference from the value
+becomes the sign of a polynomial in the free coordinate. An equation first
+loses every factor that it shares with a condition `≠`. Rational cuts split
+the line into pieces. On each piece a polynomial equals a positive
+number times powers of distances to the cuts, or keeps the sign of its
+Bernstein coefficients after the piece is halved. For an algebraic optimum
+the claim covers every root t of the example's polynomial between its
+rational ends, and the kernel checks that the polynomial changes sign
+there. The difference from the value at s, times the squares of the
+divisors at s and t, is (s − t)² times the divisor at s times a polynomial
+in t, modulo the polynomial of t. The interval is halved until that
+polynomial, the conditions and the divisors keep one sign on it. Where the difference vanishes faster than (s − t)², as for
+(x² − 2)² at x = √2, the reason is `turning point has no Lean export`. So
+it is where the conditions leave only a few irrational points, as
+b = a² − 2, a = b² − 2 and a ≠ b do. A
+polynomial of degree above 12, more than 32 cuts or more than 64 pieces in
+a subdivision give `Lean table limit`.
 
 Only this method accepts an objective that divides by an unknown expression.
 No divisor may vanish under the conditions, even if it cancels. The other
