@@ -3528,3 +3528,23 @@ divides the equation by a − b first. For k = 1 and 3 Lean now checks the
 answer. For k = 2, 4, 5 and 6 only two irrational points remain, and the
 refusal stays. A box of more than 16,384 candidates, as for
 x² + y² = 20,000, gives `Lean table limit`.
+
+The exports change no reply and no earlier Lean file. Against d3467e4, the
+replies to the 1,043 declaration controls, the
+[100 impossibility declarations](#shared-integer-impossibility-declarations),
+the 154 examples of `src/operations.json` and the 92 commands in the
+documentation are identical byte for byte, and so are all 1,071 Lean files
+they had. Of the 1,032 certificates among the declaration controls, 922 now
+have a Lean file instead of 920. The median CPU time of seven alternating
+runs, one process for each batch, on a busy Apple M1 Max:
+
+| Batch | Before | After |
+| --- | ---: | ---: |
+| `lean_source` for the 1,153 answers of the study | 0.43 s | 0.59 s |
+| 1,043 declaration controls | 0.56 s | 0.54 s |
+| `elementary-questions` | 2.19 s | 3.09 s |
+| `lean-exports` | 0.32 s | 0.32 s |
+
+Before, 1,117 of the 1,153 calls of `lean_source` ended at once with a
+refusal. The study takes 0.9 s longer because it now also asks for the
+Lean file of every answer and of an altered answer.
