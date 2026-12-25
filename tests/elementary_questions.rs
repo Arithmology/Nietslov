@@ -759,7 +759,7 @@ fn long_sums_agree_with_adding_the_terms() {
 // One question for each kind of answer that the general methods find, with
 // parts of its Lean source and changes that make the claim false or break
 // the proof.
-const EXPORTED: [(&str, &[(&str, &str)]); 8] = [
+const EXPORTED: [(&str, &[(&str, &str)]); 9] = [
     (
         "Model positive x; minimum 4*x+9/x",
         &[
@@ -786,6 +786,14 @@ const EXPORTED: [(&str, &[(&str, &str)]); 8] = [
         &[(
             "0 ≤ (t / ((t ^ 2) + (3 : K))) - (v0 / ((v0 ^ 2) + (3 : K)))",
             "0 ≤ (v0 / ((v0 ^ 2) + (3 : K))) - (t / ((t ^ 2) + (3 : K)))",
+        )],
+    ),
+    (
+        // The equation left for a has two irrational roots, where a = b.
+        "Model real a,b; b=a^2-1; a=b^2-1; a!=b; maximum (a-b)^2",
+        &[(
+            "0 ≤ (1 : K) - ((v0 - v1) ^ 2)",
+            "0 ≤ (0 : K) - ((v0 - v1) ^ 2)",
         )],
     ),
     (
@@ -857,6 +865,11 @@ fn answers_beyond_the_lean_exports_name_what_is_missing() {
         // The difference from the value vanishes to a higher order.
         (
             "Model real x; minimum (x^2-2)^2",
+            "turning point has no Lean export",
+        ),
+        // Only two irrational points meet the conditions.
+        (
+            "Model real a,b; b=a^2-2; a=b^2-2; a!=b; maximum (a-b)^2",
             "turning point has no Lean export",
         ),
         (

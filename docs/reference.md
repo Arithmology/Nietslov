@@ -2252,8 +2252,9 @@ Replay derives an algebraic optimum again.
 `lean_source` exports both kinds. The theorem holds in every ordered field
 of characteristic zero. It solves the equations in the order of the
 elimination, so every condition, divisor and difference from the value
-becomes the sign of a polynomial in the free coordinate. Rational cuts
-split the line into pieces. On each piece a polynomial equals a positive
+becomes the sign of a polynomial in the free coordinate. An equation first
+loses every factor that it shares with a condition `≠`. Rational cuts split
+the line into pieces. On each piece a polynomial equals a positive
 number times powers of distances to the cuts, or keeps the sign of its
 Bernstein coefficients after the piece is halved. For an algebraic optimum
 the claim covers every root t of the example's polynomial between its
@@ -2262,7 +2263,9 @@ there. The difference from the value at s, times the squares of the
 divisors at s and t, is (s − t)² times the divisor at s times a polynomial
 in t, modulo the polynomial of t. The interval is halved until that
 polynomial, the conditions and the divisors keep one sign on it. Where the difference vanishes faster than (s − t)², as for
-(x² − 2)² at x = √2, the reason is `turning point has no Lean export`. A
+(x² − 2)² at x = √2, the reason is `turning point has no Lean export`. So
+it is where the conditions leave only a few irrational points, as
+b = a² − 2, a = b² − 2 and a ≠ b do. A
 polynomial of degree above 12, more than 32 cuts or more than 64 pieces in
 a subdivision give `Lean table limit`.
 

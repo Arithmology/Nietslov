@@ -472,7 +472,63 @@ impl Line {
         Ok(Some((lines, lead)))
     }
 
+    // An equation without the factors that it shares with a condition that
+    // may not vanish, and the proof of each reduced equation. Their roots
+    // need not be rational.
+    fn reduced(&self, left: &mut usize) -> Result<(Self, Vec<String>)> {
+        let mut facts = vec![];
+        let mut lines = vec![];
+        for (i, f) in self.facts.iter().enumerate() {
+            let mut poly = f.poly.clone();
+            let mut steps = vec![];
+            let equation = f.relation == Relation::Zero && poly.len() > 1;
+            let nonzero = (self.facts.iter().enumerate())
+                .filter(|(_, g)| equation && g.relation == Relation::Nonzero && g.poly.len() > 1);
+            for (j, g) in nonzero {
+                while poly.len() > 1 {
+                    let common = gcd(&poly, &g.poly, left)?;
+                    if common.len() < 2 {
+                        break;
+                    }
+                    poly = divide(&poly, &common, left)?.0;
+                    let k = steps.len();
+                    let text = dense(&common, "t");
+                    steps.push(format!(
+                        "have _g{i}_{k} : {text} ≠ 0 := fun h => _r{j} (by grind)"
+                    ));
+                }
+            }
+            let mut text = f.text.clone();
+            if !steps.is_empty() {
+                text = dense(&poly, "t");
+                lines.extend(steps);
+                lines.push(format!("have _z{i} : {text} = 0 := by grind"));
+            }
+            let relation = f.relation;
+            facts.push(Fact {
+                poly,
+                text,
+                relation,
+            });
+        }
+        let line = Self {
+            facts,
+            nonzero: self.nonzero.clone(),
+            sign: self.sign.clone(),
+            wrong: self.wrong,
+        };
+        Ok((line, lines))
+    }
+
     fn theorem(&self, left: &mut usize) -> Result<String> {
+        let (line, mut lines) = self.reduced(left)?;
+        let binders = (self.facts.iter().enumerate())
+            .map(|(i, f)| format!(" (_r{i} : {})", f.relation.claim(&f.text)));
+        let binders = binders.collect::<String>();
+        line.cases(binders, &mut lines, left)
+    }
+
+    fn cases(&self, binders: String, lines: &mut Vec<String>, left: &mut usize) -> Result<String> {
         let mut all: Vec<&Poly> = self.facts.iter().map(|f| &f.poly).collect();
         all.extend(&self.nonzero);
         all.push(&self.sign);
@@ -488,7 +544,6 @@ impl Line {
         if cuts.len() > CUTS {
             return Err(LIMIT.into());
         }
-        let mut lines = vec![];
         for (j, c) in cuts.iter().enumerate() {
             let lo = j.checked_sub(1).map(|i| &cuts[i]);
             lines.push(format!(
@@ -502,12 +557,8 @@ impl Line {
             }
         }
         lines.extend(self.open((cuts.last(), None), &factored, left)?);
-        let mut binders = String::new();
-        for (i, f) in self.facts.iter().enumerate() {
-            binders += &format!(" (_r{i} : {})", f.relation.claim(&f.text));
-        }
         let goal = self.goal();
-        let body = indent(lines, 2).join("\n");
+        let body = indent(std::mem::take(lines), 2).join("\n");
         Ok(format!(
             "theorem pieces{ORDERED} (t : K){binders} : {goal} := by\n{body}"
         ))
