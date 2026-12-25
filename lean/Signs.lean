@@ -3,7 +3,9 @@ Facts about signs in any ordered field of characteristic zero, for the
 turning points that Nietslov exports. A certificate solves its equations,
 reads each condition as the sign of a polynomial in the remaining
 coordinate and decides every sign on pieces of the line between rational
-cut points. Generated proofs refer to these lemmas by name.
+cut points. An irrational turning point is a root of a polynomial between
+two rationals, where the signs of other polynomials are read the same way.
+Generated proofs refer to these lemmas by name.
 -/
 set_option linter.unusedSectionVars false
 
@@ -83,6 +85,17 @@ theorem nonneg_of_scaled {e d p : K} (k : e * d = p) (hp : 0 ≤ p) (hd : 0 < d)
   intro hn
   have hl : e < 0 := by grind
   have := OrderedRing.mul_neg_of_neg_of_pos hl hd
+  grind
+
+theorem pos_of_scaled {e d p : K} (k : e * d = p) (hp : 0 < p) (hd : 0 < d) : 0 < e := by
+  apply Classical.byContradiction
+  intro hn
+  have hl : 0 ≤ -e := by grind
+  have := OrderedRing.mul_nonneg hl (Std.le_of_lt hd)
+  grind
+
+theorem sq_nonneg (a : K) : 0 ≤ a ^ 2 := by
+  have := OrderedRing.sq_nonneg (a := a)
   grind
 
 theorem eq_mul_pos {q c p : K} (k : q = c * p) (hc : 0 < c) (hp : 0 < p) : 0 < q := by

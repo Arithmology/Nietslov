@@ -1,9 +1,12 @@
-//! Lean sources for rational turning points. The proof solves the
-//! equations in the order of the elimination, reads every condition as the
-//! sign of a polynomial in the remaining coordinate and decides each sign on
-//! the pieces of the line between rational cut points. A factor without a
+//! Lean sources for turning points. The proof solves the equations in the
+//! order of the elimination, reads every condition as the sign of a
+//! polynomial in the remaining coordinate and decides each sign on the
+//! pieces of the line between rational cut points. A factor without a
 //! rational root keeps one sign on a piece, which the Bernstein coefficients
-//! of a subdivision show. Kernel and grind check every step.
+//! of a subdivision show. At an irrational turning point t the difference
+//! from the value is (s - t)^2 times a polynomial in t modulo the polynomial
+//! of t, and an interval narrowed around t fixes the sign of every
+//! polynomial in t. Kernel and grind check every step.
 use super::super::scalar;
 use super::{
     charge,
@@ -11,10 +14,14 @@ use super::{
     Answer, Expr, Goal, Kind, Parameter, Problem, Step, Test, Q,
 };
 use crate::{
-    goal::projection::{self, HEADER, ORDERED},
+    goal::{
+        projection::{self, HEADER, ORDERED},
+        AlgebraicNumber,
+    },
     questions, Int, Result,
 };
 use num_traits::{One, Signed, Zero};
+use std::collections::BTreeMap;
 
 const LIBRARY: &str = include_str!("../lean/Signs.lean");
 const REFUSED: &str = "turning point has no Lean export";
@@ -71,7 +78,10 @@ fn at(p: &[Q], x: &Q) -> Q {
 fn shifted(p: &[Q], lo: &Q, w: &Q) -> Poly {
     let mut out: Poly = vec![];
     for c in p.iter().rev() {
-        out = add(&mul(&out, &[lo.clone(), w.clone()]), &[c.clone()]);
+        out = add(
+            &mul(&out, &[lo.clone(), w.clone()]),
+            std::slice::from_ref(c),
+        );
     }
     out
 }
@@ -392,6 +402,7 @@ struct Line {
     facts: Vec<Fact>,
     nonzero: Vec<Poly>,
     sign: Poly,
+    wrong: &'static str,
 }
 
 impl Line {
@@ -578,7 +589,7 @@ impl Line {
                 return Err(REFUSED.into());
             };
             if !lead.is_positive() {
-                return Err(INVALID.into());
+                return Err(self.wrong.into());
             }
             lines.extend(more);
             proofs.push("nonneg_pos (eq_mul_pos gk (by grind) gp)".into());
@@ -787,12 +798,12 @@ impl Solved<'_> {
 
     // The divisor of a quotient as the product of nonzero divisors, and a
     // proof that it is nonzero.
-    fn divisor(&self, f: &Frac, t: &str) -> (String, String) {
+    fn divisor(&self, f: &Frac, t: &str, prefix: &str) -> (String, String) {
         let mut text = None::<String>;
         let mut proof = None::<String>;
         for (s, d) in f.den.iter().enumerate().filter(|(_, d)| **d > 0) {
             let factor = format!("{} ^ {d}", self.texts[s].replace("\u{1}", t));
-            let fact = format!("(pow_ne n{} {d})", self.variable(s));
+            let fact = format!("(pow_ne {prefix}{} {d})", self.variable(s));
             text = Some(match text {
                 None => factor,
                 Some(x) => format!("({x} * {factor})"),
@@ -823,36 +834,35 @@ impl Solved<'_> {
     }
 }
 
-impl Parameter {
-    pub(in crate::goal) fn lean(
-        &self,
-        p: &Problem,
-        answer: &Answer,
-        left: &mut usize,
-    ) -> Result<String> {
-        let Answer::Extremum { value, example, .. } = answer else {
-            return Err(INVALID.into());
-        };
-        if self.objective.kind != Kind::Real || p.original.len() != p.rows.len() {
+// The part both proofs share: the coordinates solved in the order of the
+// elimination and the objective as a quotient in the parameter.
+struct Setup<'a> {
+    p: &'a Problem,
+    param: &'a Parameter,
+    plain: Vec<String>,
+    variable: Vec<bool>,
+    solved: Solved<'a>,
+    objective: &'a Expr,
+    guards: Vec<(&'a Expr, Relation, String)>,
+}
+
+impl<'a> Setup<'a> {
+    fn new(param: &'a Parameter, p: &'a Problem) -> Result<Self> {
+        if param.objective.kind != Kind::Real || p.original.len() != p.rows.len() {
             return Err(REFUSED.into());
         }
-        let read = |s: &String| s.parse::<Q>().map_err(|_| INVALID);
-        let value = read(value)?;
-        let point = (p.vars.iter())
-            .map(|v| read(example.get(v).ok_or(INVALID)?))
-            .collect::<std::result::Result<Vec<_>, _>>()?;
         let objective = match (&p.objective, &p.target) {
             (Some(o), _) => &o.expr,
             (None, Some((e, _, _))) => e,
             _ => return Err(INVALID.into()),
         };
         let n = p.vars.len();
-        let axis = self.axis;
+        let axis = param.axis;
         let plain = (0..n).map(|i| format!("v{i}")).collect::<Vec<_>>();
         // A variable coefficient may only involve the parameter, and each
         // solution only the parameter and coordinates solved later.
         let mut later = 0u64;
-        for step in self.steps.iter().rev() {
+        for step in param.steps.iter().rev() {
             let a = sparse::occurs(step.a.keys());
             let b = sparse::occurs(step.b.keys());
             if a != 0 && a != 1 << axis || b & !(later | 1 << axis) != 0 {
@@ -860,10 +870,9 @@ impl Parameter {
             }
             later |= 1 << step.axis;
         }
-        let variable_steps = (self.steps.iter())
+        let variable = (param.steps.iter())
             .map(|st| sparse::occurs(st.a.keys()) != 0)
             .collect::<Vec<_>>();
-        let first_divisor = |j: usize| variable_steps[..j].iter().filter(|v| **v).count();
         let mut names = plain.clone();
         names[axis] = "\u{1}".into();
         let mut solved = Solved {
@@ -871,9 +880,9 @@ impl Parameter {
             closed: vec![None; n],
             divisors: vec![],
             texts: vec![],
-            step: &self.steps,
+            step: &param.steps,
         };
-        for step in self
+        for step in param
             .steps
             .iter()
             .filter(|st| sparse::occurs(st.a.keys()) != 0)
@@ -889,37 +898,67 @@ impl Parameter {
             }
             solved.divisors.push(trim(a));
         }
-        // Closed forms and the text Lean holds after each substitution.
-        let mut nested = plain.clone();
-        for (j, step) in self.steps.iter().enumerate().rev() {
+        for (j, step) in param.steps.iter().enumerate().rev() {
             let b = solved.sparse(&step.b)?;
-            let minus = solved.product(&solved.constant(-Q::one()), &b);
-            let mut f = minus;
-            if variable_steps[j] {
-                f.den[first_divisor(j)] += 1;
+            let mut f = solved.product(&solved.constant(-Q::one()), &b);
+            if variable[j] {
+                f.den[variable[..j].iter().filter(|v| **v).count()] += 1;
             }
-            let b_text = render_sparse(&step.b, &nested);
-            nested[step.axis] = if variable_steps[j] {
-                format!("(-{b_text} / {})", render_sparse(&step.a, &nested))
-            } else {
-                format!("(-{b_text})")
-            };
             solved.closed[step.axis] = Some(f);
         }
-        // The proof of the statement over every ordered field.
-        let mut proof = vec![];
         let guards = (p.guards.iter())
-            .filter(|g| !matches!(g.test, Test::Integer))
-            .collect::<Vec<_>>();
-        let g = if guards.is_empty() { "_g" } else { "g" };
-        let used = self.steps.iter().map(|s| s.origin).collect::<Vec<_>>();
-        let mut intro = format!("intro {g}");
+            .filter_map(|g| {
+                let relation = match g.test {
+                    Test::Positive => Relation::Positive,
+                    Test::Nonnegative => Relation::Nonnegative,
+                    Test::Nonzero => Relation::Nonzero,
+                    Test::Integer => return None,
+                };
+                Some((&g.expr, relation, g.claim()))
+            })
+            .collect();
+        Ok(Self {
+            p,
+            param,
+            plain,
+            variable,
+            solved,
+            objective,
+            guards,
+        })
+    }
+
+    // The text of every coordinate once the solved ones are substituted.
+    fn closed(&self, base: &[String]) -> Vec<String> {
+        let mut nested = base.to_vec();
+        for (j, step) in self.param.steps.iter().enumerate().rev() {
+            let b = render_sparse(&step.b, &nested);
+            nested[step.axis] = if self.variable[j] {
+                format!("(-{b} / {})", render_sparse(&step.a, &nested))
+            } else {
+                format!("(-{b})")
+            };
+        }
+        nested
+    }
+
+    // The proof that solves the coordinates and reads every condition as
+    // the sign of a polynomial in the parameter, the facts of the line and
+    // the hypotheses that prove them.
+    fn bound(&self, binders: &str, proof: &mut Vec<String>) -> Result<(Vec<Fact>, Vec<String>)> {
+        let p = self.p;
+        let plain = &self.plain;
+        let solved = &self.solved;
+        let steps = &self.param.steps;
+        let axis = self.param.axis;
+        let g = if self.guards.is_empty() { "_g" } else { "g" };
+        let used = steps.iter().map(|s| s.origin).collect::<Vec<_>>();
+        let mut intro = format!("intro {binders}{g}");
         let mut leftover = vec![];
         for (i, e) in p.original.iter().enumerate() {
-            let rows = &p.rows[i].0;
             if used.contains(&i) {
                 intro += &format!(" h{i}");
-            } else if rows.is_empty() {
+            } else if p.rows[i].0.is_empty() {
                 intro += &format!(" _h{i}");
             } else {
                 intro += &format!(" h{i}");
@@ -927,11 +966,11 @@ impl Parameter {
             }
         }
         proof.push(intro);
-        for (j, step) in self.steps.iter().enumerate() {
+        for (j, step) in steps.iter().enumerate() {
             let x = &plain[step.axis];
-            let b = render_sparse(&step.b, &plain);
-            if variable_steps[j] {
-                let a = render_sparse(&step.a, &plain);
+            let b = render_sparse(&step.b, plain);
+            if self.variable[j] {
+                let a = render_sparse(&step.a, plain);
                 proof.push(format!("have e{j} : {a} * {x} + {b} = 0 := by grind"));
                 proof.push(format!("have n{j} : {a} ≠ 0 := by"));
                 proof.push("  intro hz".into());
@@ -942,27 +981,20 @@ impl Parameter {
             }
             proof.push(format!("subst s{j}"));
         }
-        // Conditions on the parameter.
         let mut t_names = plain.clone();
         t_names[axis] = "t".into();
         let mut facts = vec![];
         let mut args = vec![];
-        let v_axis = plain[axis].clone();
-        for (i, guard) in guards.iter().enumerate() {
-            let f = solved.frac(&guard.expr)?;
-            let (d_t, _) = solved.divisor(&f, "t");
-            let (d_v, d_proof) = solved.divisor(&f, &v_axis);
-            let relation = match guard.test {
-                Test::Positive => Relation::Positive,
-                Test::Nonnegative => Relation::Nonnegative,
-                Test::Nonzero => Relation::Nonzero,
-                Test::Integer => unreachable!(),
-            };
-            let expanded = solved.expand(&f);
-            let poly = mul(&f.num, &expanded.den);
+        let v_axis = &plain[axis];
+        let total = self.guards.len();
+        for (i, (expr, relation, _)) in self.guards.iter().enumerate() {
+            let f = solved.frac(expr)?;
+            let (d_t, _) = solved.divisor(&f, "t", "n");
+            let (d_v, d_proof) = solved.divisor(&f, v_axis, "n");
+            let poly = mul(&f.num, &solved.expand(&f).den);
             let text = format!("{} * {d_t}", dense(&f.num, "t"));
-            let h = part(g, i, guards.len());
-            let n_v = dense(&f.num, &v_axis);
+            let h = part(g, i, total);
+            let n_v = dense(&f.num, v_axis);
             proof.push(match relation {
                 Relation::Positive => format!(
                     "have r{i} := rule_pos {h} (d := {d_v}) (n := {n_v}) (by grind) {d_proof}"
@@ -979,12 +1011,12 @@ impl Parameter {
             facts.push(Fact {
                 poly,
                 text,
-                relation,
+                relation: *relation,
             });
         }
-        for (j, step) in self.steps.iter().enumerate() {
-            if variable_steps[j] {
-                let s = first_divisor(j);
+        for (j, step) in steps.iter().enumerate() {
+            if self.variable[j] {
+                let s = self.variable[..j].iter().filter(|v| **v).count();
                 facts.push(Fact {
                     poly: solved.divisors[s].clone(),
                     text: render_sparse(&step.a, &t_names),
@@ -998,8 +1030,8 @@ impl Parameter {
             if f.num.is_empty() {
                 continue;
             }
-            let (d_v, _) = solved.divisor(&f, &v_axis);
-            let n_v = dense(&f.num, &v_axis);
+            let (d_v, _) = solved.divisor(&f, v_axis, "n");
+            let n_v = dense(&f.num, v_axis);
             proof.push(format!(
                 "have z{i} := rule_zero h{i} (d := {d_v}) (n := {n_v}) (by grind)"
             ));
@@ -1010,9 +1042,31 @@ impl Parameter {
             });
             args.push(format!("z{i}"));
         }
+        Ok((facts, args))
+    }
+
+    // The bound at a rational turning point.
+    fn rational(
+        &self,
+        value: &str,
+        example: &BTreeMap<String, String>,
+        left: &mut usize,
+    ) -> Result<String> {
+        let p = self.p;
+        let read = |s: &str| s.parse::<Q>().map_err(|_| INVALID);
+        let value = read(value)?;
+        let point = (p.vars.iter())
+            .map(|v| read(example.get(v).ok_or(INVALID)?))
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        let n = p.vars.len();
+        let plain = &self.plain;
+        let v_axis = &plain[self.param.axis];
+        let nested = self.closed(plain);
+        let mut proof = vec![];
+        let (facts, args) = self.bound("", &mut proof)?;
         // The objective and the divisors that may not vanish.
         let mut divisors = vec![];
-        let ratio = solved.ratio(objective, &mut divisors)?;
+        let ratio = self.solved.ratio(self.objective, &mut divisors)?;
         let sigma = if p.task == Goal::Minimum {
             Q::one()
         } else {
@@ -1030,6 +1084,7 @@ impl Parameter {
                 .chain([ratio.den.clone()])
                 .collect(),
             sign,
+            wrong: INVALID,
         };
         let pieces = line.theorem(left)?;
         let total = line.conclusions();
@@ -1039,24 +1094,24 @@ impl Parameter {
             let text = render(e, &nested)?;
             proof.push(format!(
                 "have dd{k} := ne_of_scaled (show {text} * {} = {} by grind) {}",
-                dense(&r.den, &v_axis),
-                dense(&r.num, &v_axis),
+                dense(&r.den, v_axis),
+                dense(&r.num, v_axis),
                 part("L", k, total)
             ));
             finals.push(format!("dd{k}"));
         }
-        let obj = render(objective, &nested)?;
+        let obj = render(self.objective, &nested)?;
         let v = number(&value);
         let diff = if p.task == Goal::Minimum {
             format!("{obj} - {v}")
         } else {
             format!("{v} - {obj}")
         };
-        let den = dense(&ratio.den, &v_axis);
+        let den = dense(&ratio.den, v_axis);
         proof.push(format!(
             "have key : ({diff}) * ({} * {den} ^ 2) = {} := by grind",
             number(&vd),
-            dense(&line.sign, &v_axis)
+            dense(&line.sign, v_axis)
         ));
         finals.push(format!(
             "nonneg_of_scaled key {} (mul_pos (by grind) (sq_pos {}))",
@@ -1068,7 +1123,7 @@ impl Parameter {
             _ => format!("exact ⟨{}⟩", finals.join(", ")),
         });
         // The statement: one checked instance, then the bound.
-        let mut facts = guards.iter().map(|g| g.claim()).collect::<Vec<_>>();
+        let mut facts = self.guards.iter().map(|g| g.2.clone()).collect::<Vec<_>>();
         facts.extend(
             p.original
                 .iter()
@@ -1077,20 +1132,23 @@ impl Parameter {
         for (e, _) in &divisors {
             facts.push(format!("{} ≠ 0", e.lean_over("Rat")));
         }
-        facts.push(format!("{} = ({value} : Rat)", objective.lean_over("Rat")));
+        facts.push(format!(
+            "{} = ({value} : Rat)",
+            self.objective.lean_over("Rat")
+        ));
         let (facts, exact) = scalar::conjunction(&facts);
         let bind = (0..n)
             .map(|i| format!("let v{i} : Rat := {}; ", point[i]))
             .collect::<String>();
         let mut claim = p.order_claim();
         for e in &p.original {
-            claim += &format!(" → {} = 0", render(e, &plain)?);
+            claim += &format!(" → {} = 0", render(e, plain)?);
         }
         let mut conclusion = divisors
             .iter()
-            .map(|(e, _)| Ok(format!("{} ≠ 0", render(e, &plain)?)))
+            .map(|(e, _)| Ok(format!("{} ≠ 0", render(e, plain)?)))
             .collect::<Result<Vec<_>>>()?;
-        let plain_obj = render(objective, &plain)?;
+        let plain_obj = render(self.objective, plain)?;
         conclusion.push(if p.task == Goal::Minimum {
             format!("0 ≤ {plain_obj} - {v}")
         } else {
@@ -1108,5 +1166,564 @@ impl Parameter {
         Ok(format!(
             "{HEADER}{LIBRARY}\nopen Nietslov.Signs\n\n{pieces}\n\n{theorem}\n#print axioms certified\n"
         ))
+    }
+
+    // The bound at an irrational turning point t, the only root of its
+    // polynomial between two rationals. Where the objective is n/d in the
+    // parameter, n(s)d(t) - n(t)d(s) is (s - t)^2 w(t) modulo the
+    // polynomial of t, because t is a critical point.
+    fn algebraic(
+        &self,
+        value: &AlgebraicNumber,
+        example: &BTreeMap<String, AlgebraicNumber>,
+        left: &mut usize,
+    ) -> Result<String> {
+        let p = self.p;
+        let axis = self.param.axis;
+        let solved = &self.solved;
+        let numbers = (p.vars.iter())
+            .map(|v| parse(example.get(v).ok_or(INVALID)?))
+            .collect::<Result<Vec<_>>>()?;
+        let (q, lo, hi) = numbers[axis].clone();
+        if lo >= hi || q.len() < 3 {
+            return Err(REFUSED.into());
+        }
+        let value = parse(value)?;
+        let plain = &self.plain;
+        let v_axis = &plain[axis];
+        let mut t_names = plain.clone();
+        t_names[axis] = "t".into();
+        let at_t = self.closed(&t_names);
+        let at_v = self.closed(plain);
+        let modulo = |x: &[Q], left: &mut usize| -> Result<Poly> { Ok(divide(x, &q, left)?.1) };
+        // The objective as a reduced quotient in the parameter.
+        let mut divisors = vec![];
+        let ratio = solved.ratio(self.objective, &mut divisors)?;
+        let common = gcd(&ratio.num, &ratio.den, left)?;
+        let (num, den) = match common.len() {
+            0 => return Err(INVALID.into()),
+            1 => (ratio.num.clone(), ratio.den.clone()),
+            _ => (
+                divide(&ratio.num, &common, left)?.0,
+                divide(&ratio.den, &common, left)?.0,
+            ),
+        };
+        let sigma = if p.task == Goal::Minimum {
+            Q::one()
+        } else {
+            -Q::one()
+        };
+        let zero = Q::zero();
+        let crossed = (0..num.len().max(den.len()))
+            .map(|k| {
+                let (a, b) = (num.get(k).unwrap_or(&zero), den.get(k).unwrap_or(&zero));
+                add(&scale(&den, a), &scale(&num, &-b))
+            })
+            .collect::<Vec<_>>();
+        let w = over_difference(&crossed).ok_or(INVALID)?;
+        let mut diagonal = vec![];
+        for (k, c) in w.iter().enumerate() {
+            charge(left, c.len() + k)?;
+            diagonal = add(&diagonal, &mul(c, &monomial(k)));
+        }
+        if !modulo(&diagonal, left)?.is_empty() {
+            return Err(REFUSED.into());
+        }
+        let mut rest = w;
+        if let Some(first) = rest.first_mut() {
+            *first = add(first, &scale(&diagonal, &-Q::one()));
+        }
+        let v = over_difference(&rest).ok_or(INVALID)?;
+        for c in v.iter().skip(1) {
+            if !modulo(c, left)?.is_empty() {
+                return Err(REFUSED.into());
+            }
+        }
+        let v0 = modulo(v.first().map_or(&[][..], Vec::as_slice), left)?;
+        let u = modulo(&scale(&mul(&v0, &den), &sigma), left)?;
+        // Facts about the parameter near t, each a polynomial of one sign.
+        let mut located = Located { polys: vec![] };
+        let denominator = located.push(den.clone(), true)?;
+        let weight = located.push(u.clone(), true)?;
+        let mut proof = vec![
+            "intro t hq hl hh".to_string(),
+            "have T := located t hq hl hh".into(),
+        ];
+        for (s, d) in solved.divisors.iter().enumerate() {
+            let k = located.push(d.clone(), true)?;
+            let j = solved.variable(s);
+            proof.push(format!(
+                "have a{j} : {} ≠ 0 := by",
+                solved.texts[s].replace('\u{1}', "t")
+            ));
+            proof.extend([
+                format!("  have := ⟪T{k}⟫"),
+                "  intro hz".into(),
+                "  grind".into(),
+            ]);
+        }
+        let den_t = dense(&den, "t");
+        proof.extend([
+            format!("have dt : {den_t} ≠ 0 := by"),
+            format!("  have := ⟪T{denominator}⟫"),
+            "  intro hz".into(),
+            "  grind".into(),
+        ]);
+        let mut claims = vec![];
+        let mut proofs = vec![];
+        for (expr, relation, _) in &self.guards {
+            let f = solved.frac(expr)?;
+            let e = render(expr, &at_t)?;
+            let (d_text, d_proof) = solved.divisor(&f, "t", "a");
+            let scaled = mul(&f.num, &solved.expand(&f).den);
+            let vanishes = modulo(&f.num, left)?.is_empty();
+            proofs.push(match relation {
+                Relation::Nonnegative if vanishes => "by grind".to_string(),
+                _ if vanishes => return Err(INVALID.into()),
+                Relation::Positive | Relation::Nonnegative => {
+                    let k = located.push(scaled.clone(), false)?;
+                    let (lemma, fact) = match relation {
+                        Relation::Positive => ("pos_of_scaled", format!("⟪T{k}⟫")),
+                        _ => ("nonneg_of_scaled", format!("(nonneg_pos ⟪T{k}⟫)")),
+                    };
+                    format!(
+                        "{lemma} (show {e} * ({d_text}) ^ 2 = {} by grind) {fact} (sq_pos {d_proof})",
+                        dense(&scaled, "t")
+                    )
+                }
+                Relation::Nonzero => {
+                    let k = located.push(f.num.clone(), true)?;
+                    format!(
+                        "ne_of_scaled (show {e} * {d_text} = {} by grind) (by have := ⟪T{k}⟫; intro hz; grind)",
+                        dense(&f.num, "t")
+                    )
+                }
+                Relation::Zero => unreachable!(),
+            });
+            claims.push(relation.claim(&e));
+        }
+        for e in &p.original {
+            if !modulo(&solved.frac(e)?.num, left)?.is_empty() {
+                return Err(INVALID.into());
+            }
+            claims.push(format!("{} = 0", render(e, &at_t)?));
+            proofs.push("by grind".into());
+        }
+        for (e, r) in &divisors {
+            if modulo(&r.num, left)?.is_empty() {
+                return Err(INVALID.into());
+            }
+            let k = located.push(r.num.clone(), true)?;
+            let text = render(e, &at_t)?;
+            claims.push(format!("{text} ≠ 0"));
+            proofs.push(format!(
+                "ne_of_scaled (show {text} * {} = {} by grind) (by have := ⟪T{k}⟫; intro hz; grind)",
+                dense(&r.den, "t"),
+                dense(&r.num, "t")
+            ));
+        }
+        let z = render(self.objective, &at_t)?;
+        let mut describe = |e: &str,
+                            quotient: (&Poly, &Poly),
+                            divisor: (&str, &str),
+                            number: &(Poly, Q, Q),
+                            left: &mut usize|
+         -> Result<(String, String)> {
+            let ((num, den), (d_text, d_proof), (poly, lo, hi)) = (quotient, divisor, number);
+            if lo == hi {
+                if !modulo(&add(num, &scale(den, &-lo.clone())), left)?.is_empty() {
+                    return Err(INVALID.into());
+                }
+                return Ok((format!("{e} = {}", self::number(lo)), "by grind".into()));
+            }
+            let degree = poly.len() - 1;
+            let mut cleared = vec![];
+            for (k, c) in poly.iter().enumerate() {
+                charge(left, num.len() * den.len() * (degree + 1))?;
+                let term = mul(&power(num, k), &power(den, degree - k));
+                cleared = add(&cleared, &scale(&term, c));
+            }
+            if !modulo(&cleared, left)?.is_empty() {
+                return Err(INVALID.into());
+            }
+            let low = mul(&add(num, &scale(den, &-lo.clone())), den);
+            let high = mul(&add(&scale(den, hi), &scale(num, &-Q::one())), den);
+            let (kl, kh) = (
+                located.push(low.clone(), false)?,
+                located.push(high.clone(), false)?,
+            );
+            let (l, h) = (self::number(lo), self::number(hi));
+            let bound = |text: String, poly: &Poly, k: usize| {
+                format!(
+                    "(by have := pos_of_scaled (show ({text}) * ({d_text}) ^ 2 = {} by grind) ⟪T{k}⟫ (sq_pos {d_proof}); grind)",
+                    dense(poly, "t")
+                )
+            };
+            Ok((
+                format!("{} = 0 ∧ {l} < {e} ∧ {e} < {h}", dense(poly, e)),
+                format!(
+                    "⟨(by grind), {}, {}⟩",
+                    bound(format!("{e} - {l}"), &low, kl),
+                    bound(format!("{h} - {e}"), &high, kh)
+                ),
+            ))
+        };
+        let (claim, proof_text) = describe(&z, (&num, &den), (&den_t, "dt"), &value, left)?;
+        claims.push(claim);
+        proofs.push(proof_text);
+        let q_t = dense(&q, "t");
+        let (l, h) = (number(&lo), number(&hi));
+        for (i, x) in at_t.iter().enumerate() {
+            if i == axis {
+                claims.push(format!("{q_t} = 0 ∧ {l} < t ∧ t < {h}"));
+                proofs.push("⟨hq, hl, hh⟩".into());
+                continue;
+            }
+            let f = solved.coordinate(i)?;
+            let (d_text, d_proof) = solved.divisor(&f, "t", "a");
+            let d = solved.expand(&f).den;
+            let (claim, proof_text) =
+                describe(x, (&f.num, &d), (&d_text, &d_proof), &numbers[i], left)?;
+            claims.push(claim);
+            proofs.push(proof_text);
+        }
+        drop(describe);
+        // The located theorem: narrow the interval until every fact keeps
+        // one sign on it, then read each sign off its Bernstein coefficients.
+        let (a, b, signs) = narrow(&q, &lo, &hi, &located.polys, left)?;
+        if signs[denominator] != signs[weight] {
+            return Err(INVALID.into());
+        }
+        let facts = (located.polys.iter().zip(&signs))
+            .map(|((poly, _), s)| scale(poly, &Q::from_integer(Int::from(*s))))
+            .collect::<Vec<_>>();
+        let mut body = vec![];
+        // The polynomial of t keeps the sign of an end between it and the
+        // narrowed interval.
+        let outside = |from: &Q, to: &Q, end: &Q, left: &mut usize| -> Result<Vec<String>> {
+            let at_end = at(&q, end);
+            if at_end.is_zero() {
+                return Err(REFUSED.into());
+            }
+            let side = scale(
+                &q,
+                &if at_end.is_positive() {
+                    Q::one()
+                } else {
+                    -Q::one()
+                },
+            );
+            let mut certifier = Certifier { left, leaves: 0 };
+            let tree = certifier
+                .certify(&side, Some(from), Some(to), 0)?
+                .ok_or(REFUSED)?;
+            let mut lines = vec![format!("have x : 0 < {} := by", dense(&side, "t"))];
+            lines.extend(indent(tree_lines(&tree, side.len() - 1), 2));
+            lines.push("grind".into());
+            Ok(lines)
+        };
+        if a > lo {
+            body.push(format!("have na : {} < t := by", number(&a)));
+            body.push(format!("  rcases cases t {} with c | c | c", number(&a)));
+            let mut first = vec!["exfalso".to_string()];
+            first.extend(outside(&lo, &a, &lo, left)?);
+            body.extend(indent(bullet(first), 2));
+            body.extend(indent(
+                bullet(vec!["exfalso".into(), "subst c".into(), "grind".into()]),
+                2,
+            ));
+            body.push("  · exact c".into());
+        }
+        if b < hi {
+            body.push(format!("have nb : t < {} := by", number(&b)));
+            body.push(format!("  rcases cases t {} with c | c | c", number(&b)));
+            body.push("  · exact c".into());
+            body.extend(indent(
+                bullet(vec!["exfalso".into(), "subst c".into(), "grind".into()]),
+                2,
+            ));
+            let mut last = vec!["exfalso".to_string()];
+            last.extend(outside(&b, &hi, &hi, left)?);
+            body.extend(indent(bullet(last), 2));
+        }
+        for (k, fact) in facts.iter().enumerate() {
+            let mut certifier = Certifier { left, leaves: 0 };
+            let tree = certifier
+                .certify(fact, Some(&a), Some(&b), 0)?
+                .ok_or(LIMIT)?;
+            body.push(format!("have f{k} : 0 < {} := by", dense(fact, "t")));
+            body.extend(indent(tree_lines(&tree, fact.len() - 1), 2));
+        }
+        let names = (0..facts.len())
+            .map(|k| format!("f{k}"))
+            .collect::<Vec<_>>();
+        body.push(match names.len() {
+            1 => format!("exact {}", names[0]),
+            _ => format!("exact ⟨{}⟩", names.join(", ")),
+        });
+        let statement = (facts.iter())
+            .map(|f| format!("0 < {}", dense(f, "t")))
+            .collect::<Vec<_>>()
+            .join(" ∧ ");
+        let located_theorem = format!(
+            "theorem located{ORDERED} (t : K) (_hq : {q_t} = 0) (_hl : {l} < t) (_hh : t < {h}) : {statement} := by\n{}",
+            indent(body, 2).join("\n")
+        );
+        // The bound for every point that meets the conditions.
+        for (k, (claim, proof_text)) in claims.iter().zip(&proofs).enumerate() {
+            proof.push(format!("have p{k} : {claim} := {proof_text}"));
+        }
+        let point = (0..claims.len())
+            .map(|k| format!("p{k}"))
+            .collect::<Vec<_>>();
+        proof.push(match point.len() {
+            1 => format!("refine ⟨{}, ?_⟩", point[0]),
+            _ => format!("refine ⟨⟨{}⟩, ?_⟩", point.join(", ")),
+        });
+        let binders = plain.iter().map(|v| format!("{v} ")).collect::<String>();
+        let (facts_line, args) = self.bound(&binders, &mut proof)?;
+        let s_sign = Q::from_integer(Int::from(signs[denominator]));
+        let line = Line {
+            facts: facts_line,
+            nonzero: (divisors.iter().map(|(_, r)| r.num.clone()))
+                .chain([den.clone()])
+                .collect(),
+            sign: scale(&den, &s_sign),
+            wrong: REFUSED,
+        };
+        let pieces = line.theorem(left)?;
+        let total = line.conclusions();
+        proof.push(format!("have L := pieces {v_axis} {}", args.join(" ")));
+        let mut finals = vec![];
+        for (k, (e, r)) in divisors.iter().enumerate() {
+            let text = render(e, &at_v)?;
+            proof.push(format!(
+                "have dd{k} := ne_of_scaled (show {text} * {} = {} by grind) {}",
+                dense(&r.den, v_axis),
+                dense(&r.num, v_axis),
+                part("L", k, total)
+            ));
+            finals.push(format!("dd{k}"));
+        }
+        let obj = render(self.objective, &at_v)?;
+        let diff = if p.task == Goal::Minimum {
+            format!("{obj} - {z}")
+        } else {
+            format!("{z} - {obj}")
+        };
+        proof.push(format!(
+            "have key : ({diff}) * (({}) ^ 2 * ({den_t}) ^ 2) = ({v_axis} - t) ^ 2 * {} * {} := by grind",
+            dense(&den, v_axis),
+            dense(&line.sign, v_axis),
+            dense(&facts[weight], "t")
+        ));
+        finals.push(format!(
+            "nonneg_of_scaled key (mul_nonneg (mul_nonneg (sq_nonneg ({v_axis} - t)) {}) (nonneg_pos ⟪T{weight}⟫)) (mul_pos (sq_pos {}) (sq_pos dt))",
+            part("L", total - 1, total),
+            part("L", total - 2, total)
+        ));
+        proof.push(match finals.len() {
+            1 => format!("exact {}", finals[0]),
+            _ => format!("exact ⟨{}⟩", finals.join(", ")),
+        });
+        // The statement: a root of the polynomial of t lies between the
+        // rationals, and at any such root the point is a minimum.
+        let rat = |x: &Q| {
+            format!(
+                "(let t : Rat := {}; {})",
+                rational(x),
+                dense(&q, "t").replace(" : K)", " : Rat)")
+            )
+        };
+        let exists = format!("{} * {} < 0", rat(&lo), rat(&hi));
+        let mut claim = p.order_claim();
+        for e in &p.original {
+            claim += &format!(" → {} = 0", render(e, plain)?);
+        }
+        let mut conclusion = divisors
+            .iter()
+            .map(|(e, _)| Ok(format!("{} ≠ 0", render(e, plain)?)))
+            .collect::<Result<Vec<_>>>()?;
+        let plain_obj = render(self.objective, plain)?;
+        conclusion.push(if p.task == Goal::Minimum {
+            format!("0 ≤ {plain_obj} - {z}")
+        } else {
+            format!("0 ≤ {z} - {plain_obj}")
+        });
+        claim += &format!(" → {}", conclusion.join(" ∧ "));
+        let vars = plain.join(" ");
+        let statement = format!(
+            "({exists}) ∧ (∀ t : K, {q_t} = 0 → {l} < t → t < {h} → ({}) ∧ (∀ {vars} : K, {claim}))",
+            (claims.iter().map(|c| format!("({c})")))
+                .collect::<Vec<_>>()
+                .join(" ∧ ")
+        );
+        let mut body = indent(proof, 2).join("\n");
+        let n_facts = facts.len();
+        for k in (0..n_facts).rev() {
+            body = body.replace(&format!("⟪T{k}⟫"), &part("T", k, n_facts));
+        }
+        let theorem = p.theorem(
+            ORDERED,
+            &statement,
+            &format!("And.intro (by decide +kernel) (by\n{body})"),
+        );
+        Ok(format!(
+            "{HEADER}{LIBRARY}\nopen Nietslov.Signs\n\n{located_theorem}\n\n{pieces}\n\n{theorem}\n#print axioms certified\n"
+        ))
+    }
+}
+
+fn bullet(lines: Vec<String>) -> Vec<String> {
+    let mut it = lines.into_iter();
+    let mut out = vec![format!("· {}", it.next().unwrap_or_default())];
+    out.extend(indent(it.collect(), 2));
+    out
+}
+
+fn rational(x: &Q) -> String {
+    format!("({x} : Rat)")
+}
+
+fn monomial(k: usize) -> Poly {
+    let mut p = vec![Q::zero(); k];
+    p.push(Q::one());
+    p
+}
+
+fn power(p: &[Q], k: usize) -> Poly {
+    (0..k).fold(vec![Q::one()], |r, _| mul(&r, p))
+}
+
+fn parse(a: &AlgebraicNumber) -> Result<(Poly, Q, Q)> {
+    let read = |s: &String| s.parse::<Q>().map_err(|_| INVALID);
+    let poly = (a.polynomial.iter())
+        .map(read)
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    Ok((trim(poly), read(&a.lower)?, read(&a.upper)?))
+}
+
+// The quotient and remainder of a by q.
+fn divide(a: &[Q], q: &[Q], left: &mut usize) -> Result<(Poly, Poly)> {
+    let q = trim(q.to_vec());
+    let Some(lead) = q.last().cloned() else {
+        return Err(INVALID.into());
+    };
+    let mut r = trim(a.to_vec());
+    let mut quotient = vec![Q::zero(); (r.len() + 1).saturating_sub(q.len())];
+    while r.len() >= q.len() {
+        charge(left, r.len())?;
+        let c = r.last().unwrap() / &lead;
+        let shift = r.len() - q.len();
+        for (i, x) in q.iter().enumerate() {
+            r[shift + i] -= &c * x;
+        }
+        quotient[shift] = c;
+        r.pop();
+        r = trim(r);
+    }
+    Ok((trim(quotient), r))
+}
+
+fn gcd(a: &[Q], b: &[Q], left: &mut usize) -> Result<Poly> {
+    let (mut a, mut b) = (trim(a.to_vec()), trim(b.to_vec()));
+    while !b.is_empty() {
+        let r = divide(&a, &b, left)?.1;
+        (a, b) = (b, r);
+    }
+    Ok(match a.last().cloned() {
+        Some(lead) => scale(&a, &lead.recip()),
+        None => a,
+    })
+}
+
+// The quotient by s - t of a polynomial in s whose coefficients are
+// polynomials in t, if it divides exactly.
+fn over_difference(c: &[Poly]) -> Option<Vec<Poly>> {
+    let Some((first, rest)) = c.split_first() else {
+        return Some(vec![]);
+    };
+    let t = [Q::zero(), Q::one()];
+    let mut quotient = vec![vec![]; rest.len()];
+    let mut carry: Poly = vec![];
+    for k in (0..rest.len()).rev() {
+        carry = add(&rest[k], &mul(&t, &carry));
+        quotient[k] = carry.clone();
+    }
+    add(first, &mul(&t, &carry)).is_empty().then_some(quotient)
+}
+
+// Facts about the parameter near the turning point: polynomials that keep
+// one sign there, some of them positive by the claim.
+struct Located {
+    polys: Vec<(Poly, bool)>,
+}
+
+impl Located {
+    fn push(&mut self, p: Poly, free: bool) -> Result<usize> {
+        if p.is_empty() {
+            return Err(INVALID.into());
+        }
+        self.polys.push((p, free));
+        Ok(self.polys.len() - 1)
+    }
+}
+
+// Halve the interval around the root of q until every polynomial has
+// Bernstein coefficients of one sign there, and return those signs.
+fn narrow(
+    q: &[Q],
+    lo: &Q,
+    hi: &Q,
+    polys: &[(Poly, bool)],
+    left: &mut usize,
+) -> Result<(Q, Q, Vec<i64>)> {
+    let (mut a, mut b) = (lo.clone(), hi.clone());
+    let below = at(q, &a).is_positive();
+    let two = Q::from_integer(Int::from(2));
+    'halve: for _ in 0..96 {
+        let mut signs = vec![];
+        for (p, free) in polys {
+            charge(left, p.len() * p.len())?;
+            let coefficients = bernstein(p, &a, &b);
+            if coefficients.iter().all(Q::is_positive) {
+                signs.push(1);
+            } else if coefficients.iter().all(Q::is_negative) {
+                if !free {
+                    return Err(INVALID.into());
+                }
+                signs.push(-1);
+            } else {
+                let mid = (&a + &b) / &two;
+                let s = at(q, &mid);
+                if s.is_zero() {
+                    return Err(REFUSED.into());
+                }
+                if s.is_positive() == below {
+                    a = mid;
+                } else {
+                    b = mid;
+                }
+                continue 'halve;
+            }
+        }
+        return Ok((a, b, signs));
+    }
+    Err(LIMIT.into())
+}
+
+impl Parameter {
+    pub(in crate::goal) fn lean(
+        &self,
+        p: &Problem,
+        answer: &Answer,
+        left: &mut usize,
+    ) -> Result<String> {
+        let setup = Setup::new(self, p)?;
+        match answer {
+            Answer::Extremum { value, example, .. } => setup.rational(value, example, left),
+            Answer::AlgebraicExtremum { value, example } => setup.algebraic(value, example, left),
+            _ => Err(INVALID.into()),
+        }
     }
 }

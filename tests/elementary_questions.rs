@@ -3,9 +3,13 @@
 use nietslov::{
     execute,
     goal::{discover, Answer, BoundIdentity, CompositionPlan, Resources, DEFAULT_BUDGET},
-    Int, Rational,
+    lean, Int, Rational,
 };
 use serde_json::{json, Value};
+use std::{
+    io::Write,
+    process::{Command, Stdio},
+};
 
 type Q = Rational;
 
@@ -335,8 +339,9 @@ fn a_quotient_is_proved_only_by_its_turning_points() {
             *claimed = identity;
             let honest = bound == "12" && identity == Some(Critical);
             assert_eq!(c.verify(), honest, "{bound} by {identity:?}");
+            // Only the honest certificate has a Lean source.
             let lean = json!({"operation":"lean_source","certificate":c});
-            assert!(execute(&lean).is_err(), "{bound} by {identity:?}");
+            assert_eq!(execute(&lean).is_ok(), honest, "{bound} by {identity:?}");
         }
     }
 }
@@ -751,35 +756,120 @@ fn long_sums_agree_with_adding_the_terms() {
     }
 }
 
+// One question for each kind of answer that the general methods find, with
+// parts of its Lean source and changes that make the claim false or break
+// the proof.
+const EXPORTED: [(&str, &[(&str, &str)]); 8] = [
+    (
+        "Model positive x; minimum 4*x+9/x",
+        &[
+            // The value at the example, the bound, a condition and the example.
+            ("= (12 : Rat))", "= (13 : Rat))"),
+            ("- (12 : K))", "- (13 : K))"),
+            ("(0 < v0 → (0 : K) = 0", "(0 ≤ v0 → (0 : K) = 0"),
+            ("let v0 : Rat := 3/2", "let v0 : Rat := 1"),
+        ],
+    ),
+    (
+        "Model positive x; minimum 2*x+3/x",
+        &[
+            // The polynomial of the value, the end of its interval, a
+            // condition and the objective.
+            ("(-24 : K)", "(-25 : K)"),
+            ("< (82191239/16777216 : K)", "< (41095613/8388608 : K)"),
+            ("(∀ v0 : K, 0 < v0 →", "(∀ v0 : K, 0 ≤ v0 →"),
+            ("0 ≤ (((2 : K) * v0)", "0 ≤ (((1 : K) * v0)"),
+        ],
+    ),
+    (
+        "Model positive x; maximum x/(x^2+3)",
+        &[(
+            "0 ≤ (t / ((t ^ 2) + (3 : K))) - (v0 / ((v0 ^ 2) + (3 : K)))",
+            "0 ≤ (v0 / ((v0 ^ 2) + (3 : K))) - (t / ((t ^ 2) + (3 : K)))",
+        )],
+    ),
+    (
+        "Model integer x,y; x^2+3*y^2=28; count",
+        &[("s.length = 12", "s.length = 13")],
+    ),
+    (
+        "Count x*y+x^2=9 over nonnegative integers",
+        &[("= 0 ∧ 0 ≤ v0 ∧ 0 ≤ v1 :=", "= 0 ∧ 0 ≤ v1 :=")],
+    ),
+    (
+        "Model integer x,y; x^2+y^2=3; impossible",
+        &[
+            ("- (3 : Int)) = 0 := fun", "- (2 : Int)) = 0 := fun"),
+            (
+                "theorem box : ∀ v0 ∈ range (-1) (1)",
+                "theorem box : ∀ v0 ∈ range (0) (1)",
+            ),
+        ],
+    ),
+    (
+        "Model integer x,y; x^2-3*y^2=2; impossible",
+        &[
+            ("- (2 : Int)) = 0 := by", "- (1 : Int)) = 0 := by"),
+            ("% 3 = 0", "% 2 = 0"),
+        ],
+    ),
+    (
+        "Model integer x,y; x^2+y^2=5; impossible",
+        &[("⟨(-2 : Int), (1 : Int)", "⟨(-2 : Int), (2 : Int)")],
+    ),
+];
+
+fn lean_source(certificate: &Value) -> Result<String, String> {
+    let reply = execute(&json!({"operation":"lean_source","certificate":certificate}))?;
+    Ok(reply.as_str().unwrap().into())
+}
+
+// Another answer of the same kind.
+fn altered(certificate: &Value) -> Value {
+    let mut c = certificate.clone();
+    let answer = &mut c["answer"];
+    for path in ["/value/polynomial/0", "/value", "/count", "/values/x"] {
+        if let Some(v) = answer.pointer_mut(path) {
+            *v = json!((number(v) + ratio(1, 1)).to_string());
+            return c;
+        }
+    }
+    *answer = json!({"kind":"witness","values":{"x":"0","y":"0"}});
+    c
+}
+
 #[test]
-fn the_new_answers_name_their_missing_lean_export() {
+fn the_new_answers_have_lean_sources() {
+    for (problem, _) in EXPORTED {
+        let certificate = ask(problem)["certificate"].clone();
+        let source = lean_source(&certificate).unwrap();
+        assert!(source.ends_with("#print axioms certified\n"), "{problem}");
+        // A false answer is refused before any source is written.
+        let wrong = altered(&certificate);
+        assert!(!replays(&wrong), "{problem}");
+        assert!(lean_source(&wrong).is_err(), "{problem}");
+    }
+}
+
+#[test]
+fn answers_beyond_the_lean_exports_name_what_is_missing() {
     for (problem, reason) in [
+        // The difference from the value vanishes to a higher order.
         (
-            "Model positive x; minimum 2*x+3/x",
+            "Model real x; minimum (x^2-2)^2",
             "turning point has no Lean export",
         ),
         (
-            "Model positive x; minimum 4*x+9/x",
-            "turning point has no Lean export",
+            "Model integer x,y; x^2+y^2=20000; count",
+            "Lean table limit",
         ),
         (
-            "Model integer x,y; x^2+3*y^2=28; count",
-            "no Lean export for an integer count",
-        ),
-        (
-            "Count x*y+x^2=9 over nonnegative integers",
-            "no Lean export for an integer count",
-        ),
-        (
-            "Model integer x,y; x^2+y^2=3; impossible",
-            "no Lean export for model infeasibility",
-        ),
-        (
-            "Model integer x,y; x^2+y^2=5; impossible",
-            "no Lean export for a model witness",
+            "Model integer x,y; x^2+y^2=20001; impossible",
+            "Lean table limit",
         ),
     ] {
         let certificate = ask(problem)["certificate"].clone();
+        assert!(replays(&certificate), "{problem}");
         for operation in ["lean_source", "verify"] {
             let mut request = json!({"operation":operation,"certificate":certificate});
             if operation == "verify" {
@@ -788,6 +878,48 @@ fn the_new_answers_name_their_missing_lean_export() {
             assert_eq!(execute(&request).unwrap_err(), reason, "{problem}");
         }
     }
+}
+
+fn accepts(source: &str) -> bool {
+    let mut child = Command::new("lean")
+        .env("ELAN_TOOLCHAIN", lean::TOOLCHAIN.trim())
+        .args(["-DwarningAsError=true", "--stdin"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .spawn()
+        .unwrap();
+    let sent = child.stdin.take().unwrap().write_all(source.as_bytes());
+    let status = child.wait().unwrap();
+    sent.is_ok() && status.success()
+}
+
+#[test]
+#[ignore = "requires pinned Lean"]
+fn lean_accepts_the_new_answers() {
+    for (problem, _) in EXPORTED {
+        let certificate = ask(problem)["certificate"].clone();
+        let request = json!({"operation":"verify","verifier":"lean","certificate":certificate});
+        assert_eq!(execute(&request).unwrap()["valid"], true, "{problem}");
+    }
+}
+
+#[test]
+#[ignore = "requires pinned Lean"]
+fn lean_rejects_altered_new_answers() {
+    for (problem, changes) in EXPORTED {
+        let source = lean_source(&ask(problem)["certificate"]).unwrap();
+        for (part, change) in changes {
+            assert!(source.contains(part), "{part}: {source}");
+            assert!(
+                !accepts(&source.replace(part, change)),
+                "{problem}: {change}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_rational_turning_point_keeps_its_identity() {
     let c = discover("Model positive x; minimum 4*x+9/x", DEFAULT_BUDGET).certificate;
     let Answer::Extremum { identity, .. } = c.unwrap().answer else {
         panic!()
@@ -801,9 +933,11 @@ fn the_study_answers_every_question() {
     let mut asked = 0;
     for family in report["families"].as_array().unwrap() {
         assert_eq!(family["questions"], family["answered"], "{family}");
+        assert_eq!(family["answered"], family["lean"], "{family}");
         asked += family["questions"].as_u64().unwrap();
     }
     assert_eq!(asked, 1153);
+    assert_eq!(report["no_lean"], json!({}));
     assert_eq!(report["cases"].as_array().unwrap().len(), 1153);
     assert_eq!(report["refusals"].as_array().unwrap().len(), 13);
 }

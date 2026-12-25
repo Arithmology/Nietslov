@@ -1,10 +1,19 @@
 //! Can the engine settle ordinary questions about one unknown, about whole
 //! numbers and about long sums? Every answer is compared with a formula, a
 //! list of all candidates or plain addition. No control uses the engine.
+//! A second study asks Lean to check every answer that has a Lean source.
 use crate::{execute, Int, Rational, Result};
 use num_traits::{One, Signed, Zero};
 use serde_json::{json, Value};
-use std::collections::BTreeMap;
+use std::{
+    collections::BTreeMap,
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        Mutex,
+    },
+    thread,
+    time::Instant,
+};
 
 type Q = Rational;
 
@@ -37,8 +46,16 @@ fn alter(answer: &mut Value) -> Result<()> {
 
 #[derive(Default)]
 struct Study {
-    families: BTreeMap<&'static str, [u64; 3]>,
+    // Questions, answers, work and answers with a Lean source.
+    families: BTreeMap<&'static str, [u64; 4]>,
     cases: Vec<Value>,
+    // Every certificate and whether it has a Lean source, if Lean is to
+    // check them.
+    kept: Option<Vec<(&'static str, Value, bool)>>,
+}
+
+fn lean_source(certificate: &Value) -> Result<Value> {
+    execute(&json!({"operation":"lean_source","certificate":certificate}))
 }
 
 impl Study {
@@ -61,20 +78,33 @@ impl Study {
             if replays(&wrong) {
                 return Err(format!("an altered answer replays: {wrong}"));
             }
+            if lean_source(&wrong).is_ok() {
+                return Err(format!("an altered answer has a Lean source: {wrong}"));
+            }
             request["budget"] = json!(0);
             if !execute(&request)?["certificate"].is_null() {
                 return Err(format!("an answer without any work: {manifest}"));
             }
         }
+        // True, or why Lean cannot check the answer.
+        let lean = match solved.then(|| lean_source(certificate)) {
+            None => Value::Null,
+            Some(Ok(_)) => json!(true),
+            Some(Err(reason)) => json!(reason),
+        };
+        if let (Some(kept), true) = (&mut self.kept, solved) {
+            kept.push((family, certificate.clone(), lean == true));
+        }
         let work = found["work"].as_u64().unwrap_or_default();
-        let [asked, answered, total] = self.families.entry(family).or_default();
+        let [asked, answered, total, exported] = self.families.entry(family).or_default();
         *asked += 1;
         *answered += u64::from(solved);
         *total += work;
+        *exported += u64::from(lean == true);
         self.cases.push(
             json!({"family":family,"manifest":manifest,"answer":found["answer"],
             "plan":certificate["proof"]["composition"]["plan"],"reason":found["reason"],
-            "work":work}),
+            "work":work,"lean":lean}),
         );
         Ok(solved.then_some(found))
     }
@@ -430,16 +460,101 @@ fn refusals() -> Result<Vec<Value>> {
     Ok(rows)
 }
 
-pub fn study() -> Result<Value> {
-    let mut study = Study::default();
+fn questions(keep: bool) -> Result<Study> {
+    let mut study = Study {
+        kept: keep.then(Vec::new),
+        ..Study::default()
+    };
     extrema(&mut study)?;
     counts(&mut study)?;
     decisions(&mut study)?;
     sums(&mut study)?;
+    Ok(study)
+}
+
+pub fn study() -> Result<Value> {
+    let study = questions(false)?;
     let mut families = vec![];
-    for (family, [questions, answered, work]) in &study.families {
+    for (family, [questions, answered, work, lean]) in &study.families {
         families.push(json!({"family":family,"questions":questions,
-            "answered":answered,"work":work}));
+            "answered":answered,"lean":lean,"work":work}));
     }
-    Ok(json!({"families":families,"refusals":refusals()?,"cases":study.cases}))
+    // Why the other answers have no Lean source.
+    let mut missing = BTreeMap::<&str, u64>::new();
+    for case in &study.cases {
+        if let Some(reason) = case["lean"].as_str() {
+            *missing.entry(reason).or_default() += 1;
+        }
+    }
+    Ok(
+        json!({"families":families,"refusals":refusals()?,"no_lean":missing,
+        "cases":study.cases}),
+    )
+}
+
+/// Does Lean accept every answer that has a Lean source? Each check runs
+/// `verify` with the Lean verifier, several at a time. The other answers
+/// are listed as native only.
+pub fn lean_study() -> Result<Value> {
+    let kept = questions(true)?.kept.unwrap_or_default();
+    let next = AtomicUsize::new(0);
+    let checked = Mutex::new(vec![None; kept.len()]);
+    let start = Instant::now();
+    let threads = thread::available_parallelism().map_or(1, |n| n.get());
+    thread::scope(|s| {
+        for _ in 0..threads {
+            s.spawn(|| loop {
+                let i = next.fetch_add(1, Ordering::Relaxed);
+                let Some((_, certificate, exported)) = kept.get(i) else {
+                    break;
+                };
+                if !exported {
+                    continue;
+                }
+                let request = json!({"operation":"verify","verifier":"lean",
+                    "certificate":certificate});
+                let begun = Instant::now();
+                let valid = execute(&request).map(|r| r["valid"] == true);
+                let seconds = begun.elapsed().as_secs_f64();
+                checked.lock().unwrap()[i] = Some((valid, seconds));
+            });
+        }
+    });
+    let wall = start.elapsed().as_secs_f64();
+    // Answers, sources, accepted sources, total and longest seconds.
+    let mut families = BTreeMap::<&str, (u64, u64, u64, f64, f64)>::new();
+    let mut cases = vec![];
+    let mut rejected = vec![];
+    let checked = checked.into_inner().map_err(|e| e.to_string())?;
+    for (i, ((family, certificate, exported), done)) in kept.iter().zip(checked).enumerate() {
+        let (answers, sources, accepted, total, most) = families.entry(family).or_default();
+        *answers += 1;
+        if !exported {
+            cases.push(json!({"family":family,"certificate":certificate,"native_only":true}));
+            continue;
+        }
+        let (valid, seconds) = done.ok_or("a check did not run")?;
+        *sources += 1;
+        *total += seconds;
+        *most = most.max(seconds);
+        match &valid {
+            Ok(true) => *accepted += 1,
+            Ok(false) => rejected.push(json!({"case":i,"error":null})),
+            Err(e) => rejected.push(json!({"case":i,"error":e})),
+        }
+        let valid = valid.unwrap_or(false);
+        cases.push(json!({"family":family,"certificate":certificate,"valid":valid}));
+    }
+    let rows = families.iter().map(|(family, (answers, sources, accepted, ..))| {
+        json!({"family":family,"answers":answers,"sources":sources,"accepted":accepted})
+    });
+    let timing = families.iter().filter(|(_, row)| row.1 > 0);
+    let timing = timing.map(|(family, (_, sources, _, total, most))| {
+        json!({"family":family,"mean_seconds":total / *sources as f64,"max_seconds":most})
+    });
+    Ok(
+        json!({"families":rows.collect::<Vec<_>>(),"rejected":rejected,
+        "timing":{"threads":threads,"wall_seconds":wall,
+            "families":timing.collect::<Vec<_>>()},"cases":cases}),
+    )
 }

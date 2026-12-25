@@ -184,6 +184,8 @@ fn conjunction(facts: Vec<String>) -> String {
 struct Model<'a> {
     p: &'a Problem,
     system: System,
+    // Coordinates that are nonnegative because the index starts from zero.
+    implied: Vec<usize>,
 }
 
 // A coordinate that an equation a*x + b = 0 determines as -b/a from
@@ -215,7 +217,7 @@ impl<'a> Model<'a> {
         let natural = matches!(p.finite, Some(Domain::Inferred));
         if n == 0
             || p.original.len() != p.rows.len()
-            || !(0..n).all(|i| on(i, true) && (!natural || on(i, false)))
+            || !(0..n).all(|i| natural || on(i, true))
             || p.rows.iter().any(|(_, den)| !den.is_one())
             || p.original.iter().any(|e| integer_expr(e).is_err())
         {
@@ -231,12 +233,14 @@ impl<'a> Model<'a> {
             }
         }
         let system = System::new(p).filter(|s| s.multiple.is_empty())?;
-        Some(Self { p, system })
+        let implied = (0..n).filter(|&i| natural && !on(i, false)).collect();
+        Some(Self { p, system, implied })
     }
 
     // The declared conditions, with these names for the coordinates.
     fn conditions(&self, names: &[String]) -> String {
         let rows = (self.p.original.iter()).map(|e| format!("{} = 0", expr(e, names)));
+        let implied = (self.implied.iter()).map(|&i| format!("0 ≤ {}", names[i]));
         let guards = self.p.guards.iter().filter_map(|g| {
             let e = expr(&g.expr, names);
             match g.test {
@@ -246,7 +250,7 @@ impl<'a> Model<'a> {
                 Test::Integer => None,
             }
         });
-        conjunction(rows.chain(guards).collect())
+        conjunction(rows.chain(implied).chain(guards).collect())
     }
 
     fn source(&self, defs: &str, claim: &str, proof: &str) -> String {

@@ -766,10 +766,8 @@ impl Problem {
         if matches!(a, Answer::NormalizedExtremum { .. }) {
             return Err("normalized extremum has no Lean export".into());
         }
-        if let Answer::AlgebraicExtremum { .. } = a {
-            return Err("turning point has no Lean export".into());
-        }
-        if let Answer::Extremum {
+        if let Answer::AlgebraicExtremum { .. }
+        | Answer::Extremum {
             identity: Some(BoundIdentity::Critical),
             ..
         } = a

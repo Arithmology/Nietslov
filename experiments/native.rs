@@ -471,7 +471,7 @@ pub use determinant_bounds::study as determinant_bounds;
 pub use draw_reductions::study as draw_reductions;
 pub use edge_counts::study as edge_counts;
 pub use edge_partitions::study as edge_partitions;
-pub use elementary_questions::study as elementary_questions;
+pub use elementary_questions::{lean_study as elementary_lean, study as elementary_questions};
 pub use equivalence::study as equivalence;
 pub use exact_covers::study as exact_covers;
 pub use exact_observations::study as exact_observations;
