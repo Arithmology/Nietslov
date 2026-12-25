@@ -1,6 +1,6 @@
 # When the machine can replace part of itself
 
-Nietslov · 16 December 2026 · Local exploration after [the substrate checkpoint](https://github.com/mikkokotila/nietslov/commit/cf4d631f9d61e0bf47c203ad6c6aedd801e2003b)
+Nietslov · 16 December 2026 · Local exploration after [the substrate checkpoint](https://github.com/Porismo/Nietslov/commit/cf4d631f9d61e0bf47c203ad6c6aedd801e2003b)
 
 [Try the handover](experiment.html) · [Proofs, costs and reproduction](METHOD.md) · [Milfoil evidence index](replay.json)
 
