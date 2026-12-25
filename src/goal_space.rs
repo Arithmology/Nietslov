@@ -247,18 +247,37 @@ impl Plan {
         }
     }
 
-    pub(in crate::goal) fn proof(&self, p: &Problem, a: &Answer, work: usize) -> Result<String> {
+    // `text` is the original question. Where no other proof exists or fits,
+    // read it as one graph of expressions and prove the table of that graph.
+    pub(in crate::goal) fn proof(
+        &self,
+        text: &str,
+        p: &Problem,
+        a: &Answer,
+        work: usize,
+    ) -> Result<String> {
+        let table = || {
+            let q = super::factored::read(text.trim());
+            match q.as_ref().map(|q| (q, &q.space)) {
+                Ok((q, Some(Self::Factored(g)))) => g.table_proof(q, a),
+                _ => Err("Lean table limit".into()),
+            }
+        };
         match self {
-            Self::Axes(s) => s.proof(p, a, work),
-            Self::Sums(s) => s.proof(p, a),
+            Self::Axes(s) => s
+                .proof(p, a, work.min(LISTED))
+                .or_else(|_| s.table_proof(p, a).ok_or(()))
+                .or_else(|()| s.proof(p, a, work)),
             Self::Draw(s) => s.proof(a),
-            Self::Descent(_) => Err("integer descent has no Lean export".into()),
-            Self::Edges(_) => Err("edge counts have no Lean export".into()),
-            Self::Cover(_) => Err("exact cover has no Lean export".into()),
-            Self::Factored(_) => Err("factored search has no Lean export".into()),
+            Self::Factored(g) => g.table_proof(p, a),
+            Self::Sums(_) | Self::Descent(_) | Self::Edges(_) | Self::Cover(_) => table(),
         }
     }
 }
+
+// Lean needs over a millisecond for each listed choice, and about two seconds
+// for the smallest table. List only what is as cheap as a table.
+const LISTED: usize = 1 << 11;
 
 pub(in crate::goal) struct Space {
     axes: Vec<Axis>,
@@ -567,7 +586,7 @@ fn polynomials(p: &Problem) -> Result<impl Iterator<Item = &Terms>> {
 impl Space {
     // Keep the dense reader and its original expressions for proof export.
     // Only independent, total integer calculations can use the shared DAG.
-    fn integer_plan(&self, p: &Problem) -> Option<(super::factored::Graph, Goal)> {
+    fn graph(&self, p: &Problem) -> Option<(super::factored::Graph, Goal)> {
         if self.axes.iter().any(|a| a.choice != Choice::Independent)
             || !p.guards.is_empty()
             || matches!(self.fold, Fold::Find)
@@ -587,17 +606,29 @@ impl Space {
             }
             (&p.original[self.fixed..], &p.target.as_ref()?.0)
         };
-        if self.filters.is_empty()
-            && !matches!(self.fold, Fold::Sum | Fold::Expectation)
-            && !(matches!(self.fold, Fold::Probability(_)) && tests.len() > 1)
-        {
-            return None;
-        }
         let mut domains = vec![&[][..]; self.axes.len()];
         for axis in &self.axes {
             domains[axis.coordinate] = axis.values.as_slice();
         }
         super::factored::Graph::from_axes(&domains, tests, &self.filters, &self.fold, target)
+    }
+
+    fn integer_plan(&self, p: &Problem) -> Option<(super::factored::Graph, Goal)> {
+        let conditions = match (&self.deferred, &self.fold) {
+            (Some(fields), Fold::Probability(_)) => fields.tests.len(),
+            (None, Fold::Probability(_)) => p.original.len() - self.fixed,
+            _ => 0,
+        };
+        let useful = !self.filters.is_empty()
+            || matches!(self.fold, Fold::Sum | Fold::Expectation)
+            || conditions > 1;
+        useful.then(|| self.graph(p)).flatten()
+    }
+
+    fn table_proof(&self, p: &Problem, a: &Answer) -> Option<String> {
+        let (graph, goal) = self.graph(p)?;
+        let q = Problem::observation(goal, p.vars.clone());
+        graph.table_proof(&q, a).ok()
     }
 
     fn distribution(

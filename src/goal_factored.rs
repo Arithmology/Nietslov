@@ -36,6 +36,8 @@ mod posets;
 mod rectangles;
 #[path = "goal_sublevel.rs"]
 mod sublevel;
+#[path = "goal_table_lean.rs"]
+mod table;
 #[path = "goal_volume.rs"]
 mod volume;
 

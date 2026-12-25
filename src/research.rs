@@ -483,6 +483,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::lean_exports),
     },
     Experiment {
+        name: "table-proofs",
+        title: "Can Lean check a count or an optimum that comes from a table?",
+        requires: LEAN,
+        native: Some(experiments::table_proofs),
+    },
+    Experiment {
         name: "manifest-spacing",
         title: "Do YAML line breaks preserve mathematical inputs?",
         requires: &[],

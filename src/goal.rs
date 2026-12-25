@@ -1474,7 +1474,8 @@ impl Certificate {
         }
         if let Some(input::Space::Factored(g)) = &p.space {
             if export {
-                return Err("factored search has no Lean export".into());
+                // Give the reason for a refusal before a long replay.
+                g.table_proof(&p, &self.answer)?;
             }
             if matches!(
                 self.answer,
@@ -1569,8 +1570,7 @@ impl Certificate {
                     s
                     @ (input::Space::Descent(_) | input::Space::Edges(_) | input::Space::Cover(_)),
                 ) => {
-                    // These have no proof. Asking for one gives the reason.
-                    s.proof(&p, &self.answer, 0)?;
+                    s.proof(&self.problem, &p, &self.answer, 0)?;
                 }
                 _ => {}
             }
@@ -1669,7 +1669,7 @@ impl Certificate {
             return periodic.proof(&self.answer);
         }
         if let Some(space) = &p.space {
-            return space.proof(&p, &self.answer, work);
+            return space.proof(&self.problem, &p, &self.answer, work);
         }
         if let Some(domain) = p.finite {
             return finite::proof(&p, domain, &self.answer);

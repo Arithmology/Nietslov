@@ -913,7 +913,8 @@ Some kinds of certificate have no Lean proof to export. `lean_source`,
 and `verify` with the `lean` verifier, refuse them with an error containing
 `no Lean export`, whether or not Lean is installed. A partial bound or a
 proof beyond a Lean size limit is refused with its own message. Replay
-all of these natively.
+all of these natively. A finite count or optimum that no list of choices
+could settle can still have a proof [from a table](#checking-a-table-in-lean).
 
 ### Search resources
 
@@ -1095,11 +1096,14 @@ exponents are limited to 64. Exhaustion gives `unknown`.
 
 Native verification repeats the finite fold. Lean evaluates the
 original expressions independently over positions, checking replacement
-and order by their indices. The Lean exporter uses the replay work allowance for cumulative prefixes,
-trying early filters when the full product exceeds it. A draw counts prefixes of
-distinct positions. A pick counts only increasing position tuples.
-Equal entries at different positions remain distinct. A compressed native
-result can require a larger replay allowance for positional export.
+and order by their indices. For independent axes the exporter lists at
+most 2,048 cumulative prefixes, trying early filters when the full
+product exceeds that. Beyond it, Lean checks [a table](#checking-a-table-in-lean) where one exists.
+Otherwise the replay work allowance limits the cumulative prefixes. A
+draw counts prefixes of distinct positions. A pick counts only increasing
+position tuples. Equal entries at different positions remain distinct. A
+compressed native result can require a larger replay allowance for
+positional export.
 
 #### Counts with overlapping sums
 
@@ -1126,10 +1130,8 @@ state and each position tried while building a new local transition.
 The trace gives the cumulative number of states at block boundaries.
 
 The certificate retains the original problem and exact count. Native
-verification recomputes the fold. Lean independently sums one position
-at a time using the original intervals and domain entries. The exporter
-requires each retained prefix to have a conservative range spanning
-at most 16 integers. This limits proof size independently of search.
+verification recomputes the fold. Lean checks [a table](#checking-a-table-in-lean)
+of the original intervals and domain entries.
 
 #### Positive integer ranges and Vieta descent
 
@@ -1162,8 +1164,8 @@ until the sorted upper bounds exclude the entire branch. Lower bounds
 and other filters affect only the final labelings.
 
 Work charges prefix visits, candidate y values, sorted tuples and
-partial labelings. Native verification recomputes the count. There is
-no Lean export for this reduction.
+partial labelings. Native verification recomputes the count. Lean does
+not follow the descent. It checks short ranges through [a table](#checking-a-table-in-lean).
 
 #### Maximum binary selections
 
@@ -1190,7 +1192,8 @@ variables per product block. Other shapes can still use the finite
 expression solver. The table limit covers the incidence masks and
 block choices. The work limit covers preparation, search and the final
 check of the winning assignment against the original expressions.
-Native replay repeats this argument. There is no Lean export.
+Native replay repeats this argument. Lean instead checks [a table](#checking-a-table-in-lean)
+of the selections, within its size limit.
 
 #### Affine caps
 
@@ -1215,7 +1218,8 @@ sections the third must avoid every point completing a line across them.
 Search within the remaining points checks internal lines. A single
 search per dimension suffices for isomorphic components. The final
 assignment is checked against the original expressions. Native replay
-reconstructs the coordinates and the search. There is no Lean export.
+reconstructs the coordinates and the search. Lean instead checks
+[a table](#checking-a-table-in-lean) of the selections, within its size limit.
 
 The binary selection limits apply. A section must fit in fewer than
 32 bits. The largest supported component therefore has 81 points.
@@ -1252,7 +1256,8 @@ with clique sizes 3–8. Additional restrictions can prevent recognition.
 Work covers the incidence checks and coefficient computation. The table
 limit covers the degree masks and determinant table, capped at 2²²
 coefficients. The existing small folds retain precedence. Native
-verification repeats the reduction. There is no dedicated Lean export.
+verification repeats the reduction. Lean instead checks [a table](#checking-a-table-in-lean)
+of the edges, which only small graphs allow.
 See the [installed study](../experiments/edge_counts.rs).
 
 #### Weighted selections on a sphere
@@ -1319,8 +1324,8 @@ count of labeled relations, including the empty relation when allowed.
 
 The table limit covers the retained levels, ideals and signed terms.
 Work covers recognition, canonical ordering, ideal generation and
-placement counts. Native replay recomputes the count. There is no
-Lean export. See `order_relations_example` in
+placement counts. Native replay recomputes the count. Lean checks small
+cases by listing the relations. See `order_relations_example` in
 `nietslov describe construct` and the [study](../experiments/order_relations.rs).
 
 #### Counts from row and column exclusions
@@ -1344,8 +1349,9 @@ Distance profiles only narrow this search.
 Work covers reconstruction, matching branches, profile comparisons
 and permutation trials. Each retained table entry charges the profile,
 the remaining masks and the count. Exhaustion and arithmetic overflow
-produce no certificate. Native replay repeats the calculation. There
-is no Lean export. See `latin_rectangles_example` in
+produce no certificate. Native replay repeats the calculation. Lean
+instead checks [a table](#checking-a-table-in-lean) of the entries,
+within its size limit. See `latin_rectangles_example` in
 `nietslov describe construct` and the [study](../experiments/latin_rectangles.rs).
 
 #### Cycles through binary words
@@ -1363,8 +1369,8 @@ one representative per axis permutation. Multiply by the orderings and
 the allowed translations. Labels are retained, so reversing a traversal
 counts separately. Work covers reconstruction, visits and candidate
 steps. The search table stores one 32-bit neighbor mask per word.
-Native verification repeats the calculation. There is no Lean export.
-See `cyclic_words_example` in `nietslov describe construct` and the
+Native verification repeats the calculation. Lean checks small cases by
+listing the words. See `cyclic_words_example` in `nietslov describe construct` and the
 [installed study](../experiments/cyclic_words.rs).
 
 #### Counts with conditional choices
@@ -1392,7 +1398,8 @@ and the released memory. For larger count inputs, up to 2 MiB, the full
 system must compile before admission. Table bytes cover the group masks
 and indexed implications. Work includes construction and all triggered
 rule scans. Incomplete searches give no count. Native replay reconstructs
-the implications. There is no Lean export. See `conditional_choices_example`
+the implications. Lean instead checks [a table](#checking-a-table-in-lean)
+of the choices, within its size limit. See `conditional_choices_example`
 in `nietslov describe construct` and the [study](../experiments/conditional_choices.rs).
 
 #### Exact covers
@@ -1417,7 +1424,8 @@ never returns a partial count.
 
 Existing small folds retain precedence. An eligible prefix fold can
 also use this reduction if its table cannot fit. Native verification
-recomputes the count. The dedicated large cover path has no Lean export.
+recomputes the count. Lean checks [a table](#checking-a-table-in-lean) of the
+positions, which large covers exceed.
 See the [installed study](../experiments/exact_covers.rs).
 
 #### Balanced draws
@@ -1763,8 +1771,9 @@ nietslov run ordered-representations --output ordered
 
 A `sublevel` certificate
 contains an attaining assignment. Native verification checks the original
-equations and inequalities and repeats the search. There is no Lean
-export for these graphs. Work charges each tuple evaluation and join
+equations and inequalities and repeats the search. Lean checks finite
+integer spaces without determinants through [a table](#checking-a-table-in-lean).
+Other graphs have no Lean export. Work charges each tuple evaluation and join
 visit, including the first dense attempt. The default budget is 16,384.
 [Explicit limits](#search-resources) control discovery and native replay.
 Incomplete searches, table limits and arithmetic overflow leave the
@@ -1792,8 +1801,7 @@ axes have the same multiplicity in the numerator and denominator.
 Use `goal::discover_with_resources` in Rust, or send the
 `finite_frontier_example` from `describe construct` to the agent.
 The existing certificate stores the original question and the exact
-count or value. Native verification rebuilds the calculation. Questions
-read directly as factored graphs have no Lean export.
+count or value. Native verification rebuilds the calculation.
 
 A short formula can still require too many polynomial coefficients.
 The reader checks the limit of 128 slots, one per output plus one per
@@ -1836,6 +1844,62 @@ limit. There is no guarantee of a narrow frontier. An incomplete layer,
 a table limit or signed 128-bit overflow supplies no answer. A separate
 one-sided bound can still be available.
 
+### Checking a table in Lean
+
+```sh
+nietslov construct '{"problem":"Space a,b,c,d,f,g,h in 1..6; where max(a,b)>=c; sum a*b"}'
+nietslov run table-proofs --output tables
+nietslov verify --verifier lean - < tables/certificate0.json
+```
+
+Lean can check a count, sum, mean, probability or optimum over finite
+integer choices without going through the choices. The exported file
+first states the whole question. For the example above it reads:
+
+```lean
+def d0 : List Int := [1, 2, 3, 4, 5, 6]
+noncomputable def output : List Int :=
+  d0.flatMap fun (v0 : Int) => -- a
+  d0.flatMap fun (v1 : Int) => -- b
+  d0.flatMap fun (v2 : Int) => -- c
+  d0.flatMap fun (_v3 : Int) => -- d
+  d0.flatMap fun (_v4 : Int) => -- f
+  d0.flatMap fun (_v5 : Int) => -- g
+  d0.flatMap fun (_v6 : Int) => -- h
+  only (max v0 v1 ≥ v2) <|
+  [v0 * v1]
+```
+
+`output` has one entry for every choice that meets the conditions. The
+theorem `certified` is a statement about this list. Repeated entries of a
+domain count separately.
+
+| Answer | Theorem |
+| --- | --- |
+| Count | `output.length = N` |
+| Sum | `output.sum = S` |
+| Mean | `output ≠ [] ∧ (output.sum : Rat) / output.length = q` |
+| Probability | `Given.output ≠ [] ∧ (output.length : Rat) / Given.output.length = q`, where `Given` leaves out the event |
+| Maximum | `m ∈ output ∧ ∀ a ∈ output, a ≤ m` |
+| Maximizer | `gives x y = [m] ∧ ∀ a ∈ output, a ≤ m`, where `gives` is the same question at one choice |
+| Nothing allowed | `output = []` |
+
+Two partial choices can share the rest of the calculation when every
+unfinished condition and the unfinished target have the same value so
+far. [`lean/Table.lean`](../lean/Table.lean) proves for all questions of
+this form, in any order of the variables, that merging them changes no
+answer. The exported file writes one short function per variable. Lean
+checks that these functions are the table of the question above and then
+evaluates them in its kernel, which computes equal calls once. The file
+contains nothing from the native table except the order of the variables.
+
+The supported operations are addition, subtraction, multiplication,
+powers, `min`, `max`, absolute value and remainders by a positive
+constant. The exporter fills the same table first. A wrong answer gives
+`answer does not follow`. A table that would take Lean more than about
+fifteen seconds or two gigabytes gives `Lean table limit`, even if native
+replay is fast.
+
 ### Recovering a finite order
 
 A factored `Space` can ask for a minimum or maximum over a complete
@@ -1864,8 +1928,9 @@ The supported sizes start at five objects. Edge sets must fit in 128
 bits. On each extension, the table retains a best cost for the visited
 set and, for a tour, its last vertex. Work charges affine traversal,
 cut checks and attempted extensions. Native verification reconstructs
-the order and repeats the optimization. There is no Lean export for
-this path. Incomplete constraints may still admit a different finite
+the order and repeats the optimization. Lean instead checks
+[a table](#checking-a-table-in-lean) of the edges, which only small orders
+and tours allow. Incomplete constraints may still admit a different finite
 search. Only completed searches can supply a value.
 
 ### Joining equal sums with bounded storage
@@ -4415,7 +4480,7 @@ gives the full Gram matrix with largest off-diagonal entry s. The answer
 uses the positive root in strings such as `1/sqrt(5)`. Native replay
 checks the recorded signs, the full matrix and the exact value without
 enumerating alternatives. An exhausted search or missing construction
-leaves the maximum open. Factored certificates currently lack Lean export.
+leaves the maximum open. These certificates have no Lean export.
 
 ### Composing exact searches and one-sided deductions
 
