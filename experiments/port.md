@@ -1,6 +1,6 @@
 # Porting Nietslov to Rust
 
-The reference is [b7bfe33](https://github.com/mikkokotila/nietslov/commit/b7bfe33646c97b009ab81f08837c12c80da109cc).
+The reference is [b7bfe33](https://github.com/Porismo/Nietslov/commit/b7bfe33646c97b009ab81f08837c12c80da109cc).
 Before removing the previous solver, we ran all 18 experiments with the
 Rust implementation. We compared the installed CLI runs outside the two
 checkouts. All 18 result files matched byte for byte. Across the 428
@@ -45,7 +45,7 @@ search. The relation solver checks independent components for feasibility
 before enumerating combinations. Explicitly requesting all solutions still
 costs at least the size of the output.
 
-We compared [the first Rust port](https://github.com/mikkokotila/nietslov/commit/33801241b001d1fa99cbc49cfc09934ed9d15ab0)
+We compared [the first Rust port](https://github.com/Porismo/Nietslov/commit/33801241b001d1fa99cbc49cfc09934ed9d15ab0)
 with the optimized implementation on an Apple M1 Max using Rust 1.100.0
 in release mode. These are local medians over four runs of seven samples
 per build, alternating which build ran first. Each sample is divided by
