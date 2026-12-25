@@ -1,6 +1,6 @@
 # When the machine chooses its next experiment
 
-16 December 2026 · Nietslov · Local research following [the preserved checkpoint](https://github.com/mikkokotila/nietslov/commit/314a9e169290954814d4e012d75c04bb6a7b88bf)
+16 December 2026 · Nietslov · Local research following [the preserved checkpoint](https://github.com/Porismo/Nietslov/commit/314a9e169290954814d4e012d75c04bb6a7b88bf)
 
 **A discovery rule can itself be an object of discovery.** Keep a record of what each proposed rule reveals, where it fails and what it costs. The machine can then use those records to choose rules for its next problem. The strongest result here came from a rule that failed.
 
