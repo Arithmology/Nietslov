@@ -1479,10 +1479,12 @@ impl Certificate {
             if self.answer != Answer::Empty || !proof.steps.is_empty() {
                 return Err("invalid integer proof".into());
             }
+            let p = input::parse(&self.problem)?;
+            let mut left = work;
+            p.check_empty(proof.plan, &mut left)?;
             if emit {
-                return Err("no Lean export for model infeasibility".into());
+                return p.integer_lean(&self.answer, Some(proof.plan), &mut left);
             }
-            input::parse(&self.problem)?.check_empty(proof.plan, &mut { work })?;
             return Ok(String::new());
         }
         if matches!(
@@ -1809,11 +1811,11 @@ impl Certificate {
             return space.proof(&self.problem, &p, &self.answer, work);
         }
         if let Some(domain) = p.finite {
-            return finite::proof(&p, domain, &self.answer).map_err(|e| {
+            return finite::proof(&p, domain, &self.answer).or_else(|e| {
                 if e == finite::NO_BOUND {
-                    "no Lean export for an integer count".into()
+                    p.integer_lean(&self.answer, None, &mut { work })
                 } else {
-                    e
+                    Err(e)
                 }
             });
         }
@@ -1883,7 +1885,7 @@ impl Certificate {
             Answer::Observables { .. } => return Err("missing observable basis".into()),
             Answer::Cofinite { .. } => return Err("cofinite image has no Lean export".into()),
             Answer::Image { .. } => return Err("missing projection".into()),
-            Answer::Count { .. } => return Err("no Lean export for an integer count".into()),
+            Answer::Count { .. } => return p.integer_lean(&self.answer, None, &mut { work }),
             Answer::Points { .. } => return Err("missing finite domain".into()),
             Answer::Determined { value, example } => {
                 let witness = p
@@ -1920,9 +1922,9 @@ impl Certificate {
                 .map(|(i, k)| format!("v{i} = ({} : K)", values[k]))
                 .collect::<Vec<_>>()
                 .join(" ∧ "),
-            Answer::Witness { .. } => return Err("no Lean export for a model witness".into()),
+            Answer::Witness { .. } => return p.integer_lean(&self.answer, None, &mut { work }),
             Answer::Empty if p.task == Goal::Impossible => {
-                return Err("no Lean export for model infeasibility".into())
+                return p.integer_lean(&self.answer, None, &mut { work })
             }
             Answer::Empty => "False".into(),
             Answer::All => "True".into(),

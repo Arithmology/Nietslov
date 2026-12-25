@@ -489,6 +489,12 @@ pub const CATALOG: &[Experiment] = &[
         native: Some(experiments::elementary_questions),
     },
     Experiment {
+        name: "elementary-lean",
+        title: "Can Lean check the answers to ordinary questions?",
+        requires: LEAN,
+        native: Some(experiments::elementary_lean),
+    },
+    Experiment {
         name: "table-proofs",
         title: "Can Lean check a count or an optimum that comes from a table?",
         requires: LEAN,

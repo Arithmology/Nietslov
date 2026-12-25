@@ -772,7 +772,8 @@ impl Problem {
             ..
         } = a
         {
-            return Err("turning point has no Lean export".into());
+            let parameter = self.parameter(&mut left)?.ok_or(INVALID)?;
+            return parameter.lean(self, a, &mut left);
         }
         let Answer::Extremum { identity, .. } = a else {
             return Err(INVALID.into());
