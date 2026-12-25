@@ -3296,3 +3296,20 @@ checks closed spanning chains on paired rings with varying offsets
 between attachments. A direct walk counts both directions from a fixed vertex.
 It compares the unoriented count, replays the public certificate and
 rejects an altered count.
+
+## Which certificates can Lean check?
+
+```sh
+nietslov run lean-exports --output exports
+```
+
+No external dependencies. Lean is not needed either. [The study](lean_exports.rs)
+solves every worked example of `construct` and `manifest`, replays each
+certificate natively and asks for its Lean source. A refusal must contain
+`no Lean export`, and `verify` with the `lean` verifier must repeat it.
+
+The 138 examples give 136 certificates. Lean source exists for 83 and
+53 have native replay only. On e32467b nine closed measures were refused
+as an `unsupported request` or `unsupported expression`. Without the
+pinned Lean, `verify` asked for its installation in all 53 cases, which
+could not have helped.

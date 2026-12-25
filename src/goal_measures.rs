@@ -194,7 +194,7 @@ impl Meter<'_> {
     }
 }
 
-fn request(problem: &str) -> Option<(Goal, &str)> {
+pub(super) fn request(problem: &str) -> Option<(Goal, &str)> {
     if let Some(p) = problem.strip_prefix(design::MIN) {
         return Some((Goal::Minimum, p));
     }

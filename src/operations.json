@@ -205,13 +205,13 @@
   "verify": {
     "required": ["certificate"], "optional": ["verifier","budget","manifest"],
     "usage": "Check a certificate from manifest, certify, construct, reduce or questions without search. Supply manifest to check the original input too. Choose native (default) or lean (requires Lean 4.37.1 on PATH). Both check composed goals and polynomial operators end to end. For goal and manifest certificates, budget accepts work or the resource object from construct for native replay. Lean kernel limits are separate. A nietslov/bound/v1 partial deduction accepts a native replay budget and returns scope bound with the direction and value.",
-    "returns": "The checked problem, verifier and valid flag. False rejects the witness. A missing or inconclusive verifier is an error.",
+    "returns": "The checked problem, verifier and valid flag. False rejects the witness. A missing or inconclusive verifier is an error. A certificate with no Lean export is refused with the same error whether or not Lean is installed.",
     "example": {"operation":"verify","certificate":{"schema":"nietslov/affine-limit/v1","problem":{"seeds":["1"],"updates":[["1/2","0"]],"target":"0"},"witness":{"interval":["0","1"],"points":["0"],"cycle":[0],"suffix":[]}}}
   },
   "lean_source": {
     "required": ["certificate"], "optional": ["budget","manifest"],
     "usage": "Export a certificate from manifest, certify, construct, reduce or questions to a self-contained Lean 4.37.1 file without running Lean. For goal and manifest certificates, budget accepts work or the resource object from construct for native replay. Lean kernel limits are separate.",
-    "returns": "Lean source proving the certified claim if the witness is accepted.",
+    "returns": "Lean source proving the certified claim if the witness is accepted. An error containing no Lean export means only native replay can check the certificate.",
     "example": {"operation":"lean_source","certificate":{"schema":"nietslov/affine-limit/v1","problem":{"seeds":["1"],"updates":[["1/2","0"]],"target":"0"},"witness":{"interval":["0","1"],"points":["0"],"cycle":[0],"suffix":[]}}}
   },
   "decode": {

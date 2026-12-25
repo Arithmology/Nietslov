@@ -1563,8 +1563,16 @@ impl Certificate {
         }
         // Avoid replaying an expensive enumeration that cannot be exported.
         if export {
-            if let Some(input::Space::Draw(draw)) = &p.space {
-                draw.check_export()?;
+            match &p.space {
+                Some(input::Space::Draw(draw)) => draw.check_export()?,
+                Some(
+                    s
+                    @ (input::Space::Descent(_) | input::Space::Edges(_) | input::Space::Cover(_)),
+                ) => {
+                    // These have no proof. Asking for one gives the reason.
+                    s.proof(&p, &self.answer, 0)?;
+                }
+                _ => {}
             }
         }
         let mut usage = ResourceUsage::new(limits);
@@ -1638,6 +1646,11 @@ impl Certificate {
     }
 
     fn export(&self, limits: Option<Resources>) -> Result<String> {
+        // Replay recognizes closed measures by name. The expression parser
+        // would call them unsupported requests.
+        if measure::request(&self.problem).is_some() {
+            return Err("closed measure has no Lean export".into());
+        }
         let work = limits.unwrap_or_default().work;
         if let Some(c) = self.polynomial_identity()? {
             return c.lean_with_budget(work);
