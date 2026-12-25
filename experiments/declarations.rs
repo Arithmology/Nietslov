@@ -45,6 +45,9 @@ pub(crate) fn compare(data: &str) -> Result<Value> {
                 {
                     expected == value.as_str()
                 }
+                Answer::AlgebraicExtremum { value, .. } if expected.is_string() => {
+                    value.closed.as_deref() == expected.as_str()
+                }
                 Answer::Image { values, .. } if expected.is_array() => json!(values) == expected,
                 other => json!(other) == expected,
             };

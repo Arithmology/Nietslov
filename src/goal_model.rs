@@ -8,12 +8,23 @@ use std::collections::BTreeMap;
 
 #[path = "goal_bounds.rs"]
 pub(super) mod bounds;
+#[path = "goal_critical.rs"]
+mod critical;
 #[path = "goal_feasible.rs"]
 mod feasible;
+#[path = "goal_integers.rs"]
+mod integers;
 #[path = "goal_observables.rs"]
 mod observables;
+#[path = "goal_parameter.rs"]
+mod parameter;
+#[path = "goal_real.rs"]
+mod real;
 #[path = "goal_reductions.rs"]
 mod reductions;
+#[path = "goal_sparse.rs"]
+mod sparse;
+pub(in crate::goal) use parameter::Objective;
 
 const INVALID: &str = "invalid model declaration";
 const DOMAIN: &str = "model domain violation";
@@ -582,6 +593,7 @@ fn call(s: &str) -> Result<(&str, &str)> {
 struct Model<'a> {
     wide_projection: bool,
     reals: usize,
+    rational: u64,
     names: Vec<String>,
     symbols: Symbols,
     definitions: BTreeMap<&'a str, (&'a str, &'a str, bool)>,
@@ -818,6 +830,9 @@ impl<'a> Model<'a> {
             "real" | "integer" | "positive" | "nonnegative" | "natural" => {
                 for key in rest.split(',') {
                     let k = name(key)?;
+                    if rational.is_some() {
+                        self.rational |= 1 << self.names.len();
+                    }
                     let x = self.variable(k.to_owned())?;
                     // Rational slots require a rational witness.
                     self.domain(head, &x)?;
@@ -883,10 +898,12 @@ impl<'a> Model<'a> {
         Ok(Problem {
             task,
             real_coordinates: n != 0 && self.reals == n,
+            rational: self.rational,
             vars: self.names,
             original: self.constraints,
             rows,
             target,
+            objective: None,
             checks: self.checks,
             guards: self.guards,
             interpretation: None,
@@ -968,6 +985,7 @@ pub(super) fn quadratic(body: &str) -> Result<Problem> {
 pub(super) fn read(body: &str) -> Result<Problem> {
     let mut p = declared(body)?;
     p.real_coordinates = false;
+    p.rational = !0;
     Ok(p)
 }
 
@@ -1008,27 +1026,41 @@ pub(super) fn observation(body: &str) -> Result<(Problem, Goal, Expr)> {
     Ok((p, Goal::Determine, target))
 }
 
+fn extremum(goal: &str) -> Option<(Goal, &str)> {
+    let minimum = goal.strip_prefix("minimum ").map(|s| (Goal::Minimum, s));
+    minimum.or_else(|| Some((Goal::Maximum, goal.strip_prefix("maximum ")?)))
+}
+
+// The extremum of a quotient such as x + 1/x. Keep each divisor, because
+// none may vanish on the domain even if it cancels.
+pub(super) fn quotient(body: &str) -> Option<Problem> {
+    let (mut m, goal) = statements(body).ok()?;
+    let (task, request) = extremum(goal)?;
+    let objective = read_expr(request, &m.symbols, &mut m.checks, super::ReadMode::Eager).ok()?;
+    let mut p = m.finish(None).ok()?;
+    p.objective = Some(Box::new(Objective::new(&objective, p.vars.len()).ok()?));
+    p.task = task;
+    p.tighten_integer_bounds().ok()?;
+    Some(p)
+}
+
 pub(super) fn declared(body: &str) -> Result<Problem> {
     let (m, goal) = statements(body)?;
-    if matches!(goal, "observables" | "impossible") {
+    let whole = match goal {
+        "count" => Some(Goal::Count),
+        "impossible" => Some(Goal::Impossible),
+        "observables" => Some(Goal::Observables),
+        _ => None,
+    };
+    if let Some(task) = whole {
         let mut p = m.finish(None)?;
-        p.task = if goal == "impossible" {
-            Goal::Impossible
-        } else {
-            Goal::Observables
-        };
+        p.task = task;
         return Ok(p);
     }
     if let Some(request) = goal.strip_prefix("find ") {
         return m.finish(Some(request));
     }
-    let (task, request) = if let Some(request) = goal.strip_prefix("minimum ") {
-        (Goal::Minimum, request)
-    } else if let Some(request) = goal.strip_prefix("maximum ") {
-        (Goal::Maximum, request)
-    } else {
-        return Err("expected find".into());
-    };
+    let (task, request) = extremum(goal).ok_or("expected find")?;
     let mut p = m.finish(Some(request))?;
     if p.target.is_none() {
         return Err(INVALID.into());

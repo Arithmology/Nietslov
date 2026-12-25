@@ -149,7 +149,7 @@ pub fn study() -> Result<Value> {
     for (problem, budget, expected) in [
         (SIGNS, 128, 1),
         (DET, 128, 3),
-        (FACE, 512, 6u64.pow(9) - 5u64.pow(9)),
+        (FACE, 256, 6u64.pow(9) - 5u64.pow(9)),
     ] {
         let d = discover(problem, budget);
         let b = d.partial.as_ref().ok_or("missing bound")?;

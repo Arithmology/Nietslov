@@ -35,5 +35,7 @@ fn a_second_target_term_cannot_be_dropped() {
     }
     *value = "0".into();
     assert!(!c.verify());
-    assert!(discover(p, DEFAULT_BUDGET).certificate.is_none());
+    let c = discover(p, DEFAULT_BUDGET).certificate.unwrap();
+    assert!(matches!(&c.answer, Answer::Extremum { value, .. } if value == "6"));
+    assert!(c.verify());
 }

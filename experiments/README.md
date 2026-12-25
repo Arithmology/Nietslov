@@ -35,6 +35,12 @@ discovery responses before and after the change.
 | 100 impossibility goals | 1.61 | 2.15 | 1.23 | 20.65 |
 | 90 existing goals | 2.01 | 1.76 | 6.58 | 6.38 |
 
+The later search for [integer points](#can-ordinary-questions-be-settled-without-a-special-method)
+tries finite ranges, moduli and nearby points. It settles none of these 100
+either. All of them end with `budget exhausted`. Because the search now uses
+its whole budget, a batch takes 0.48 s of CPU time, up from 0.03 s in the
+same session.
+
 ## Rational witness width
 
 Run `nietslov run witness-width --output witnesses` outside the checkout
@@ -184,10 +190,12 @@ nietslov run polynomial-curves --output curves
 The [shared runner](declarations.rs) sends only the declaration to
 discovery at the specified or default budget. It compares an answer to
 the independent expected value afterwards, replays the proof against the
-same input and checks the zero-budget stop. Twelve controls in indexed
-sums and polynomial curves allow an unknown result. A wrong answer fails
-even on those controls. Integer simplices and finite moments keep their
-additional independent checks.
+same input and checks the zero-budget stop. Six controls in indexed sums
+allow an unknown result. A wrong answer fails even on those controls. Six
+others, on polynomial curves, stayed open until the search compared
+[turning points](#can-ordinary-questions-be-settled-without-a-special-method).
+Integer simplices and finite moments keep their additional independent
+checks.
 
 These fixtures retain the mathematics and controls from the
 [earlier experiments](https://github.com/Porismo/Nietslov/tree/78a843bcba9e8cf79a52507853cb0e1bdc10d530/experiments).
@@ -1430,8 +1438,10 @@ unattained infimum, a negative discriminant and inconsistent matrix
 layouts. A separate control generates 40 power traces from four
 diagonal matrices, gives only the three invariants to the engine and
 checks the results against direct sums of powers. These generated
-checks use native verification. Timing in `result.json` covers discovery
-on the 21 requests and excludes verification.
+checks use native verification and twice the default budget. With three
+equal eigenvalues the third and the fourth power need up to 24,545 units
+of work. Timing in `result.json` covers discovery on the 21 requests and
+excludes verification.
 
 ## When does the domain determine the answer?
 
@@ -1538,11 +1548,14 @@ all solutions and the count by independent enumeration.
 
 At f18a1b5 the engine answered two of 17 fixed requests. Product bounds
 raised this to 12. Version 0.2.5 proves an additional empty count because
-(u + 1)(v + 1) cannot vanish for nonnegative integers. Four requests
-remain open, including uv = 0 with a free axis. All 13 certificates pass
-native replay and Lean. The study also checks 150 generated cases against
-independent enumeration of signed divisors. Both signs matter because
-nonnegative coordinates can yield negative shifted factors.
+(u + 1)(v + 1) cannot vanish for nonnegative integers. All 13 certificates
+pass native replay and Lean. The later
+[integer search](#can-ordinary-questions-be-settled-without-a-special-method)
+also counts x² + xy = 11, with native replay only. Three requests remain
+open, including uv = 0 with a free axis. The study also checks 150
+generated cases against independent enumeration of signed divisors. Both
+signs matter because nonnegative coordinates can yield negative shifted
+factors.
 
 The release agent took 464 µs before and 2,272 µs after per 17 requests,
 including ten new index constructions. Six unchanged controls gave
@@ -1679,7 +1692,9 @@ assignment per distinct root establish the exact image.
 At 10d9d819 none of the 40 requests returned a result. The first 16
 already used the published determination language. The next 16 introduce
 a new request. The updated engine answers all 32 with native and Lean
-checks. The eight controls return unknown. Check a single stored proof
+checks. The eight controls returned unknown at first. Later versions
+answer two of them. If xy = 12, x takes every value but zero, which has
+native replay only. If x² = 4, 1/x is ±1/2. Check a single stored proof
 with `nietslov verify --verifier lean - < images/certificate16.json`.
 
 A separate population mixes the sum and product of two hidden numbers
@@ -3312,9 +3327,16 @@ certificate natively and asks for its Lean source. A refusal must contain
 `no Lean export` or be `Lean table limit`, and `verify` with the `lean`
 verifier must repeat it.
 
-The 138 examples give 136 certificates. Lean source exists for 95, up
-from 83 before [tables had proofs](#can-lean-check-a-count-or-an-optimum-that-comes-from-a-table).
-One table exceeds the limit and 40 certificates have native replay only.
+The 145 examples give 143 certificates. Lean source exists for 103. One
+table exceeds the limit and 39 certificates have native replay only. Before
+[tables had proofs](#can-lean-check-a-count-or-an-optimum-that-comes-from-a-table)
+there were 138 examples and 83 with Lean source. All seven examples added
+since then for [ordinary questions](#can-ordinary-questions-be-settled-without-a-special-method)
+have it, and so does `impossible_example` of `manifest`. On d3467e4 only
+the long sum had it. The other seven were refused with
+`turning point has no Lean export` (3),
+`no Lean export for an integer count` (2) and
+`no Lean export for model infeasibility` (2).
 On e32467b nine closed measures were refused as an `unsupported request`
 or `unsupported expression`. Without the pinned Lean, `verify` asked for
 its installation in every refused case, which could not have helped.
@@ -3362,3 +3384,167 @@ The study also asks for the 34 positive solutions of a² + b² + c² = 3abc
 up to 96. The native search finds them by descent. A table would have to
 try 884,736 values for the last variable, so the exporter must refuse it
 with `Lean table limit`.
+
+## Can ordinary questions be settled without a special method?
+
+```sh
+nietslov run elementary-questions --output questions
+```
+
+No external dependencies. [The study](elementary_questions.rs) asks 1,153
+questions of the kind found in a first course. Each answer must equal an
+independent calculation and replay, an altered answer must fail, and a
+search without any budget must find nothing.
+
+| Question | Number | Independent calculation | On d4f338c |
+| --- | ---: | --- | ---: |
+| Least ax + b/x for x > 0 | 81 | Its square is 4ab | 0 |
+| Least x + y for positive x and y with xy = n | 40 | Its square is 4n | 0 |
+| Least material for an open box of volume 4k³ | 20 | 12k² | 0 |
+| Least and greatest x³ − 3k²x from −2k to 3k | 40 | −2k³ and 18k³ | 0 |
+| Least (x − a)²(x − b)² + c | 45 | c | 0 |
+| Integer points on ax² + bxy + cy² = n | 297 | List of pairs | 0 |
+| Integer points on a circle and a line | 100 | List of pairs | 0 |
+| Integer points with x² + y² ≤ n and x < y | 12 | List of pairs | 0 |
+| The same with x − x < 1 or x − x > 1 instead of x < y | 24 | List of pairs | 0 |
+| Integer points on xy + x − 2y = n | 59 | Divisors of n − 2 | 0 |
+| Can ax² + by² equal c for integers x and y? | 399 | Substitution, all residues or a list of pairs | 128 |
+| Sum of iᵏ up to n = 3,000 | 16 | Addition | 0 |
+| Sum of 1/(i(i + 1)) | 10 | n/(n + 1) | 0 |
+| Sum of 1 + 2 + … + i | 10 | n(n + 1)(n + 2)/6 | 0 |
+
+All 1,153 are answered now, by four methods. The
+[turning points](../docs/reference.md#one-free-coordinate) of a function
+decide its least and greatest values. An equation can
+[bound its own solutions](../docs/reference.md#integer-points). A modulus
+can exclude them all. A [long sum](../docs/reference.md#long-sums) keeps its
+index, so that one formula covers every length, or is added up exactly. Of
+the 399 decisions, 166 are solutions, 113 rest on finite ranges and 120 on
+the moduli 3, 4, 5, 7, 8 and 9.
+
+Thirteen more questions must stay open and say why. Seven of them have no
+answer, such as the least value of 1/x for x > 0 or of x/(x − x). The number
+of integer points on a line is infinite. The last five show the limits of
+the search. The least y > 0 in x² − 61y² = 1 is 226,153,980. The curve
+y² = x³ − 5 has no integer points, since no prime 4k + 3 divides
+y² + 4 = x³ − 1. No modulus shows this. The other three need numbers that
+are too long for the default budget: a tower b = a³², c = b³², … of eight
+unknowns, the 2³¹ factorizations of the product of the first 30 primes,
+and the exact total of 1/(i² + 1) up to i = 4,096.
+
+An independent review of the first version found nine defects, which are
+fixed. A condition without unknowns, as in the 24 new questions, crashed
+the integer search. Long numbers cost no work, so the budget bounded
+neither time nor memory: counting the factorizations above used 29 GB
+before it was stopped.
+Now the work grows with the length of the numbers and is charged before
+they are formed. A forged certificate could claim a bound on a quotient
+with an identity that ignores the divisor, and a rational unknown could
+take an irrational optimum. Both are refused now. The answers of the study
+are the same as before the review. Of the 1,129 earlier questions, 98 with
+an irrational optimum take four or six more units of work.
+
+The earlier methods still run first. All 1,167 earlier answers to the worked
+examples and the [declaration controls](#declaration-controls) keep their
+certificate and their work, and the replies are identical byte for byte. Six
+polynomial curves that had stayed open are solved. The median CPU time of
+seven alternating runs, one process for each batch, on a busy Apple M1 Max:
+
+| Batch | Before | After |
+| --- | ---: | ---: |
+| 138 worked examples | 0.16 s | 0.16 s |
+| 1,043 declaration controls | 5.24 s | 4.92 s |
+| [100 impossibility declarations](#shared-integer-impossibility-declarations) | 0.03 s | 0.48 s |
+
+The last row is a regression. None of these declarations has an answer yet,
+and the search now spends the whole budget on each. Coming last also costs
+the turning points. A question about a rectangle takes about 7,900 of the
+16,384 units of work in the default budget, most of them in methods that
+fail.
+
+Every answer has a Lean source, which
+[the next study](#can-lean-check-the-answers-to-ordinary-questions) checks.
+On d3467e4 only the 36 sums had one. Of a sum that is added up while
+compiling, Lean sees only the total. The study also requires that an
+altered answer has no Lean source, and it reports why an answer has none.
+
+## Can Lean check the answers to ordinary questions?
+
+```sh
+nietslov run elementary-lean --output lean
+```
+
+Requires Lean 4.37.1 on PATH. No research package.
+[The study](elementary_questions.rs) asks the 1,153 questions of
+[the previous study](#can-ordinary-questions-be-settled-without-a-special-method)
+with the same checks. Then it runs `verify` with the Lean verifier on every
+answer that has a Lean source, one check per core. The output holds each
+certificate and its Lean file.
+
+| Question | Answers | Lean source on d3467e4 | Lean accepts | Mean | Longest |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Least ax + b/x for x > 0 | 81 | 0 | 81 | 4.6 s | 6.8 s |
+| Least x + y for positive x and y with xy = n | 40 | 0 | 40 | 5.8 s | 9.0 s |
+| Least material for an open box of volume 4k³ | 20 | 0 | 20 | 3.9 s | 6.3 s |
+| Least and greatest x³ − 3k²x from −2k to 3k | 40 | 0 | 40 | 3.2 s | 4.9 s |
+| Least (x − a)²(x − b)² + c | 45 | 0 | 45 | 3.4 s | 5.2 s |
+| Integer points on ax² + bxy + cy² = n | 297 | 0 | 297 | 2.1 s | 4.3 s |
+| Integer points on a circle and a line | 100 | 0 | 100 | 1.5 s | 2.0 s |
+| Integer points with x² + y² ≤ n and x < y | 12 | 0 | 12 | 2.0 s | 2.7 s |
+| The same with x − x < 1 or x − x > 1 instead of x < y | 24 | 0 | 24 | 1.7 s | 2.5 s |
+| Integer points on xy + x − 2y = n | 59 | 0 | 59 | 1.5 s | 2.3 s |
+| Can ax² + by² equal c for integers x and y? | 399 | 0 | 399 | 1.3 s | 2.1 s |
+| Sum of iᵏ up to n = 3,000 | 16 | 16 | 16 | 1.4 s | 1.8 s |
+| Sum of 1/(i(i + 1)) | 10 | 10 | 10 | 1.0 s | 1.3 s |
+| Sum of 1 + 2 + … + i | 10 | 10 | 10 | 1.2 s | 1.4 s |
+
+Lean accepts all 1,153 answers. On d3467e4 the other 1,117 were refused
+with `turning point has no Lean export` (226),
+`no Lean export for an integer count` (492),
+`no Lean export for model infeasibility` (233) and
+`no Lean export for a model witness` (166).
+
+A [turning point](../docs/reference.md#one-free-coordinate) is proved in
+every ordered field of characteristic zero, 128 of them at a rational
+example and 98 at an irrational one. An
+[integer answer](../docs/reference.md#integer-points) is proved over `Int`.
+The kernel visits a box whose ranges Lean derives again, every class of a
+modulus, or one point. Tests change nine such files, in the value, an end
+of its interval, a condition, the example, the objective, the count, a range
+of the box, the modulus and the point. Lean rejects all 18 changes. An
+altered answer gets no Lean file at all.
+
+The times are those of each `verify`, ten at a time on a busy Apple M1 Max:
+244 s for the study and 1,028 s of CPU. Every check starts a new `lean` that
+imports `Std`.
+
+Some answers outside the study still have native replay only. A turning
+point where the difference from the value vanishes faster than (x − t)², as
+for (x² − 2)² at √2, is refused with `turning point has no Lean export`.
+Six of the 1,043 [declaration controls](#declaration-controls) ask for the
+largest (a − b)² with b = a² − k, a = b² − k and a ≠ b. The equation left
+for a has two irrational roots that only a ≠ b excludes, so the proof
+divides the equation by a − b first. For k = 1 and 3 Lean now checks the
+answer. For k = 2, 4, 5 and 6 only two irrational points remain, and the
+refusal stays. A box of more than 16,384 candidates, as for
+x² + y² = 20,000, gives `Lean table limit`.
+
+The exports change no reply and no earlier Lean file. Against d3467e4, the
+replies to the 1,043 declaration controls, the
+[100 impossibility declarations](#shared-integer-impossibility-declarations),
+the 154 examples of `src/operations.json` and the 92 commands in the
+documentation are identical byte for byte, and so are all 1,071 Lean files
+they had. Of the 1,032 certificates among the declaration controls, 922 now
+have a Lean file instead of 920. The median CPU time of seven alternating
+runs, one process for each batch, on a busy Apple M1 Max:
+
+| Batch | Before | After |
+| --- | ---: | ---: |
+| `lean_source` for the 1,153 answers of the study | 0.43 s | 0.59 s |
+| 1,043 declaration controls | 0.56 s | 0.54 s |
+| `elementary-questions` | 2.19 s | 3.09 s |
+| `lean-exports` | 0.32 s | 0.32 s |
+
+Before, 1,117 of the 1,153 calls of `lean_source` ended at once with a
+refusal. The study takes 0.9 s longer because it now also asks for the
+Lean file of every answer and of an altered answer.

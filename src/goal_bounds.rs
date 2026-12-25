@@ -370,11 +370,22 @@ impl Problem {
         guards.join(" ∧ ")
     }
 
+    /// The exact extremum if the equations leave one coordinate free. An
+    /// error says why no value is attained.
+    pub(in crate::goal) fn turning_point(&self, left: &mut usize) -> Result<Option<Answer>> {
+        let parameter = self.parameter(left)?;
+        parameter.map(|p| p.answer(self, left)).transpose()
+    }
+
     pub(in crate::goal) fn extremum(
         &self,
         left: &mut usize,
         trace: &mut Vec<Trial>,
     ) -> Result<Answer> {
+        if self.objective.is_some() {
+            let answer = self.turning_point(left)?;
+            return answer.ok_or_else(|| "a quotient needs a single free coordinate".into());
+        }
         if let Some(bound) = simplex::derive(self, left)? {
             return Ok(bound.answer(self));
         }
@@ -559,6 +570,18 @@ impl Problem {
     }
 
     pub(in crate::goal) fn check_bound(&self, a: &Answer, left: &mut usize) -> Result<()> {
+        if let Answer::AlgebraicExtremum { .. }
+        | Answer::Extremum {
+            identity: Some(BoundIdentity::Critical),
+            ..
+        } = a
+        {
+            return self.parameter(left)?.ok_or(INVALID)?.check(self, a, left);
+        }
+        // A quotient has no other proof.
+        if self.objective.is_some() {
+            return Err(INVALID.into());
+        }
         if matches!(a, Answer::NormalizedExtremum { .. }) {
             return sections::check(self, a, left);
         }
@@ -573,6 +596,7 @@ impl Problem {
         let expected = match id {
             BoundIdentity::Contacts => return contacts::check(self, a, left).map(drop),
             BoundIdentity::Constant
+            | BoundIdentity::Critical
             | BoundIdentity::Hankel
             | BoundIdentity::RankFit { .. }
             | BoundIdentity::CenteredTrace
@@ -742,9 +766,21 @@ impl Problem {
         if matches!(a, Answer::NormalizedExtremum { .. }) {
             return Err("normalized extremum has no Lean export".into());
         }
+        if let Answer::AlgebraicExtremum { .. }
+        | Answer::Extremum {
+            identity: Some(BoundIdentity::Critical),
+            ..
+        } = a
+        {
+            let parameter = self.parameter(&mut left)?.ok_or(INVALID)?;
+            return parameter.lean(self, a, &mut left);
+        }
         let Answer::Extremum { identity, .. } = a else {
             return Err(INVALID.into());
         };
+        if self.objective.is_some() {
+            return Err(INVALID.into());
+        }
         if matches!(
             identity,
             Some(BoundIdentity::OrderedGaps | BoundIdentity::PrincipalMinors)

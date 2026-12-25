@@ -15,6 +15,8 @@ mod reciprocals;
 #[path = "goal_quadratic_slice.rs"]
 mod slice;
 
+pub(super) const NO_BOUND: &str = "no certified finite bound";
+
 #[derive(Clone, Copy)]
 pub(super) enum Domain {
     Box(u32),
@@ -182,7 +184,7 @@ impl Domain {
         }
         upper
             .into_iter()
-            .map(|b| b.ok_or("no certified finite bound".into()))
+            .map(|b| b.ok_or(NO_BOUND.into()))
             .collect()
     }
 }

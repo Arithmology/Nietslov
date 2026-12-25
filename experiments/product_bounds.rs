@@ -6,6 +6,9 @@ use crate::{
 };
 use serde_json::{json, Value};
 
+/// The range comes from the integer search, which has native replay only.
+const SQUARE: &str = "Count x^2+x*y=11 over nonnegative integers";
+
 const CASES: &[(&str, Option<usize>)] = &[
     ("Count x*y=24 over nonnegative integers", Some(8)),
     ("Count x*y+2*x=3*y+9 over nonnegative integers", Some(1)),
@@ -17,7 +20,7 @@ const CASES: &[(&str, Option<usize>)] = &[
     ("Count u*v=0 over nonnegative integers", None),
     ("Count u*v+u+v= -1 over nonnegative integers", Some(0)),
     ("Count u*v+w=1 over nonnegative integers", None),
-    ("Count x^2+x*y=11 over nonnegative integers", None),
+    (SQUARE, Some(1)),
     ("Count x*y+x*z=10 over nonnegative integers", None),
     ("Count 3*x+2*y=30 over nonnegative integers", Some(6)),
     ("Count x+y=8; x*y=12 over nonnegative integers", Some(2)),
@@ -47,9 +50,10 @@ pub fn study() -> Result<Value> {
     let mut cases = vec![];
     let mut answered = 0;
     for &(problem, expected) in CASES {
-        let d = check(problem, expected, true)?;
+        let native_only = problem == SQUARE;
+        let d = check(problem, expected, !native_only)?;
         answered += usize::from(d.certificate.is_some());
-        cases.push(json!({"problem":problem,"expected":expected,"certificate":d.certificate,"trials":d.trials,"work":d.work,"reason":d.reason}));
+        cases.push(json!({"problem":problem,"expected":expected,"certificate":d.certificate,"native_only":native_only,"trials":d.trials,"work":d.work,"reason":d.reason}));
     }
 
     // Every nonzero integer factor of k is in [-|k|, |k|].

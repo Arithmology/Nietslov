@@ -28,7 +28,7 @@ mod finite;
 #[path = "goal_input.rs"]
 mod input;
 pub(crate) const MODEL_AXES: usize = 128;
-pub(crate) use input::{parts, polynomial_terms, series};
+pub(crate) use input::{parts, polynomial_terms, series, LIMIT};
 #[path = "goal_operator.rs"]
 mod identities;
 #[path = "goal_measures.rs"]
@@ -58,6 +58,11 @@ pub use roots::{LinearFactor, RootSearch};
 // expression reader must agree on the envelope for its source text.
 pub(crate) fn image_input(text: &str) -> bool {
     text.len() <= 2_097_152 && text.trim_start().starts_with("Image ")
+}
+
+/// Read a request without searching.
+pub(crate) fn readable(text: &str) -> Result<()> {
+    input::parse(text).map(drop)
 }
 
 pub const SCHEMA: &str = "nietslov/goal/v1";
@@ -135,6 +140,7 @@ pub enum BoundIdentity {
     Determinant,
     OrderedGaps,
     PrincipalMinors,
+    Critical,
     Constant,
     Capacity {
         first: usize,
@@ -145,6 +151,20 @@ pub enum BoundIdentity {
     Spectral {
         width: usize,
     },
+}
+
+/// A real algebraic number. If the ends agree, it is that rational number.
+/// Otherwise it is the only root between them of the integer polynomial,
+/// whose coefficients ascend.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AlgebraicNumber {
+    /// The same number in radicals, when a square root suffices.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub closed: Option<String>,
+    pub polynomial: Vec<String>,
+    pub lower: String,
+    pub upper: String,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -188,6 +208,11 @@ pub enum Answer {
         weights: Vec<(usize, String)>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         identity: Option<BoundIdentity>,
+    },
+    /// A bound attained at a point with an irrational coordinate or value.
+    AlgebraicExtremum {
+        value: AlgebraicNumber,
+        example: BTreeMap<String, AlgebraicNumber>,
     },
     /// Normalize direction in the given form. If a companion is present,
     /// first add companion / sqrt(value) to direction.
@@ -396,6 +421,8 @@ pub struct Discovery {
 
 struct Problem {
     real_coordinates: bool,
+    // The coordinates that must be rational, as a set of bits.
+    rational: u64,
     space: Option<input::Space>,
     periodic: Option<input::Periodic>,
     clauses: Vec<Clause>,
@@ -412,6 +439,8 @@ struct Problem {
     positive_rows: Option<Box<[input::Expr]>>,
     quotient: Option<Box<input::Quotient>>,
     target: Option<(input::Expr, Terms, Int)>,
+    // An extremum of a quotient has this in place of a polynomial target.
+    objective: Option<Box<input::Objective>>,
     vars: Vec<String>,
     original: Vec<input::Expr>,
     rows: Vec<(Terms, Int)>,
@@ -437,6 +466,7 @@ impl Problem {
             task,
             vars,
             real_coordinates: false,
+            rational: 0,
             periodic: None,
             space: None,
             clauses: vec![],
@@ -451,6 +481,7 @@ impl Problem {
             positive_rows: None,
             quotient: None,
             target: None,
+            objective: None,
             original: vec![],
             rows: vec![],
         }
@@ -500,6 +531,14 @@ impl Problem {
                     .fold(Q::from_integer(c.clone()), |v, (&d, q)| v * q.pow(d as i32))
             })
             .sum()
+    }
+
+    // Whether the values are exactly one admissible point.
+    fn witnessed(&self, values: &BTreeMap<String, String>, left: &mut usize) -> Result<bool> {
+        let read = |key: &String| values.get(key)?.parse::<Q>().ok();
+        let point = self.vars.iter().map(read).collect::<Option<Vec<_>>>();
+        let point = point.filter(|p| p.len() == values.len() && self.satisfies(p));
+        point.map_or(Ok(false), |p| self.admissible(&p, left))
     }
 
     fn satisfies(&self, point: &[Q]) -> bool {
@@ -711,7 +750,12 @@ impl Problem {
             if depth != 0 {
                 return Ok(None);
             }
-            return finite::solve(self, domain, left, trace, usage).map(Some);
+            let answer = finite::solve(self, domain, left, trace, usage);
+            // Squares and factors can bound what the signs alone cannot.
+            if self.task == Goal::Count && matches!(&answer, Err(e) if e == finite::NO_BOUND) {
+                return self.count(left).map(Some);
+            }
+            return answer.map(Some);
         }
         if self.space.is_none()
             && matches!(
@@ -732,6 +776,9 @@ impl Problem {
         }
         if matches!(self.task, Goal::Minimum | Goal::Maximum) {
             return self.extremum(left, trace).map(Some);
+        }
+        if self.task == Goal::Count {
+            return self.count(left).map(Some);
         }
         if let Some(matrix) = &self.matrix {
             return matrix.discover(left, trace).map(Some);
@@ -795,8 +842,43 @@ fn automatic(problem: &str, usage: &mut ResourceUsage) -> Discovery {
             }
         }
     }
+    let extremum = matches!(result.goal, Some(Goal::Minimum | Goal::Maximum));
+    if extremum && result.certificate.is_none() && result.work < usage.limits.work {
+        turning_point(problem, &mut result, usage.limits.work);
+    }
     result
 }
+
+// Every other method of proof comes first.
+fn turning_point(problem: &str, result: &mut Discovery, budget: usize) {
+    let Ok(p) = input::parse(problem) else { return };
+    if p.space.is_some() || p.objective.is_some() {
+        return;
+    }
+    let mut left = budget - result.work;
+    match p.turning_point(&mut left) {
+        Ok(None) => {}
+        Ok(Some(answer)) => {
+            result.reason = None;
+            result.certificate = Some(Certificate {
+                schema: SCHEMA.into(),
+                problem: problem.into(),
+                depth: 0,
+                answer,
+                projection: None,
+                composition: None,
+            });
+        }
+        // An interrupted attempt does not hide the limit that stopped an
+        // earlier one.
+        Err(e)
+            if e == "budget exhausted"
+                && (result.reason.as_ref()).is_some_and(|r| r.ends_with(&e)) => {}
+        Err(e) => result.reason = Some(e),
+    }
+    result.work = budget - left;
+}
+
 fn search_all(problem: &str, usage: &mut ResourceUsage) -> Discovery {
     let budget = usage.limits.work;
     let mut deferred = input::Deferred::default();
@@ -820,7 +902,7 @@ fn search_all(problem: &str, usage: &mut ResourceUsage) -> Discovery {
         let alternative = parsed
             .as_ref()
             .ok()
-            .filter(|p| p.space.is_none())
+            .filter(|p| p.space.is_none() && p.objective.is_none())
             .and_then(|p| match p.task {
                 Goal::Minimum => input::sublevel(problem).ok(),
                 Goal::Maximum if p.real_coordinates && problem.contains("det(") => {
@@ -858,7 +940,10 @@ fn search_all(problem: &str, usage: &mut ResourceUsage) -> Discovery {
     // Constancy plus an example proves both extrema. Only this stronger
     // conclusion transfers. Two differing values never rule out a bound.
     let extremum = parsed.as_ref().is_ok_and(|p| {
-        matches!(p.task, Goal::Minimum | Goal::Maximum) && p.space.is_none() && !p.guards.is_empty()
+        matches!(p.task, Goal::Minimum | Goal::Maximum)
+            && p.space.is_none()
+            && p.objective.is_none()
+            && !p.guards.is_empty()
     });
     if result.certificate.is_some()
         || result.work >= budget
@@ -1135,7 +1220,10 @@ fn direct_search(
                 });
                 return result;
             }
-            Err(e) if project && e == "coordinate limit" => break,
+            Err(e) if (project || p.task == Goal::Impossible) && e == "coordinate limit" => {
+                result.reason = Some(e);
+                break;
+            }
             Err(e) => {
                 result.reason = Some(e);
                 return result;
@@ -1225,8 +1313,35 @@ fn direct_search(
             }
             Err(e) => result.reason = Some(e),
         }
+        return result;
+    }
+    // Integer coordinates allow a finite search where elimination fails.
+    let settled = if p.task == Goal::Impossible {
+        p.settle(&mut left)
     } else {
-        result.reason = Some("coordinates not determined".into());
+        Ok(None)
+    };
+    result.work = initial - left;
+    match settled {
+        Ok(Some((answer, plan))) => {
+            result.reason = None;
+            result.certificate = Some(Certificate {
+                schema: SCHEMA.into(),
+                problem: problem.into(),
+                depth: 0,
+                answer,
+                projection: None,
+                composition: plan.map(|plan| Composition {
+                    reductions: vec![],
+                    plan,
+                    steps: vec![],
+                }),
+            })
+        }
+        Ok(None) => {
+            (result.reason).get_or_insert_with(|| "coordinates not determined".into());
+        }
+        Err(e) => result.reason = Some(e),
     }
     result
 }
@@ -1359,6 +1474,21 @@ impl Certificate {
         }
         if matches!(
             proof.plan,
+            CompositionPlan::IntegerRange | CompositionPlan::Residues { .. }
+        ) {
+            if self.answer != Answer::Empty || !proof.steps.is_empty() {
+                return Err("invalid integer proof".into());
+            }
+            let p = input::parse(&self.problem)?;
+            let mut left = work;
+            p.check_empty(proof.plan, &mut left)?;
+            if emit {
+                return p.integer_lean(&self.answer, Some(proof.plan), &mut left);
+            }
+            return Ok(String::new());
+        }
+        if matches!(
+            proof.plan,
             CompositionPlan::SquareForms
                 | CompositionPlan::Products
                 | CompositionPlan::Relations
@@ -1446,6 +1576,15 @@ impl Certificate {
         }
         if p.quotient.is_some() || p.task == Goal::Image {
             return Err("missing image identity".into());
+        }
+        if let Answer::Witness { values } = &self.answer {
+            if p.task != Goal::Impossible
+                || p.space.is_some()
+                || !p.witnessed(values, &mut limit)?
+            {
+                return Err("invalid model witness".into());
+            }
+            return Ok(p);
         }
         if p.space.is_none() && matches!(p.task, Goal::Minimum | Goal::Maximum) {
             if self.depth != 0 {
@@ -1672,7 +1811,13 @@ impl Certificate {
             return space.proof(&self.problem, &p, &self.answer, work);
         }
         if let Some(domain) = p.finite {
-            return finite::proof(&p, domain, &self.answer);
+            return finite::proof(&p, domain, &self.answer).or_else(|e| {
+                if e == finite::NO_BOUND {
+                    p.integer_lean(&self.answer, None, &mut { work })
+                } else {
+                    Err(e)
+                }
+            });
         }
         if let Some(matrix) = &p.matrix {
             return matrix.proof(&p, &self.answer);
@@ -1703,6 +1848,7 @@ impl Certificate {
             Answer::Extremum { .. }
             | Answer::GramExtremum { .. }
             | Answer::Quadrature { .. }
+            | Answer::AlgebraicExtremum { .. }
             | Answer::NormalizedExtremum { .. } => return Err("unexpected extremum".into()),
             Answer::Derivative { .. } | Answer::Antiderivative { .. } | Answer::Integral { .. } => {
                 return calculus::proof(&p, &self.answer)
@@ -1739,9 +1885,8 @@ impl Certificate {
             Answer::Observables { .. } => return Err("missing observable basis".into()),
             Answer::Cofinite { .. } => return Err("cofinite image has no Lean export".into()),
             Answer::Image { .. } => return Err("missing projection".into()),
-            Answer::Count { .. } | Answer::Points { .. } => {
-                return Err("missing finite domain".into())
-            }
+            Answer::Count { .. } => return p.integer_lean(&self.answer, None, &mut { work }),
+            Answer::Points { .. } => return Err("missing finite domain".into()),
             Answer::Determined { value, example } => {
                 let witness = p
                     .vars
@@ -1777,9 +1922,9 @@ impl Certificate {
                 .map(|(i, k)| format!("v{i} = ({} : K)", values[k]))
                 .collect::<Vec<_>>()
                 .join(" ∧ "),
-            Answer::Witness { .. } => return Err("no Lean export for a model witness".into()),
+            Answer::Witness { .. } => return p.integer_lean(&self.answer, None, &mut { work }),
             Answer::Empty if p.task == Goal::Impossible => {
-                return Err("no Lean export for model infeasibility".into())
+                return p.integer_lean(&self.answer, None, &mut { work })
             }
             Answer::Empty => "False".into(),
             Answer::All => "True".into(),

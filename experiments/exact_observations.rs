@@ -82,7 +82,9 @@ pub fn study() -> Result<Value> {
         let matrix = "[[r,s,t],[p,q,v],[x,y,z]]";
         for k in 3..=12 {
             let problem=format!("Model real r,s,t,p,q,v,x,y,z; trace({matrix})={}; trace({matrix}^2)={}; det({matrix})={}; find trace({matrix}^{k})",a+b+c,a*a+b*b+c*c,a*b*c);
-            let d = discover(&problem, DEFAULT_BUDGET);
+            // With three equal eigenvalues the third and the fourth power
+            // need up to 24,545 units of work.
+            let d = discover(&problem, 2 * DEFAULT_BUDGET);
             let cert = d.certificate.ok_or_else(|| format!("missed {problem}"))?;
             if !cert.verify()
                 || value(&cert.answer)? != (a.pow(k) + b.pow(k) + c.pow(k)).to_string()
